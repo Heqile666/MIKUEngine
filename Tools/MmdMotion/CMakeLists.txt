@@ -37,7 +37,8 @@ foreach(reader IN ITEMS PMXFile.cpp VMDFile.cpp VMDAnimation.cpp)
     list(APPEND mmd_sources "${reader_dir}/${reader}")
 endforeach()
 find_package(Git REQUIRED)
-execute_process(COMMAND "${GIT_EXECUTABLE}" apply --no-index --whitespace=nowarn "${reader_patch}"
+# Windows checkouts and dependency archives can use different line endings.
+execute_process(COMMAND "${GIT_EXECUTABLE}" apply --no-index --ignore-space-change --whitespace=nowarn "${reader_patch}"
     WORKING_DIRECTORY "${reader_dir}" COMMAND_ERROR_IS_FATAL ANY)
 add_library(saba_motion STATIC ${base_sources} ${mmd_sources})
 target_include_directories(saba_motion PUBLIC

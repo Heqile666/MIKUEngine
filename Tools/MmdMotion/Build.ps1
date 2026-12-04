@@ -7,7 +7,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $projectRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'))
-$buildDir = Join-Path $projectRoot 'Build/MmdMotionImporter'
+$buildDir = Join-Path $projectRoot 'Build/Intermediate/Tools/MmdMotionImporter'
 $arguments = @('-S', $PSScriptRoot, '-B', $buildDir, '-G', 'Visual Studio 17 2022', '-A', 'x64')
 if (-not $ToolsetVersion) {
     $compiler = Get-Command cl.exe -ErrorAction SilentlyContinue

@@ -70,11 +70,10 @@ RenderGraph 内临时 GPU 资源依托同一 Direct 队列的提交顺序复用�
 
 ## 在仓库根目录验证
 
-新增 C++ 编译单元后先重新生成 VS 工程。在 VS Developer PowerShell 使用已准备好的依赖构建 Debug，再分开运行 CPU、图资源和 GPU 验证。
+在普通 PowerShell 构建 Debug 编辑器和测试程序，再分开运行 CPU、图资源和 GPU 验证。构建入口会重新生成 VS 工程。生成目录和运行依赖见 [README 构建目录](../README.md#构建目录)。
 
 ```powershell
-.\ThirdParty\premake\premake5.exe vs2022
-msbuild MIKUEngine.sln /t:Build /p:Configuration=Debug /p:Platform=x64 /m
+.\Build.bat -Configuration Debug -WithTests
 $bin = ".\Build\Bin\Debug"
 $project = ".\Projects\HatsuneMiku\HatsuneMiku.project"
 $run = Join-Path "Build\Evidence" ([Guid]::NewGuid().ToString("N"))

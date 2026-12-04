@@ -2,9 +2,7 @@ project "RenderGraphTests"
     kind "ConsoleApp"
     language "C++"
     cppdialect "C++17"
-    location "%{wks.location}/Build/%{prj.name}"
-    targetdir "%{wks.location}/Build/Bin/%{cfg.buildcfg}"
-    objdir "%{wks.location}/Build/Obj/%{cfg.buildcfg}/%{prj.name}"
+    location(vsprojectdir)
     files { "RenderGraphTests.cpp" }
     includedirs {
         sourcepath("MikuEngine/Source"),
@@ -19,9 +17,7 @@ project "RenderGraphTests"
 project "SceneAssetTests"
     kind "ConsoleApp"
     language "C++"
-    location "%{wks.location}/Build/%{prj.name}"
-    targetdir "%{wks.location}/Build/Bin/%{cfg.buildcfg}"
-    objdir "%{wks.location}/Build/Obj/%{cfg.buildcfg}/%{prj.name}"
+    location(vsprojectdir)
     files { "SceneAssetTests.cpp", "AnimationClipTests.cpp" }
     includedirs {
         sourcepath("MikuEngine/Source"),
@@ -36,9 +32,7 @@ project "SceneAssetTests"
 project "RenderSmokeTests"
     kind "ConsoleApp"
     language "C++"
-    location "%{wks.location}/Build/%{prj.name}"
-    targetdir "%{wks.location}/Build/Bin/%{cfg.buildcfg}"
-    objdir "%{wks.location}/Build/Obj/%{cfg.buildcfg}/%{prj.name}"
+    location(vsprojectdir)
     files { "RenderSmokeTests.cpp" }
     includedirs {
         sourcepath("MikuEditor/Source"),
@@ -59,9 +53,7 @@ project "RenderSmokeTests"
 project "EditorScenePanelsTests"
     kind "ConsoleApp"
     language "C++"
-    location "%{wks.location}/Build/%{prj.name}"
-    targetdir "%{wks.location}/Build/Bin/%{cfg.buildcfg}"
-    objdir "%{wks.location}/Build/Obj/%{cfg.buildcfg}/%{prj.name}"
+    location(vsprojectdir)
     files { "EditorScenePanelsTests.cpp", "AnimationEditorPanelTests.cpp", "EditorPlatformWindowTests.cpp", "EditorRecoveryDialogTests.cpp", "ViewportTests.cpp", "EditorHistoryTests.cpp" }
     includedirs {
         sourcepath("MikuEditor/Source"), sourcepath("MikuEngine/Source"),
@@ -76,9 +68,7 @@ project "EditorSceneDocumentTests"
     kind "ConsoleApp"
     language "C++"
     cppdialect "C++17"
-    location "%{wks.location}/Build/%{prj.name}"
-    targetdir "%{wks.location}/Build/Bin/%{cfg.buildcfg}"
-    objdir "%{wks.location}/Build/Obj/%{cfg.buildcfg}/%{prj.name}"
+    location(vsprojectdir)
     files { "EditorRecoveryTests.cpp", "EditorSceneDocumentTests.cpp" }
     includedirs {
         sourcepath("MikuEditor/Source"), sourcepath("MikuEngine/Source"),

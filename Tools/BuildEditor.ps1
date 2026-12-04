@@ -52,7 +52,7 @@ try {
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
     if ($GenerateOnly) { return }
 
-    $project = if ($WithTests) { 'MIKUEngine.sln' } else { 'Build\MikuEditorLauncher\MikuEditorLauncher.vcxproj' }
+    $project = if ($WithTests) { 'MIKUEngine.sln' } else { 'Build\VS\MikuEditorLauncher.vcxproj' }
     # MSBuild parallelizes projects and cl.exe parallelizes translation units inside each project.
     $compilerJobs = [Math]::Min(6, [Environment]::ProcessorCount)
     Write-Host "Building $project ($Configuration, x64, MSVC $($buildTools.Version))..."

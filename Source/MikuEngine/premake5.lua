@@ -7,9 +7,7 @@ project "MikuEngine"
     language "C++"
     cppdialect "C++17"
     staticruntime "Off"
-    location "%{wks.location}/Build/%{prj.name}"
-    targetdir "%{wks.location}/Build/Bin/%{cfg.buildcfg}"
-    objdir    "%{wks.location}/Build/Obj/%{cfg.buildcfg}/%{prj.name}"
+    location(vsprojectdir)
 
     buildoptions { "/utf-8" }
     linkoptions  { "/ignore:4006" }

@@ -37,6 +37,8 @@ Windows x64 使用 VS 2022 的 C++ 工作负载、Windows SDK、CMake 3.24 或�
 ./Tools/MmdMotion/Build.ps1
 ```
 
+CMake 将 VS 工程、编译中间文件和依赖构建在 `Build/Intermediate/Tools/MmdMotionImporter/`，将 Release 导入器及其许可输出到 `Build/Tools/`。
+
 首次构建会校验并展开 CMake 中锁定 SHA-256 的 Saba 与 Bullet 源码。离线构建可指定已经解压的对应版本。可选 `-ToolsetVersion` 用于选择本机已安装的 MSVC 工具集。
 
 ```powershell

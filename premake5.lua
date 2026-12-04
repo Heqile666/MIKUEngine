@@ -50,8 +50,9 @@ function sourcedirs(dirs)
     end
 end
 
--- 输出目录名，形如 Debug-windows-x86_64（%{cfg.*} 也是生成期 Token；部分场景仍会用到）
-outputdir = "%{cfg.buildcfg}-%{cfg.system}-%{cfg.architecture}"
+-- Keep the solution in the repository root and group its generated projects together.
+builddir = path.join(_MAIN_SCRIPT_DIR, "Build")
+vsprojectdir = path.join(builddir, "VS")
 
 -- GLFW 预编译库根目录（调用上面的函数得到完整路径字符串）
 GLFWDir = thirdpartypath("glfw/glfw-3.4.bin.WIN64")
@@ -80,6 +81,8 @@ workspace "MIKUEngine"
     conformancemode "On"
     startproject "MikuEditorLauncher"
     configurations { "Debug", "Release", "Dist" }
+    targetdir(path.join(builddir, "Bin/%{cfg.buildcfg}"))
+    objdir(path.join(builddir, "Intermediate/%{cfg.buildcfg}/%{prj.name}"))
     flags { "MultiProcessorCompile" }
     staticruntime "Off" -- 使用动态 CRT(/MD)，与 GLFW 预编译库保持一致
 
@@ -88,6 +91,14 @@ filter "system:windows"
 
 filter { "system:windows", "action:vs*" }
     buildoptions { "/Zc:__cplusplus" }
+
+filter "kind:StaticLib"
+    targetdir(path.join(builddir, "Lib/%{cfg.buildcfg}"))
+    symbolspath "%{cfg.objdir}/%{prj.name}.pdb"
+
+filter { "action:vs*", "kind:ConsoleApp or WindowedApp" }
+    -- Agility SDK exports are read from the executable. No client links an import library for it.
+    linkoptions { "/NOIMPLIB", "/NOEXP" }
 
 filter "configurations:Debug"
     defines "MIKU_DEBUG"

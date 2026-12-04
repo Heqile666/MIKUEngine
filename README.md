@@ -16,7 +16,7 @@ cd MIKUEngine
 .\Build.bat
 ```
 
-脚本自动准备 Git 子模块和 DirectX 12 Agility SDK，用仓库随附的 Premake 生成 `MIKUEngine.sln`，再调用 MSBuild 编译 **Dist / x64** 的编辑器及其依赖。首次恢复依赖需要访问 GitHub 和 NuGet。编辑器输出到 `Build/Bin/Dist/`，内置着色器输出到 `Build/Shaders/`，并随编辑器一起放入其 `Shaders/` 子目录。
+脚本自动准备 Git 子模块和 DirectX 12 Agility SDK，用仓库随附的 Premake 生成 `MIKUEngine.sln`，再调用 MSBuild 编译 **Dist / x64** 的编辑器及其依赖。首次恢复依赖需要访问 GitHub 和 NuGet。
 
 | 要做的事 | 在仓库根目录运行 |
 | --- | --- |
@@ -33,6 +33,24 @@ cd MIKUEngine
 **从开始菜单启动**　在工作区编译 Dist 配置后运行 `pwsh -File Tools/InstallEditor.ps1`，然后从 Windows 开始菜单打开 **MikuEditor**。安装位置在当前用户的 `%LOCALAPPDATA%\Programs\MIKUEngine`。更新引擎后再次运行同一条安装命令。项目仍在各自的项目目录中编辑。
 
 **签署发布版本**　有发布证书时，先运行 `pwsh -File Tools/SignEditor.ps1 -Configuration Dist -CertificateThumbprint $thumbprint -TimestampUrl $timestampUrl`，再安装或打包。`$thumbprint` 是当前用户个人证书库里的代码签名证书指纹，`$timestampUrl` 是发布方使用的 RFC 3161 时间戳服务地址。脚本用 Windows SDK 的 SignTool 签名，并验证签名、发布者和时间戳。
+
+### 构建目录
+
+主工程由 Premake 生成。共享输出路径在根目录的 [premake5.lua](premake5.lua) 中定义，各模块在自己的 `premake5.lua` 中声明源码和依赖。下表中的 `<配置>` 为 `Debug`、`Release` 或 `Dist`。
+
+| 路径 | 内容 |
+| --- | --- |
+| `Build/VS/` | Premake 生成的 `.vcxproj` 和 `.vcxproj.filters`。工程设置在源码对应的 `premake5.lua` 中维护。 |
+| `Build/Bin/<配置>/` | 编辑器和测试 EXE、配套 PDB，以及共用的 `D3D12/`、`Shaders/`、`EditorContent/` 和可选的 `Tools/`。 |
+| `Build/Lib/<配置>/` | 链接时使用的 `MikuEngine.lib`、`MikuEditor.lib`、`imgui.lib` 和 `ufbx.lib`，以及 MSBuild 随库输出的符号文件。 |
+| `Build/Intermediate/<配置>/<项目>/` | 每个项目独立的 `.obj`、`.pch`、编译器符号数据库和增量构建记录。 |
+| `Build/Intermediate/Generated/imgui/` | 应用本仓库补丁后参与编译的 ImGui DX12 源文件。 |
+| `Build/Shaders/` | 内置 Shader 字节码及编译依赖，供开发和测试使用。启动器同时将运行所需文件放入 `Build/Bin/<配置>/Shaders/`。 |
+| `Build/Intermediate/Tools/MmdMotionImporter/`、`Build/Tools/` | 可选 VMD 导入器的 CMake 构建树，以及构建完成的导入器和许可。 |
+
+**升级已有工作区时**，拉取更新后在仓库根目录运行 `.\Build.bat -GenerateOnly`，重新打开 `MIKUEngine.sln`。直接运行 `.\Build.bat` 会一并生成工程并编译编辑器。确认新布局可用后，可清理旧 `Build/Obj/` 和 `Build/<项目名>/` 下生成的 `.vcxproj`、`.vcxproj.filters`。迁移时保留的旧产物可归档到 `Build/Legacy/`。
+
+需要重新编译单个项目时，关闭使用该配置的程序，清理对应的 `Build/Intermediate/<配置>/<项目>/` 后重新构建。`.vs/` 保存本机 IDE 状态，`Projects/` 保存项目资产。测试记录和下载缓存分别位于 `Build/Evidence/` 和 `Build/Dependencies/`。
 
 ## 打开和保存项目
 
