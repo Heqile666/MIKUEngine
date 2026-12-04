@@ -5,6 +5,6 @@ namespace MIKU
 {
 	RenderBackend* RenderBackendCreateDirect3D12(const RenderBackendDesc* desc);
 
-	void RenderBackendDestoryDirect3D12(RenderBackend* backend);
+	void RenderBackendDestroyDirect3D12(RenderBackend* backend);
 
 }

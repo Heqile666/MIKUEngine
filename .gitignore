@@ -10,6 +10,7 @@
 /bin-int/
 [Bb]in/
 [Bb]in-int/
+*.obj
 
 # ---- Visual Studio ----
 /.vs/
@@ -20,5 +21,9 @@
 
 # ---- 其它 ----
 *.log
+__pycache__/
 Thumbs.db
 .DS_Store
+
+# Project-local editor recovery, layouts and captures
+Projects/**/Saved/

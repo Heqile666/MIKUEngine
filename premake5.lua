@@ -2,7 +2,7 @@
 --  MIKUEngine 根构建脚本（对齐 Horizon 风格）
 --  - 根脚本只负责 workspace 级配置 + 路径辅助 + 分组 include
 --  - 每个工程在自己目录下的 premake5.lua 中定义
---  - imgui 作为独立 StaticLib 工程；glfw 使用预编译库
+--  - ufbx 作为独立 StaticLib 工程；Editor 使用预编译 glfw
 -- ============================================================
 
 -- ============================================================
@@ -61,6 +61,7 @@ GLFWDir = thirdpartypath("glfw/glfw-3.4.bin.WIN64")
 -- 好处：include 目录只在这里写一次，各子工程用 "%{IncludeDir.GLFW}" 引用即可
 -- 语法：IncludeDir["键"] = 值   等价于   IncludeDir.键 = 值
 IncludeDir = {}
+IncludeDir["EnTT"] = thirdpartydir
 IncludeDir["GLFW"]   = GLFWDir .. "/include"              -- 预编译 GLFW 的头目录
 IncludeDir["ImGui"]  = thirdpartypath("imgui")            -- imgui 根目录（含 imgui.h）
 IncludeDir["glm"]    = thirdpartypath("glm")              -- glm 为纯头文件库
@@ -75,6 +76,8 @@ Lib["GLFW"] = GLFWDir .. "/lib-vc2022/glfw3.lib" -- 选 /MD(动态运行时)版�
 -- ============================================================
 workspace "MIKUEngine"
     architecture "x64"
+    cppdialect "C++17"
+    conformancemode "On"
     startproject "MikuEditorLauncher"
     configurations { "Debug", "Release", "Dist" }
     flags { "MultiProcessorCompile" }
@@ -82,6 +85,9 @@ workspace "MIKUEngine"
 
 filter "system:windows"
     systemversion "latest"
+
+filter { "system:windows", "action:vs*" }
+    buildoptions { "/Zc:__cplusplus" }
 
 filter "configurations:Debug"
     defines "MIKU_DEBUG"
@@ -117,5 +123,9 @@ group "App"
 group ""
 
 group "ThirdParty"
-    include "ThirdParty" -- 加载 ThirdParty/premake5.lua（superproject 跟踪），定义 imgui 独立工程
+    include "ThirdParty" -- 加载 ThirdParty/premake5.lua，定义 ufbx 工程
+group ""
+
+group "Tests"
+    include "Tests"
 group ""

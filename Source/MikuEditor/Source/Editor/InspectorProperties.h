@@ -1,0 +1,88 @@
+#pragma once
+#include "Engine/Scene/EntityRegistry.h"
+#include <imgui_internal.h>
+#include <algorithm>
+#include <cctype>
+#include <string_view>
+#include <type_traits>
+
+namespace MIKU::Inspector
+{
+    constexpr ImGuiTableFlags PropertyTableFlags = ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_NoPadOuterX |
+                                                  ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_BordersInnerH;
+    inline bool Matches(const char* text, const std::string& filter)
+    {
+        if (filter.empty()) { return true; }
+        const std::string_view haystack(text);
+        return std::search(haystack.begin(), haystack.end(), filter.begin(), filter.end(),
+            [](unsigned char a, unsigned char b) { return std::tolower(a) == std::tolower(b); }) != haystack.end();
+    }
+
+    inline bool BeginProperties(const char* id)
+    {
+        if (!ImGui::BeginTable(id, 2, PropertyTableFlags)) { return false; }
+        ImGui::TableSetupColumn("Property", ImGuiTableColumnFlags_WidthStretch, 0.35f);
+        ImGui::TableSetupColumn("Value", ImGuiTableColumnFlags_WidthStretch, 0.65f);
+        return true;
+    }
+
+    inline void Property(const char* label, const char* tooltip = nullptr)
+    {
+        ImGui::TableNextRow();
+        ImGui::TableSetColumnIndex(0);
+        ImGui::AlignTextToFramePadding();
+        const bool wrap = ImGui::CalcTextSize(label).x > ImGui::GetContentRegionAvail().x;
+        if (wrap) { ImGui::PushTextWrapPos(0.f); }
+        ImGui::TextDisabled("%s", label);
+        if (wrap) { ImGui::PopTextWrapPos(); }
+        if (tooltip) { ImGui::SetItemTooltip("%s", tooltip); }
+        else if (wrap) { ImGui::SetItemTooltip("%s", label); }
+        ImGui::TableSetColumnIndex(1);
+        ImGui::SetNextItemWidth(-1.0f);
+    }
+
+    inline ImGuiColorEditFlags ColorFieldLayout(int channels)
+    {
+        const ImGuiStyle& style = ImGui::GetStyle();
+        const float width = ImGui::CalcItemWidth();
+        const float previewWidth = ImGui::GetFrameHeight() + style.ItemInnerSpacing.x;
+        const float padding = style.FramePadding.x * 2.f;
+        const bool decimal = (ImGui::GetCurrentContext()->ColorEditOptions & ImGuiColorEditFlags_Float) != 0;
+        const float channelWidth = ImGui::CalcTextSize(decimal ? "0.000" : "255").x + padding;
+        if (width >= previewWidth + channels * channelWidth + (channels - 1) * style.ItemInnerSpacing.x)
+        { return ImGuiColorEditFlags_None; }
+        const float hexWidth = ImGui::CalcTextSize(channels == 4 ? "#DDDDDDDD" : "#DDDDDD").x + padding;
+        return width >= previewWidth + hexWidth ? ImGuiColorEditFlags_DisplayHex : ImGuiColorEditFlags_NoInputs;
+    }
+
+    template<class T>
+    struct InspectorGroup
+    {
+        EntityRegistry& registry;
+        const std::vector<SceneEntity>& targets;
+        T& primary;
+        bool& edited;
+        const std::string& filter;
+        bool matchesSection;
+
+        bool Shows(const char* name) const { return matchesSection || Matches(name, filter); }
+        template<class V> void Set(V T::*member, const V& value)
+        {
+            for (const SceneEntity entity : targets)
+            {
+                T* item = nullptr;
+                if constexpr (std::is_same_v<T, MeshComponent>) { item = registry.GetMesh(entity); }
+                else { item = registry.TryGet<T>(entity); }
+                if (item && item->*member != value) { item->*member = value; edited = true; }
+            }
+        }
+
+        void Float(const char* name, const char* id, float T::*member, float speed, float min, float max, const char* format = "%.2f")
+        {
+            if (!Shows(name)) { return; }
+            Property(name);
+            float value = primary.*member;
+            if (ImGui::DragFloat(id, &value, speed, min, max, format, ImGuiSliderFlags_AlwaysClamp)) { Set(member, value); }
+        }
+    };
+}

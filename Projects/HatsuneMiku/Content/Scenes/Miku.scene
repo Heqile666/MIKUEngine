@@ -1,0 +1,449 @@
+{
+  "activeCamera": 15,
+  "entities": [
+    {
+      "meshRenderer": {
+        "asset": "Characters/BreathYou/BreathYou.gltf",
+        "sectionIndex": 0,
+        "shaderAsset": "Shaders/Toon.shader"
+      },
+      "name": "Body",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotationDegrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "visible": true
+    },
+    {
+      "meshRenderer": {
+        "asset": "Characters/BreathYou/BreathYou.gltf",
+        "sectionIndex": 1
+      },
+      "name": "Face",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotationDegrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "visible": true
+    },
+    {
+      "meshRenderer": {
+        "asset": "Characters/BreathYou/BreathYou.gltf",
+        "sectionIndex": 2
+      },
+      "name": "Eyes and lashes",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotationDegrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "visible": true
+    },
+    {
+      "meshRenderer": {
+        "asset": "Characters/BreathYou/BreathYou.gltf",
+        "sectionIndex": 3
+      },
+      "name": "Iris",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotationDegrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "visible": true
+    },
+    {
+      "meshRenderer": {
+        "asset": "Characters/BreathYou/BreathYou.gltf",
+        "sectionIndex": 4
+      },
+      "name": "Eye highlights",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotationDegrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "visible": true
+    },
+    {
+      "meshRenderer": {
+        "asset": "Characters/BreathYou/BreathYou.gltf",
+        "sectionIndex": 5,
+        "shaderAsset": "Shaders/Toon.shader"
+      },
+      "name": "Hair",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotationDegrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "visible": true
+    },
+    {
+      "meshRenderer": {
+        "asset": "Characters/BreathYou/BreathYou.gltf",
+        "sectionIndex": 6,
+        "shaderAsset": "Shaders/Toon.shader"
+      },
+      "name": "Dark fabric",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotationDegrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "visible": true
+    },
+    {
+      "meshRenderer": {
+        "asset": "Characters/BreathYou/BreathYou.gltf",
+        "sectionIndex": 7,
+        "shaderAsset": "Shaders/Toon.shader"
+      },
+      "name": "Crimson fabric",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotationDegrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "visible": true
+    },
+    {
+      "meshRenderer": {
+        "asset": "Characters/BreathYou/BreathYou.gltf",
+        "sectionIndex": 8,
+        "shaderAsset": "Shaders/Toon.shader"
+      },
+      "name": "Crimson trim",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotationDegrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "visible": true
+    },
+    {
+      "meshRenderer": {
+        "asset": "Characters/BreathYou/BreathYou.gltf",
+        "sectionIndex": 9,
+        "shaderAsset": "Shaders/Toon.shader"
+      },
+      "name": "White fabric",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotationDegrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "visible": true
+    },
+    {
+      "meshRenderer": {
+        "asset": "Characters/BreathYou/BreathYou.gltf",
+        "sectionIndex": 10,
+        "shaderAsset": "Shaders/Lit.shader"
+      },
+      "name": "Flowers",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotationDegrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "visible": true
+    },
+    {
+      "meshRenderer": {
+        "asset": "Characters/BreathYou/BreathYou.gltf",
+        "sectionIndex": 11
+      },
+      "name": "Arm marking",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotationDegrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "visible": true
+    },
+    {
+      "meshRenderer": {
+        "asset": "Characters/BreathYou/BreathYou.gltf",
+        "sectionIndex": 12
+      },
+      "name": "Hair shadow",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotationDegrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "visible": true
+    },
+    {
+      "meshRenderer": {
+        "asset": "Characters/BreathYou/BreathYou.gltf",
+        "sectionIndex": 13
+      },
+      "name": "Blush",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotationDegrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "visible": true
+    },
+    {
+      "directionalLight": {
+        "color": [
+          1,
+          0.98,
+          0.97
+        ],
+        "direction": [
+          -0.32,
+          0.65,
+          0.74
+        ],
+        "intensity": 1.05
+      },
+      "name": "Studio key light",
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotationDegrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "visible": true
+    },
+    {
+      "camera": {
+        "farClip": 100,
+        "nearClip": 0.01,
+        "verticalFovDegrees": 34
+      },
+      "name": "Portrait",
+      "transform": {
+        "position": [
+          -0.112,
+          1.37,
+          1.32
+        ],
+        "rotationDegrees": [
+          0,
+          -5,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "visible": true
+    },
+    {
+      "camera": {
+        "farClip": 100,
+        "nearClip": 0.01,
+        "verticalFovDegrees": 33
+      },
+      "name": "Three-quarter",
+      "transform": {
+        "position": [
+          0.787,
+          0.818,
+          2.937
+        ],
+        "rotationDegrees": [
+          0,
+          15,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "visible": true
+    }
+  ],
+  "version": 2
+}

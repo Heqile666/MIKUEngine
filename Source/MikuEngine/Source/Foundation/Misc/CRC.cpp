@@ -1,5 +1,5 @@
 ﻿#include"mikupch.h"
-#include <Foundation/FundamentalTypes.h>
+#include "Misc.h"
 
 namespace MIKU
 {

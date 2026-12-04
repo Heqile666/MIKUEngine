@@ -1,11 +1,23 @@
 ﻿#include "mikupch.h"
 #include <Rendering/RenderBackend/RenderBackendInterface.h>
 #include "Direct3D12RenderBackend/Direct3D12RenderBackend.h"
+#include <stdexcept>
 
 
 
 namespace MIKU 
 {
+    RenderBackend* RenderBackendCreateInstance(const RenderBackendDesc* desc)
+    {
+        if (!desc || desc->type != RenderBackendType::Direct3D12)
+        { MIKU_CORE_ERROR("Only Direct3D12 is implemented"); return nullptr; }
+        return RenderBackendCreateDirect3D12(desc);
+    }
+
+    void RenderBackendDestroyInstance(RenderBackend* backend)
+    {
+        if (backend) { RenderBackendDestroyDirect3D12(backend); }
+    }
 	const uint64 RenderBackendBufferSubresourceRange::WholeSize = ~0ULL;
 	const RenderBackendBufferSubresourceRange RenderBackendBufferSubresourceRange::Whole = RenderBackendBufferSubresourceRange(0, RenderBackendBufferSubresourceRange::WholeSize);
 
@@ -43,27 +55,4 @@ namespace MIKU
 		RenderBackendColorComponentFlags::RGB  // writeMask
 	};
 
-	RenderBackend* RenderBackendCreateInstance(const RenderBackendDesc* desc) 
-	{
-		RenderBackend* backend = nullptr;
-		if (desc->type == RenderBackendType::Vulkan)
-		{
-			//backend = RenderBackendCreateVulkan(desc);
-		}
-		else if(desc->type == RenderBackendType::Direct3D12)
-		{
-			backend = RenderBackendCreateDirect3D12(desc);
-		}
-		else 
-		{
-			MIKU_CORE_ERROR("UnKnown RenderBackendType!");
-		}
-
-		return backend;
-	}
-	
-	void RenderBackendDestoryInstance(RenderBackend* backend) 
-	{
-	
-	}
 }

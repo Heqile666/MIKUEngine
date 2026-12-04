@@ -1,7 +1,9 @@
 ﻿#pragma once
 
 #include "Direct3D12RenderBackendCommon.h"
+#include "Direct3D12RenderBackendDefinitions.h"
 
+#include <deque>
 #include <wrl/client.h>
 
 #include <dxgi1_6.h>
@@ -60,30 +62,6 @@ namespace MIKU
 		}
 
 	}
-	uint32 GetDepthStencilViewIndex(RenderBackendDepthStencilAccessType accessType)
-	{
-		switch (accessType)
-		{
-		case RenderBackendDepthStencilAccessType::DepthNoAccess_StencilNoAccess:
-		case RenderBackendDepthStencilAccessType::DepthNoAccess_StencilWrite:
-		case RenderBackendDepthStencilAccessType::DepthWrite_StencilNoAccess:
-		case RenderBackendDepthStencilAccessType::DepthWrite_StencilWrite:
-			return 0u;
-		case RenderBackendDepthStencilAccessType::DepthReadOnly_StencilNoAccess:
-		case RenderBackendDepthStencilAccessType::DepthReadOnly_StencilWrite:
-			return 1u;
-		case RenderBackendDepthStencilAccessType::DepthNoAccess_StencilReadOnly:
-		case RenderBackendDepthStencilAccessType::DepthWrite_StencilReadOnly:
-			return 2u;
-		case RenderBackendDepthStencilAccessType::DepthReadOnly_StencilReadOnly:
-			return 3u;
-		default:
-			assert(false && "Unknown D3D12DepthStencilAccessType");
-			return ~0u;
-		}
-
-	}
-
 	struct D3D12Adapter
 	{
 		Microsoft::WRL::ComPtr<IDXGIAdapter> dxgiAdapter;
@@ -160,40 +138,17 @@ namespace MIKU
 			return queue.Get();
 		}
 
-		uint64 SignalFence() 
-		{
-			uint64 valueToSignal = ++lastSignaledValue;
-			D3D12_CHECK(queue->Signal(fence.Get(),valueToSignal));
-			return valueToSignal;
-		}
+		uint64 SignalFence();
+		uint64 GetCompletedFenceValue() const;
+		bool WaitForFenceValue(uint64 value) const;
 	};
 
 	struct D3D12SubmissionWorkload
 	{
-		struct Fence 
-		{
-			Microsoft::WRL::ComPtr<ID3D12Fence> fence;
-			uint64 value;
-			Fence(Microsoft::WRL::ComPtr<ID3D12Fence>&& fence, uint64)
-				:fence(std::move(fence))
-				, value(value)
-			{
-
-			}
-		};
-		D3D12CommandQueue* commandQueue;
-
-		uint64 completionFenceValue;
-
-		std::vector<Fence> fencesToWait;
-		std::vector<Fence> fencesToSignal;
-
-		std::vector<D3D12CommandList*> commandListsToExecute;
-
-		std::vector<D3D12CommandAllocator*> commandAllocatorsToRelease;
-
+		std::unique_ptr<D3D12CommandAllocator> allocator;
+		std::unique_ptr<D3D12CommandList> commandList;
+		uint64 completionFenceValue = UINT64_MAX;
 	};
-
 
 	struct D3D12Buffer 
 	{
@@ -214,6 +169,7 @@ namespace MIKU
 		int bindlessResourceDescriptorIndexCBV;
 		int bindlessResourceDescriptorIndexSRV;
 		int bindlessResourceDescriptorIndexUAV;
+		std::vector<D3D12_CPU_DESCRIPTOR_HANDLE> descriptors;
 
 		//about raytracing
 		struct ShaderBindingTable
@@ -283,6 +239,7 @@ namespace MIKU
 		std::vector<D3D12_PLACED_SUBRESOURCE_FOOTPRINT> footprints;
 		std::vector<UINT64> rowSizesInBytes;
 		std::vector<UINT> numRows;
+		std::vector<uint8> readbackData;
 
 		D3D12ShaderResourceView* GetShaderResourceView(uint32 mipSlice) 
 		{
@@ -371,6 +328,7 @@ namespace MIKU
 
 	struct D3D12Shader 
 	{
+		std::vector<uint8> code;
 		D3D12_SHADER_BYTECODE bytecode;
 		std::wstring entryFunctionName;
 		uint32 hash;
@@ -441,7 +399,6 @@ namespace MIKU
 
 		uint32 numBuffers;
 		RenderBackendTextureHandle buffers[RenderBackendMaxSwapChainBufferCount];
-		Microsoft::WRL::ComPtr<ID3D12Fence> frameFences[RenderBackendMaxSwapChainBufferCount];
 
 		IDXGISwapChain1* GetIDXGISwapChain1() 
 		{
@@ -463,11 +420,6 @@ namespace MIKU
 			return dxgiSwapChain4.Get();
 		}
 
-		ID3D12Fence* GetFrameFence(uint32 bufferIndex) 
-		{
-			return frameFences[bufferIndex].Get();
-		}
-
 		uint32 GetBufferCount() const 
 		{
 			return numBuffers;
@@ -482,7 +434,7 @@ namespace MIKU
 	struct D3D12RenderBackendHandleManager 
 	{
 		std::vector<uint32> freeIndices;
-		uint32 nextIndex;
+		uint32 nextIndex = 0;
 
 		template<typename HandleType>
 		HandleType Allocate(uint32 deviceMask = ~0U) 
@@ -505,7 +457,7 @@ namespace MIKU
 		template<typename HandleType>
 		void Free(HandleType handle) 
 		{
-			uint32 index = ((RenderBackendHandle)handle).GetIndex();
+			uint32 index = handle.GetIndex();
 			freeIndices.push_back(index);
 		}
 	
@@ -520,12 +472,12 @@ namespace MIKU
 		}
 
 
-		~D3D12Device()
-		{
-
-		}
+        ~D3D12Device();
+        Microsoft::WRL::ComPtr<ID3D12InfoQueue1> debugQueue;
+        DWORD messageCallbackCookie{};
 
 		D3D12RenderBackend* backend;
+        uint64 submittedDrawCalls = 0;
 
 		struct DeviceMask
 		{
@@ -539,7 +491,7 @@ namespace MIKU
 		DeviceMask mask;
 		const DeviceMask& GetMask() const { return mask; }
 
-		std::vector<D3D12SubmissionWorkload*> workloads;
+		std::deque<D3D12SubmissionWorkload> workloads;
 
 		struct D3D12DescriptorAllocator 
 		{
@@ -603,7 +555,7 @@ namespace MIKU
 		Microsoft::WRL::ComPtr<ID3D12Device5> device5;
 		Microsoft::WRL::ComPtr<ID3D12Device10> device10;
 
-		D3D12CommandQueue* commandQueues[(uint32)D3D12CommandQueueType::Count];
+		D3D12CommandQueue* commandQueues[(uint32)D3D12CommandQueueType::Count] = {};
 
 		std::vector<D3D12CommandAllocator*> commandAllocators[RenderBackendQueueFamilyCount];
 		std::vector<D3D12CommandList*> commandLists[RenderBackendQueueFamilyCount];
@@ -652,8 +604,8 @@ namespace MIKU
 		D3D12DescriptorAllocator dsvDescriptorAllocator;
 
 		//Bindless
-		D3D12DescriptorHeap* resourceDescriptorHeap;
-		D3D12DescriptorHeap* samplerDescriptorHeap;
+		D3D12DescriptorHeap* resourceDescriptorHeap = nullptr;
+		D3D12DescriptorHeap* samplerDescriptorHeap = nullptr;
 
 		Microsoft::WRL::ComPtr<ID3D12RootSignature> rootSignature;
 
@@ -792,12 +744,18 @@ namespace MIKU
 		D3D12CommandAllocator* AllocateCommandAllocator(D3D12CommandQueueType queueType) 
 		{
 			D3D12CommandAllocator* commandAllocator = nullptr;
-			auto& commandAllocatorPool = commandAllocators[(uint32)queueType];
+			std::vector<D3D12CommandAllocator*>& commandAllocatorPool = commandAllocators[(uint32)queueType];
 
 			if (commandAllocatorPool.empty()) 
 			{
 				commandAllocator = new D3D12CommandAllocator();
-				D3D12_CHECK(device->CreateCommandAllocator(GetD3D12CommandListType(queueType),IID_PPV_ARGS(&commandAllocator->allocator)));
+				const HRESULT result = device->CreateCommandAllocator(GetD3D12CommandListType(queueType), IID_PPV_ARGS(&commandAllocator->allocator));
+                if (FAILED(result))
+                {
+                    MIKU_CORE_ERROR("Cannot create D3D12 command allocator (HRESULT {:#x})", uint32(result));
+                    delete commandAllocator;
+                    return nullptr;
+                }
 				commandAllocator->queueType = queueType;
 			}
 			else 
@@ -814,71 +772,48 @@ namespace MIKU
 		void ReleaseCommandAllocator(D3D12CommandAllocator* allocator) 
 		{
 			assert(allocator);
-			D3D12_CHECK(allocator->GetID3D12CommandAllocator()->Reset());
-			auto& commandAllocatorPool = commandAllocators[(uint32)allocator->queueType];
+			const HRESULT result = allocator->GetID3D12CommandAllocator()->Reset();
+            if (FAILED(result))
+            {
+                MIKU_CORE_ERROR("Cannot recycle D3D12 command allocator (HRESULT {:#x})", uint32(result));
+                delete allocator;
+                return;
+            }
+			std::vector<D3D12CommandAllocator*>& commandAllocatorPool = commandAllocators[(uint32)allocator->queueType];
 			commandAllocatorPool.push_back(allocator);
 		}
 
-		D3D12CommandList* AllocateCommandList(D3D12CommandAllocator* commandAllocator)
-		{
-			D3D12CommandQueueType queueType = commandAllocator->queueType;
-			D3D12CommandList* commandList = nullptr;
-			auto& commandListPool = commandLists[(uint32)queueType];
-			if (commandListPool.empty()) 
-			{
-				commandList = new D3D12CommandList();
-				switch (queueType) 
-				{
-					case D3D12CommandQueueType::Direct:
-					case D3D12CommandQueueType::Compute:
-					{
-						D3D12_CHECK(device->CreateCommandList(
-							0,
-							GetD3D12CommandListType(queueType),
-							commandAllocator->GetID3D12CommandAllocator(),
-							nullptr,
-							IID_PPV_ARGS(&commandList->graphicsCommandList)));
+        D3D12CommandList* AllocateCommandList(D3D12CommandAllocator* allocator)
+        {
+            if (!allocator) { return nullptr; }
+            const D3D12CommandQueueType queueType = allocator->queueType;
+            std::vector<D3D12CommandList*>& pool = commandLists[uint32(queueType)];
+            if (!pool.empty())
+            {
+                std::unique_ptr<D3D12CommandList> list(pool.back());
+                pool.pop_back();
+                const HRESULT result = list->graphicsCommandList->Reset(allocator->GetID3D12CommandAllocator(), nullptr);
+                if (FAILED(result)) { MIKU_CORE_ERROR("Cannot reset D3D12 command list (HRESULT {:#x})", uint32(result)); return nullptr; }
+                return list.release();
+            }
 
-						commandList->commandList = commandList->graphicsCommandList;
-
-						D3D12_CHECK(commandList->commandList->QueryInterface(IID_PPV_ARGS(&commandList->graphicsCommandList4)));
-						D3D12_CHECK(commandList->commandList->QueryInterface(IID_PPV_ARGS(&commandList->graphicsCommandList6)));
-						D3D12_CHECK(commandList->commandList->QueryInterface(IID_PPV_ARGS(&commandList->graphicsCommandList7)));
-					}break;
-					case D3D12CommandQueueType::Copy:
-					{
-						D3D12_CHECK(device->CreateCommandList(
-							0,
-							GetD3D12CommandListType(queueType),
-							commandAllocator->GetID3D12CommandAllocator(),
-							nullptr,
-							IID_PPV_ARGS(&commandList->commandList)
-						));
-					}break;
-					default: 
-					{
-						assert(false);
-						std::abort();
-						return commandList;
-					}
-				}
-				commandList->queueType = queueType;
-				D3D12_CHECK(commandList->commandList->SetName(L"D3D12CommandList"));
-			}
-			else 
-			{
-				commandList = commandListPool.back();
-				commandListPool.pop_back();
-				commandList->GetID3D12GraphicsCommandList()->Reset(commandAllocator->GetID3D12CommandAllocator(), nullptr);
-			}
-			assert(commandList);
-			return commandList;
-		}
+            std::unique_ptr<D3D12CommandList> list = std::make_unique<D3D12CommandList>();
+            list->queueType = queueType;
+            const HRESULT result = device->CreateCommandList(0, GetD3D12CommandListType(queueType), allocator->GetID3D12CommandAllocator(),
+                                                             nullptr, IID_PPV_ARGS(&list->graphicsCommandList));
+            if (FAILED(result)) { MIKU_CORE_ERROR("Cannot create D3D12 command list (HRESULT {:#x})", uint32(result)); return nullptr; }
+            list->commandList = list->graphicsCommandList;
+            if (FAILED(list->commandList.As(&list->graphicsCommandList4)) || FAILED(list->commandList.As(&list->graphicsCommandList6)) ||
+                FAILED(list->commandList.As(&list->graphicsCommandList7)))
+            { MIKU_CORE_ERROR("Required D3D12 command list interfaces are unavailable"); return nullptr; }
+            list->commandList->SetName(L"D3D12CommandList");
+            return list.release();
+        }
 
 		void ReleaseCommandList(D3D12CommandList* commandList) 
 		{
 			assert(commandList);
-			auto& commandListPool = commandLists[(uint32)commandList->queueType];
+			std::vector<D3D12CommandList*>& commandListPool = commandLists[(uint32)commandList->queueType];
 			commandListPool.push_back(commandList);
 		}
 
@@ -891,6 +826,7 @@ namespace MIKU
 			{
 				bufferIndex = freeBuffers.back();
 				freeBuffers.pop_back();
+				buffers[bufferIndex] = new D3D12Buffer();
 			}
 			else
 			{
@@ -963,10 +899,7 @@ namespace MIKU
 			assert(buffer->resource == nullptr);
 			assert(buffer->allocation == nullptr);
 
-			// 需要注意：这里的 allocator 需要在外部初始化和赋值，否则是空指针
-			Microsoft::WRL::ComPtr<D3D12MA::Allocator> allocator;
-
-			// 通过 D3D12MA 分配器创建资源和分配显存，合并一步完成
+			// 通过设备持有的 D3D12MA 分配器创建资源和分配显存
 			D3D12_CHECK(allocator->CreateResource3(
 				&allocationDesc,       // 内存分配描述
 				&resourceDesc,         // 资源描述
@@ -1054,7 +987,7 @@ namespace MIKU
 						0,
 						buffer->size);
 
-					SubmitCopyWorkload(copyWorkload);
+					if (!SubmitCopyWorkload(copyWorkload)) { ReleaseBuffer(index); return UINT32_MAX; }
 				}
 			}
 
@@ -1067,6 +1000,7 @@ namespace MIKU
 				};
 			
 				buffer->descriptor = resourceDescriptorAllocator.Allocate();
+				buffer->descriptors.push_back(buffer->descriptor);
 				device->CreateConstantBufferView(&cbcDesc, buffer->descriptor);
 
 				buffer->bindlessResourceDescriptorIndexCBV = AllocateResourceDescriptorIndex();
@@ -1100,6 +1034,7 @@ namespace MIKU
 				};
 
 				buffer->descriptor = resourceDescriptorAllocator.Allocate();
+				buffer->descriptors.push_back(buffer->descriptor);
 				device->CreateShaderResourceView(buffer->GetID3D12Resource(), &srvDesc, buffer->descriptor);
 
 				buffer->bindlessResourceDescriptorIndexSRV = AllocateResourceDescriptorIndex();
@@ -1134,6 +1069,7 @@ namespace MIKU
 				};
 			
 				buffer->descriptor = resourceDescriptorAllocator.Allocate();
+				buffer->descriptors.push_back(buffer->descriptor);
 				device->CreateUnorderedAccessView(buffer->GetID3D12Resource(),nullptr,&uavDesc,buffer->descriptor);
 
 				buffer->bindlessResourceDescriptorIndexUAV = AllocateResourceDescriptorIndex();
@@ -1303,6 +1239,7 @@ namespace MIKU
 			{
 				textureIndex = freeTextures.back();
 				freeTextures.pop_back();
+				textures[textureIndex] = new D3D12Texture();
 			}
 			else 
 			{
@@ -1332,6 +1269,18 @@ namespace MIKU
 				GetD3D12ResourceFlags(desc->flags)
 
 			};
+			const DXGI_FORMAT viewFormat = resourceDesc.Format;
+			if (EnumClassHasFlags(desc->flags, RenderBackendTextureCreateFlags::DepthStencil | RenderBackendTextureCreateFlags::ShaderResource))
+			{
+				switch (viewFormat)
+				{
+				case DXGI_FORMAT_D16_UNORM: resourceDesc.Format = DXGI_FORMAT_R16_TYPELESS; break;
+				case DXGI_FORMAT_D32_FLOAT: resourceDesc.Format = DXGI_FORMAT_R32_TYPELESS; break;
+				case DXGI_FORMAT_D24_UNORM_S8_UINT: resourceDesc.Format = DXGI_FORMAT_R24G8_TYPELESS; break;
+				case DXGI_FORMAT_D32_FLOAT_S8X24_UINT: resourceDesc.Format = DXGI_FORMAT_R32G8X24_TYPELESS; break;
+				default: break;
+				}
+			}
 
 			//默认堆
 			D3D12MA::ALLOCATION_DESC allocationDesc =
@@ -1346,13 +1295,16 @@ namespace MIKU
 			// D3D12的资源屏障Barrier机制，描述该资源的用途
 			D3D12_BARRIER_LAYOUT initialLayout = ConvertToD3D12BarrierLayout(desc->initialState);
 			D3D12_CLEAR_VALUE optimizedClearValue = {};
-			optimizedClearValue.Color[0] = desc->clearValue.colorValue.float32[0];
-			optimizedClearValue.Color[1] = desc->clearValue.colorValue.float32[1];
-			optimizedClearValue.Color[2] = desc->clearValue.colorValue.float32[2];
-			optimizedClearValue.Color[3] = desc->clearValue.colorValue.float32[3];
-			optimizedClearValue.DepthStencil.Depth = desc->clearValue.depthStencilValue.depth;
-			optimizedClearValue.DepthStencil.Stencil = desc->clearValue.depthStencilValue.stencil; // TODO
-			optimizedClearValue.Format = resourceDesc.Format;
+			if (desc->clearValue.clearOp == RenderBackendTextureClearValue::ClearOp::DepthStencil)
+			{
+				optimizedClearValue.DepthStencil.Depth = desc->clearValue.depthStencilValue.depth;
+				optimizedClearValue.DepthStencil.Stencil = static_cast<UINT8>(desc->clearValue.depthStencilValue.stencil);
+			}
+			else if (desc->clearValue.clearOp == RenderBackendTextureClearValue::ClearOp::Color)
+			{
+				std::copy_n(desc->clearValue.colorValue.float32, 4, optimizedClearValue.Color);
+			}
+			optimizedClearValue.Format = viewFormat;
 			bool useClearValue = EnumClassHasFlags(desc->flags,RenderBackendTextureCreateFlags::RenderTarget)|| EnumClassHasFlags(desc->flags,RenderBackendTextureCreateFlags::DepthStencil);
 
 			D3D12_CHECK(allocator->CreateResource3(
@@ -1372,7 +1324,7 @@ namespace MIKU
 			texture->depth = desc->depth;
 			texture->mipLevels = desc->mipLevelCount;
 			texture->arraySize = desc->arrayLayerCount;
-			texture->format = resourceDesc.Format;
+			texture->format = viewFormat;
 			texture->initialState = desc->initialState;
 			texture->isSwapChainBuffer = false;
 			texture->clearValue = optimizedClearValue;
@@ -1387,7 +1339,7 @@ namespace MIKU
 			texture->totalSize = 0;
 			texture->footprints.resize(numSubresource);
 			texture->rowSizesInBytes.resize(numSubresource);
-			texture->numRows.reserve(numSubresource);
+			texture->numRows.resize(numSubresource);
 
 			//获取纹理的GPU布局信息到texture中的各种vector中
 			device10->GetCopyableFootprints1(
@@ -1439,7 +1391,7 @@ namespace MIKU
 						&srcTextureCopyLocation,
 						nullptr);
 				}
-				SubmitCopyWorkload(copyWorkload);
+				if (!SubmitCopyWorkload(copyWorkload)) { ReleaseTexture(index); return UINT32_MAX; }
 #else
 				//上传数据在CPU上的布局信息
 				std::vector<D3D12_SUBRESOURCE_DATA> subresourceData(1);
@@ -1543,7 +1495,7 @@ namespace MIKU
 				
 				}
 
-				SubmitCopyWorkload(copyWorkload);	
+				if (!SubmitCopyWorkload(copyWorkload)) { ReleaseTexture(index); return UINT32_MAX; }
 #endif
 			}
 
@@ -2019,8 +1971,8 @@ namespace MIKU
 			D3D12_RESOURCE_STATES initialResourceState = D3D12_RESOURCE_STATE_COMMON,
 			const wchar_t* resourceName = nullptr)
 		{
-			auto uploadHeapProperties = CD3DX12_HEAP_PROPERTIES(D3D12_HEAP_TYPE_DEFAULT);
-			auto bufferDesc = CD3DX12_RESOURCE_DESC::Buffer(bufferSize,D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS | D3D12_RESOURCE_FLAG_RAYTRACING_ACCELERATION_STRUCTURE);
+			CD3DX12_HEAP_PROPERTIES uploadHeapProperties(D3D12_HEAP_TYPE_DEFAULT);
+			CD3DX12_RESOURCE_DESC bufferDesc = CD3DX12_RESOURCE_DESC::Buffer(bufferSize,D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS | D3D12_RESOURCE_FLAG_RAYTRACING_ACCELERATION_STRUCTURE);
 
 			pDevice->CreateCommittedResource(
 				&uploadHeapProperties,
@@ -2044,8 +1996,8 @@ namespace MIKU
 			const wchar_t* resourceName = nullptr
 		) 
 		{
-			auto uploadHeapProperties = CD3DX12_HEAP_PROPERTIES(D3D12_HEAP_TYPE_UPLOAD);
-			auto bufferDesc = CD3DX12_RESOURCE_DESC::Buffer(dataSize);
+			CD3DX12_HEAP_PROPERTIES uploadHeapProperties(D3D12_HEAP_TYPE_UPLOAD);
+			CD3DX12_RESOURCE_DESC bufferDesc = CD3DX12_RESOURCE_DESC::Buffer(dataSize);
 			//上传堆的资源位于cpu中
 			pDevice->CreateCommittedResource(
 				&uploadHeapProperties,
@@ -2159,7 +2111,8 @@ namespace MIKU
 
 			D3D12Shader* shader = shaders[index];
 
-			shader->bytecode.pShaderBytecode = desc->code;
+			shader->code.assign(static_cast<const uint8*>(desc->code), static_cast<const uint8*>(desc->code) + desc->codeSize);
+			shader->bytecode.pShaderBytecode = shader->code.data();
 			shader->bytecode.BytecodeLength = desc->codeSize;
 			shader->entryFunctionName = D3D12Utils::Widen(desc->entryFunctionName);
 			shader->hash = CRC32(desc->code, desc->codeSize);
@@ -2167,30 +2120,11 @@ namespace MIKU
 			return index;
 		}
 
-		void Tick() 
-		{
-			//这里为什么用指针的引用？因为可以直接修改原指针的指向的地址
-			//如果不加引用，那么就是简单复制一个指向相同的地址的指针而已
-			//这个时候workload = nullptr 只是将复制的指针置空
-			for (D3D12SubmissionWorkload*& workload : workloads) 
-			{
-				if (workload->commandQueue->fence->GetCompletedValue() >= workload->completionFenceValue)
-				{
-					for (D3D12CommandAllocator* commandAllocator : workload->commandAllocatorsToRelease) 
-					{
-						ReleaseCommandAllocator(commandAllocator);
-					}
-					delete workload;
-					workload = nullptr;
-
-				}
-			
-			}
-			workloads.erase(std::remove(workloads.begin(), workloads.end(), nullptr), workloads.end());
-		}
-
+		void Tick();
 		bool Init(D3D12RenderBackend* backend, D3D12Adapter* adapter);
 		void Exit();
+		void ReleaseBuffer(uint32 index);
+		void ReleaseTexture(uint32 index);
 	
 
 		//用于将数据上传到上传堆，在从上传堆复制到默认堆
@@ -2228,48 +2162,20 @@ namespace MIKU
 		}
 
 
-		void WaitIdle() const
+		uint64 SignalGraphicsCompletion();
+		bool WaitIdle() const;
+
+		bool SubmitCopyWorkload(const CopyWorkload& workload)
 		{
-#if 1
-			Microsoft::WRL::ComPtr<ID3D12Fence> fence;
-
-			//创建围栏，fence是GPU和CPU都能访问到的地方
-			D3D12_CHECK(device->CreateFence(0, D3D12_FENCE_FLAG_NONE, IID_PPV_ARGS(&fence)));
-			//CPU端将围栏fence设置为0
-			D3D12_CHECK(fence->Signal(0));
-			for (const auto& commandQueue : commandQueues)
-			{
-				if (commandQueue)
-				{
-					//向命令队列添加Signal GPU命令,将fence的值设置为1
-					D3D12_CHECK(commandQueue->GetID3D12CommandQueue()->Signal(fence.Get(), 1));
-					
-					//cpu端查询fence的值是不是小于1
-					if (fence->GetCompletedValue() < 1)
-					{
-						//阻塞当前 CPU 线程，直到 fence 值达到 1
-						D3D12_CHECK(fence->SetEventOnCompletion(1, NULL));
-					}
-				//重置fence值为0
-					D3D12_CHECK(fence->Signal(0));
-				}
-
-			}
-#endif // 1
-		}
-
-
-		void SubmitCopyWorkload(const CopyWorkload& workload) 
-		{
-			workload.commandList->Close();
+			if (FAILED(workload.commandList->Close())) { return Log::Error("Cannot close D3D12 upload commands"); }
 			ID3D12CommandList* commandlists[] = { workload.commandList.Get()};
-			workload.commandList.GetAddressOf();
 
 			GetCommandQueue(D3D12CommandQueueType::Direct)->GetID3D12CommandQueue()->ExecuteCommandLists(1, commandlists);
 
-			WaitIdle();
+			if (!WaitIdle()) { return false; }
 
 			copyWorkLoadFreeList.push_back(workload);
+			return true;
 		}
 		
 		D3D12ComputePipelineState* FindOrCreateComputePipelineState(D3D12Shader* shader) 
@@ -2424,7 +2330,13 @@ namespace MIKU
 					graphicsPipelineStateDesc.RTVFormats[i] = renderPass->renderTargetFormats[i];
 				}
 
-				D3D12_CHECK(device->CreateGraphicsPipelineState(&graphicsPipelineStateDesc, IID_PPV_ARGS(&newGraphicsPipelineState->stateObject)));
+				const HRESULT result = device->CreateGraphicsPipelineState(&graphicsPipelineStateDesc, IID_PPV_ARGS(&newGraphicsPipelineState->stateObject));
+                if (FAILED(result))
+                {
+                    MIKU_CORE_ERROR("Cannot create graphics pipeline (HRESULT {:#x})", static_cast<uint32>(result));
+                    delete newGraphicsPipelineState;
+                    return nullptr;
+                }
 					
 			}
 
@@ -2444,17 +2356,22 @@ namespace MIKU
 	class D3D12RenderBackend : public RenderBackend 
 	{
 	public:
+        uint64 GetSubmittedDrawCalls() const override { return numDevices ? devices[0]->submittedDrawCalls : 0; }
 		RenderBackendType GetType() const override 
 		{
 			return RenderBackendType::Direct3D12;
 		}
 	
+		D3D12Device* GetGraphicsDevice() const;
 		bool Init(const RenderBackendDesc* desc);
 		void Exit();
 		void Tick() override;
-		void CreateRenderDevices(PhysicalDeviceID* physicalDeviceIDs, uint32 numDevices, uint32* outDeviceMasks) override;
+		bool CreateRenderDevices(PhysicalDeviceID* physicalDeviceIDs, uint32 numDevices, uint32* outDeviceMasks) override;
 		void DestroyRenderDevices() override;
-		void FlushRenderDevices() override;
+		bool FlushRenderDevices() override;
+		uint64 SignalFrameCompletion() override;
+		bool IsFrameComplete(uint64 value) override;
+		bool WaitForFrameCompletion(uint64 value) override;
 		RenderBackendDeviceContext GetNativeDevice() override;
 		RenderBackendSwapChainHandle CreateSwapChain(const RenderBackendSwapChainDesc* desc)override;
 		void DestroySwapChain(RenderBackendSwapChainHandle swapChain) override;
@@ -2468,8 +2385,9 @@ namespace MIKU
 		void DestroyBuffer(RenderBackendBufferHandle buffer) override;
 		RenderBackendTextureHandle CreateTexture(const RenderBackendTextureDesc* desc, const void* data, const char* name) override;
 		void DestroyTexture(RenderBackendTextureHandle texture) override;
+		void DestroyCompletedTexture(RenderBackendTextureHandle texture) override;
 		void UploadTexture(RenderBackendTextureHandle handle, const RenderBackendTextureUploadDataDesc& data) override;
-		void GetTextureReadbackData(RenderBackendTextureHandle texture, void** data) override;
+		void GetTextureReadbackData(RenderBackendTextureHandle texture, void** data, RenderBackendResourceState currentState) override;
 		RenderBackendTextureViewHandle CreateTextureView(RenderBackendTextureHandle textureHandle, const RenderBackendTextureViewDesc* desc, int32* descriptor) override;
 		//RenderBackendTextureSRVHandle CreateTextureSRV(const RenderBackendTextureSRVDesc* desc, const char* name) override;
 		//RenderBackendTextureUAVHandle CreateTextureUAV(const RenderBackendTextureUAVDesc* desc, const char* name) override;
@@ -2484,11 +2402,13 @@ namespace MIKU
 		RenderBackendSamplerHandle CreateSampler(const RenderBackendSamplerDesc* desc, const char* name) override;
 		void DestroySampler(RenderBackendSamplerHandle sampler) override;
 		RenderBackendShaderHandle CreateShader(const RenderBackendShaderDesc* desc, const char* name) override;
+        bool ValidateGraphicsShaders(RenderBackendShaderHandle vertex, RenderBackendShaderHandle pixel,
+                                     RenderBackendTextureFormat color, RenderBackendTextureFormat depth) override;
 		void DestroyShader(RenderBackendShaderHandle shader) override;
 
 		RenderBackendTimingQueryHeapHandle CreateTimingQueryHeap(const RenderBackendTimingQueryHeapDesc* desc, const char* name) override;
 		void DestroyTimingQueryHeap(RenderBackendTimingQueryHeapHandle timingQueryHeap) override;
-		void SubmitCommandLists(RenderBackendCommandList** commandLists, uint32 numCommandLists, RenderBackendSwapChainHandle swapChain) override;
+		bool SubmitCommandLists(RenderBackendCommandList** commandLists, uint32 numCommandLists, RenderBackendSwapChainHandle swapChain) override;
 		/*RenderBackendRayTracingAccelerationStructureHandle CreateRayTracingBottomLevelAccelerationStructure(const RenderBackendRayTracingBottomLevelAccelerationStructureDesc* desc, const char* name) override;
 		RenderBackendRayTracingAccelerationStructureHandle CreateRayTracingTopLevelAccelerationStructure(const RenderBackendRayTracingTopLevelAccelerationStructureDesc* desc, const char* name) override;
 		RenderBackendRayTracingPipelineStateHandle CreateRayTracingPipelineState(const RenderBackendRayTracingPipelineStateDesc* desc, const char* name) override;
@@ -2520,14 +2440,14 @@ namespace MIKU
 		bool enableHardwareRayTracing;
 		D3D12RenderBackendHandleManager handleManager;
 	private:
+		D3D12CommandQueue* GetGraphicsQueue() const;
 		Microsoft::WRL::ComPtr<IDXGIFactory6> dxgiFactory;
-		uint32 numAdapters;
+		uint32 numAdapters = 0;
 		std::vector<D3D12Adapter*> adapters;
 
-		uint32 numDevices;
-		D3D12Device* devices[RenderBackendMaxDeviceCount];
-		Microsoft::WRL::ComPtr<ID3D12Device> d3d12Devices[RenderBackendMaxDeviceCount];
-		bool tearingSupported; //允许不等待垂直同步就呈现画面
+		uint32 numDevices = 0;
+		D3D12Device* devices[RenderBackendMaxDeviceCount] = {};
+		bool tearingSupported = false; //允许不等待垂直同步就呈现画面
 		HMODULE dxgiLibraryHandle = NULL;
 	};
 
@@ -2543,6 +2463,8 @@ namespace MIKU
 			//, activeRayTracingPipeline(nullptr)
 			, insideRenderPass(false) {}
 		virtual ~D3D12RenderBackendCommandListContext() = default;
+
+		uint64 drawCalls = 0;
 
 		inline D3D12CommandQueueType GetQueueFamily() const{ return queueType; }
 		inline D3D12CommandList* GetCommandList() const { return commandList; }

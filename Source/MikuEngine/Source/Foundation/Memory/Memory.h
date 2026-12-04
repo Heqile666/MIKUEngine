@@ -1,7 +1,12 @@
 ﻿#pragma once
 #include <cstddef>
+#include <cstdlib>
+#include "Foundation/Log/Log.h"
+#include "Foundation/FrameConfig.h"
 #include <corecrt_malloc.h>
 #include <Foundation/FundamentalTypes.h>
+#include <memory>
+#include <vector>
 
 
 #define MIKU_DEFAULT_ALIGNMENT uint64(8)
@@ -61,7 +66,6 @@ namespace MIKU
 		LinearArena(const char* name, uint64 size)
 			:name(name), size(size)
 		{
-			begin = malloc(size);
 		}
 		~LinearArena()
 		{
@@ -72,6 +76,11 @@ namespace MIKU
 
 		void* Alloc(uint64 size, uint64 alignment)
 		{
+			if (!begin)
+			{
+				begin = malloc(this->size);
+				if (!begin) { return nullptr; }
+			}
 			void* const p = Align(GetCurrent(), alignment);
 			void* const c = Add(p, size);
 			bool success = (c <= Add(begin, this->size));
@@ -130,8 +139,26 @@ namespace MIKU
 
 	};
 
-	extern LinearArena* GArena;
+	inline constexpr uint64 DefaultFrameArenaBytes = 16 * 1024 * 1024;
+	class FrameArenaPool
+	{
+	public:
+		explicit FrameArenaPool(uint32 frameCount = DefaultFramesInFlight, uint64 bytesPerSlot = DefaultFrameArenaBytes);
+		FrameArenaPool(const FrameArenaPool&) = delete;
+		FrameArenaPool& operator=(const FrameArenaPool&) = delete;
 
+		// The caller has completed the fence for this slot. Slot zero is active after construction.
+		LinearArena* BeginFrame(uint32 frameSlot);
+		LinearArena* GetCurrentArena() const { return current; }
+	private:
+		std::vector<std::unique_ptr<LinearArena>> arenas;
+		LinearArena* current = nullptr;
+		uint64 bytesPerSlot;
+	};
+	// Non-owning alias for code that records commands against the active engine frame.
+	extern LinearArena* GArena;
+	// RenderSystem selects its current slot, and restores the standalone arena with nullptr on shutdown.
+	void SetCurrentFrameArena(LinearArena* arena);
 	void* ArenaRealloc(MemoryArena* arena, void* ptr, uint64 oldSize, uint64 newSize, uint64 alignment, const char* file, uint32 line);
 
 }

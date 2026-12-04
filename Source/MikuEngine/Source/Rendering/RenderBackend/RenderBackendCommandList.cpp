@@ -12,6 +12,7 @@ namespace MIKU
 		uint64 bytes)
 	{
 		RenderBackendCommandCopyBuffer* command = AllocateCommand<RenderBackendCommandCopyBuffer>(RenderBackendCommandCopyBuffer::Type);
+		if (!command) { return; }
 		command->srcBuffer = srcBuffer;
 		command->srcOffset = srcOffset;
 		command->dstBuffer = dstBuffer;
@@ -29,6 +30,7 @@ namespace MIKU
 		const Extent2D extent) 
 	{
 		RenderBackendCommandCopyTexture* command = AllocateCommand<RenderBackendCommandCopyTexture>(RenderBackendCommandCopyTexture::Type);
+		if (!command) { return; }
 		command->srcTexture = srcTexture;
 		command->srcOffset = { srcOffset.x, srcOffset.y, 0 };
 		command->srcSubresourceLayers = { srcMipLevel,0,1 };
@@ -44,6 +46,7 @@ namespace MIKU
 		uint32 data) 
 	{
 		RenderBackendCommandClearBufferUAV* command = AllocateCommand<RenderBackendCommandClearBufferUAV>(RenderBackendCommandClearBufferUAV::Type);
+		if (!command) { return; }
 		command->buffer = buffer;
 		command->data = data;
 	}
@@ -53,6 +56,7 @@ namespace MIKU
 		const RenderBackendTextureClearValue& clearColor) 
 	{
 		RenderBackendCommandClearTextureUAV* command = AllocateCommand<RenderBackendCommandClearTextureUAV>(RenderBackendCommandClearTextureUAV::Type);
+		if (!command) { return; }
 		command->uav = uav;
 		command->clearValue = clearColor;
 	
@@ -64,6 +68,7 @@ namespace MIKU
 	)
 	{
 		RenderBackendCommandBarriers* command = AllocateCommand<RenderBackendCommandBarriers>(RenderBackendCommandBarriers::Type, sizeof(RenderBackendCommandBarriers) + barrierCount * sizeof(RenderBackendBarrier));
+		if (!command) { return; }
 		command->barrierCount = barrierCount;
 		command->barriers = (RenderBackendBarrier*)(((uint8*)command) + sizeof(RenderBackendCommandBarriers));
 		memcpy(command->barriers, barriers, barrierCount * sizeof(RenderBackendBarrier));
@@ -74,7 +79,8 @@ namespace MIKU
 		uint32 region
 	)
 	{
-		auto* command = AllocateCommand<RenderBackendCommandBeginTimingQuery>(RenderBackendCommandBeginTimingQuery::Type);
+		RenderBackendCommandBeginTimingQuery* command = AllocateCommand<RenderBackendCommandBeginTimingQuery>(RenderBackendCommandBeginTimingQuery::Type);
+		if (!command) { return; }
 		command->timingQueryHeap = timingQueryHeap;
 		command->region = region;
 	}
@@ -83,7 +89,8 @@ namespace MIKU
 		RenderBackendTimingQueryHeapHandle timingQueryHeap,
 		uint32 region) 
 	{
-		auto* command = AllocateCommand<RenderBackendCommandEndTimingQuery>(RenderBackendCommandEndTimingQuery::Type);
+		RenderBackendCommandEndTimingQuery* command = AllocateCommand<RenderBackendCommandEndTimingQuery>(RenderBackendCommandEndTimingQuery::Type);
+		if (!command) { return; }
 		command->timingQueryHeap = timingQueryHeap;
 		command->region = region;
 	}
@@ -96,7 +103,8 @@ namespace MIKU
 		uint64 offset
 	)
 	{
-		auto* command = AllocateCommand<RenderBackendCommandResolveTimingQueryResults>(RenderBackendCommandResolveTimingQueryResults::Type);
+		RenderBackendCommandResolveTimingQueryResults* command = AllocateCommand<RenderBackendCommandResolveTimingQueryResults>(RenderBackendCommandResolveTimingQueryResults::Type);
+		if (!command) { return; }
 		command->timingQueryHeap = timingQueryHeap;
 		command->regionStart = regionStart;
 		command->regionCount = regionCount;
@@ -108,7 +116,8 @@ namespace MIKU
 		const char* name,
 		const Vector4f& color)
 	{
-		auto* command = AllocateCommand<RenderBackendCommandBeginDebugLabel>(RenderBackendCommandBeginDebugLabel::Type);
+		RenderBackendCommandBeginDebugLabel* command = AllocateCommand<RenderBackendCommandBeginDebugLabel>(RenderBackendCommandBeginDebugLabel::Type);
+		if (!command) { return; }
 		memcpy(&command->labelName, name, std::min(std::strlen(name) + 1, 255ull));
 		command->color[0] = color[0];
 		command->color[1] = color[1];
@@ -118,7 +127,8 @@ namespace MIKU
 
 	void RenderBackendCommandList::EndDebugLabel()
 	{
-		auto* command = AllocateCommand<RenderBackendCommandEndDebugLabel>(RenderBackendCommandEndDebugLabel::Type);
+		RenderBackendCommandEndDebugLabel* command = AllocateCommand<RenderBackendCommandEndDebugLabel>(RenderBackendCommandEndDebugLabel::Type);
+		if (!command) { return; }
 	}
 
 	void RenderBackendCommandList::SetComputePipelineState(RenderBackendShaderHandle computeShader)
@@ -148,6 +158,7 @@ namespace MIKU
 		uint32 threadGroupCountZ) 
 	{
 		RenderBackendCommandDispatch* command = AllocateCommand<RenderBackendCommandDispatch>(RenderBackendCommandDispatch::Type);
+		if (!command) { return; }
 		command->computeShader = computeShader;
 		command->threadGroupCountX = threadGroupCountX;
 		command->threadGroupCountY = threadGroupCountY;
@@ -170,6 +181,7 @@ namespace MIKU
 	)
 	{
 		RenderBackendCommandDispatchIndirect* command = AllocateCommand<RenderBackendCommandDispatchIndirect>(RenderBackendCommandDispatchIndirect::Type);
+		if (!command) { return; }
 		command->computeShader = computerShader;
 		command->argumentBuffer = argumentBuffer;
 		command->argumentBufferOffset = argumentBufferOffset;
@@ -183,6 +195,7 @@ namespace MIKU
 	)
 	{
 		RenderBackendCommandSetViewport* command = AllocateCommand<RenderBackendCommandSetViewport>(RenderBackendCommandSetViewport::Type);
+		if (!command) { return; }
 		command->viewportCount = viewportCount;
 		memcpy(command->viewports, viewports, viewportCount * sizeof(RenderBackendViewport));
 	}
@@ -193,6 +206,7 @@ namespace MIKU
 		uint32 scissorCount)
 	{
 		RenderBackendCommandSetScissor* command = AllocateCommand<RenderBackendCommandSetScissor>(RenderBackendCommandSetScissor::Type);
+		if (!command) { return; }
 		command->scissorCount = scissorCount;
 		memcpy(command->scissors, scissors, scissorCount * sizeof(RenderBackendScissor));
 	}
@@ -202,6 +216,7 @@ namespace MIKU
 	)
 	{
 		RenderBackendCommandSetStencilReference* command = AllocateCommand<RenderBackendCommandSetStencilReference>(RenderBackendCommandSetStencilReference::Type);
+		if (!command) { return; }
 		command->stencilReference = stencilReference;
 	}
 
@@ -210,12 +225,14 @@ namespace MIKU
 	)
 	{
 		RenderBackendCommandBeginRenderPass* command = AllocateCommand<RenderBackendCommandBeginRenderPass>(RenderBackendCommandBeginRenderPass::Type);
+		if (!command) { return; }
 		memcpy(command, &renderPassInfo, sizeof(RenderBackendRenderPassInfo));
 	}
 
 	void RenderBackendCommandList::EndRenderPass() 
 	{
 		RenderBackendCommandEndRenderPass* command = AllocateCommand<RenderBackendCommandEndRenderPass>(RenderBackendCommandEndRenderPass::Type);
+		if (!command) { return; }
 	}
 	
 	void RenderBackendCommandList::Draw(
@@ -232,6 +249,7 @@ namespace MIKU
 	)
 	{
 		RenderBackendCommandDraw* command = AllocateCommand<RenderBackendCommandDraw>(RenderBackendCommandDraw::Type);
+		if (!command) { return; }
 		command->vertexShader = vertexShader;
 		command->pixelShader = pixelShader;
 		command->pipelineState = graphicsPipelineState;
@@ -259,6 +277,7 @@ namespace MIKU
 	)
 	{
 		RenderBackendCommandDraw* command = AllocateCommand<RenderBackendCommandDraw>(RenderBackendCommandDraw::Type);
+		if (!command) { return; }
 		command->vertexShader = vertexShader;
 		command->pixelShader = pixelShader;
 		command->pipelineState = graphicsPipelineState;
@@ -284,6 +303,7 @@ namespace MIKU
 	)
 	{
 		RenderBackendCommandDrawIndirect* command = AllocateCommand<RenderBackendCommandDrawIndirect>(RenderBackendCommandDrawIndirect::Type);
+		if (!command) { return; }
 		command->vertexShader = vertexShader;
 		command->pixelShader = pixelShader;
 		command->pipelineState = graphicsPipelineState;
@@ -308,6 +328,7 @@ namespace MIKU
 	) 
 	{
 		RenderBackendCommandDrawIndirect* command = AllocateCommand<RenderBackendCommandDrawIndirect>(RenderBackendCommandDrawIndirect::Type);
+		if (!command) { return; }
 		command->vertexShader = vertexShader;
 		command->pixelShader = pixelShader;
 		command->pipelineState = graphicsPipelineState;
@@ -332,6 +353,7 @@ namespace MIKU
 	)
 	{
 		RenderBackendCommandDispatchMesh* command = AllocateCommand<RenderBackendCommandDispatchMesh>(RenderBackendCommandDispatchMesh::Type);
+		if (!command) { return; }
 		command->amplificationShader = amplificationShader;
 		command->meshShader = meshShader;
 		command->pixelShader = pixelShader;
@@ -357,6 +379,7 @@ namespace MIKU
 	)
 	{
 		RenderBackendCommandDispatchMeshIndirect* command = AllocateCommand<RenderBackendCommandDispatchMeshIndirect>(RenderBackendCommandDispatchMeshIndirect::Type);
+		if (!command) { return; }
 		command->amplificationShader = amplificationShader;
 		command->meshShader = meshShader;
 		command->pixelShader = pixelShader;
@@ -372,6 +395,7 @@ namespace MIKU
 		RenderBackendRayTracingAccelerationStructureHandle blas)
 	{
 		RenderBackendCommandBuildRayTracingBottomLevelAccelerationStructure* command = AllocateCommand<RenderBackendCommandBuildRayTracingBottomLevelAccelerationStructure>(RenderBackendCommandBuildRayTracingBottomLevelAccelerationStructure::Type);
+		if (!command) { return; }
 		command->srcBLAS = RenderBackendRayTracingAccelerationStructureHandle::Null;
 		command->dstBLAS = blas;
 	}
@@ -380,6 +404,7 @@ namespace MIKU
 		RenderBackendRayTracingAccelerationStructureHandle tlas)
 	{
 		RenderBackendCommandBuildRayTracingTopLevelAccelerationStructure* command = AllocateCommand<RenderBackendCommandBuildRayTracingTopLevelAccelerationStructure>(RenderBackendCommandBuildRayTracingTopLevelAccelerationStructure::Type);
+		if (!command) { return; }
 		command->srcTLAS = RenderBackendRayTracingAccelerationStructureHandle::Null;
 		command->dstTLAS = tlas;
 	}
@@ -389,6 +414,7 @@ namespace MIKU
 		RenderBackendRayTracingAccelerationStructureHandle dstTLAS)
 	{
 		RenderBackendCommandBuildRayTracingTopLevelAccelerationStructure* command = AllocateCommand<RenderBackendCommandBuildRayTracingTopLevelAccelerationStructure>(RenderBackendCommandBuildRayTracingTopLevelAccelerationStructure::Type);
+		if (!command) { return; }
 		command->srcTLAS = srcTLAS;
 		command->dstTLAS = dstTLAS;
 	}
@@ -398,6 +424,7 @@ namespace MIKU
 		RenderBackendRayTracingAccelerationStructureHandle dstBLAS)
 	{
 		RenderBackendCommandBuildRayTracingBottomLevelAccelerationStructure* command = AllocateCommand<RenderBackendCommandBuildRayTracingBottomLevelAccelerationStructure>(RenderBackendCommandBuildRayTracingBottomLevelAccelerationStructure::Type);
+		if (!command) { return; }
 		command->srcBLAS = srcBLAS;
 		command->dstBLAS = dstBLAS;
 	}
@@ -411,6 +438,7 @@ namespace MIKU
 		uint32 depth)
 	{
 		RenderBackendCommandDispatchRays* command = AllocateCommand<RenderBackendCommandDispatchRays>(RenderBackendCommandDispatchRays::Type);
+		if (!command) { return; }
 		command->pipelineStateObject = pipelineState;
 		command->shaderBindingTable = shaderBindingTable;
 		command->width = width;
@@ -430,6 +458,7 @@ namespace MIKU
 	) 
 	{
 		RenderBackendCommandDispatchSuperSampling* command = AllocateCommand<RenderBackendCommandDispatchSuperSampling>(RenderBackendCommandDispatchSuperSampling::Type);
+		if (!command) { return; }
 		command->context = context;
 		command->callback = callback;
 		command->output = output;

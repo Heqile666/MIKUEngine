@@ -1,6 +1,6 @@
 -- ============================================================
 --  MikuEngine —— 引擎静态库
---  imgui 由独立工程编译（含 backend）；glfw 使用预编译库
+--  Logical layers share one static library; native includes stay implementation-local.
 -- ============================================================
 project "MikuEngine"
     kind "StaticLib"
@@ -19,36 +19,47 @@ project "MikuEngine"
 
     -- 引擎自身源码
     sourcedirs { "Source" }
+    files { "Source/Rendering/Renderer/BuiltinShaders.inc", "Shaders/**.hlsl", "Shaders/**.hlsli", "Shaders/**.h" }
+    filter "files:Shaders/**"
+        buildaction "None" -- Compiled with DXC using the built-in shader registry.
+    filter {}
 
-    -- Platform/ 与旧 ImGui/(ImGuiLayer) 是之前项目的临时代码：
-    -- 从工程中排除（文件保留在磁盘供后续搬运参考），改由引擎内 GlfwWindow + RenderContext 胶水替代
-    removefiles {
-        "Source/Platform/**",
-        "Source/ImGui/**",
-    }
+    -- Embed the pinned clip builder and sampler; clients only link MikuEngine.
+    files { thirdpartypath("ozz-animation/src/**.cc") }
+    filter "files:**.cc"
+        flags { "NoPCH" }
+    filter {}
 
     includedirs {
         "Source",
+        "Shaders",
         "%{IncludeDir.spdlog}",
-        "%{IncludeDir.ImGui}",
-        "%{IncludeDir.GLFW}",
         "%{IncludeDir.DX12}",
         "%{IncludeDir.glm}",
+        thirdpartypath("ufbx"),
+        thirdpartypath("stb"),
+        thirdpartypath("ozz-animation/include"),
+        thirdpartypath("ozz-animation/src"),
+        thirdpartydir,
     }
 
     defines {
         "_CRT_SECURE_NO_WARNINGS",
-        "GLFW_INCLUDE_NONE",
     }
 
     links {
-        "imgui",        -- imgui 独立工程（含 backend）
-        "%{Lib.GLFW}",  -- GLFW 预编译库
+        "ufbx",
         "d3dcompiler.lib",
         "D3D12.lib",
         "dxgi.lib",
     }
 
+    filter "files:Source/Rendering/RenderBackend/Direct3D12RenderBackend/D3D12MemoryAllocator/**.cpp"
+        flags { "NoPCH" }
+    -- Keep CPU deformation interactive when debugging the editor; symbols remain enabled.
+    filter { "configurations:Debug", "files:Source/Engine/Scene/MeshSkinning.cpp" }
+        optimize "Speed"
+        flags { "NoRuntimeChecks" }
     filter "system:windows"
         systemversion "latest"
         defines {

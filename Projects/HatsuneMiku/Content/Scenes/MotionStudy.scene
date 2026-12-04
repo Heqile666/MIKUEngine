@@ -1,0 +1,36 @@
+{
+  "version": 2,
+  "activeCamera": 3,
+  "entities": [
+    {
+      "name": "Miku · Weight shift (VMD)",
+      "visible": true,
+      "transform": { "position": [-0.47, 0, 0], "rotationDegrees": [0, 0, 0], "scale": [1, 1, 1] },
+      "skeletalMesh": {
+        "asset": "Characters/BreathYou/BreathYou-Skeletal.gltf",
+        "animation": { "clip": "Animations/WeightShift.anim", "autoPlay": true, "loop": true }
+      }
+    },
+    {
+      "name": "Miku · Wave (keyframes)",
+      "visible": true,
+      "transform": { "position": [0.47, 0, 0], "rotationDegrees": [0, 0, 0], "scale": [1, 1, 1] },
+      "skeletalMesh": {
+        "asset": "Characters/BreathYou/BreathYou-Skeletal.gltf",
+        "animation": { "clip": "Animations/Wave.anim", "autoPlay": true, "loop": true }
+      }
+    },
+    {
+      "name": "Studio key light",
+      "visible": true,
+      "transform": { "position": [0, 0, 0], "rotationDegrees": [0, 0, 0], "scale": [1, 1, 1] },
+      "directionalLight": { "direction": [-0.32, 0.65, 0.74], "color": [1, 0.98, 0.97], "intensity": 1.05 }
+    },
+    {
+      "name": "Motion study camera",
+      "visible": true,
+      "transform": { "position": [0, 0.84, 2.9], "rotationDegrees": [0, 0, 0], "scale": [1, 1, 1] },
+      "camera": { "verticalFovDegrees": 37, "nearClip": 0.01, "farClip": 100 }
+    }
+  ]
+}

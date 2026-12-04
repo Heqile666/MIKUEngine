@@ -1,0 +1,58 @@
+#pragma once
+#include "Rendering/RenderGraph/RenderGraphResourcePool.h"
+#include <glm/glm.hpp>
+
+namespace MIKU
+{
+    class RenderScene;
+    enum class SceneViewMode { Lit, Unlit, Wireframe };
+    enum class SceneViewEnvironment { None, Studio, StudioWithGrid };
+    struct SceneViewDescription
+    {
+        RenderScene* scene = nullptr;
+        glm::vec3 cameraPosition{0.0f};
+        glm::vec3 cameraForwardVector{0.0f, 0.0f, -1.0f};
+        glm::vec3 cameraUpVector{0.0f, 1.0f, 0.0f};
+        float orthographicHeight = 0.0f;
+        SceneViewMode viewMode = SceneViewMode::Lit;
+        float verticalFOV = glm::radians(35.0f);
+        float aspectRatio = 1.0f;
+        float nearClippingPlane = 0.01f;
+        float farClippingPlane = 100.0f;
+        uint32 displayWidth = 0;
+        uint32 displayHeight = 0;
+        RenderGraphPersistentTexture* displayTexture = nullptr;
+        SceneViewEnvironment environment = SceneViewEnvironment::None;
+    };
+
+    class SceneView
+    {
+    public:
+        // Scene depth increases towards the camera, including in orthographic views.
+        static constexpr float FarDepth = 0.0f;
+        static constexpr RenderBackendCompareOp DepthTest = RenderBackendCompareOp::Greater;
+        static constexpr RenderBackendCompareOp DepthTestOrEqual = RenderBackendCompareOp::GreaterOrEqual;
+        explicit SceneView(const SceneViewDescription& description);
+        bool IsValid() const { return valid; }
+        SceneViewMode GetViewMode() const { return viewMode; }
+        const glm::mat4& GetViewMatrix() const { return viewMatrix; }
+        const glm::mat4& GetProjectionMatrix() const { return projectionMatrix; }
+        glm::mat4 GetForwardDepthProjectionMatrix() const;
+        RenderScene* GetRenderScene() const { return scene; }
+        const glm::mat4& GetWorldToClipMatrix() const { return worldToClipMatrix; }
+        const glm::mat3& GetWorldToViewRotation() const { return worldToViewRotation; }
+
+        RenderScene* scene;
+        uint32 displayWidth;
+        uint32 displayHeight;
+        RenderGraphPersistentTexture* displayTexture;
+        SceneViewEnvironment environment;
+    private:
+        SceneViewMode viewMode = SceneViewMode::Lit;
+        glm::mat4 viewMatrix{1.0f};
+        glm::mat4 projectionMatrix{1.0f};
+        bool valid = false;
+        glm::mat4 worldToClipMatrix{1.0f};
+        glm::mat3 worldToViewRotation{1.0f};
+    };
+}

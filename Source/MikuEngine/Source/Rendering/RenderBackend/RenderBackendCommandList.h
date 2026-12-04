@@ -26,17 +26,22 @@ namespace MIKU
 		template <typename T>
 		T* AllocateCommand(RenderBackendCommandType type, uint64 size = sizeof(T)) 
 		{
-			void* data = AllocateCommandInternal(size);
+			if (!valid) { return nullptr; }
+			void* data = MIKU_ARENA_ALIGNED_ALLOC(arena, size, (std::max)(uint64(alignof(T)), uint64(alignof(std::max_align_t))));
+			if (!data) { valid = Log::Error("Command list arena exhausted"); return nullptr; }
+			new(data) T{};
 			container.types.push_back(type);
 			container.commands.push_back(data);
 			container.numCommands++;
 			return static_cast<T*>(data);
 		}
+		bool IsValid() const { return valid; }
 		RenderBackendCommandContainer* GetCommandContainer() 
 		{
 			return &container;
 		}
 	private:
+		bool valid = true;
 		MemoryArena* arena;
 		RenderBackendCommandContainer container;
 

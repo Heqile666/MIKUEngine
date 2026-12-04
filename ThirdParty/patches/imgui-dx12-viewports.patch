@@ -1,0 +1,105 @@
+diff --git a/backends/imgui_impl_dx12.cpp b/backends/imgui_impl_dx12.cpp
+index cf9c3913..3a0e6ccd 100644
+--- a/backends/imgui_impl_dx12.cpp
++++ b/backends/imgui_impl_dx12.cpp
+@@ -124,6 +124,7 @@ struct ImGui_ImplDX12_RenderBuffers
+ struct ImGui_ImplDX12_FrameContext
+ {
+     ID3D12CommandAllocator*         CommandAllocator;
++    UINT64                          LastSubmission;
+     ID3D12Resource*                 RenderTarget;
+     D3D12_CPU_DESCRIPTOR_HANDLE     RenderTargetCpuDescriptors;
+ };
+@@ -165,6 +166,7 @@ struct ImGui_ImplDX12_ViewportData
+         for (UINT i = 0; i < NumFramesInFlight; ++i)
+         {
+             FrameCtx[i].CommandAllocator = nullptr;
++            FrameCtx[i].LastSubmission = 0;
+             FrameCtx[i].RenderTarget = nullptr;
+ 
+             // Create buffers with a default size (they will later be grown as needed)
+@@ -1031,14 +1033,11 @@ static void ImGui_ImplDX12_CreateWindow(ImGuiViewport* viewport)
+ 
+     vd->FrameIndex = UINT_MAX;
+ 
+-    // Create command queue.
+-    D3D12_COMMAND_QUEUE_DESC queue_desc = {};
+-    queue_desc.Flags = D3D12_COMMAND_QUEUE_FLAG_NONE;
+-    queue_desc.Type = D3D12_COMMAND_LIST_TYPE_DIRECT;
+-
++    // Scene images, thumbnails and UI all use the application's direct queue.
++    // Keep an owning reference for this swap chain, as DestroyWindow releases it.
+     HRESULT res = S_OK;
+-    res = bd->pd3dDevice->CreateCommandQueue(&queue_desc, IID_PPV_ARGS(&vd->CommandQueue));
+-    IM_ASSERT(res == S_OK);
++    vd->CommandQueue = bd->pCommandQueue;
++    vd->CommandQueue->AddRef();
+ 
+     // Create command allocator.
+     for (UINT i = 0; i < bd->numFramesInFlight; ++i)
+@@ -1063,7 +1062,7 @@ static void ImGui_ImplDX12_CreateWindow(ImGuiViewport* viewport)
+     // FIXME-VIEWPORT: May want to copy/inherit swap chain settings from the user/application.
+     DXGI_SWAP_CHAIN_DESC1 sd1;
+     ZeroMemory(&sd1, sizeof(sd1));
+-    sd1.BufferCount = bd->numFramesInFlight;
++    sd1.BufferCount = bd->numFramesInFlight < DXGI_MAX_SWAP_CHAIN_BUFFERS ? bd->numFramesInFlight : DXGI_MAX_SWAP_CHAIN_BUFFERS;
+     sd1.Width = (UINT)viewport->Size.x;
+     sd1.Height = (UINT)viewport->Size.y;
+     sd1.Format = bd->RTVFormat;
+@@ -1111,7 +1110,7 @@ static void ImGui_ImplDX12_CreateWindow(ImGuiViewport* viewport)
+         }
+ 
+         ID3D12Resource* back_buffer;
+-        for (UINT i = 0; i < bd->numFramesInFlight; i++)
++        for (UINT i = 0; i < sd1.BufferCount; i++)
+         {
+             IM_ASSERT(vd->FrameCtx[i].RenderTarget == nullptr);
+             vd->SwapChain->GetBuffer(i, IID_PPV_ARGS(&back_buffer));
+@@ -1177,9 +1176,11 @@ static void ImGui_ImplDX12_SetWindowSize(ImGuiViewport* viewport, ImVec2 size)
+ 
+     if (vd->SwapChain)
+     {
++        DXGI_SWAP_CHAIN_DESC1 desc;
++        vd->SwapChain->GetDesc1(&desc);
+         ID3D12Resource* back_buffer = nullptr;
+         vd->SwapChain->ResizeBuffers(0, (UINT)size.x, (UINT)size.y, DXGI_FORMAT_UNKNOWN, 0);
+-        for (UINT i = 0; i < bd->numFramesInFlight; i++)
++        for (UINT i = 0; i < desc.BufferCount; i++)
+         {
+             vd->SwapChain->GetBuffer(i, IID_PPV_ARGS(&back_buffer));
+             bd->pd3dDevice->CreateRenderTargetView(back_buffer, nullptr, vd->FrameCtx[i].RenderTargetCpuDescriptors);
+@@ -1193,7 +1194,13 @@ static void ImGui_ImplDX12_RenderWindow(ImGuiViewport* viewport, void*)
+     ImGui_ImplDX12_Data* bd = ImGui_ImplDX12_GetBackendData();
+     ImGui_ImplDX12_ViewportData* vd = (ImGui_ImplDX12_ViewportData*)viewport->RendererUserData;
+ 
+-    ImGui_ImplDX12_FrameContext* frame_context = &vd->FrameCtx[vd->FrameIndex % bd->numFramesInFlight];
++    // RenderDrawData advances FrameIndex before writing the matching upload buffers.
++    ImGui_ImplDX12_FrameContext* frame_context = &vd->FrameCtx[(vd->FrameIndex + 1u) % bd->numFramesInFlight];
++    if (vd->Fence->GetCompletedValue() < frame_context->LastSubmission)
++    {
++        vd->Fence->SetEventOnCompletion(frame_context->LastSubmission, vd->FenceEvent);
++        ::WaitForSingleObject(vd->FenceEvent, INFINITE);
++    }
+     UINT back_buffer_idx = vd->SwapChain->GetCurrentBackBufferIndex();
+ 
+     const ImVec4 clear_color = ImVec4(0.0f, 0.0f, 0.0f, 1.0f);
+@@ -1223,9 +1230,9 @@ static void ImGui_ImplDX12_RenderWindow(ImGuiViewport* viewport, void*)
+     cmd_list->ResourceBarrier(1, &barrier);
+     cmd_list->Close();
+ 
+-    vd->CommandQueue->Wait(vd->Fence, vd->FenceSignaledValue);
+     vd->CommandQueue->ExecuteCommandLists(1, (ID3D12CommandList* const*)&cmd_list);
+     vd->CommandQueue->Signal(vd->Fence, ++vd->FenceSignaledValue);
++    frame_context->LastSubmission = vd->FenceSignaledValue;
+ }
+ 
+ static void ImGui_ImplDX12_SwapBuffers(ImGuiViewport* viewport, void*)
+@@ -1233,8 +1240,6 @@ static void ImGui_ImplDX12_SwapBuffers(ImGuiViewport* viewport, void*)
+     ImGui_ImplDX12_ViewportData* vd = (ImGui_ImplDX12_ViewportData*)viewport->RendererUserData;
+ 
+     vd->SwapChain->Present(0, 0);
+-    while (vd->Fence->GetCompletedValue() < vd->FenceSignaledValue)
+-        ::SwitchToThread();
+ }
+ 
+ void ImGui_ImplDX12_InitPlatformInterface()

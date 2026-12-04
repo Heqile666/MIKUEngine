@@ -1,8 +1,67 @@
 -- ============================================================
 --  MikuEditorLauncher —— 可执行程序（对齐 Horizon 的 HorizonEditorLauncher）
 -- ============================================================
+local dx12Runtime = path.join(_MAIN_SCRIPT_DIR, "ThirdParty/D3D12SDK/bin/x64")
+local compiledShaders = path.join(_MAIN_SCRIPT_DIR, "Build/Shaders")
+local packagedShaders = "%{cfg.targetdir}/Shaders"
+local shaderDirectory = path.join(_MAIN_SCRIPT_DIR, "Source/MikuEngine/Shaders")
+local templateDirectory = path.join(_MAIN_SCRIPT_DIR, "Source/MikuEditor/Content/Shaders")
+local registry = path.join(_MAIN_SCRIPT_DIR, "Source/MikuEngine/Source/Rendering/Renderer/BuiltinShaders.inc")
+local compilerScript = path.join(_MAIN_SCRIPT_DIR, "Tools/CompileShaders.ps1")
+local bytecodeInputs = { compilerScript }
+local bytecodeOutputs = {}
+local stagedFiles = {}
+local function stageFile(sourceRoot, name, destinations)
+    local outputs = {}
+    for _, directory in ipairs(destinations) do
+        table.insert(outputs, directory .. "/" .. name)
+    end
+    table.insert(stagedFiles, {
+        source = path.join(sourceRoot, name),
+        pattern = "files:**/" .. path.getname(path.getdirectory(sourceRoot)) .. "/" .. path.getname(sourceRoot) .. "/" .. name,
+        outputs = outputs,
+    })
+end
+-- Motion import is an editor tool. Projects can play saved clips without installing it.
+local motionToolDirectory = path.join(_MAIN_SCRIPT_DIR, "Build/Tools")
+for _, name in ipairs({ "MmdMotionImporter.exe", "MmdMotionImporter-Licenses.txt" }) do
+    if os.isfile(path.join(motionToolDirectory, name)) then
+        stageFile(motionToolDirectory, name, { "%{cfg.targetdir}/Tools" })
+    end
+end
+for line in io.lines(registry) do
+    local id = line:match("^MIKU_BUILTIN_SHADER%(%s*([%w_]+)")
+    if id then
+        table.insert(bytecodeOutputs, path.join(compiledShaders, id .. ".dxil"))
+        table.insert(bytecodeOutputs, packagedShaders .. "/" .. id .. ".dxil")
+    end
+end
+for _, file in ipairs(os.matchfiles(shaderDirectory .. "/**")) do
+    table.insert(bytecodeInputs, file)
+    local extension = path.getextension(file)
+    if extension == ".h" or extension == ".hlsli" then
+        stageFile(shaderDirectory, path.getrelative(shaderDirectory, file),
+                  { compiledShaders .. "/Include", packagedShaders .. "/Include" })
+    end
+end
+local compilerPath
+if os.host() == "windows" then
+    local result, status = os.outputof('powershell -NoProfile -ExecutionPolicy Bypass -File "' .. compilerScript .. '" -PrintCompilerPath')
+    if status ~= 0 then error("Cannot locate the Windows SDK shader compiler: " .. result) end
+    compilerPath = path.translate(result:match("^%s*(.-)%s*$"), "/")
+    table.insert(bytecodeInputs, compilerPath)
+    for _, name in ipairs({ "dxcompiler.dll", "dxil.dll" }) do
+        local source = path.join(path.getdirectory(compilerPath), name)
+        table.insert(bytecodeInputs, source)
+        stageFile(path.getdirectory(compilerPath), name,
+                  { compiledShaders .. "/Compiler", packagedShaders .. "/Compiler" })
+    end
+end
+for _, file in ipairs(os.matchfiles(templateDirectory .. "/**")) do
+    stageFile(templateDirectory, path.getrelative(templateDirectory, file), { "%{cfg.targetdir}/EditorContent/Shaders" })
+end
 project "MikuEditorLauncher"
-    kind "ConsoleApp"
+    kind "WindowedApp"
     language "C++"
     cppdialect "C++17"
     staticruntime "Off"
@@ -16,16 +75,11 @@ project "MikuEditorLauncher"
     files {
         "**.h",
         "**.cpp",
+        registry,
     }
 
     includedirs {
         sourcepath("MikuEditor/Source"),
-        sourcepath("MikuEngine/Source"),
-        "%{IncludeDir.spdlog}",
-        "%{IncludeDir.ImGui}",
-        "%{IncludeDir.GLFW}",
-        "%{IncludeDir.DX12}",
-        "%{IncludeDir.glm}",
     }
 
     -- exe 需显式链接所有外部库
@@ -39,7 +93,47 @@ project "MikuEditorLauncher"
         "dxgi.lib",
     }
 
+    if compilerPath then
+        filter { "system:windows", "files:**BuiltinShaders.inc" }
+            buildmessage "Compiling built-in HLSL shaders"
+            buildinputs(bytecodeInputs)
+            buildoutputs(bytecodeOutputs)
+            buildcommands {
+                'powershell -NoProfile -ExecutionPolicy Bypass -File "' .. compilerScript .. '" -CompilerPath "' .. compilerPath .. '" -EditorBytecodeDirectory "%{cfg.targetdir}/Shaders" || exit /b 1',
+            }
+        filter {}
+    end
+    -- Each unchanged copy keeps its own source timestamp, including the SDK DLLs used by the runtime cache.
+    for _, resource in ipairs(stagedFiles) do
+        local commands = {}
+        for _, output in ipairs(resource.outputs) do
+            table.insert(commands, 'robocopy "' .. path.translate(path.getdirectory(resource.source), "\\") ..
+                '" "' .. path.translate(path.getdirectory(output), "\\") .. '" "' .. path.getname(resource.source) ..
+                '" /R:1 /W:0 /NJH /NJS /NP /NFL /NDL')
+            table.insert(commands, 'if errorlevel 8 exit /b 1')
+        end
+        table.insert(commands, 'ver >nul')
+        files { resource.source }
+        filter { "system:windows", resource.pattern }
+            buildmessage ("Staging " .. path.getname(resource.source))
+            buildoutputs(resource.outputs)
+            buildcommands(commands)
+        filter {}
+    end
     filter "system:windows"
+        -- Use the CRT's Unicode argv parser for project paths and command-line captures.
+        entrypoint "wmainCRTStartup"
+        postbuildcommands {
+            '{MKDIR} "%{cfg.targetdir}/EditorContent/BasicShapes"',
+            '{COPYDIR} "' .. path.join(_MAIN_SCRIPT_DIR, "Source/MikuEditor/Content/BasicShapes") .. '" "%{cfg.targetdir}/EditorContent/BasicShapes" || exit /b 1',
+            -- Keep the packaged project template identical to the source tree when a shader is renamed.
+            'robocopy "' .. path.translate(templateDirectory, "\\") .. '" "%{cfg.targetdir}\\EditorContent\\Shaders" /MIR /XJ /R:2 /W:1 /NJH /NJS /NP',
+            'if errorlevel 8 exit /b 1',
+            'ver >nul',
+            '{MKDIR} "%{cfg.targetdir}/D3D12"',
+            '{COPYFILE} "' .. dx12Runtime .. '/D3D12Core.dll" "%{cfg.targetdir}/D3D12"',
+            '{COPYFILE} "' .. dx12Runtime .. '/d3d12SDKLayers.dll" "%{cfg.targetdir}/D3D12"',
+        }
         systemversion "latest"
         defines {
             "MIKU_PLATFORM_WINDOWS",

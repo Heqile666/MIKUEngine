@@ -1,5 +1,6 @@
 ﻿#pragma once
 #include "Direct3D12RenderBackendCommon.h"
+#include <Windows.h>
 
 #include <d3dx12.h>
 #include <Foundation/Log/Log.h>
@@ -31,12 +32,12 @@ namespace MIKU
         }
     }
 
-    static inline void VerifyD3D12Result(HRESULT result, const char* function, const char* filename, uint32 line)
+    inline void VerifyD3D12Result(HRESULT result, const char* function, const char* filename, uint32 line)
     {
         MIKU_CORE_ERROR("D3D12 function returns a runtime error. Code: 0x{0:X}. Function: {1}. File: {2}. Line: {3}.", (uint32)result, function, filename, line);
     }
 
-    static inline const char* GetD3DFeatureLevel(D3D_FEATURE_LEVEL featureLevel)
+    inline const char* GetD3DFeatureLevel(D3D_FEATURE_LEVEL featureLevel)
     {
         switch (featureLevel)
         {
@@ -57,7 +58,7 @@ namespace MIKU
         return "D3D_FEATURE_LEVEL_INVALID";
     }
 
-    static inline const char* GetD3DShaderModel(D3D_SHADER_MODEL shaderModel) 
+    inline const char* GetD3DShaderModel(D3D_SHADER_MODEL shaderModel)
     {
         switch (shaderModel)
         {
@@ -87,7 +88,7 @@ namespace MIKU
     
     }
 
-    static inline const char* GetD3D12RenderPassesTierName(D3D12_RENDER_PASS_TIER tier) 
+    inline const char* GetD3D12RenderPassesTierName(D3D12_RENDER_PASS_TIER tier)
     {
         switch (tier)
         {
@@ -105,7 +106,7 @@ namespace MIKU
     
     }
 
-    static inline D3D12_RESOURCE_FLAGS GetD3D12ResourceFlags(RenderBackendBufferCreateFlags flags)
+    inline D3D12_RESOURCE_FLAGS GetD3D12ResourceFlags(RenderBackendBufferCreateFlags flags)
     {
         D3D12_RESOURCE_FLAGS result = D3D12_RESOURCE_FLAG_NONE;
         if (EnumClassHasFlags(flags, RenderBackendBufferCreateFlags::UnorderedAccess))
@@ -123,8 +124,7 @@ namespace MIKU
         return result;
     }
 
-
-    static inline D3D12_RESOURCE_FLAGS GetD3D12ResourceFlags(RenderBackendTextureCreateFlags flags)
+    inline D3D12_RESOURCE_FLAGS GetD3D12ResourceFlags(RenderBackendTextureCreateFlags flags)
     {
         D3D12_RESOURCE_FLAGS result = D3D12_RESOURCE_FLAG_NONE;
         if (EnumClassHasFlags(flags, RenderBackendTextureCreateFlags::UnorderedAccess))
@@ -146,7 +146,7 @@ namespace MIKU
         return result;
     }
 
-    static inline D3D12_HEAP_TYPE GetD3D12HeapType(RenderBackendBufferCreateFlags flags)
+    inline D3D12_HEAP_TYPE GetD3D12HeapType(RenderBackendBufferCreateFlags flags)
     {
         D3D12_HEAP_TYPE type = D3D12_HEAP_TYPE_DEFAULT;
         if (EnumClassHasFlags(flags, RenderBackendBufferCreateFlags::Upload))
@@ -165,7 +165,7 @@ namespace MIKU
         return type;
     }
 
-    static inline D3D12_RESOURCE_DIMENSION GetD3D12ResourceDimension(RenderBackendTextureType type)
+    inline D3D12_RESOURCE_DIMENSION GetD3D12ResourceDimension(RenderBackendTextureType type)
     {
         switch (type)
         {
@@ -183,7 +183,7 @@ namespace MIKU
         }
     }
 
-    static inline D3D12_FILTER ConvertToD3D12Filter(RenderBackendTextureFilter filter)
+    inline D3D12_FILTER ConvertToD3D12Filter(RenderBackendTextureFilter filter)
     {
         switch (filter)
         {
@@ -266,7 +266,7 @@ namespace MIKU
         }
     }
 
-    static inline D3D12_TEXTURE_ADDRESS_MODE ConvertToD3D12TextureAddressMode(RenderBackendTextureAddressMode mode)
+    inline D3D12_TEXTURE_ADDRESS_MODE ConvertToD3D12TextureAddressMode(RenderBackendTextureAddressMode mode)
     {
         switch (mode)
         {
@@ -285,7 +285,7 @@ namespace MIKU
         }
     }
 
-    static inline D3D12_COMPARISON_FUNC ConvertToD3D12ComparisonFunc(RenderBackendCompareOp compareOp)
+    inline D3D12_COMPARISON_FUNC ConvertToD3D12ComparisonFunc(RenderBackendCompareOp compareOp)
     {
        
        switch (compareOp)
@@ -317,7 +317,7 @@ namespace MIKU
 
     }
 
-    static inline D3D12_RENDER_PASS_BEGINNING_ACCESS_TYPE ConvertToD3D12RenderPassBeginningAccessType(RenderBackendRenderPassLoadOperation accessType) 
+    inline D3D12_RENDER_PASS_BEGINNING_ACCESS_TYPE ConvertToD3D12RenderPassBeginningAccessType(RenderBackendRenderPassLoadOperation accessType)
     {
         switch (accessType) 
         {
@@ -336,7 +336,7 @@ namespace MIKU
     
     }
 
-    static inline D3D12_RENDER_PASS_ENDING_ACCESS_TYPE ConvertToD3D12RenderPassEndingAccessType(RenderBackendRenderPassStoreOperation accessType) 
+    inline D3D12_RENDER_PASS_ENDING_ACCESS_TYPE ConvertToD3D12RenderPassEndingAccessType(RenderBackendRenderPassStoreOperation accessType)
     {
         switch (accessType)
         {
@@ -353,7 +353,7 @@ namespace MIKU
     
     }
 
-    static inline DXGI_FORMAT ConvertToDXGIFormat(RenderBackendTextureFormat format)
+    inline DXGI_FORMAT ConvertToDXGIFormat(RenderBackendTextureFormat format)
     {
         switch (format)
         {
@@ -498,7 +498,7 @@ namespace MIKU
     }
 
 
-    static inline D3D_PRIMITIVE_TOPOLOGY ConvertToD3D12PrimitiveTopology(RenderBackendPrimitiveTopology topology) 
+    inline D3D_PRIMITIVE_TOPOLOGY ConvertToD3D12PrimitiveTopology(RenderBackendPrimitiveTopology topology)
     {
         switch (topology) 
         {
@@ -520,7 +520,7 @@ namespace MIKU
         }
     }
 
-    static inline D3D12_PRIMITIVE_TOPOLOGY_TYPE ConvertToD3D12PrimitiveTopologyType(RenderBackendPrimitiveTopology topology)
+    inline D3D12_PRIMITIVE_TOPOLOGY_TYPE ConvertToD3D12PrimitiveTopologyType(RenderBackendPrimitiveTopology topology)
     {
         switch (topology)
         {
@@ -542,7 +542,7 @@ namespace MIKU
         }
     }
 
-    inline D3D12_BARRIER_LAYOUT ConvertToD3D12BarrierLayout(RenderBackendResourceState state) 
+    inline D3D12_BARRIER_LAYOUT ConvertToD3D12BarrierLayout(RenderBackendResourceState state)
     {
         switch (state)
         {
@@ -646,7 +646,7 @@ namespace MIKU
         }
     }
 
-    static inline D3D12_BLEND ConvertToD3D12Blend(RenderBackendBlendFactor blend) 
+    inline D3D12_BLEND ConvertToD3D12Blend(RenderBackendBlendFactor blend)
     {
         switch (blend)
         {
@@ -690,7 +690,7 @@ namespace MIKU
         }
     }
 
-    static inline D3D12_BLEND_OP ConvertToD3D12BlendOp(RenderBackendBlendOp blendOp) 
+    inline D3D12_BLEND_OP ConvertToD3D12BlendOp(RenderBackendBlendOp blendOp)
     {
         switch (blendOp)
         {
@@ -710,7 +710,7 @@ namespace MIKU
         }
     }
 
-    static inline UINT8 ConvertToD3D12RenderTargetWriteMask(RenderBackendColorComponentFlags writeMask) 
+    inline UINT8 ConvertToD3D12RenderTargetWriteMask(RenderBackendColorComponentFlags writeMask)
     {
         UINT8 mask = 0;
         if (writeMask == RenderBackendColorComponentFlags::RGBA) 
@@ -739,7 +739,7 @@ namespace MIKU
         return mask;
     }
 
-    static inline D3D12_STENCIL_OP ConvertToD3D12StencilOp(RenderBackendStencilOp stencilOp) 
+    inline D3D12_STENCIL_OP ConvertToD3D12StencilOp(RenderBackendStencilOp stencilOp)
     {
         switch (stencilOp)
         {
@@ -765,7 +765,7 @@ namespace MIKU
         }
     }
 
-    static inline D3D12_CULL_MODE ConvertToD3D12CullMode(RenderBackendRasterizationCullMode cullMode) 
+    inline D3D12_CULL_MODE ConvertToD3D12CullMode(RenderBackendRasterizationCullMode cullMode)
     {
         switch (cullMode)
         {
@@ -780,7 +780,7 @@ namespace MIKU
             return D3D12_CULL_MODE_NONE;
         }
     }
-    static inline D3D12_FILL_MODE ConvertToD3D12FillMode(RenderBackendRasterizationFillMode fillMode) 
+    inline D3D12_FILL_MODE ConvertToD3D12FillMode(RenderBackendRasterizationFillMode fillMode)
     {
         switch (fillMode)
         {
@@ -903,7 +903,7 @@ namespace MIKU
         case RenderBackendResourceState::CopySrc:
             outSyncAfter = D3D12_BARRIER_SYNC_ALL;
             outAccessAfter = D3D12_BARRIER_ACCESS_COPY_SOURCE;
-            outLayoutAfter = D3D12_BARRIER_LAYOUT_COPY_DEST;
+            outLayoutAfter = D3D12_BARRIER_LAYOUT_COPY_SOURCE;
             break;
         case RenderBackendResourceState::CopyDst:
             outSyncAfter = D3D12_BARRIER_SYNC_ALL;

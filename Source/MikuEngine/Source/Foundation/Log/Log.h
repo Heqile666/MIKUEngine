@@ -1,10 +1,11 @@
-﻿#pragma once
+#pragma once
 // ============================================================
 //  Log —— 引擎日志模块（对齐 Horizon 的 Core/Log 模块化拆分）
 //  提供 Core / Client 两套 logger 及对应日志宏
 // ============================================================
 #include "Foundation/Definitions.h"
 #include "spdlog/spdlog.h"
+#include "spdlog/sinks/ringbuffer_sink.h"
 #include "spdlog/fmt/ostr.h"
 
 namespace MIKU {
@@ -12,11 +13,10 @@ namespace MIKU {
 	{
 	public:
 		static void Init();
-		inline static std::shared_ptr<spdlog::logger>& GetCoreLogger() { return s_CoreLogger; }
-		inline static std::shared_ptr<spdlog::logger>& GetClientLogger() { return s_ClientLogger; }
-	private:
-		static std::shared_ptr<spdlog::logger> s_CoreLogger;
-		static std::shared_ptr<spdlog::logger> s_ClientLogger;
+        static const std::shared_ptr<spdlog::sinks::ringbuffer_sink_mt>& GetHistory();
+		static bool Error(std::string message, std::string* diagnostic = nullptr);
+		static const std::shared_ptr<spdlog::logger>& GetCoreLogger();
+		static const std::shared_ptr<spdlog::logger>& GetClientLogger();
 	};
 }
 

@@ -1,0 +1,56 @@
+#include "mikupch.h"
+#include "SceneView.h"
+#include <glm/ext/matrix_clip_space.hpp>
+#include <glm/ext/matrix_transform.hpp>
+#include <cmath>
+
+namespace MIKU
+{
+    SceneView::SceneView(const SceneViewDescription& desc)
+        : scene(desc.scene), displayWidth(desc.displayWidth), displayHeight(desc.displayHeight),
+          displayTexture(desc.displayTexture), environment(desc.environment), viewMode(desc.viewMode)
+    {
+        if (!scene || !displayTexture || !displayWidth || !displayHeight ||
+            displayTexture->GetDesc().width != displayWidth || displayTexture->GetDesc().height != displayHeight)
+        { MIKU_CORE_ERROR("SceneView requires a scene and a matching display texture"); return; }
+        if (!(desc.verticalFOV > 0.0f && desc.verticalFOV < glm::radians(180.0f)) ||
+            !(desc.aspectRatio > 0.0f) || !std::isfinite(desc.aspectRatio) ||
+            !(desc.nearClippingPlane > 0.0f && desc.farClippingPlane > desc.nearClippingPlane) ||
+            !std::isfinite(desc.farClippingPlane))
+        { MIKU_CORE_ERROR("Invalid camera projection"); return; }
+        for (int i = 0; i < 3; ++i)
+        {
+            if (!std::isfinite(desc.cameraPosition[i]) || !std::isfinite(desc.cameraForwardVector[i]) ||
+                !std::isfinite(desc.cameraUpVector[i]))
+            { MIKU_CORE_ERROR("Invalid camera vectors"); return; }
+        }
+        const glm::vec3 right = glm::cross(desc.cameraForwardVector, desc.cameraUpVector);
+        if (glm::dot(right, right) < 1.0e-8f)
+        { MIKU_CORE_ERROR("Camera forward and up must be independent"); return; }
+        viewMatrix = glm::lookAtRH(desc.cameraPosition, desc.cameraPosition + desc.cameraForwardVector, desc.cameraUpVector);
+        worldToViewRotation = glm::mat3(viewMatrix);
+        if (desc.orthographicHeight > 0.0f)
+        {
+            const float halfHeight = desc.orthographicHeight * 0.5f, halfWidth = halfHeight * desc.aspectRatio;
+            projectionMatrix = glm::orthoRH_ZO(-halfWidth, halfWidth, -halfHeight, halfHeight, desc.farClippingPlane, desc.nearClippingPlane);
+        }
+        else
+        {
+            // Build reversed Z directly to retain floating-point precision away from the near plane.
+            projectionMatrix = glm::perspectiveRH_ZO(desc.verticalFOV, desc.aspectRatio, desc.farClippingPlane, desc.nearClippingPlane);
+        }
+        worldToClipMatrix = projectionMatrix * viewMatrix;
+        valid = true;
+    }
+
+    glm::mat4 SceneView::GetForwardDepthProjectionMatrix() const
+    {
+        // Editor picking, frustum overlays and ImGuizmo expect near at 0, far at 1.
+        glm::mat4 result = projectionMatrix;
+        for (int column = 0; column < 4; ++column)
+        {
+            result[column][2] = projectionMatrix[column][3] - projectionMatrix[column][2];
+        }
+        return result;
+    }
+}

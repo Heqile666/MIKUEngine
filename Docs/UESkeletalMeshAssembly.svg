@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="920" viewBox="0 0 1500 920" role="img" aria-labelledby="title desc" lang="zh-CN">
+  <title id="title">UE 如何把骨骼网格组成一个角色</title>
+  <desc id="desc">左图从一个组件走到完整网格、骨骼权重与材质 Section。右图展示模块化角色的身体、头部与外套组件。实线表示挂接，虚线表示从主组件读取姿势。底部列出需要独立骨骼运动或合并资产时的方案。</desc>
+  <defs>
+    <marker id="dataArrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L9 5 L0 10Z" fill="#506581"/></marker>
+    <marker id="attachArrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L9 5 L0 10Z" fill="#39717c"/></marker>
+    <marker id="poseArrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L9 5 L0 10Z" fill="#9d5b22"/></marker>
+    <style>
+      text{font-family:"Segoe UI","Microsoft YaHei",sans-serif;fill:#182e41}
+      .title{font-size:40px;font-weight:700}.heading{font-size:29px;font-weight:700}
+      .node{font-size:23px;font-weight:650}.body{font-size:20px}.small{font-size:18px}
+      .muted{fill:#435968}.teal{fill:#24616b}.amber{fill:#8d511e}
+      .data,.attach,.pose{fill:none;stroke-width:3;stroke-linejoin:round}
+      .data{stroke:#506581;marker-end:url(#dataArrow)}.attach{stroke:#39717c;marker-end:url(#attachArrow)}
+      .pose{stroke:#9d5b22;stroke-dasharray:8 6;marker-end:url(#poseArrow)}
+      .entry{fill:#eef4fb;stroke:#a8bdd0;stroke-width:1.5}.part{fill:#ebf6f5;stroke:#99bebc;stroke-width:1.5}
+      .card{fill:white;stroke:#c8d4dc;stroke-width:1.5}
+    </style>
+  </defs>
+  <rect width="1500" height="920" fill="#f3f6f8"/>
+  <text x="45" y="62" class="title">UE 如何把骨骼网格组成一个角色</text>
+  <text x="47" y="101" class="body muted">同样是选中一个角色，底层可以是一份完整网格，也可以是多个共用姿势的部件。</text>
+  <rect x="34" y="133" width="694" height="623" rx="16" class="card"/>
+  <rect x="751" y="133" width="715" height="623" rx="16" class="card"/>
+  <text x="61" y="182" class="heading">一份完整网格</text>
+  <text x="62" y="217" class="body muted">当前初音的结构。身体、头发和衣服都在同一份资产中。</text>
+
+  <rect x="101" y="253" width="560" height="65" rx="10" class="entry"/>
+  <text x="381" y="293" text-anchor="middle" class="node">角色身上的 USkeletalMeshComponent</text>
+  <path d="M381 319 V363" class="data"/>
+  <text x="397" y="348" class="small muted">引用</text>
+  <rect x="101" y="369" width="560" height="68" rx="10" class="entry"/>
+  <text x="381" y="410" text-anchor="middle" class="node">完整人物资产 USkeletalMesh</text>
+  <path d="M381 438 V464 H221 V488" class="data"/>
+  <path d="M381 464 H540 V488" class="data"/>
+  <rect x="61" y="494" width="311" height="96" rx="10" class="entry"/>
+  <text x="80" y="531" class="node">参考骨架与顶点权重</text>
+  <text x="80" y="565" class="small muted">例如袖口受前臂、手腕骨影响</text>
+  <rect x="391" y="494" width="310" height="96" rx="10" class="entry"/>
+  <text x="409" y="531" class="node">各 LOD 的 Section</text>
+  <text x="409" y="565" class="small muted">例如衣袖的三角形使用布料槽</text>
+  <path d="M218 592 V614 H381 V637" class="data"/>
+  <path d="M542 592 V614 H381" fill="none" stroke="#506581" stroke-width="3"/>
+  <rect x="77" y="643" width="608" height="83" rx="10" fill="#e1ebf5"/>
+  <text x="381" y="679" text-anchor="middle" class="node">整身使用同一套当前姿势</text>
+  <text x="381" y="708" text-anchor="middle" class="small muted">按权重变形，按当前 LOD 的 Section 和材质绘制</text>
+
+  <text x="779" y="182" class="heading">多件网格共用姿势</text>
+  <text x="779" y="217" class="body muted">可换装角色的一种做法。身体作为 Leader。</text>
+  <rect x="939" y="253" width="342" height="65" rx="10" class="part"/>
+  <text x="1110" y="293" text-anchor="middle" class="node">角色 Actor 的根组件</text>
+  <path d="M1110 319 V365" class="attach"/>
+  <rect x="905" y="371" width="410" height="88" rx="10" class="part"/>
+  <text x="1110" y="406" text-anchor="middle" class="node">身体 · 主骨骼网格组件</text>
+  <text x="1110" y="438" text-anchor="middle" class="small teal">动画蓝图计算本帧的骨骼姿势</text>
+  <path d="M1110 460 V489 H888 V541" class="attach"/>
+  <path d="M1110 489 H1322 V541" class="attach"/>
+  <path d="M971 460 V541" class="pose"/>
+  <path d="M1239 460 V541" class="pose"/>
+  <rect x="787" y="547" width="302" height="100" rx="10" class="part"/>
+  <text x="938" y="585" text-anchor="middle" class="node">头部 · 从组件</text>
+  <text x="938" y="619" text-anchor="middle" class="small muted">头部网格、权重、材质</text>
+  <rect x="1126" y="547" width="302" height="100" rx="10" class="part"/>
+  <text x="1277" y="585" text-anchor="middle" class="node">外套 · 从组件</text>
+  <text x="1277" y="619" text-anchor="middle" class="small muted">外套网格、权重、材质</text>
+  <path d="M790 681 H835" class="attach"/>
+  <text x="850" y="688" class="small teal">组件挂接，跟随空间变换</text>
+  <path d="M1118 681 H1163" class="pose"/>
+  <text x="1178" y="688" class="small amber">按骨骼映射读取姿势</text>
+  <text x="790" y="725" class="small muted">各部件仍分别提交绘制，换掉外套可以沿用身体的动画。</text>
+
+  <rect x="34" y="778" width="1432" height="113" rx="14" fill="#e5edf0"/>
+  <text x="60" y="821" class="node">衣摆、发尾要单独动</text>
+  <text x="60" y="862" class="body">Copy Pose From Mesh 复制匹配骨骼，部件可再驱动额外骨骼。</text>
+  <path d="M747 801 V869" stroke="#b6c8cc" stroke-width="1.5"/>
+  <text x="777" y="821" class="node">需要生成一份新的网格资产</text>
+  <text x="777" y="862" class="body">FSkeletalMeshMerge 合并源网格，结果仍可包含多个 Section。</text>
+</svg>

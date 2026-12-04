@@ -25,7 +25,7 @@ namespace MIKU
 
         frames[currentBufferIndex].numRegions = 0;
 
-        for (auto& region : frames[currentBufferIndex].regions) 
+        for (Region& region : frames[currentBufferIndex].regions)
         {
             region.used = false;
         }
@@ -35,7 +35,7 @@ namespace MIKU
 
         uint32 index = (currentBufferIndex + 1) % 3;
         void* data = nullptr;
-        auto buffer = frames[index].timingQueryResults;
+        const RenderBackendBufferHandle buffer = frames[index].timingQueryResults;
 
         renderBackend->MapBuffer(buffer, &data);
         for (uint32 i = 0; i < frames[index].numRegions; i++) 
@@ -47,44 +47,38 @@ namespace MIKU
 
     void RenderBackendGPUProfiler::EndFrame(RenderBackendCommandList* commandList)
     {
-        auto& timingQueryHeap = frames[currentBufferIndex].timingQueryHeap;
-        auto& timingQueryResults = frames[currentBufferIndex].timingQueryResults;
-        auto& numRegions = frames[currentBufferIndex].numRegions;
-        
-        commandList->ResolveTimingQueryResults(timingQueryHeap,0,numRegions,timingQueryResults,0);
+        const Frame& frame = frames[currentBufferIndex];
+        commandList->ResolveTimingQueryResults(frame.timingQueryHeap, 0, frame.numRegions, frame.timingQueryResults, 0);
         currentBufferIndex = (currentBufferIndex + 1) % 3;
     }
 
     uint32 RenderBackendGPUProfiler::BeginRegion(RenderBackendCommandList* commandList, const char * name) 
     {
-        auto& timingQueryHeap = frames[currentBufferIndex].timingQueryHeap;
-        auto& regions = frames[currentBufferIndex].regions;
-        auto& numRegions = frames[currentBufferIndex].numRegions;
+        Frame& frame = frames[currentBufferIndex];
 
-        uint32 regionID = numRegions;
-        assert(!regions[regionID].used && regionID < MaxTimingQueryRegionCount);
+        uint32 regionID = frame.numRegions;
+        assert(!frame.regions[regionID].used && regionID < MaxTimingQueryRegionCount);
 
-        regions[regionID].used = true;
-        regions[regionID].name = name;
-        regions[regionID].commandList = commandList;
-        regions[regionID].commandList->BeginTimingQuery(timingQueryHeap,regionID);
-        numRegions++;
+        frame.regions[regionID].used = true;
+        frame.regions[regionID].name = name;
+        frame.regions[regionID].commandList = commandList;
+        frame.regions[regionID].commandList->BeginTimingQuery(frame.timingQueryHeap,regionID);
+        frame.numRegions++;
         return regionID;
     }
 
     void RenderBackendGPUProfiler::EndRegion(uint32 regionID, RenderBackendCommandList* commandList) 
     {
-        auto& timingQueryHeap = frames[currentBufferIndex].timingQueryHeap;
-        auto& regions = frames[currentBufferIndex].regions;
+        const Frame& frame = frames[currentBufferIndex];
             
-        assert(regions[regionID].used && regionID < MaxTimingQueryRegionCount);
+        assert(frame.regions[regionID].used && regionID < MaxTimingQueryRegionCount);
         if (commandList)
         {
-            commandList->EndTimingQuery(timingQueryHeap, regionID);
+            commandList->EndTimingQuery(frame.timingQueryHeap, regionID);
         }
         else
         {
-            regions[regionID].commandList->EndTimingQuery(timingQueryHeap, regionID);
+            frame.regions[regionID].commandList->EndTimingQuery(frame.timingQueryHeap, regionID);
         }
 
     }

@@ -1,0 +1,157 @@
+#pragma once
+
+#include "Foundation/FrameConfig.h"
+#include "RenderGraphCommon.h"
+#include "RenderGraphHandles.h"
+#include "RenderGraphNode.h"
+
+namespace MIKU
+{
+    class RenderGraphPersistentTexture
+    {
+    public:
+
+        RenderGraphPersistentTexture()
+        {
+
+        }
+
+        RenderGraphPersistentTexture(const char* name, RenderBackend* backend, const RenderBackendTextureDesc& desc, RenderBackendTextureHandle handle)
+            : active(false)
+            , state(desc.initialState)
+            , name(name)
+            , backend(backend)
+            , desc(desc)
+            , handle(handle)
+        {
+            renderTargetViews.resize(desc.mipLevelCount);
+        }
+
+        bool IsValid() const
+        {
+            return handle.IsValid();
+        }
+        const char* GetName() const
+        {
+            return name.c_str();
+        }
+        RenderBackendTextureHandle GetHandle() const
+        {
+            return handle;
+        }
+        const RenderBackendTextureDesc& GetDesc() const
+        {
+            return desc;
+        }
+
+        RenderBackendTextureViewHandle FindOrCreateRenderTargetView(uint32 mipLevel)
+        {
+            if (!renderTargetViews[mipLevel])
+            {
+                RenderBackendTextureViewDesc textureViewDesc = RenderBackendTextureViewDesc::CreateRenderTargetView(mipLevel);
+                renderTargetViews[mipLevel] = backend->CreateTextureView(handle, &textureViewDesc, nullptr);
+            }
+            return renderTargetViews[mipLevel];
+        }
+
+    private:
+        friend class RenderGraphResourcePool;
+        friend class RenderGraph;
+        bool active = false;
+        std::optional<uint32> lastReleaseSlot;
+        uint64 lastReleaseFrame = 0;
+        RenderBackendResourceState state = RenderBackendResourceState::Undefined;
+        std::string name;
+        RenderBackend* backend = nullptr;
+        RenderBackendTextureDesc desc;
+        RenderBackendTextureHandle handle;
+
+        std::vector<RenderBackendTextureViewHandle> renderTargetViews;
+    };
+
+    class RenderGraphPersistentBuffer
+    {
+    public:
+        RenderGraphPersistentBuffer(const char* name, const RenderBackendBufferDescription& desc, RenderBackendBufferHandle handle)
+            : active(false)
+            , state(EnumClassHasFlags(desc.flags, RenderBackendBufferCreateFlags::Readback)
+                ? RenderBackendResourceState::CopyDst : RenderBackendResourceState::ShaderResource)
+            , name(name)
+            , desc(desc)
+            , handle(handle)
+        {
+
+        }
+        bool IsValid() const
+        {
+            return handle.IsValid();
+        }
+        const char* GetName() const
+        {
+            return name.c_str();
+        }
+        RenderBackendBufferHandle GetHandle() const
+        {
+            return handle;
+        }
+        const RenderBackendBufferDescription& GetDesc() const
+        {
+            return desc;
+        }
+    private:
+        friend class RenderGraphResourcePool;
+        friend class RenderGraph;
+        bool active = false;
+        std::optional<uint32> reusableAfterSlot;
+        RenderBackendResourceState state = RenderBackendResourceState::Undefined;
+        std::string name;
+        RenderBackendBufferDescription desc;
+        RenderBackendBufferHandle handle;
+    };
+
+    class RenderGraphStagingBuffer : public RenderGraphPersistentBuffer
+    {
+    public:
+        RenderGraphStagingBuffer(const char* name, const RenderBackendBufferDescription& desc, RenderBackendBufferHandle handle)
+            : RenderGraphPersistentBuffer(name, desc, handle)
+        {
+
+        }
+    };
+
+    class RenderGraphResourcePool
+    {
+    public:
+        explicit RenderGraphResourcePool(RenderBackend* backend, uint32 frameCount = DefaultFramesInFlight);
+        ~RenderGraphResourcePool();
+        // The caller has completed the fence for this slot. Other slots may still be in flight.
+        bool BeginFrame(uint32 frameSlot);
+        bool IsValid() const { return backend && !bufferUploader.empty(); }
+        RenderGraphPersistentTexture* CacheTexture(RenderBackendTextureHandle handle, const RenderBackendTextureDesc& desc, const char* name);
+        RenderGraphPersistentBuffer* CacheBuffer(RenderBackendBufferHandle handle, const RenderBackendBufferDescription& desc, const char* name);
+        RenderGraphPersistentTexture* AllocateTexture(const RenderBackendTextureDesc& desc, const char* name);
+        RenderGraphPersistentBuffer* AllocateBuffer(const RenderBackendBufferDescription& desc, const char* name);
+        void ReleaseTexture(RenderGraphPersistentTexture* texture);
+        void ReleaseBuffer(RenderGraphPersistentBuffer* buffer);
+        // Submission failed and the device is idle. Its recorded resource state cannot be reused.
+        void DiscardBuffer(RenderGraphPersistentBuffer* buffer);
+
+        RenderGraphStagingBuffer* AllocateStagingBuffer(uint64 size);
+        static constexpr uint64 MaxStagingBytes = uint64(UINT32_MAX) & ~uint64(3);
+
+    private:
+        friend class RenderGraph;
+        RenderBackend* backend;
+        std::vector<RenderGraphPersistentTexture*> allocatedTextures;
+        std::vector<RenderGraphPersistentBuffer*> allocatedBuffers;
+
+        struct BufferUploader
+        {
+            std::vector<std::unique_ptr<RenderGraphStagingBuffer>> buffers;
+            size_t usedCount = 0;
+        };
+        std::vector<BufferUploader> bufferUploader;
+        uint32 currentFrameIndex = 0;
+        uint64 frameNumber = 0;
+    };
+}

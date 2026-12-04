@@ -266,7 +266,7 @@ namespace MIKU
 		uint32 width;
 		uint32 height;
 		uint64 windowHandle;
-		uint32 numBuffers;
+		uint32 numBuffers = 3;
 		bool vsync;
 		bool fullScreen;
 		RenderBackendTextureFormat format;
@@ -285,7 +285,7 @@ namespace MIKU
         bool operator==(const RenderBackendBufferDescription& rhs) const
         {
             return size == rhs.size
-                && elementSize == rhs.size
+                && elementSize == rhs.elementSize
                 && elementCount == rhs.elementCount
                 && flags == rhs.flags;
         
@@ -303,7 +303,7 @@ namespace MIKU
 	    
         static RenderBackendBufferDescription CreateUpload(uint64 bytes)
         {
-            auto flags = RenderBackendBufferCreateFlags::Upload | RenderBackendBufferCreateFlags::CreateMapped;
+            RenderBackendBufferCreateFlags flags = RenderBackendBufferCreateFlags::Upload | RenderBackendBufferCreateFlags::CreateMapped;
             return RenderBackendBufferDescription(4, (uint32)(bytes >> 2), flags);
         }
 	    
@@ -315,19 +315,19 @@ namespace MIKU
 
         static RenderBackendBufferDescription CreateReadback(uint64 bytes)
         {
-            auto flags = RenderBackendBufferCreateFlags::Readback | RenderBackendBufferCreateFlags::CreateMapped;
+            RenderBackendBufferCreateFlags flags = RenderBackendBufferCreateFlags::Readback | RenderBackendBufferCreateFlags::CreateMapped;
             return RenderBackendBufferDescription(4, (uint32)(bytes >> 2), flags);
         }
 
         static RenderBackendBufferDescription CreateIndirectArguments(uint64 bytes)
         {
-            auto flags = RenderBackendBufferCreateFlags::IndirectArguments | RenderBackendBufferCreateFlags::UnorderedAccess | RenderBackendBufferCreateFlags::ShaderResource;
+            RenderBackendBufferCreateFlags flags = RenderBackendBufferCreateFlags::IndirectArguments | RenderBackendBufferCreateFlags::UnorderedAccess | RenderBackendBufferCreateFlags::ShaderResource;
             return RenderBackendBufferDescription(4, (uint32)(bytes >> 2), flags);
         }
 
         static RenderBackendBufferDescription CreateIndirectArguments(uint32 elementSize, uint32 elementCount)
         {
-            auto flags = RenderBackendBufferCreateFlags::IndirectArguments | RenderBackendBufferCreateFlags::UnorderedAccess | RenderBackendBufferCreateFlags::ShaderResource;
+            RenderBackendBufferCreateFlags flags = RenderBackendBufferCreateFlags::IndirectArguments | RenderBackendBufferCreateFlags::UnorderedAccess | RenderBackendBufferCreateFlags::ShaderResource;
             return RenderBackendBufferDescription(elementSize, elementCount, flags);
         }
 
@@ -348,7 +348,7 @@ namespace MIKU
 
         static RenderBackendBufferDescription CreateByteAddress(uint64 bytes, bool dynamic = false)
         {
-            auto flags = RenderBackendBufferCreateFlags::UnorderedAccess | RenderBackendBufferCreateFlags::ShaderResource;
+            RenderBackendBufferCreateFlags flags = RenderBackendBufferCreateFlags::UnorderedAccess | RenderBackendBufferCreateFlags::ShaderResource;
             if (dynamic)
             {
                 flags |= RenderBackendBufferCreateFlags::CpuToGpu;
@@ -358,19 +358,19 @@ namespace MIKU
 
         static RenderBackendBufferDescription CreateStructured(uint32 elementSize, uint32 elementCount)
         {
-            auto flags = RenderBackendBufferCreateFlags::UnorderedAccess | RenderBackendBufferCreateFlags::ShaderResource;
+            RenderBackendBufferCreateFlags flags = RenderBackendBufferCreateFlags::StructuredBuffer | RenderBackendBufferCreateFlags::UnorderedAccess | RenderBackendBufferCreateFlags::ShaderResource;
             return RenderBackendBufferDescription(elementSize, elementCount, flags);
         }
 
         static RenderBackendBufferDescription CreateShaderBindingTable(uint64 bytes)
         {
-            auto flags = RenderBackendBufferCreateFlags::ShaderBindingTable | RenderBackendBufferCreateFlags::CpuOnly | RenderBackendBufferCreateFlags::CreateMapped;
+            RenderBackendBufferCreateFlags flags = RenderBackendBufferCreateFlags::ShaderBindingTable | RenderBackendBufferCreateFlags::CpuOnly | RenderBackendBufferCreateFlags::CreateMapped;
             return RenderBackendBufferDescription(4, (uint32)(bytes >> 2), flags);
         }
 
         static RenderBackendBufferDescription CreateShaderBindingTable(uint64 handleSize, uint32 handleCount)
         {
-            auto flags = RenderBackendBufferCreateFlags::ShaderBindingTable | RenderBackendBufferCreateFlags::CpuOnly | RenderBackendBufferCreateFlags::CreateMapped;
+            RenderBackendBufferCreateFlags flags = RenderBackendBufferCreateFlags::ShaderBindingTable | RenderBackendBufferCreateFlags::CpuOnly | RenderBackendBufferCreateFlags::CreateMapped;
             return RenderBackendBufferDescription(4, (uint32)((handleSize * handleCount) >> 2), flags);
         }
 	};
@@ -785,8 +785,6 @@ namespace MIKU
                 && flags == rhs.flags
                 && clearValue == rhs.clearValue
                 && initialState == rhs.initialState;
-
-        
         }
 
         static RenderBackendTextureDesc CreateTexture2D(

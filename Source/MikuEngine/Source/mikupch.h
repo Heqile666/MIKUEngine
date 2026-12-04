@@ -12,7 +12,3 @@
 #include<unordered_set>
 
 #include"Foundation/Log/Log.h"
-
-#ifdef MIKU_PLATFORM_WINDOWS
-	#include<Windows.h>
-#endif // MIKU_PLATFORM_WINDOWS

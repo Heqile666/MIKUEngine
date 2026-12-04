@@ -1,5 +1,6 @@
 ﻿#pragma once
 #include <Rendering/RenderBackend/RenderBackendTypes.h>
+#include <cstring>
 #include <Rendering/RenderBackend/RenderBackendHandles.h>
 
 
@@ -33,6 +34,7 @@ namespace MIKU
 		bool                           enableDebugLayer;
 		const RenderBackendFeature* features;
 		uint32                         featureCount;
+        bool enableGpuValidation = true;
 	};
 
 	class RenderBackend 
@@ -51,7 +53,7 @@ namespace MIKU
         /**
          * TBD.
          */
-        virtual void CreateRenderDevices(PhysicalDeviceID* physicalDeviceIDs, uint32 numDevices, uint32* outDeviceMasks) = 0;
+        virtual bool CreateRenderDevices(PhysicalDeviceID* physicalDeviceIDs, uint32 numDevices, uint32* outDeviceMasks) = 0;
 
         /**
          * TBD.
@@ -61,7 +63,13 @@ namespace MIKU
         /**
          * TBD.
          */
-        virtual void FlushRenderDevices() = 0;
+        virtual bool FlushRenderDevices() = 0;
+
+        // Call on the render thread after submitting this frame's graphics work (including Present).
+        // A failed signal returns zero. Passing zero to the query/wait functions means no work to wait for.
+        virtual uint64 SignalFrameCompletion() = 0;
+        virtual bool IsFrameComplete(uint64 value) = 0;
+        virtual bool WaitForFrameCompletion(uint64 value) = 0;
 
         /**
          * TBD.
@@ -138,7 +146,10 @@ namespace MIKU
         /**
          * TBD.
          */
-        virtual void GetTextureReadbackData(RenderBackendTextureHandle texture, void** data) = 0;
+        // Synchronous mip-0 RGBA8 readback, restoring the caller-supplied current state.
+        // Returns tightly packed rows, valid until the next readback or texture destruction.
+        virtual void GetTextureReadbackData(RenderBackendTextureHandle texture, void** data,
+            RenderBackendResourceState currentState = RenderBackendResourceState::CopySrc) = 0;
 
         /** TODO: Do we need to create SRV/UAV explicitly? */
         //virtual RenderBackendTextureSRVHandle CreateTextureSRV(const RenderBackendTextureSRVDesc* desc, const char* name) = 0;
@@ -200,6 +211,8 @@ namespace MIKU
          * TBD.
          */
         virtual void DestroyShader(RenderBackendShaderHandle shader) = 0;
+        virtual bool ValidateGraphicsShaders(RenderBackendShaderHandle vertex, RenderBackendShaderHandle pixel,
+                                             RenderBackendTextureFormat color, RenderBackendTextureFormat depth) = 0;
 
 #if 0
         /**
@@ -227,7 +240,11 @@ namespace MIKU
         /**
          * TBD.
          */
-        virtual void SubmitCommandLists(RenderBackendCommandList** commandLists, uint32 numCommandLists, RenderBackendSwapChainHandle swapChain) = 0;
+        virtual bool SubmitCommandLists(RenderBackendCommandList** commandLists, uint32 numCommandLists, RenderBackendSwapChainHandle swapChain) = 0;
+
+        // Monotonic on the submission thread. One instanced draw counts once;
+        // a draw-indirect stream contributes the number of draws it executes.
+        virtual uint64 GetSubmittedDrawCalls() const = 0;
 
         /**
          * TBD.
@@ -253,11 +270,14 @@ namespace MIKU
 
         virtual void SetObjectName(RenderBackendBufferHandle handle, const char* name) = 0;
 
+        // The caller has observed a fence covering every use of this texture and its views.
+        virtual void DestroyCompletedTexture(RenderBackendTextureHandle texture) { DestroyTexture(texture); }
+
         void UpdateBuffer(RenderBackendBufferHandle handle, uint64 offset, const void* data, uint64 size)
         {
             void* bufferAllocation = nullptr;
             MapBuffer(handle, &bufferAllocation);
-            memcpy(bufferAllocation, data, size); // TODO: offset
+            memcpy(static_cast<uint8*>(bufferAllocation) + offset, data, size);
             UnmapBuffer(handle);
         }
     };

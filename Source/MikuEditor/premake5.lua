@@ -1,5 +1,5 @@
 -- ============================================================
---  MikuEditor —— 编辑器静态库壳（对齐 Horizon 的 HorizonEditor）
+--  MikuEditor —— 编辑器窗口、场景工具和资产浏览
 -- ============================================================
 project "MikuEditor"
     kind "StaticLib"
@@ -13,20 +13,27 @@ project "MikuEditor"
     buildoptions { "/utf-8" }
 
     sourcedirs { "Source" }
+    files { thirdpartypath("ImGuizmo/ImGuizmo.cpp"), thirdpartypath("ImGuizmo/ImGuizmo.h") }
 
     includedirs {
         "Source",
         sourcepath("MikuEngine/Source"),
         "%{IncludeDir.spdlog}",
-        "%{IncludeDir.ImGui}",
-        "%{IncludeDir.GLFW}",
-        "%{IncludeDir.DX12}",
         "%{IncludeDir.glm}",
+        "%{IncludeDir.GLFW}",
+        "%{IncludeDir.ImGui}",
+        "%{IncludeDir.EnTT}",
+        "%{IncludeDir.DX12}",
+        thirdpartypath("ImGuizmo"),
+        thirdpartypath("ufbx"),
+        thirdpartypath("stb"),
+        thirdpartypath("."),
     }
 
     links {
         "MikuEngine",
         "imgui",
+        "%{Lib.GLFW}",
     }
 
     filter "system:windows"

@@ -1,5 +1,6 @@
 ﻿#pragma once
 #include "Foundation/Definitions.h"
+#include "Foundation/FundamentalTypes.h"
 #include <limits>
 namespace MIKU 
 {
@@ -13,7 +14,7 @@ namespace MIKU
 		bool IsValid() const { return index != InvalidIndex; }
 		operator bool() const { return IsValid(); }
 		bool operator==(const RenderBackendHandleBase& rhs) const { return ((index == rhs.index) && (deviceMask == rhs.deviceMask)); }
-		bool operator!=(const RenderBackendHandleBase& rhs) const { return ((index != rhs.index) && (deviceMask != rhs.deviceMask)); }
+		bool operator!=(const RenderBackendHandleBase& rhs) const { return !(*this == rhs); }
 		uint64 ToUnit64() const { return uint64(index) << 32 | uint64(deviceMask); }
 		uint32 GetIndex() const { return index; }
 		uint32 GetDeviceMask() const { return deviceMask; }

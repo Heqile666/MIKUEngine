@@ -1,103 +1,166 @@
 # MIKUEngine
 
-一个学习型渲染引擎，目录结构与构建方式对齐 [Horizon](https://github.com/HorizonEngine) 风格：
-`Engine + Editor + Launcher` 三段式，第三方库集中于 `ThirdParty/`，使用 [premake5](https://premake.github.io/) 生成 Visual Studio 工程。
+MIKUEngine 是一个 C++17 / Direct3D 12 渲染引擎。编辑器打开独立的 `.project` 内容项目，导入静态网格及带蒙皮的 glTF/GLB，在可停靠的窗口中浏览资源、编辑实体并保存场景。仓库附带的初音未来项目位于 [Projects/HatsuneMiku](Projects/HatsuneMiku/HatsuneMiku.project)。
 
----
+**示例模型署名**　Breath You 模型由 Sour暄制作，服装设计为しらこむぎ，角色初音未来属于 Crypton Future Media, INC.。模型用于非商业展示，项目随附原作者 ReadMe、参考姿势与蒙皮转换说明。[模型署名与规约](Projects/HatsuneMiku/Content/Characters/BreathYou/MODEL-NOTICE.md)
 
-## 一、环境要求
+## 构建和启动
 
-- Windows 10/11 x64
-- Visual Studio 2022（含 **Desktop development with C++** / MSVC v143 工具集、Windows SDK）
-- Git（含 submodule 支持）
-- DirectX 12 兼容显卡
+需要 Windows x64、Visual Studio 2022 的桌面 C++ 工作负载、MSVC v143、Windows SDK 和 Git。GPU 及驱动需要支持 Shader Model 6.6、Resource Binding Tier 3 和 Enhanced Barriers。
 
----
+在仓库根目录使用 VS Developer PowerShell 执行以下命令。首次构建需要准备子模块和 Agility SDK。
 
-## 二、拉取工程（含子模块）
-
-`imgui / glm / spdlog / DX12` 是 git submodule，克隆时必须带 `--recurse-submodules`：
-
-```bash
-git clone --recurse-submodules <repo-url> MIKUEngine
-```
-
-如果已经普通克隆过，可补拉子模块：
-
-```bash
+```powershell
 git submodule update --init --recursive
+powershell -File Tools/SetupDX12Runtime.ps1
+.\ThirdParty\premake\premake5.exe vs2022
+msbuild MIKUEngine.sln /t:Build /p:Configuration=Debug /p:Platform=x64 /m
+.\Build\Bin\Debug\MikuEditorLauncher.exe --project Projects\HatsuneMiku\HatsuneMiku.project
 ```
 
-> GLFW 使用仓库内**预编译库** `ThirdParty/glfw/glfw-3.4.bin.WIN64`（已随仓库提交），无需额外获取。
+也可以运行 `GenerateProjects.bat`，用 VS 打开生成的 `MIKUEngine.sln`，启动 `MikuEditorLauncher`。新增源码或修改 Premake 配置后，需重新生成工程。输出目录为 `Build/Bin/<配置>/`，可选配置为 Debug、Release、Dist。着色器由启动器构建步骤调用 DXC 编译到 `Build/Shaders/`。
 
----
+**从开始菜单启动**　在工作区编译 Dist 配置后运行 `pwsh -File Tools/InstallEditor.ps1`，然后从 Windows 开始菜单打开 **MikuEditor**。安装位置在当前用户的 `%LOCALAPPDATA%\Programs\MIKUEngine`。更新引擎后再次运行同一条安装命令。项目仍在各自的项目目录中编辑。
 
-## 三、生成工程
+**签署发布版本**　有发布证书时，先运行 `pwsh -File Tools/SignEditor.ps1 -Configuration Dist -CertificateThumbprint $thumbprint -TimestampUrl $timestampUrl`，再安装或打包。`$thumbprint` 是当前用户个人证书库里的代码签名证书指纹，`$timestampUrl` 是发布方使用的 RFC 3161 时间戳服务地址。脚本用 Windows SDK 的 SignTool 签名，并验证签名、发布者和时间戳。
 
-在项目根目录执行：
+## 打开和保存项目
 
-```bat
-GenerateProjects.bat
+`Projects/HatsuneMiku/HatsuneMiku.project` 指向 `Content/Scenes/BreathYou.scene`，场景以一个骨骼网格组件引用 `Characters/BreathYou/BreathYou-Skeletal.gltf`。同一套引擎可打开仓库外的项目。将描述文件、Content 及场景引用的网格缓冲和贴图一起移动，原有相对路径仍然有效。
+
+```json
+{
+  "version": 1,
+  "name": "Hatsune Miku · Breath You",
+  "contentDirectory": "Content",
+  "startupScene": "Scenes/BreathYou.scene"
+}
 ```
 
-它会调用 `ThirdParty/premake/premake5.exe vs2022`，在 `Build/` 下生成 `.vcxproj`，并在根目录生成 `MIKUEngine.sln`。
+直接启动编辑器会打开 **Project Browser**。在 **Recent Projects** 里选一个项目并点 **Open project**，或用 **Browse** 选择磁盘上的文件。进入 **New Project** 后，选择 **Blank**，填写名称和位置，核对最终路径，再点 **Create project**。新项目自带空场景和基础 Shader。编辑中的项目也可从 **File → New project / Open project** 进入同一界面，另开项目会保留当前窗口。
 
-> 新增/删除源码文件，或修改任意 `premake5.lua` 后，需重新运行该脚本。
+`contentDirectory` 相对描述文件，`startupScene` 相对内容目录。命令行可用 `--project` 指定项目，或把 `.project` 路径作为第一个参数直接打开。使用 `--scene` 可指定已保存的场景（`.scene`）、glTF、GLB 或静态 FBX 导入清单。`--shaders` 可指定已编译的着色器目录。
 
----
+日常使用的 Dist 和 Release 编辑器默认关闭 D3D12 验证，Debug 编辑器默认开启 CPU 调试层。排查描述符、资源状态等绘制问题时，启动参数 `--gpu-validation` 会同时开启 CPU 调试层和 GPU 验证。比较实际帧率时各次运行应采用相同的验证设置。
 
-## 四、编译与运行
+- **Viewport** 工具栏左侧是变换、坐标空间和吸附，右侧可切换相机、投影、着色模式和显示选项。相机下拉框显示当前视角，示例中可选 **Portrait** 面部近景或 **Three-quarter** 侧前方全身取景。选 **Editor camera** 后可右键环绕、中键平移、滚轮缩放。在透视视图中，按住鼠标右键，上下滚动滚轮可调快或调慢 WASD/QE 的飞行速度，相机菜单会显示当前速度。视口较窄时，部分操作收入工具菜单。
+- 底部状态栏的 **DC** 是上一帧提交的 Draw Call 总数，包含场景、资源预览和编辑器 UI。旁边的 **Viewport** 单列主视口的场景、背景与网格线绘制。每次实例化绘制计一次，间接绘制按其中的绘制条数计数。
+- **方向光和聚光灯**的黄色箭头表示光线传播方向。在 Details 里编辑 **Aim direction (world)** 会更新灯的旋转。视口切到 **Local** 时，蓝色 Z 轴沿光线方向；**World** 模式保留世界轴。
+- **Viewport** 可点选网格或拖框多选，W / E / R 切换移动、旋转、缩放。工具栏支持世界和局部坐标、步进吸附、正交视图及 Lit、Unlit、Wireframe 显示。按 F 取景，使用右键和 WASD 移动编辑相机。项目的默认相机单独保存。
+- **Outliner / Details** 支持多选、复制粘贴、文件夹、父子挂接、组件属性和可见性编辑。可按组件类别筛选属性。Transform 的 Location、Rotation、Scale 分行显示，各行可独立恢复默认值。收起网格组件后，Materials 中的槽位仍可单独编辑。
+- **Content Browser** 单击文件可选中，双击或按 Enter 可在 **Asset Viewer** 打开。路径栏可创建或导入资源，搜索栏旁的 **Filters** 可筛选类型或收藏。在 **View settings → Thumbnail size** 中可调整缩略图大小，编辑器会记住设置。网格缩略图使用统一的预览 Shader 和灯光，骨骼网格以参考姿势显示。**Details** 的模型属性使用同一张预览。模型可从资源浏览器拖入视口，或在查看器中添加到场景。
+- 在 **Content Browser** 中右键文件或文件夹，选择 **Show in File Explorer** 可在 Windows 资源管理器的上一级目录中定位它。如果 Windows 拒绝请求，诊断会显示在内容浏览器和 Output Log。右键文件可用 **Copy folder path** 复制所在目录，也可复制文件的绝对路径或相对 Content 的路径。在资源区空白处右键可导入资源、新建文件夹或 Shader。
+- 内容浏览器支持目录后退和前进。默认快捷键为 **F2** 重命名、**Ctrl+D** 复制到同目录、**Delete** 打开删除确认、**F5** 刷新文件列表。
+- 按 **Ctrl+Space** 或点底栏的 **Content Drawer** 打开资源抽屉。拖动面板分隔线时抽屉保持打开，按 **Esc** 或点回视口可收起。拖动抽屉标题或选择 **Dock in Layout** 可将它固定为 **Content Browser**，继续使用同一目录、筛选和选中项。内容浏览器和 **Output Log** 默认共用底部标签栏。将标签拖到面板中心可合并，拖到边缘可左右或上下分栏，拖出主窗口可作为独立窗口放到另一块显示器。编辑器会按项目记住固定面板的布局。
+- 底栏的 **Output Log** 可查看日志、筛选级别和输入编辑器命令。主工具栏可撤销、重做，保存按钮旁的文件夹图标可定位当前场景。选中模型后按 **Ctrl+B** 可定位模型资源。在视口按 **G** 可隐藏编辑辅助线和图标，便于观察材质，再按一次恢复。
+- 从 **Content Browser** 把表面 Shader（`.hlsl` 或 `.shader`）拖到视口中的网格，或拖到 **Details → Materials** 的指定部位。在 Lit 视图里可调节实例参数，支持撤销、重做、恢复默认值和场景保存。示例角色使用的原作贴图见 [Breath You 的 Shader 目录](Projects/HatsuneMiku/Content/Characters/BreathYou/Shaders)。
+- Outliner 中一个网格实例占一行。Details 的 **Static Mesh** 或 **Skeletal Mesh** 取决于模型是否带 glTF skin。材质槽沿用源模型的材质名，给某个槽拖入 Shader 可覆盖该实例的局部材质。骨骼组件还可编辑骨骼的局部旋转，姿势随场景保存。
+- **File / Edit** 提供新建、打开、另存为、重新载入、撤销和重做。文件名上的星号表示存在未保存的编辑。切换场景或关闭窗口时可以保存、放弃或取消。
+- 自动保存副本位于项目的 `Saved/Autosaves`。启动时，恢复窗口按时间从新到旧显示待恢复的场景、原目录和本地备份时间。**Restore scene** 将副本打开供检查，手动保存时写回场景。**Later** 留到下次打开项目，**Discard copy** 删除当前副本。文件夹按钮可定位该副本。布局和截图分别位于 `Saved/Editor` 和 `Saved/Screenshots`。编辑器偏好可调整自动保存、布局恢复和键盘快捷键。
 
-1. 用 VS2022 打开根目录的 `MIKUEngine.sln`。
-2. 启动项目默认是 **MikuEditorLauncher**。
-3. 选择配置 `Debug|x64`，编译运行。
+从命令行直接打开示例的实体场景。
 
-产物输出在 `Build/Bin/<Config>/`，可执行文件为 `MikuEditorLauncher.exe`。
-
-### 命令行编译（可选）
-
-```bat
-msbuild MIKUEngine.sln /t:Build /p:Configuration=Debug /p:Platform=x64
+```powershell
+.\Build\Bin\Debug\MikuEditorLauncher.exe --project Projects\HatsuneMiku\HatsuneMiku.project --scene Scenes/BreathYou.scene
 ```
 
-> ⚠️ 若本机同时装有多个 MSVC 工具集（如 14.38 与 14.44），命令行构建可能出现
-> `error C2338: STL1001: Unexpected compiler version`（编译器与 STL 头版本不一致）。
-> 解决：VS IDE 内构建通常自动使用一致工具集；或命令行显式指定，例如
-> `... /p:VCToolsVersion=14.38.33130`；或在 VS Installer 修复/统一 v143 工具集。
+v2 场景以 Content 相对路径记录网格资产，`sectionIndex` 可为整数或 `"all"`。v1 文件仍可按启动模型分段加载。多个实例共用顶点和材质资源，实体各自保存变换与可见性。对于 VRM 0.x / 1.0 人形资产，可以使用离线工具 `python Tools/BakeVrmAvatar.py input.vrm output.glb`（依赖 NumPy）。
 
----
+## 骨骼动画
 
-## 五、项目结构
+打开初音项目的 [MotionStudy.scene](Projects/HatsuneMiku/Content/Scenes/MotionStudy.scene) 可以同时预览两段动作。两个角色引用同一份骨骼网格，一个播放从 VMD 烘焙的[抬脚重心转移](Projects/HatsuneMiku/Content/Animations/WeightShift.anim)，另一个播放用三个关键时刻制作的[挥手](Projects/HatsuneMiku/Content/Animations/Wave.anim)。
 
-```
-MIKUEngine/
-├── premake5.lua                 # 根构建脚本（workspace 配置 + 分组 include）
-├── GenerateProjects.bat         # 生成 VS 工程
-├── MIKUEngine.sln               # premake 生成
-├── Build/                       # 生成的工程与产物（Bin/ 可执行与库，Obj/ 中间文件）
-├── Source/
-│   ├── MikuEngine/              # 引擎（StaticLib）
-│   │   └── src/Miku/{Foundation, Engine, Input, Rendering}
-│   ├── MikuEditor/              # 编辑器（StaticLib 壳）
-│   └── MikuEditorLauncher/      # 可执行入口（ConsoleApp）
-└── ThirdParty/
-    ├── imgui/  glm/  spdlog/  DX12/   # git submodule
-    ├── glfw/glfw-3.4.bin.WIN64/       # 预编译库（随仓库提交）
-    └── premake/                       # premake 工具
+```powershell
+.\Build\Bin\Dist\MikuEditorLauncher.exe --project Projects\HatsuneMiku\HatsuneMiku.project --scene Scenes/MotionStudy.scene
 ```
 
-解决方案分组：`Engine/MikuEngine`、`Editor/MikuEditor`、`App/MikuEditorLauncher`、`ThirdParty/imgui`。
+- **指定骨架**　在 Content Browser 右键骨骼网格，选 **Create or assign skeleton** 创建或选用项目里的 `.skeleton`。这份资产保存骨名、父骨和局部参考姿势。网格保留各自的权重与逆绑定矩阵，动作按骨名记录关键帧。共享骨架允许网格增加配饰骨。
+- **选择动作**　在 Outliner 选中角色，打开 **Window → Animation → Open clip**。列表默认显示可以播放的动作，勾选 **Show incompatible clips** 可以查看其他动作和不兼容原因。旧版 `.anim` 保留原有秒数和关键帧，按轨道骨名检查。给已指定骨架的角色编辑并保存片段后，文件会记住这份骨架。
+- **按帧打键**　用 **New clip** 新建动作，或暂停已有动作。在 **Frame** 输入帧号并回车，也可以用旁边的减号、加号逐帧移动。VMD 片段可切换源帧率和采样帧率。打开 **Snap** 后，拖时间条、新增或移动关键帧都会吸附到当前帧网格。选择骨骼后用 **Add key** 打键，调整局部平移或旋转，最后用 **Save clip** 保存。`Go to key` 可以跳到已有关键帧的精确时间，包括两帧之间的键。
+- **给角色指定动作**　把 Content Browser 里的 `.anim` 拖到 Animation 面板的动作栏。**Loop** 控制循环，**Auto play** 控制下次打开场景时是否自动播放。保存场景会写入动作的 Content 相对路径和这两个选项。每个角色拥有独立的播放时间，同一动作文件可以被多个角色引用。
+- **导入 MMD 动作**　选中目标角色后使用 **Import VMD**，或把 `.vmd` 拖进 Animation 的动作栏。导入器需要原始 PMX 中的骨骼约束。初音项目已将它放在 `SourceAssets/Characters/BreathYou`，与 Content 中的模型目录对应。编辑器优先匹配同名 PMX，也能自动使用目录中唯一的 PMX。导入按钮旁的下拉菜单可指定其他源文件。生成的 `.anim` 可以继续编辑，播放时只需要动作及其目标模型。表情、刚体物理和相机轨道未接入。首次构建及打包离线导入器见[工具说明](Tools/MmdMotion/README.md)。
 
-启动链路：`MikuEditorLauncher.main() → MikuEditorMain() → MikuEditorApp(Application)::Run()`。
+- **重导入**　在 Content Browser 右键 VMD 烘焙得到的动作，选 **Reimport from source**，编辑器用记录的 VMD、PMX、目标网格和采样率重新生成关键帧。**Reload saved clip** 则读取磁盘上已保存的动作。要保留手工修改的键，可先复制片段。移动整个项目时请一并携带 `SourceAssets`。项目外的源文件记录绝对路径。
 
----
+运行时使用 ozz-animation 采样骨骼局部平移与旋转，再交给已有的蒙皮、包围盒、拾取和渲染路径。编译后的播放数据存放在项目的 `Saved/DerivedDataCache/Animation/`，随动作数据和目标骨序变化重新生成。动作文件采用秒作为时间单位，四元数按 `[x, y, z, w]` 保存。没有关键帧的骨骼沿用模型绑定姿势，场景中的手动骨骼旋转可以继续叠加。
 
-## 六、渲染后端说明
+手工制作的动作可以直接给肩、臂和手等主骨打关键帧。模型在 glTF skin 中声明辅助骨的目标后，引擎会在蒙皮前让它们跟随主骨。由 VMD 烘焙的片段会记录 `constraintsBaked`，以保留导入时已经求解的姿势和 IK 开关。初音模型同时保留原 PMX 的中性顶点、逆绑定矩阵和 SDEF 蒙皮信息，弯肘和屈膝时按原始顶点的变形方式计算。
 
-当前可执行为**可运行空壳**：打开 GLFW 窗口并跑主循环。DX12 RHI（`Miku/Rendering/RenderBackend`）仍在开发中，
-其接入代码位于 `Source/MikuEngine/src/Miku/Engine/RenderContext.cpp`，由编译开关
-`MIKU_ENABLE_RENDER_BACKEND`（默认 `0`）控制。RHI 完善后置为 `1` 即可启用真正的清屏/present。
+## 代码入口
 
----
+| 路径 | 职责 |
+| --- | --- |
+| `Source/MikuEditorLauncher/` | Windows 可执行入口 |
+| `Source/MikuEditor/Source/Framework/` | 窗口、编辑器主循环、相机、后台渲染与截图 |
+| `Source/MikuEditor/Source/Editor/` | 工作区、实体面板、内容浏览器和资源预览 |
+| `Source/MikuEngine/Source/Engine/Project/` | 解析项目描述、发现项目及解析内容路径 |
+| `Source/MikuEngine/Source/Engine/AssetManagement/` | glTF/GLB、FBX 清单、材质、图像解码及场景缓存 |
+| `Source/MikuEngine/Source/Engine/Animation/` | 可编辑的动画片段、骨骼轨道绑定与运行时采样 |
+| `Source/MikuEngine/Source/Engine/Scene/` | 运行时 World、EnTT 实体和组件、渲染代理更新及场景文件 |
+| `Source/MikuEngine/Source/Engine/Core/` | 子系统生命周期、帧调度和渲染提交 |
+| `Source/MikuEngine/Source/Rendering/` | Renderer、RenderGraph、RHI 和 Direct3D 12 实现 |
+| `Source/MikuEngine/Source/Foundation/` | 公共类型、数学、内存和日志 |
+| `Source/MikuEngine/Shaders/` | HLSL 源码和 CPU/GPU 共用绘制数据定义 |
+| `Projects/`、`Tests/`、`Tools/`、`ThirdParty/` | 内容项目、回归测试、构建工具、第三方依赖 |
 
-更详细的架构与各 premake 文件职责见 [`项目结构整理说明.md`](项目结构整理说明.md)。
+源码边界和所有权见[工程架构](Docs/HorizonArchitecture.md)。图资源的状态、帧槽和绘制顺序见[RenderGraph 实现](Docs/RenderGraphMigration.md)。[第三方依赖清单](ThirdParty/RendererDependencies.md)
+
+## 模型 Shader 资源
+
+从项目的 **Content → Shaders** 把 **Dissolve** 放到 **Details → Materials** 的 Hair 槽。在 Lit 视图中拖动 **Progress** 查看头发的溶解效果，给 **Mask** 选择贴图可以控制局部溶解，**Edge color** 控制边缘颜色。也可以把同一文件拖到视口中的网格。每个实例和槽可独立编辑、复位，场景以项目相对路径保存 Shader 和纹理引用。[Dissolve.hlsl 完整示例](Projects/HatsuneMiku/Content/Shaders/Dissolve.hlsl)
+
+展开材质槽的 **Model textures**，点击文件名下拉框或右击缩略图可搜索替换贴图。候选项显示目录，悬停可放大预览。也可从内容抽屉直接拖入，或先选中贴图再点击属性旁的左箭头。比如把新的肤色贴图赋给 **Body → Base color**，只会改到选中实例的 Body 槽。清空通道会移除该处的采样图，恢复默认会重新使用模型导入的贴图。场景按槽名和通道保存覆盖的 Content 相对路径，支持撤销、重做和保存重开。
+
+单击贴图缩略图可在内容浏览器中定位资源，嵌入图片会定位到源模型。双击缩略图可在 **Asset Viewer** 中查看原图，滚轮以指针位置为中心缩放，双击图像切换适应窗口与原始尺寸。Shader 声明的纹理参数同样支持选图、拖入和恢复继承值。Dissolve 的 Mask 默认是纯白。
+
+材质槽直接显示当前 Shader 的资源名，如 **Lit**、**Toon**、**Dissolve**。悬停名称或缩略图可查看来源，有项目文件时也会显示完整的项目相对路径。点击放大镜可在内容浏览器定位文件。要更换 Shader，可从内容浏览器拖入或在下拉框中选择。单独给槽赋值后，右侧会出现 **Reset to Default** 箭头，点击即可恢复继承。槽先继承组件的 **Model-wide shader override**，其次使用网格资产指定的 Shader，两者都未指定时使用引擎内置的 Lit。
+
+每个槽的 **Surface parameters** 同时显示内置底色乘数 **Base color tint** 和当前 Shader 声明的参数。使用 `SampleSurface` 的 Shader 会将这个 RGBA 乘数应用到模型底色。
+
+| Shader 文件 | 用途 |
+| --- | --- |
+| `.shader` | 项目里的 Shader 资源描述，内置 Lit、Toon、Unlit 可以直接从内容浏览器拖入材质槽。旧项目的 `.mikushader` 引用仍可读取。 |
+| `.hlsl` | 可编译的 HLSL 源码。项目里的独立表面 Shader 提供 `PSMain` 后可直接拖入，Dissolve 就是例子。 |
+| `.hlsli` | 供 `#include` 使用的共享 HLSL 代码。CPU 与 Shader 共用的布局保留在 `SceneDrawData.h`。 |
+| `.dxil` | DXC 编译生成的字节码，内置程序位于构建输出的 `Shaders/` 目录。 |
+
+引擎编译和运行时加载共用一份[内置 Shader 清单](Source/MikuEngine/Source/Rendering/Renderer/BuiltinShaders.inc)。场景、网格缩略图和视口环境的入口都在这里登记。
+
+在项目 Content 内新建一个 `.hlsl` 文件，在文件顶层声明可编辑的 `float`、`float2`、`float3`、`float4` 或 `Texture2D`。数值初始值是编辑器的默认值，纹理默认使用白图。可在声明行末用 `@range` 指定滑条范围，用 `@color` 显示颜色选择器，用 `@label` 指定显示名称。例子中的像素入口直接按 HLSL 名称访问参数。
+
+```hlsl
+float Progress = 0.0; // @range(0, 1)
+Texture2D Mask;
+
+float4 PSMain(VertexOutput input) : SV_Target0
+{
+    float4 base = SampleSurface(input);
+    clip(Mask.Sample(linearWrap, input.uv).r - Progress);
+    return SurfaceOutput(base.rgb, base.a);
+}
+```
+
+引擎提供 `VertexOutput`、`SampleSurface` 和 `linearWrap` 等表面接口。显式纹理参数按 UNORM 采样，例如遮罩通道的 128 会读作 128/255；模型自带的 sRGB 底色通过 `SampleSurface(input)` 读取。在资源浏览器对 HLSL 选择 **Reimport** 可重新编译。编译失败时，诊断显示出错位置，场景继续使用上一个有效程序。已有 v3 描述文件继续支持 `source`、`entry`、`parameters` 和 `Get…()` 访问函数。[网格表面接口](Source/MikuEngine/Shaders/MeshSurface.hlsli)
+
+数值和贴图索引存放在当帧的原始缓冲中，每次绘制通过共享根签名传入缓冲的描述符索引及该槽的字节偏移。参数按名字和类型匹配，槽级覆盖优先于整模覆盖、模型导入值和 Shader 默认值。glTF 材质可在 `extras.mikuSurface.parameters` 中提供标量、向量或相对模型的贴图 URI。内置 Lit、Toon 和 Unlit 继续使用 v2 程序描述。v1 的预设贴图和已有的自定义 DXIL 描述仍可加载。
+
+## 截图和验证
+
+以下命令在仓库根目录使用 Debug 产物。每次运行创建新的证据目录，截图命令会拒绝覆盖已有文件。`--frames` 控制总帧数，`--frames-in-flight` 控制在途帧数，默认值为 3。
+
+```powershell
+$bin = ".\Build\Bin\Debug"
+$project = ".\Projects\HatsuneMiku\HatsuneMiku.project"
+$run = Join-Path "Build\Evidence" ([Guid]::NewGuid().ToString("N"))
+& "$bin\RenderGraphTests.exe"
+& "$bin\SceneAssetTests.exe" $project
+& "$bin\EditorScenePanelsTests.exe"
+& "$bin\RenderSmokeTests.exe" "$run\smoke" .
+& "$bin\EditorSceneDocumentTests.exe" $project Characters/BreathYou/BreathYou.gltf "$run\documents" Build/Shaders
+& "$bin\MikuEditorLauncher.exe" --project $project --frames 6 --frames-in-flight 2 --capture "$run\scene.png"
+& "$bin\MikuEditorLauncher.exe" --project $project --frames 6 --capture-ui "$run\editor.png"
+```
+
+`scene.png` 用于检查渲染结果，`editor.png` 包含编辑器界面。GPU 冒烟测试覆盖连续帧、窗口尺寸变化、最小化恢复、组件编辑及还原后的像素一致性，并检查 D3D12 调试层。
+
+`EditorSceneDocumentTests` 在测试副本中生成含两个分段的小网格，验证实例复用、保存、重新打开和项目搬动后的逐像素一致性。也可在主模型参数之后传入项目内自选模型的 Content 相对路径。

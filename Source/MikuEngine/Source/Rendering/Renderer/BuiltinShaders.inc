@@ -1,0 +1,10 @@
+// ID (also the compiled filename), pipeline stage, source file, HLSL entry point.
+MIKU_BUILTIN_SHADER(SceneVS, Vertex, "Scene.hlsl", VSMain)
+MIKU_BUILTIN_SHADER(ScenePS, Pixel, "Lit.hlsl", PSMain)
+MIKU_BUILTIN_SHADER(ToonPS, Pixel, "Toon.hlsl", PSMain)
+MIKU_BUILTIN_SHADER(UnlitPS, Pixel, "Unlit.hlsl", PSMain)
+MIKU_BUILTIN_SHADER(ViewportVS, Vertex, "ViewportEnvironment.hlsl", VSMain)
+MIKU_BUILTIN_SHADER(StudioPS, Pixel, "ViewportEnvironment.hlsl", StudioPS)
+MIKU_BUILTIN_SHADER(GridPS, Pixel, "ViewportEnvironment.hlsl", GridPS)
+MIKU_BUILTIN_SHADER(MeshThumbnailVS, Vertex, "MeshThumbnail.hlsl", VSMain)
+MIKU_BUILTIN_SHADER(MeshThumbnailPS, Pixel, "MeshThumbnail.hlsl", PSMain)

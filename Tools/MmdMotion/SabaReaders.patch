@@ -1,0 +1,181 @@
+--- a/PMXFile.cpp
++++ b/PMXFile.cpp
+@@ -7,4 +7,5 @@
+ 
+ #include <Saba/Base/Log.h>
++#include "ReaderChecks.h"
+ #include <Saba/Base/File.h>
+ #include <Saba/Base/UnicodeUtil.h>
+@@ -37,4 +38,5 @@
+ 			}
+ 
++			if (!mmdtool::Fits(file, bufSize, 1) || (pmx->m_header.m_encode == 0 && (bufSize % 2))) { return false; }
+ 			if (bufSize > 0)
+ 			{
+@@ -153,4 +155,5 @@
+ 
+ 			auto& vertices = pmx->m_vertices;
++			if (!mmdtool::Fits(file, vertexCount, 38)) { return false; }
+ 			vertices.resize(vertexCount);
+ 			for (auto& vertex : vertices)
+@@ -221,4 +224,5 @@
+ 				return false;
+ 			}
++			if (faceCount % 3 || !mmdtool::Fits(file, faceCount, pmx->m_header.m_vertexIndexSize)) { return false; }
+ 			faceCount /= 3;
+ 
+@@ -278,4 +282,5 @@
+ 			}
+ 
++			if (!mmdtool::Fits(file, texCount, 4)) { return false; }
+ 			pmx->m_textures.resize(texCount);
+ 
+@@ -296,4 +301,5 @@
+ 			}
+ 
++			if (!mmdtool::Fits(file, matCount, 70)) { return false; }
+ 			pmx->m_materials.resize(matCount);
+ 
+@@ -349,4 +355,5 @@
+ 			}
+ 
++			if (!mmdtool::Fits(file, boneCount, 26)) { return false; }
+ 			pmx->m_bones.resize(boneCount);
+ 
+@@ -406,5 +413,6 @@
+ 					}
+ 
+-					bone.m_ikLinks.resize(linkCount);
++					if (!mmdtool::Fits(file, linkCount, pmx->m_header.m_boneIndexSize + 1)) { return false; }
++					bone.m_ikLinks.resize(linkCount);
+ 					for (auto& ikLink : bone.m_ikLinks)
+ 					{
+@@ -743,5 +751,5 @@
+ 		bool ReadPMXFile(PMXFile * pmxFile, File& file)
+ 		{
+-			if (!ReadHeader(pmxFile, file))
++			if (!ReadHeader(pmxFile, file) || !mmdtool::ValidHeader(pmxFile->m_header))
+ 			{
+ 				SABA_ERROR("ReadHeader Fail.");
+@@ -785,38 +793,5 @@
+ 			}
+ 
+-			if (!ReadMorph(pmxFile, file))
+-			{
+-				SABA_ERROR("ReadMorph Fail.");
+-				return false;
+-			}
+-
+-			if (!ReadDisplayFrame(pmxFile, file))
+-			{
+-				SABA_ERROR("ReadDisplayFrame Fail.");
+-				return false;
+-			}
+-
+-			if (!ReadRigidbody(pmxFile, file))
+-			{
+-				SABA_ERROR("ReadRigidbody Fail.");
+-				return false;
+-			}
+-
+-			if (!ReadJoint(pmxFile, file))
+-			{
+-				SABA_ERROR("ReadJoint Fail.");
+-				return false;
+-			}
+-
+-			if (file.Tell() < file.GetSize())
+-			{
+-				if (!ReadSoftbody(pmxFile, file))
+-				{
+-					SABA_ERROR("ReadSoftbody Fail.");
+-					return false;
+-				}
+-			}
+-
+-			return true;
++			return mmdtool::FinishRig(*pmxFile);
+ 		}
+ 	}
+--- a/VMDFile.cpp
++++ b/VMDFile.cpp
+@@ -7,4 +7,5 @@
+ 
+ #include <Saba/Base/Log.h>
++#include "ReaderChecks.h"
+ #include <Saba/Base/File.h>
+ 
+@@ -43,4 +44,5 @@
+ 			}
+ 
++			if (!mmdtool::Fits(file, motionCount, 111)) { return false; }
+ 			vmd->m_motions.resize(motionCount);
+ 			for (auto& motion : vmd->m_motions)
+@@ -64,4 +66,5 @@
+ 			}
+ 
++			if (!mmdtool::Fits(file, blendShapeCount, 23)) { return false; }
+ 			vmd->m_morphs.resize(blendShapeCount);
+ 			for (auto& morph : vmd->m_morphs)
+@@ -83,4 +86,5 @@
+ 			}
+ 
++			if (!mmdtool::Fits(file, cameraCount, 61)) { return false; }
+ 			vmd->m_cameras.resize(cameraCount);
+ 			for (auto& camera : vmd->m_cameras)
+@@ -106,4 +110,5 @@
+ 			}
+ 
++			if (!mmdtool::Fits(file, lightCount, 28)) { return false; }
+ 			vmd->m_lights.resize(lightCount);
+ 			for (auto& light : vmd->m_lights)
+@@ -125,4 +130,5 @@
+ 			}
+ 
++			if (!mmdtool::Fits(file, shadowCount, 9)) { return false; }
+ 			vmd->m_shadows.resize(shadowCount);
+ 			for (auto& shadow : vmd->m_shadows)
+@@ -144,4 +150,5 @@
+ 			}
+ 
++			if (!mmdtool::Fits(file, ikCount, 9)) { return false; }
+ 			vmd->m_iks.resize(ikCount);
+ 			for (auto& ik : vmd->m_iks)
+@@ -154,5 +161,6 @@
+ 					return false;
+ 				}
+-				ik.m_ikInfos.resize(ikInfoCount);
++				if (!mmdtool::Fits(file, ikInfoCount, 21)) { return false; }
++				ik.m_ikInfos.resize(ikInfoCount);
+ 				for (auto& ikInfo : ik.m_ikInfos)
+ 				{
+--- a/VMDAnimation.cpp
++++ b/VMDAnimation.cpp
+@@ -82,5 +82,5 @@
+ 		float t = 0.5f;
+ 		float x = EvalX(t);
+-		while (std::abs(time - x) > e)
++		for (int step = 0; step < 24 && std::abs(time - x) > e; ++step)
+ 		{
+ 			if (time < x)
+@@ -143,12 +143,12 @@
+ 				float timeRange = float(key1.m_time - key0.m_time);
+ 				float time = (t - float(key0.m_time)) / timeRange;
+-				float tx_x = key0.m_txBezier.FindBezierX(time);
+-				float ty_x = key0.m_tyBezier.FindBezierX(time);
+-				float tz_x = key0.m_tzBezier.FindBezierX(time);
+-				float rot_x = key0.m_rotBezier.FindBezierX(time);
+-				float tx_y = key0.m_txBezier.EvalY(tx_x);
+-				float ty_y = key0.m_tyBezier.EvalY(ty_x);
+-				float tz_y = key0.m_tzBezier.EvalY(tz_x);
+-				float rot_y = key0.m_rotBezier.EvalY(rot_x);
++				float tx_x = key1.m_txBezier.FindBezierX(time);
++				float ty_x = key1.m_tyBezier.FindBezierX(time);
++				float tz_x = key1.m_tzBezier.FindBezierX(time);
++				float rot_x = key1.m_rotBezier.FindBezierX(time);
++				float tx_y = key1.m_txBezier.EvalY(tx_x);
++				float ty_y = key1.m_tyBezier.EvalY(ty_x);
++				float tz_y = key1.m_tzBezier.EvalY(tz_x);
++				float rot_y = key1.m_rotBezier.EvalY(rot_x);
+ 
+ 				vt = glm::mix(key0.m_translate, key1.m_translate, glm::vec3(tx_y, ty_y, tz_y));
