@@ -6,19 +6,29 @@ MIKUEngine 是一个 C++17 / Direct3D 12 渲染引擎。编辑器打开独立的
 
 ## 构建和启动
 
-需要 Windows x64、Visual Studio 2022 的桌面 C++ 工作负载、MSVC v143、Windows SDK 和 Git。GPU 及驱动需要支持 Shader Model 6.6、Resource Binding Tier 3 和 Enhanced Barriers。
+在 Windows x64 上安装 Git 和 Visual Studio 2022（或 Build Tools 2022）。在 Visual Studio Installer 中选择 **使用 C++ 的桌面开发**，并勾选 **MSVC v143 x64/x86 构建工具**及包含 x64 `dxc.exe` 的 Windows SDK。DXC 用于编译 Shader Model 6.6。运行编辑器还需要 GPU 和驱动支持 Shader Model 6.6、Resource Binding Tier 3 和 Enhanced Barriers。
 
-在仓库根目录使用 VS Developer PowerShell 执行以下命令。首次构建需要准备子模块和 Agility SDK。
+**首次构建**可从普通 PowerShell 执行以下命令。已有本地仓库时，在仓库根目录直接运行最后一行。
 
 ```powershell
-git submodule update --init --recursive
-powershell -File Tools/SetupDX12Runtime.ps1
-.\ThirdParty\premake\premake5.exe vs2022
-msbuild MIKUEngine.sln /t:Build /p:Configuration=Debug /p:Platform=x64 /m
-.\Build\Bin\Debug\MikuEditorLauncher.exe --project Projects\HatsuneMiku\HatsuneMiku.project
+git clone https://github.com/Heqile666/MIKUEngine.git
+cd MIKUEngine
+.\Build.bat
 ```
 
-也可以运行 `GenerateProjects.bat`，用 VS 打开生成的 `MIKUEngine.sln`，启动 `MikuEditorLauncher`。新增源码或修改 Premake 配置后，需重新生成工程。输出目录为 `Build/Bin/<配置>/`，可选配置为 Debug、Release、Dist。着色器由启动器构建步骤调用 DXC 编译到 `Build/Shaders/`。
+脚本自动准备 Git 子模块和 DirectX 12 Agility SDK，用仓库随附的 Premake 生成 `MIKUEngine.sln`，再调用 MSBuild 编译 **Dist / x64** 的编辑器及其依赖。首次恢复依赖需要访问 GitHub 和 NuGet。编辑器输出到 `Build/Bin/Dist/`，内置着色器输出到 `Build/Shaders/`，并随编辑器一起放入其 `Shaders/` 子目录。
+
+| 要做的事 | 在仓库根目录运行 |
+| --- | --- |
+| 构建并打开项目浏览器 | `.\Build.bat -Run` |
+| 构建 Debug 或 Release | `.\Build.bat -Configuration Debug` 或 `.\Build.bat -Configuration Release` |
+| 生成 Visual Studio 解决方案 | `.\Build.bat -GenerateOnly` 或 `.\GenerateProjects.bat` |
+| 一并编译所有测试程序 | `.\Build.bat -WithTests` |
+| 用已构建的 Dist 编辑器直接打开初音示例 | `.\Build\Bin\Dist\MikuEditorLauncher.exe --project .\Projects\HatsuneMiku\HatsuneMiku.project` |
+
+使用 Visual Studio 调试时，打开生成的 `MIKUEngine.sln`，切到 **Debug / x64**，选择启动项目 **MikuEditorLauncher** 并按 F5。新增源码或修改 Premake 配置后，再运行构建脚本即可更新工程。
+
+**可选的 VMD 导入器**用于把 MMD 动作烘焙成 `.anim`。仓库中的示例动作已烘焙好，可以直接播放。要导入自己的 VMD，另装 CMake 3.24 或更高版本，运行 `powershell -ExecutionPolicy Bypass -File Tools/MmdMotion/Build.ps1`，再运行 `.\Build.bat`，即可将导入器及其许可放入编辑器输出目录。[MMD 导入器说明](Tools/MmdMotion/README.md)
 
 **从开始菜单启动**　在工作区编译 Dist 配置后运行 `pwsh -File Tools/InstallEditor.ps1`，然后从 Windows 开始菜单打开 **MikuEditor**。安装位置在当前用户的 `%LOCALAPPDATA%\Programs\MIKUEngine`。更新引擎后再次运行同一条安装命令。项目仍在各自的项目目录中编辑。
 
@@ -26,7 +36,9 @@ msbuild MIKUEngine.sln /t:Build /p:Configuration=Debug /p:Platform=x64 /m
 
 ## 打开和保存项目
 
-`Projects/HatsuneMiku/HatsuneMiku.project` 指向 `Content/Scenes/BreathYou.scene`，场景以一个骨骼网格组件引用 `Characters/BreathYou/BreathYou-Skeletal.gltf`。同一套引擎可打开仓库外的项目。将描述文件、Content 及场景引用的网格缓冲和贴图一起移动，原有相对路径仍然有效。
+主项目完整保存在 `Projects/HatsuneMiku/`。目录中的 `HatsuneMiku.project` 是编辑器入口，`Content/` 保存场景和运行资源，`SourceAssets/` 保存重新导入动作所需的原始模型与许可。备份或迁移时可直接复制整个项目目录。
+
+示例的启动场景是 `Content/Scenes/BreathYou.scene`，场景通过骨骼网格组件引用 `Characters/BreathYou/BreathYou-Skeletal.gltf`。项目内的资源采用相对路径，引擎也能从仓库外打开项目。
 
 ```json
 {
@@ -61,7 +73,7 @@ msbuild MIKUEngine.sln /t:Build /p:Configuration=Debug /p:Platform=x64 /m
 从命令行直接打开示例的实体场景。
 
 ```powershell
-.\Build\Bin\Debug\MikuEditorLauncher.exe --project Projects\HatsuneMiku\HatsuneMiku.project --scene Scenes/BreathYou.scene
+.\Build\Bin\Dist\MikuEditorLauncher.exe --project Projects\HatsuneMiku\HatsuneMiku.project --scene Scenes/BreathYou.scene
 ```
 
 v2 场景以 Content 相对路径记录网格资产，`sectionIndex` 可为整数或 `"all"`。v1 文件仍可按启动模型分段加载。多个实例共用顶点和材质资源，实体各自保存变换与可见性。对于 VRM 0.x / 1.0 人形资产，可以使用离线工具 `python Tools/BakeVrmAvatar.py input.vrm output.glb`（依赖 NumPy）。
@@ -146,10 +158,11 @@ float4 PSMain(VertexOutput input) : SV_Target0
 
 ## 截图和验证
 
-以下命令在仓库根目录使用 Debug 产物。每次运行创建新的证据目录，截图命令会拒绝覆盖已有文件。`--frames` 控制总帧数，`--frames-in-flight` 控制在途帧数，默认值为 3。
+在仓库根目录用 `-WithTests` 编译完整解决方案，再按需运行下列测试。每次运行创建新的证据目录，截图命令会拒绝覆盖已有文件。`--frames` 控制总帧数，`--frames-in-flight` 控制在途帧数，默认值为 3。
 
 ```powershell
-$bin = ".\Build\Bin\Debug"
+.\Build.bat -WithTests
+$bin = ".\Build\Bin\Dist"
 $project = ".\Projects\HatsuneMiku\HatsuneMiku.project"
 $run = Join-Path "Build\Evidence" ([Guid]::NewGuid().ToString("N"))
 & "$bin\RenderGraphTests.exe"
