@@ -1,0 +1,530 @@
+#include "MikuEditorPrivate.h"
+#include "RenderDocBreadPlugin.h"
+#include "Editor/Content/AssetBrowser.h"
+#include "Editor/Animation/AnimationEditor.h"
+#include "Editor/Workspace/EditorWorkspace.h"
+#include "Framework/UI/EditorIcons.h"
+#include "Editor/Scene/ScenePanels.h"
+#include "Framework/Platform/SceneFileDialog.h"
+#include "Editor/Project/ProjectBrowser.h"
+#include "Framework/UI/EditorImages.h"
+#include "Framework/Presentation/EditorPresentation.h"
+#include "Editor/Animation/AnimationPreview.h"
+#include "Framework/UI/EditorTheme.h"
+#include "Framework/Platform/WindowSystem.h"
+#include "Engine/AssetManagement/ImageDecoder.h"
+#include "Engine/Core/CoreModule.h"
+#include "Engine/Scene/World.h"
+#include "Engine/Project/ProjectDescriptor.h"
+#include "Editor/Scene/EditorSceneDocument.h"
+#include "Foundation/Log/Log.h"
+#include <Windows.h>
+#include <imgui.h>
+#include <algorithm>
+#include <charconv>
+#include <chrono>
+#include <future>
+#include <optional>
+#include <thread>
+
+namespace MIKU
+{
+    static std::filesystem::path ExecutableDirectory()
+    {
+        wchar_t path[32768]{};
+        const DWORD length = GetModuleFileNameW(nullptr, path, DWORD(std::size(path)));
+        if (!length || length == std::size(path)) { Log::Error("Cannot locate editor executable"); return {}; }
+        return std::filesystem::path(path).parent_path();
+    }
+
+    static std::filesystem::path FindEngineRoot(std::filesystem::path dir)
+    {
+        std::error_code ec;
+        for (; ; dir = dir.parent_path())
+        {
+            if (std::filesystem::is_regular_file(dir / "premake5.lua", ec) && std::filesystem::is_directory(dir / "Source/MikuEngine", ec))
+            { return dir; }
+            if (dir == dir.parent_path()) { return {}; }
+        }
+    }
+
+    MikuEditor::Impl::Impl() = default;
+    MikuEditor::Impl::~Impl() { Exit(); }
+
+    bool MikuEditor::Impl::InitializeWindow(const WindowCreateInfo& info, uint32 framesInFlight, bool withUi)
+    {
+        glfwInitialized = GLFWInit();
+        if (!glfwInitialized) { return Log::Error("GLFW initialization failed"); }
+        WindowCreateInfo initial = info;
+        initial.visible = false;
+        window = std::make_unique<Window>(&initial);
+#if defined(MIKU_DEBUG)
+        constexpr RenderValidationMode defaultMode = RenderValidationMode::Cpu;
+#else
+        constexpr RenderValidationMode defaultMode = RenderValidationMode::Disabled;
+#endif
+        const RenderValidationMode validation = gpuValidation ? RenderValidationMode::CpuAndGpu : defaultMode;
+        if (!window->GetGLFWwindow() || !InitializeEngine(shaderDirectory, validation, framesInFlight)) { return false; }
+        engine = MikuEngine::GetInstance();
+        RenderSystem* renderSystem = engine->GetSubsystem<RenderSystem>();
+        presentation = EditorPresentation::Open(*window, *renderSystem, framesInFlight, withUi);
+        return presentation != nullptr;
+    }
+
+    bool MikuEditor::Impl::ChooseStartupProject(ProjectBrowser& browser, std::optional<ProjectDescriptor>& selected)
+    {
+        while (!window->ShouldClose())
+        {
+            window->ProcessEvents();
+            if (window->GetState() == WindowState::Minimized)
+            { std::this_thread::sleep_for(std::chrono::milliseconds(20)); continue; }
+            if (!engine->Tick(0.f) || !presentation->BeginFrame()) { return false; }
+            const ImGuiViewport& viewport = *ImGui::GetMainViewport();
+            ImGui::SetNextWindowPos(viewport.Pos);
+            ImGui::SetNextWindowSize(viewport.Size);
+            ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding,{0,0});
+            ImGui::SetNextWindowViewport(viewport.ID);
+            ImGui::Begin("Project Browser###StartupProjectBrowser", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoDocking);
+            ImGui::PopStyleVar();
+            const bool done = browser.Draw(reinterpret_cast<void*>(window->GetNativeHandle()),selected);
+            ImGui::End();
+            if (!presentation->DrawUi() || !presentation->Present() || !engine->EndFrame()) { return false; }
+            window->Show();
+            if (done) { break; }
+        }
+        return true;
+    }
+
+    bool MikuEditor::Impl::LoadStartupScene(const std::string& projectName)
+    {
+        const auto loadScene = [this]() {
+            if (EditorSceneDocument::IsWorldFile(scenePath)) { return document->OpenWorld(scenePath); }
+            return document->OpenModel(scenePath);
+        };
+        if (!presentation->HasUi() || frameLimit) { return loadScene(); }
+
+        window->ProcessEvents();
+        if (window->GetState() != WindowState::Minimized)
+        {
+            if (!engine->Tick(0.f) || !presentation->BeginFrame()) { return false; }
+            const ImGuiViewport& viewport = *ImGui::GetMainViewport();
+            ImGui::SetNextWindowPos(viewport.Pos);
+            ImGui::SetNextWindowSize(viewport.Size);
+            ImGui::SetNextWindowViewport(viewport.ID);
+            ImGui::Begin("##ProjectLoading", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoSavedSettings |
+                         ImGuiWindowFlags_NoDocking | ImGuiWindowFlags_NoInputs);
+            ImGui::SetCursorPos({ImGui::GetFontSize() * 2.f, viewport.Size.y * .43f});
+            ImGui::BeginGroup();
+            ImGui::TextDisabled("Opening project");
+            ImGui::PushFont(GetEditorHeadingFont(), 0.f);
+            ImGui::TextUnformatted(projectName.c_str());
+            ImGui::PopFont();
+            ImGui::TextDisabled("%s", scenePath.filename().u8string().c_str());
+            ImGui::EndGroup();
+            ImGui::End();
+            if (!presentation->DrawUi() || !presentation->Present() || !engine->EndFrame()) { return false; }
+            window->Show();
+        }
+        // Importing owns the world and renderer until it completes. GLFW callbacks stay on the UI thread.
+        std::future<bool> loading = std::async(std::launch::async, loadScene);
+        while (loading.wait_for(std::chrono::milliseconds(16)) != std::future_status::ready) { window->ProcessEvents(); }
+        return loading.get();
+    }
+
+    bool MikuEditor::Impl::Init(int argc, char** argv)
+    {
+        if (engine || glfwInitialized) { return Log::Error("Editor is already initialized"); }
+        uint32 framesInFlight = DefaultFramesInFlight;
+        std::filesystem::path projectFile;
+        std::filesystem::path inspectAsset;
+        for (int i = 1; i < argc; ++i)
+        {
+            const std::string option = argv[i];
+            if (projectFile.empty() && !option.empty() && option.front() != '-')
+            { projectFile = std::filesystem::u8path(option); continue; }
+            if (option == "--gpu-validation") { gpuValidation = true; continue; }
+            if (i + 1 >= argc) { return Log::Error("Missing value for " + option); }
+            const std::string value = argv[++i];
+            const bool configuringFramesInFlight = option == "--frames-in-flight";
+            if (option == "--frames" || configuringFramesInFlight)
+            {
+                uint32& count = configuringFramesInFlight ? framesInFlight : frameLimit;
+                const std::from_chars_result parsed = std::from_chars(value.data(), value.data() + value.size(), count);
+                if (parsed.ec != std::errc() || parsed.ptr != value.data() + value.size() ||
+                    (configuringFramesInFlight && count == 0))
+                { return Log::Error("Invalid frame count for " + option); }
+            }
+            else if (option == "--capture") { capturePath = std::filesystem::u8path(value); }
+            else if (option == "--capture-ui") { uiCapturePath = std::filesystem::u8path(value); }
+            else if (option == "--scene") { scenePath = std::filesystem::u8path(value); }
+            else if (option == "--shaders") { shaderDirectory = std::filesystem::u8path(value); }
+            else if (option == "--project") { projectFile = std::filesystem::u8path(value); }
+            else if (option == "--inspect") { inspectAsset = std::filesystem::u8path(value); }
+            else { return Log::Error("Unknown option: " + option); }
+        }
+        std::error_code ec;
+        for (std::filesystem::path* path : {&capturePath, &uiCapturePath})
+        {
+            if (path->empty()) { continue; }
+            *path = std::filesystem::absolute(*path, ec).lexically_normal();
+            if (ec) { return Log::Error("Cannot resolve capture path: " + ec.message()); }
+            if (std::filesystem::exists(*path, ec)) { return Log::Error("Capture path already exists: " + path->u8string()); }
+            if (ec) { return Log::Error("Cannot inspect capture path: " + ec.message()); }
+        }
+        if (!capturePath.empty() && capturePath == uiCapturePath) { return Log::Error("Scene and UI captures require different paths"); }
+        const std::filesystem::path executableDirectory = ExecutableDirectory();
+        if (executableDirectory.empty()) { return false; }
+        const std::filesystem::path engineRoot = FindEngineRoot(executableDirectory);
+        const bool withUi = !frameLimit || !uiCapturePath.empty() || !inspectAsset.empty();
+        // The project browser can create the first D3D device before a project has been chosen.
+        if (withUi) { RenderDocBreadPlugin::Initialize(executableDirectory); }
+        if (shaderDirectory.empty())
+        {
+            shaderDirectory = executableDirectory / "Shaders";
+            if (!std::filesystem::is_directory(shaderDirectory, ec) && !engineRoot.empty()) { shaderDirectory = engineRoot / "Build/Shaders"; }
+        }
+        std::optional<ProjectDescriptor> project;
+        std::string error;
+        if (!projectFile.empty())
+        {
+            project = ProjectDescriptor::Load(projectFile, &error);
+            if (!project) { return false; }
+        }
+        else if (scenePath.empty())
+        {
+            const std::filesystem::path cwd = std::filesystem::current_path(ec);
+            if (ec) { return Log::Error("Cannot resolve working directory: " + ec.message()); }
+            if (frameLimit == 0 && capturePath.empty() && uiCapturePath.empty() && inspectAsset.empty())
+            {
+                session.LoadPreferences();
+                std::vector<std::filesystem::path> candidates = session.recentProjects;
+                for (const std::filesystem::path& root : {cwd, executableDirectory, engineRoot})
+                {
+                    if (!root.empty()) { ProjectDescriptor::ListProjects(root, candidates); }
+                }
+                WindowCreateInfo info{};
+                info.title = "MikuEditor - Project Browser";
+                if (!InitializeWindow(info,framesInFlight,true)) { return false; }
+                ProjectBrowser browser(*presentation->GetImages(), candidates, cwd, executableDirectory / "EditorContent/Shaders", ProjectBrowserPage::Recent);
+                if (!ChooseStartupProject(browser,project)) { return false; }
+                if (!project) { exitRequested = true; return true; }
+            }
+            else
+            {
+                for (const std::filesystem::path& root : {cwd, executableDirectory, engineRoot})
+                {
+                    if (root.empty()) { continue; }
+                    project = ProjectDescriptor::Discover(root, &error);
+                    if (!error.empty()) { return false; }
+                    if (project) { break; }
+                }
+            }
+            if (!project) { return Log::Error("No project found. Specify --project <file.project> or --scene <manifest>."); }
+        }
+        if (project)
+        {
+            if (scenePath.empty()) { scenePath = project->startupScene; }
+            else if (scenePath.is_relative()) { scenePath = project->contentDirectory / scenePath; }
+        }
+        scenePath = std::filesystem::absolute(scenePath, ec).lexically_normal();
+        if (ec) { return Log::Error("Cannot resolve scene path: " + ec.message()); }
+        if (!project) { project = ProjectDescriptor::FindOwner(scenePath, &error); }
+        if (!error.empty()) { return false; }
+        const std::filesystem::path assetRoot = project ? project->contentDirectory : scenePath.parent_path();
+        const std::string sceneName = project ? project->name : scenePath.stem().u8string();
+        const std::string windowTitle = sceneName + " - MikuEditor";
+        if (!window)
+        {
+            WindowCreateInfo info{};
+            info.title = windowTitle.c_str();
+            if (!InitializeWindow(info, framesInFlight, withUi)) { return false; }
+        }
+        else
+        {
+            window->SetTitle(windowTitle.c_str());
+        }
+        const std::filesystem::path animationCache = project
+            ? project->rootDirectory / "Saved" / "DerivedDataCache" / "Animation" : std::filesystem::path{};
+        world = std::make_unique<World>(sceneName, animationCache);
+        const std::filesystem::path startupMesh = project && !EditorSceneDocument::IsWorldFile(project->startupScene)
+                               ? project->startupScene : std::filesystem::path{};
+        std::filesystem::path importer = executableDirectory / "Tools/MmdMotionImporter.exe";
+        if (!std::filesystem::is_regular_file(importer, ec) && !engineRoot.empty()) { importer = engineRoot / "Build/Tools/MmdMotionImporter.exe"; }
+        document = std::make_unique<EditorSceneDocument>(*world, *engine->GetSubsystem<AssetSystem>()->GetAssetDatabase(),
+                                                         assetRoot, startupMesh, importer,
+                                                         project ? project->rootDirectory : assetRoot.parent_path());
+        if (!LoadStartupScene(sceneName)) { return false; }
+        if (window->ShouldClose()) { exitRequested = true; return true; }
+        showGroundGrid = world->GetEntityRegistry().GetActiveCamera() == NullSceneEntity;
+        UpdateFrameBounds(FrameTarget::Scene);
+        if (presentation->HasUi())
+        {
+            const DecodedImage logo(executableDirectory / "EditorContent/Icons/RenderDoc/logo.png");
+            if (logo.Data()) { renderDocIcon = presentation->GetImages()->CreateImage(logo.Data(), logo.GetWidth(), logo.GetHeight()); }
+            workspacePanels.RegisterLayoutSettings();
+            if (!frameLimit)
+            {
+                session.Open(project ? project->rootDirectory : assetRoot.parent_path(), assetRoot,
+                             project ? project->descriptorPath : std::filesystem::path{});
+                if (document->HasSavedFile()) { session.RememberScene(document->GetPath(), assetRoot); }
+                if (session.restoreLayout)
+                {
+                    ImGui::GetIO().IniFilename = session.layoutPath.c_str();
+                    if (std::filesystem::is_regular_file(std::filesystem::u8path(session.layoutPath),ec))
+                    { ImGui::LoadIniSettingsFromDisk(session.layoutPath.c_str()); }
+                }
+            }
+            scenePanels = std::make_unique<ScenePanels>();
+            scenePanels->SetViewportCamera(world->GetEntityRegistry().GetActiveCamera());
+            if (!sceneHistory.Reset(world->GetEntityRegistry(), scenePanels->GetSelection(), true)) { return false; }
+            assetBrowser = std::make_unique<AssetBrowser>(assetRoot, *presentation->GetImages(), *engine->GetSubsystem<RenderSystem>(), *document,
+                                                         session, reinterpret_cast<void*>(window->GetNativeHandle()));
+            animationEditor = std::make_unique<AnimationEditor>(*world, *document, *assetBrowser,
+                reinterpret_cast<void*>(window->GetNativeHandle()));
+            animationPreview = std::make_unique<AnimationPreview>(*world, *engine->GetSubsystem<RenderSystem>(), *presentation->GetImages());
+            if (!inspectAsset.empty()) { if (!assetBrowser->Select(inspectAsset)) { return false; } }
+            else if (!assetBrowser->BrowseDirectory(scenePath.parent_path())) { return Log::Error("Cannot browse the scene directory"); }
+        }
+        return true;
+    }
+
+    int MikuEditor::Impl::Run()
+    {
+        uint32 frames = 0;
+        while (!exitRequested && (!frameLimit || frames < frameLimit))
+        {
+            const bool capture = (!capturePath.empty() || !uiCapturePath.empty()) && (frameLimit ? frames + 1 == frameLimit : frames == 0);
+            const FrameResult result = TickFrame(capture);
+            if (result == FrameResult::Failed) { return 1; }
+            if (result == FrameResult::Rendered) { ++frames; }
+        }
+        MIKU_CORE_INFO("Rendered {} frames", frames);
+        return 0;
+    }
+
+    bool MikuEditor::Impl::Tick(bool capture) { return TickFrame(capture) == FrameResult::Rendered; }
+
+    MikuEditor::Impl::FrameResult MikuEditor::Impl::TickFrame(bool capture)
+    {
+        window->ProcessEvents();
+        if (window->ShouldClose())
+        {
+            if (!presentation->HasUi() || (!sceneHistory.IsDirty() && !animationEditor->IsDirty())) { exitRequested = true; return FrameResult::Idle; }
+            window->CancelClose();
+            RequestSceneChange(SceneFileAction::Close);
+        }
+        const bool mainMinimized = window->GetState() == WindowState::Minimized;
+        if (mainMinimized && !presentation->HasVisibleSecondaryWindow())
+        {
+            previousFrameTime = {};
+            std::this_thread::sleep_for(std::chrono::milliseconds(20));
+            return FrameResult::Idle;
+        }
+        const std::chrono::steady_clock::time_point now = std::chrono::steady_clock::now();
+        const float elapsed = previousFrameTime == std::chrono::steady_clock::time_point{} ? 0.f :
+            std::chrono::duration<float>(now - previousFrameTime).count();
+        previousFrameTime = now;
+        const float deltaSeconds = frameLimit ? 1.f / 60.f : elapsed;
+        if (!engine->Tick(deltaSeconds)) { return FrameResult::Failed; }
+        world->AdvanceAnimations(deltaSeconds);
+        RenderSystem* system = engine->GetSubsystem<RenderSystem>();
+        if (!presentation->BeginFrame()) { return FrameResult::Failed; }
+        if (presentation->HasUi())
+        {
+            sceneHistory.RememberSelection(scenePanels->GetSelection());
+            WorkspaceDocumentState documentState;
+            documentState.renderDocIcon = renderDocIcon;
+            documentState.recentScenes = &session.recentScenes;
+            documentState.shortcuts = session.shortcuts;
+            documentState.panels = workspacePanels;
+            documentState.dirty = sceneHistory.IsDirty();
+            documentState.canUndo = sceneHistory.CanUndo();
+            documentState.canRedo = sceneHistory.CanRedo();
+            documentState.gameView = viewportTools.gameView;
+            documentState.primaryMesh = document->GetPrimaryMesh();
+            documentState.frameDrawCalls = system->GetLastFrameDrawCalls();
+            documentState.viewportDrawCalls = lastViewportDrawCalls;
+            documentState.sceneName = document->GetPath().empty() ? "Untitled" : document->GetPath().filename().u8string();
+            const WorkspaceActions actions = DrawEditorWorkspace(world->GetEntityRegistry(), *scenePanels, world->GetName(),
+                document->HasSavedFile(), sceneFileStatus, documentState);
+            if (actions.edited) { NotifySceneEdited(); }
+            if (!actions.browseMesh.empty()) { assetBrowser->Reveal(actions.browseMesh); }
+            if (actions.toggleGameView) { viewportTools.gameView = !viewportTools.gameView; }
+            if (scenePanels->Draw(*world,
+                [this](const TextureThumbnailSource& source) { return assetBrowser->GetTextureThumbnail(source); },
+                [this](const std::filesystem::path& file) { assetBrowser->Reveal(file); },
+                {[this]() -> const std::vector<std::filesystem::path>& { return assetBrowser->GetTextureAssets(); },
+                 [this]() { return assetBrowser->GetSelectedTexture(); },
+                 [this](const std::filesystem::path& file) { assetBrowser->Select(file); },
+                 [this](const TextureThumbnailSource& source, const std::filesystem::path& model) { assetBrowser->OpenEmbeddedTexture(source, model); }},
+                {assetBrowser->GetSelectedAsset(AssetFileKind::Mesh), assetBrowser->GetSelectedAsset(AssetFileKind::Shader),
+                 document->GetPrimaryMesh().lexically_relative(document->GetContentRoot()),
+                 [this]() -> const std::vector<std::filesystem::path>& { return assetBrowser->GetAssets(AssetFileKind::Mesh); },
+                 [this]() -> const std::vector<std::filesystem::path>& { return assetBrowser->GetAssets(AssetFileKind::Shader); },
+                 [this](const std::filesystem::path& file) { assetBrowser->Select(file); }}))
+            { NotifySceneEdited(); }
+            if (!actions.openRecent.empty()) { RequestSceneChange(SceneFileAction::Open, document->GetContentRoot() / actions.openRecent); }
+            if (actions.file != SceneFileAction::None) { ApplySceneFileAction(actions.file); }
+            if (actions.tool != WorkspaceTool::None) { ApplyWorkspaceTool(actions.tool); }
+            const SceneEntity animationTarget = scenePanels->TakeAnimationEditorTarget();
+            if (animationTarget != NullSceneEntity)
+            {
+                scenePanels->SelectEntity(animationTarget);
+                animationEditor->Open(animationTarget);
+                const std::string droppedClip = scenePanels->TakeAnimationDrop();
+                if (!droppedClip.empty() && animationEditor->Assign(animationTarget, std::filesystem::u8path(droppedClip))) { NotifySceneEdited(); }
+            }
+            if (animationEditor->Draw(scenePanels->GetSelectedEntity(),
+                [this](SceneEntity entity, ImVec2 size, AnimationPreviewMode mode, const std::string& selectedBone) {
+                    animationPreview->Draw(entity, size, mode, selectedBone);
+                })) { NotifySceneEdited(); }
+            if (!animationPreview->Render()) { return FrameResult::Failed; }
+            if (actions.shape != PlaceShape::None) { PlaceBasicShape(actions.shape); }
+            if (actions.frame != FrameTarget::None) { FrameCamera(actions.frame); }
+            if (!DrawViewport()) { return FrameResult::Failed; }
+            if (actions.contentShortcut) { assetBrowser->HandleShortcut(*actions.contentShortcut); }
+            assetBrowser->Draw(workspacePanels);
+            ApplyAssetBrowserAction();
+            if (!ImGui::IsAnyItemActive() && !viewportEditing &&
+                !sceneHistory.Commit(world->GetEntityRegistry(), scenePanels->GetSelection())) { return FrameResult::Failed; }
+            DrawDocumentDialogs();
+            DrawEditorTools();
+            if (!frameLimit && !viewportEditing && !ImGui::IsAnyItemActive())
+            { session.Autosave(*document, sceneHistory.IsDirty(), sceneHistory.GetRevision()); }
+            if (!presentation->DrawUi()) { return FrameResult::Failed; }
+            if (!mainMinimized) { CaptureEditorFrame(); }
+            if (capture && !capturePath.empty())
+            {
+                // The composite has already sampled EditorDisplay on the same queue.
+                // A requested scene-only capture can now reuse it without the editor environment.
+                if ((!displayTexture.IsValid() && !EnsureDisplaySize(presentation->GetWidth(), presentation->GetHeight())) || !RenderView(false, 0.0f)) { return FrameResult::Failed; }
+                if (!presentation->CaptureScene(displayTexture, capturePath)) { return FrameResult::Failed; }
+            }
+            if (!mainMinimized && capture && !uiCapturePath.empty() &&
+                !presentation->CaptureWindow(uiCapturePath))
+            { return FrameResult::Failed; }
+        }
+        else
+        {
+            if (!EnsureDisplaySize(presentation->GetWidth(), presentation->GetHeight()) || !RenderView(false, 0.0f) ||
+                !presentation->CopyScene(displayTexture)) { return FrameResult::Failed; }
+            if (capture && !capturePath.empty() &&
+                !presentation->CaptureWindow(capturePath))
+            { return FrameResult::Failed; }
+        }
+        if (!presentation->Present()) { return FrameResult::Failed; }
+        if (!mainMinimized) { window->Show(); }
+        return engine->EndFrame() ? FrameResult::Rendered : FrameResult::Failed;
+    }
+
+    bool MikuEditor::Impl::OpenWorld(const std::filesystem::path& file)
+    {
+        if (!document->OpenWorld(file)) { return false; }
+        return ResetSceneSession(true);
+    }
+
+    void MikuEditor::Impl::ApplyAssetBrowserAction()
+    {
+        MaterialSlotTextureEdit slotTexture = scenePanels->TakeMaterialSlotTextureEdit();
+        if (!slotTexture.targets.empty())
+        {
+            if (slotTexture.chooseFile)
+            {
+                const std::filesystem::path file = ChooseTextureFile(reinterpret_cast<void*>(window->GetNativeHandle()), document->GetContentRoot());
+                if (file.empty()) { return; }
+                slotTexture.texture = file.generic_u8string();
+            }
+            bool changed = false;
+            if (!document->SetMaterialSlotTexture(slotTexture.targets, slotTexture.slot, slotTexture.channel, slotTexture.texture, changed))
+            { sceneFileStatus = document->GetLastError(); return; }
+            if (changed) { NotifySceneEdited(); }
+        }
+        ShaderParameterEdit parameter = scenePanels->TakeShaderParameterEdit();
+        if (!parameter.targets.empty())
+        {
+            if (parameter.chooseTexture)
+            {
+                const std::filesystem::path texture = ChooseTextureFile(reinterpret_cast<void*>(window->GetNativeHandle()), document->GetContentRoot());
+                if (texture.empty()) { return; }
+                parameter.value->texture = texture.generic_u8string();
+            }
+            bool changed = false;
+            if (!document->SetShaderParameter(parameter.targets, parameter.slot, parameter.shader, parameter.name, parameter.value, changed))
+            { sceneFileStatus = document->GetLastError(); return; }
+            if (changed) { NotifySceneEdited(); }
+        }
+        const MeshAssignment assignment = scenePanels->TakeMeshAssignment();
+        if (!assignment.targets.empty())
+        {
+            if (!document->AssignModel(std::filesystem::u8path(assignment.asset), assignment.targets))
+            { sceneFileStatus = document->GetLastError(); return; }
+            NotifySceneEdited();
+            sceneFileStatus = assignment.asset.empty() ? "Assigned startup model" : "Assigned " + assignment.asset;
+        }
+        ShaderAssignment shader = scenePanels->TakeShaderAssignment();
+        std::filesystem::path shaderFile = assetBrowser->ConsumeShaderToAssign();
+        if (!shaderFile.empty())
+        {
+            shader = {};
+            shader.targets = scenePanels->GetSelectedMeshes(world->GetEntityRegistry());
+            if (shader.targets.empty()) { sceneFileStatus = "Select a mesh to apply this shader."; return; }
+        }
+        else if (shader.chooseFile)
+        {
+            shaderFile = ChooseShaderFile(reinterpret_cast<void*>(window->GetNativeHandle()), document->GetContentRoot());
+            if (shaderFile.empty()) { return; }
+        }
+        else { shaderFile = std::filesystem::u8path(shader.asset); }
+        if (!shader.targets.empty())
+        {
+            if (!shader.MatchesTargets(world->GetEntityRegistry()))
+            { sceneFileStatus = "The mesh binding changed before the shader could be applied."; return; }
+            bool changed = false;
+            const bool assigned = shader.materialSlot.empty() ? document->AssignShader(shaderFile, shader.targets, &changed) :
+                document->AssignMaterialSlotShader(shaderFile, shader.targets, shader.materialSlot, &changed);
+            if (!assigned) { sceneFileStatus = document->GetLastError(); return; }
+            if (changed) { NotifySceneEdited(); }
+            sceneFileStatus = shaderFile.empty() ? "Restored inherited shader" : "Assigned " + GetShaderDisplayName(shaderFile);
+            if (!shader.materialSlot.empty()) { sceneFileStatus += " on " + shader.materialSlot; }
+        }
+        const std::filesystem::path model = assetBrowser->ConsumeMeshToAdd();
+        const std::filesystem::path worldFile = assetBrowser->ConsumeSceneToOpen();
+        if (!model.empty())
+        {
+            const SceneEntity added = document->AddModel(model);
+            if (added == NullSceneEntity) { sceneFileStatus = document->GetLastError(); return; }
+            scenePanels->SelectEntity(added);
+            NotifySceneEdited();
+            sceneFileStatus = "Added " + model.filename().u8string();
+        }
+        else if (!worldFile.empty())
+        {
+            RequestSceneChange(SceneFileAction::Open, worldFile);
+        }
+    }
+
+    void MikuEditor::Impl::Exit()
+    {
+        if (engine)
+        {
+            projectBrowser.reset();
+            animationEditor.reset();
+            animationPreview.reset();
+            assetBrowser.reset();
+            scenePanels.reset();
+            if (renderDocIcon.GetTexID() != ImTextureID_Invalid)
+            {
+                presentation->GetImages()->ReleaseImage(renderDocIcon);
+                renderDocIcon = {};
+            }
+            presentation.reset();
+            document.reset();
+            world.reset();
+            displayTexture.Reset();
+            ShutdownEngine();
+            engine = nullptr;
+        }
+        window.reset();
+        if (glfwInitialized) { GLFWExit(); glfwInitialized = false; }
+    }
+}

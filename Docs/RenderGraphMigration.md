@@ -6,10 +6,10 @@
 
 | 源文件 | 作用 |
 | --- | --- |
-| `RenderGraphCommon.h`、`RenderGraphHandles.h`、`RenderGraphNode.*` | 基础类型、安全句柄和依赖节点 |
-| `RenderGraphResourcePool.h`、`RenderGraphResources.*` | 图资源描述、底层资源租用、持久资源和逐帧上传暂存 |
+| `RenderGraphTypes.h`、`RenderGraphHandles.h`、`Private/RenderGraphNode.h` | 图资源类型、安全句柄和内部依赖节点 |
+| `RenderGraphResourcePool.*`、`Private/RenderGraphResources.h` | 底层资源租用、持久资源、逐帧上传暂存及内部图资源 |
 | `RenderGraphBlackboard.*` | 按类型在 Pass 间传递数据，管理构造、对齐与析构 |
-| `RenderGraphPass.*`、`RenderGraphBuilder.*` | 登记资源读写、附件和执行回调 |
+| `RenderGraphBuilder.*`、`Private/RenderGraphPass.*` | 登记资源读写、附件和执行回调 |
 | `RenderGraphResourceRegistry.*` | 执行时解析资源句柄与 bindless 描述符索引 |
 | `RenderGraph.*`、`RenderGraphModule.h` | 创建图资源、上传数据、安排屏障、执行 Pass、导入导出和清理 |
 

@@ -1,5 +1,5 @@
 #pragma once
-#include "Rendering/Renderer/ShaderParameters.h"
+#include "Rendering/Material/ShaderParameters.h"
 #include <filesystem>
 #include <string>
 

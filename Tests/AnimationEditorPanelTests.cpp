@@ -1,18 +1,19 @@
-#include "Editor/AnimationEditor.h"
-#include "Editor/AnimationPreviewMode.h"
-#include "Editor/AssetBrowser.h"
-#include "Editor/BoneDisplayName.h"
-#include "Editor/EditorSceneDocument.h"
-#include "Editor/EditorSession.h"
+#include "Editor/Animation/AnimationEditor.h"
+#include "Editor/Animation/AnimationPreviewMode.h"
+#include "Editor/Content/AssetBrowser.h"
+#include "Framework/UI/BoneDisplayName.h"
+#include "Editor/Scene/EditorSceneDocument.h"
+#include "Editor/Workspace/EditorSession.h"
 #include "Engine/AssetManagement/RuntimeAssetDatabase.h"
 #include "Engine/Core/MikuEngine.h"
 #include "Engine/Core/RenderSystem.h"
 #include "Engine/Project/ProjectDescriptor.h"
 #include "Engine/Scene/World.h"
 #include "Foundation/Log/Log.h"
-#include "Framework/AnimationPreview.h"
-#include "Framework/ImGuiRenderer.h"
-#include "Rendering/RenderGraph/RenderGraphResourcePool.h"
+#include "Editor/Animation/AnimationPreview.h"
+#include "Framework/Presentation/ImGuiRenderer.h"
+#include "Rendering/RenderBackend/RenderBackendInterface.h"
+#include "Rendering/Renderer/SceneRenderTarget.h"
 #include <GLFW/glfw3.h>
 #include <algorithm>
 #include <cmath>
@@ -32,13 +33,13 @@ namespace
         std::exit(EXIT_FAILURE);
     }
 
-    std::vector<uint32> ReadPreview(RenderBackend& backend, const RenderGraphPersistentTexture& texture)
+    std::vector<uint32> ReadPreview(RenderBackend& backend, const SceneRenderTarget& texture)
     {
         // The offscreen image shown in the panel must be the texture that contains the posed character.
         void* pixels = nullptr;
         backend.GetTextureReadbackData(texture.GetHandle(), &pixels, RenderBackendResourceState::ShaderResource);
         Require(pixels != nullptr, "read the character viewport");
-        const size_t count = size_t(texture.GetDesc().width) * texture.GetDesc().height;
+        const size_t count = size_t(texture.GetWidth()) * texture.GetHeight();
         std::vector<uint32> image(count);
         std::memcpy(image.data(), pixels, count * sizeof(uint32));
         return image;
@@ -55,6 +56,33 @@ namespace
             }
         }
         return false;
+    }
+
+    bool SameWindowRect(const ImRect& first, const ImRect& second)
+    {
+        return std::abs(first.Min.x - second.Min.x) <= 1.f && std::abs(first.Min.y - second.Min.y) <= 1.f &&
+               std::abs(first.Max.x - second.Max.x) <= 1.f && std::abs(first.Max.y - second.Max.y) <= 1.f;
+    }
+
+    template<class DrawFrame>
+    void ClickWindowSizeButton(ImGuiWindow* window, DrawFrame& draw)
+    {
+        const ImGuiID button = window->GetID("###AnimationWindowSize");
+        draw(window, button);
+        const ImGuiContext& context = *ImGui::GetCurrentContext();
+        Require(context.NavId == button && context.NavIdIsAlive, "the animation size button is accessible");
+        const ImRect bounds = ImGui::WindowRectRelToAbs(window, window->NavRectRel[context.NavLayer]);
+        const ImVec2 center = bounds.GetCenter();
+        Require(window->Rect().Contains(center), "the size button is visible inside its window");
+        ImGuiIO& io = ImGui::GetIO();
+        io.AddMousePosEvent(center.x, center.y);
+        draw();
+        Require(ImGui::GetHoveredID() == button, "the animation size button receives mouse input");
+        io.AddMouseButtonEvent(ImGuiMouseButton_Left, true);
+        draw();
+        io.AddMouseButtonEvent(ImGuiMouseButton_Left, false);
+        draw();
+        draw();
     }
 
     template<class DrawFrame>
@@ -119,7 +147,7 @@ namespace
     void ExercisePanel(GLFWwindow* hiddenWindow, const ProjectDescriptor& project, const fs::path& scene)
     {
         RenderSystem& system = *MikuEngine::GetInstance()->GetSubsystem<RenderSystem>();
-        ImGuiRenderer renderer(hiddenWindow, *system.GetRenderBackend(), 2, RenderBackendTextureFormat::R8G8B8A8Unorm);
+        ImGuiRenderer renderer(hiddenWindow, system, 2, RenderBackendTextureFormat::R8G8B8A8Unorm);
         Require(renderer.IsReady(), "initialize UI renderer");
         ImGuiIO& io = ImGui::GetIO();
         io.ConfigFlags &= ~ImGuiConfigFlags_ViewportsEnable;
@@ -242,8 +270,8 @@ namespace
                         "draw selected clip and frame controls");
             }
             Require(displayed == entity && viewport.GetDisplayTexture(), "preview follows the selected character");
-            RenderGraphPersistentTexture& display = *viewport.GetDisplayTexture();
-            Require(DisplaysTexture(renderer.GetSceneTexture(display.GetHandle())), "insert rendered character image into Animation");
+            const SceneRenderTarget& display = *viewport.GetDisplayTexture();
+            Require(DisplaysTexture(renderer.GetSceneImage(display)), "insert rendered character image into Animation");
             world.SetAnimationTime(entity, 0.f);
             draw();
             const std::vector<uint32> start = ReadPreview(*system.GetRenderBackend(), display);
@@ -452,6 +480,22 @@ namespace
                 fs::last_write_time(project.contentDirectory / lastAsset) == lastWrite && fs::last_write_time(scene) == sceneWrite,
                 "asset preview controls preserve both characters' settings and leave the scene and clips untouched");
         std::fprintf(stderr, "Verified independent asset preview Loop, Auto play and manual playback\n");
+        ImGui::SetWindowPos(animationWindow, {125.f, 74.f}, ImGuiCond_Always);
+        ImGui::SetWindowSize(animationWindow, {745.f, 465.f}, ImGuiCond_Always);
+        draw();
+        const ImRect floatingRect = animationWindow->Rect();
+        world.SetAnimationTime(firstTarget, .25f);
+        const float previewTime = world.GetAnimationTime(firstTarget);
+        const std::string previewClip = panel.GetClipKey();
+        ClickWindowSizeButton(animationWindow, draw);
+        const ImRect workArea = static_cast<ImGuiViewportP*>(ImGui::GetMainViewport())->GetWorkRect();
+        Require(previewWindow && SameWindowRect(previewWindow->Rect(), workArea),
+                "maximize the floating animation editor to the viewport work area");
+        ClickWindowSizeButton(previewWindow, draw);
+        Require(previewWindow == animationWindow && SameWindowRect(animationWindow->Rect(), floatingRect),
+                "restore the floating animation editor to its previous position and size");
+        Require(displayed == firstTarget && panel.GetClipKey() == previewClip && world.GetAnimationTime(firstTarget) == previewTime &&
+                !world.IsAnimationPlaying(firstTarget) && !panel.IsDirty(), "maximize and restore preserve the current animation preview");
         dockCompactPanel = true;
         draw();
         draw();
@@ -460,8 +504,15 @@ namespace
         Require(compact->DockId == compactDock && compact->Size.x == 425.f && compact->Size.y == 178.f &&
                 previewWindow == compact && compactText.find("Expand workspace") != std::string::npos,
                 "a 425 x 178 dock tab keeps its preview and workspace action visible");
-        const RenderGraphPersistentTexture* compactTexture = viewport.GetDisplayTexture();
-        Require(compactTexture && DisplaysTexture(renderer.GetSceneTexture(compactTexture->GetHandle())),
+        const ImRect dockedRect = compact->Rect();
+        ClickWindowSizeButton(compact, draw);
+        Require(previewWindow && previewWindow != compact && SameWindowRect(previewWindow->Rect(), workArea) && compact->DockId == compactDock,
+                "maximize the docked Animation tab and preserve its dock slot");
+        ClickWindowSizeButton(previewWindow, draw);
+        Require(previewWindow == compact && compact->DockTabIsVisible && compact->DockId == compactDock && SameWindowRect(compact->Rect(), dockedRect),
+                "restore the animation preview to its original dock");
+        const SceneRenderTarget* compactTexture = viewport.GetDisplayTexture();
+        Require(compactTexture && DisplaysTexture(renderer.GetSceneImage(*compactTexture)),
                 "show the character image in the compact tab");
         world.SetAnimationPlaying(firstTarget, false);
         world.SetAnimationTime(firstTarget, 0.f);

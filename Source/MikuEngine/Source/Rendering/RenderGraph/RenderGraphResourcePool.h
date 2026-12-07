@@ -2,8 +2,6 @@
 
 #include "Foundation/FrameConfig.h"
 #include "RenderGraphCommon.h"
-#include "RenderGraphHandles.h"
-#include "RenderGraphNode.h"
 
 namespace MIKU
 {
@@ -25,6 +23,10 @@ namespace MIKU
             , handle(handle)
         {
             renderTargetViews.resize(desc.mipLevelCount);
+            if (backend && handle && EnumClassHasFlags(desc.flags, RenderBackendTextureCreateFlags::ShaderResource))
+            {
+                shaderResourceIndex = backend->GetTextureSRVBindlessResourceDescriptorIndex(handle);
+            }
         }
 
         bool IsValid() const
@@ -43,6 +45,7 @@ namespace MIKU
         {
             return desc;
         }
+        int32 GetShaderResourceIndex() const { return shaderResourceIndex; }
 
         RenderBackendTextureViewHandle FindOrCreateRenderTargetView(uint32 mipLevel)
         {
@@ -65,6 +68,7 @@ namespace MIKU
         RenderBackend* backend = nullptr;
         RenderBackendTextureDesc desc;
         RenderBackendTextureHandle handle;
+        int32 shaderResourceIndex = -1;
 
         std::vector<RenderBackendTextureViewHandle> renderTargetViews;
     };
@@ -132,6 +136,8 @@ namespace MIKU
         RenderGraphPersistentTexture* AllocateTexture(const RenderBackendTextureDesc& desc, const char* name);
         RenderGraphPersistentBuffer* AllocateBuffer(const RenderBackendBufferDescription& desc, const char* name);
         void ReleaseTexture(RenderGraphPersistentTexture* texture);
+        // Transfer an exported lease to a caller that owns and destroys the RHI texture.
+        RenderBackendTextureHandle TakeTexture(RenderGraphPersistentTexture*& texture);
         void ReleaseBuffer(RenderGraphPersistentBuffer* buffer);
         // Submission failed and the device is idle. Its recorded resource state cannot be reused.
         void DiscardBuffer(RenderGraphPersistentBuffer* buffer);

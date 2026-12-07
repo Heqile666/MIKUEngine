@@ -3,10 +3,12 @@
 #include "Engine/Project/ProjectDescriptor.h"
 #include "Engine/Scene/SceneWorldFile.h"
 #include <cstdlib>
-#include "Framework/WindowSystem.h"
-#include "Framework/EditorCamera.h"
+#include "Framework/Platform/WindowSystem.h"
+#include "Framework/Viewport/EditorCamera.h"
+#include "Rendering/RenderBackend/Interop/D3D12GraphicsInterop.h"
 #include "Rendering/RenderBackend/RenderBackendCommandList.h"
 #include "Rendering/RenderGraph/RenderGraphModule.h"
+#include "Rendering/Renderer/SceneRenderTarget.h"
 #include "Foundation/Memory/Memory.h"
 #include <GLFW/glfw3.h>
 #include <d3d12.h>
@@ -144,6 +146,30 @@ static void CheckWorldSceneUpdates(const SceneAsset& geometry, const std::string
     Check(view.GetPrimitives().empty(), "Deleting an entity left a dangling primitive");
     world.ReplaceWorld(EntityRegistry{});
     Check(world.UpdateScene().GetDirectionalLight().intensity == 0.0f, "Replacing the world left its old directional light active");
+}
+
+static void CheckNativeTextureViews(RenderBackend& backend, const D3D12GraphicsInterop& graphics)
+{
+    RenderBackendTextureDesc desc = RenderBackendTextureDesc::CreateTexture2D(4, 4, 1, RenderBackendTextureFormat::R8G8B8A8Unorm);
+    desc.flags = RenderBackendTextureCreateFlags::ShaderResource;
+    const RenderBackendTextureHandle sampled = backend.CreateTexture(&desc, nullptr, "Sampled texture");
+    Check(sampled, "Cannot create sampled texture");
+    const int32 index = backend.GetTextureSRVBindlessResourceDescriptorIndex(sampled);
+    const UINT stride = graphics.device->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
+    const UINT64 heapStart = graphics.resourceHeap->GetGPUDescriptorHandleForHeapStart().ptr;
+    Check(index >= 0 && GetD3D12TextureSRV(backend, sampled).ptr == heapStart + UINT64(index) * stride,
+          "Native SRV and RHI bindless index refer to different descriptors");
+    backend.DestroyTexture(sampled);
+
+    desc.flags = RenderBackendTextureCreateFlags::RenderTarget;
+    desc.initialState = RenderBackendResourceState::RenderTarget;
+    const RenderBackendTextureHandle renderOnly = backend.CreateTexture(&desc, nullptr, "Render target without SRV");
+    Check(renderOnly, "Cannot create render-only texture");
+    Check(backend.GetTextureSRVBindlessResourceDescriptorIndex(renderOnly) < 0 && !GetD3D12TextureSRV(backend, renderOnly).ptr,
+          "Render-only texture exposed an SRV");
+    Check(backend.GetTextureSRVBindlessResourceDescriptorIndex({}) < 0 && !GetD3D12TextureSRV(backend, {}).ptr,
+          "Empty texture handle exposed an SRV");
+    backend.DestroyTexture(renderOnly);
 }
 
 static void CheckFrameUploads(MikuEngine& engine, RenderSystem& system, uint32 frameCount)
@@ -367,7 +393,7 @@ static void CheckCustomSurfaceParameters(World& world, MeshComponent& mesh, cons
     const MeshBatch& dualBatch = world.UpdateScene().GetPrimitives().front()->meshBatches[2];
     Check(dualBatch.baseColorTexture->GetDesc().format == RenderBackendTextureFormat::R8G8B8A8UnormSrgb &&
           dualBatch.surfaceParameterTextures.size() == 1 &&
-          dualBatch.surfaceParameterTextures.front()->GetDesc().format == RenderBackendTextureFormat::R8G8B8A8Unorm,
+          dualBatch.surfaceParameterTextures.front().texture->GetDesc().format == RenderBackendTextureFormat::R8G8B8A8Unorm,
           "The same asset lost its separate color and data views");
     const std::filesystem::path copper = root / "Copper.png", jade = root / "Jade.png";
     const std::filesystem::path backup = root / "Jade-original.png";
@@ -377,13 +403,13 @@ static void CheckCustomSurfaceParameters(World& world, MeshComponent& mesh, cons
           "Texture reload did not update every draw using the old descriptor");
     const MeshBatch& reloaded = world.UpdateScene().GetPrimitives().front()->meshBatches[2];
     RenderGraphPersistentTexture* workingColor = reloaded.baseColorTexture;
-    RenderGraphPersistentTexture* workingData = reloaded.surfaceParameterTextures.front();
+    RenderGraphPersistentTexture* workingData = reloaded.surfaceParameterTextures.front().texture;
     std::ofstream(jade, std::ios::binary) << "invalid image";
     std::string error;
     Check(!world.ReloadTexture(root, "Jade.png", &error) && !error.empty() &&
           capture("parameters-failed-texture.png") == texture, "A failed texture reload replaced the working descriptor");
     const MeshBatch& preserved = world.UpdateScene().GetPrimitives().front()->meshBatches[2];
-    Check(preserved.baseColorTexture == workingColor && preserved.surfaceParameterTextures.front() == workingData,
+    Check(preserved.baseColorTexture == workingColor && preserved.surfaceParameterTextures.front().texture == workingData,
           "A failed reload partially replaced the color or data view");
     std::filesystem::copy_file(backup, jade, std::filesystem::copy_options::overwrite_existing);
     Check(world.RegisterShaderTexture(root, "Jade.png", nullptr, true) && capture("parameters-original-texture.png") == original,
@@ -678,7 +704,6 @@ int wmain(int argc, wchar_t** argv)
         MikuEngine* engine = MikuEngine::GetInstance();
         RenderSystem* system = engine->GetSubsystem<RenderSystem>();
         RenderBackend* backend = system->GetRenderBackend();
-        RenderGraphResourcePool* pool = system->GetRenderGraphResourcePool();
         RuntimeAssetDatabase* database = engine->GetSubsystem<AssetSystem>()->GetAssetDatabase();
         const std::optional<ProjectDescriptor> project = ProjectDescriptor::Discover(root);
         Check(project.has_value(), "No .project found in the supplied root");
@@ -702,49 +727,53 @@ int wmain(int argc, wchar_t** argv)
         std::unique_ptr<World> world = std::make_unique<World>("SmokeScene");
         Check(world->Load(*asset), "Cannot populate smoke test world");
         MeasurePoseEdits(*engine, *world, *asset, probe);
-        std::unique_ptr<RasterizationRenderer> renderer(system->CreateRenderer());
-        Microsoft::WRL::ComPtr<ID3D12InfoQueue> infoQueue;
-        ID3D12Device* device = static_cast<ID3D12Device*>(backend->GetNativeDevice().device);
-        Check(SUCCEEDED(device->QueryInterface(IID_PPV_ARGS(&infoQueue))), "DX12 debug layer is unavailable");
-        CheckFrameUploads(*engine, *system, DefaultFramesInFlight);
         RenderBackendSwapChainDesc swapDesc{};
         swapDesc.width = window.GetWidth(); swapDesc.height = window.GetHeight();
         swapDesc.windowHandle = window.GetNativeHandle();
         swapDesc.vsync = true;
         swapDesc.format = RenderBackendTextureFormat::R8G8B8A8Unorm;
+        const D3D12GraphicsInterop graphics = GetD3D12GraphicsInterop(*backend, swapDesc.format);
+        Check(graphics.device && graphics.resourceHeap && graphics.queue, "DX12 native graphics interop is unavailable");
+        Microsoft::WRL::ComPtr<ID3D12InfoQueue> infoQueue;
+        Check(SUCCEEDED(graphics.device->QueryInterface(IID_PPV_ARGS(&infoQueue))), "DX12 debug layer is unavailable");
+        CheckNativeTextureViews(*backend, graphics);
+        CheckFrameUploads(*engine, *system, DefaultFramesInFlight);
         RenderBackendSwapChainHandle swapChain = backend->CreateSwapChain(&swapDesc);
-        RenderGraphPersistentTexture* display = nullptr;
+        Check(swapChain, "Cannot create smoke test swap chain");
+        SceneRenderTarget display;
         struct OutputCleanup
         {
             RenderBackend* backend;
-            RenderGraphResourcePool* pool;
             RenderBackendSwapChainHandle swapChain;
-            RenderGraphPersistentTexture*& display;
             ~OutputCleanup()
             {
                 backend->FlushRenderDevices();
-                if (display) { pool->ReleaseTexture(display); }
                 backend->DestroySwapChain(swapChain);
             }
-        } cleanup{backend, pool, swapChain, display};
+        } cleanup{backend, swapChain};
         std::vector<uint8> captured;
         const auto frame = [&](const char* filename = nullptr, bool shifted = false) {
             window.ProcessEvents();
-            if (window.GetState() == WindowState::Minimized) { return false; }
+            if (window.GetState() == WindowState::Minimized)
+            {
+                if (!filename) { return false; }
+                MIKU_CORE_INFO("Waiting for a drawable window to capture {}", filename);
+                glfwRestoreWindow(window.GetGLFWwindow());
+                WaitFor(window, [&] { return window.GetState() != WindowState::Minimized; });
+            }
             Check(engine->Tick(1.0f / 60.0f), "Cannot start a scene frame");
             const uint32 width = window.GetWidth(), height = window.GetHeight();
             if (width != swapDesc.width || height != swapDesc.height)
             {
                 swapDesc.width = width; swapDesc.height = height;
                 backend->ResizeSwapChain(swapChain, &swapDesc.width, &swapDesc.height);
-                if (display) { pool->ReleaseTexture(display); display = nullptr; }
             }
-            if (!display)
-            {
-                RenderBackendTextureDesc desc = RenderBackendTextureDesc::CreateTexture2D(width, height, 1, RenderBackendTextureFormat::R8G8B8A8Unorm);
-                desc.initialState = RenderBackendResourceState::ShaderResource;
-                display = pool->AllocateTexture(desc, "SmokeDisplay");
-            }
+            const RenderBackendTextureHandle previous = display.GetHandle();
+            const bool sameSize = display.GetWidth() == width && display.GetHeight() == height;
+            Check(system->ResizeSceneTarget(display, width, height, "SmokeDisplay"), "Cannot prepare scene render target");
+            Check(display.GetHandle() && display.GetWidth() == width && display.GetHeight() == height,
+                  "Scene render target dimensions or handle are invalid");
+            Check((previous == display.GetHandle()) == sameSize, "Scene render target handle did not follow the window resize");
             EditorCamera camera;
             camera.FrameBounds(asset->boundsMin, asset->boundsMax, width, height);
             SceneViewDescription desc{};
@@ -765,10 +794,11 @@ int wmain(int argc, wchar_t** argv)
                 desc.nearClippingPlane = active.nearClip;
                 desc.farClippingPlane = active.farClip;
             }
-            desc.displayWidth = width; desc.displayHeight = height; desc.displayTexture = display;
+            desc.SetRenderTarget(display);
             SceneView view(desc);
-            Check(system->RenderSceneView(renderer.get(), &view), "Cannot render the viewport");
-            const RenderBackendTextureHandle backBuffer = system->CopyDisplayToSwapChain(*display, swapChain);
+            Check(system->RenderSceneView(view), "Cannot render the viewport");
+            const RenderBackendTextureHandle backBuffer = system->CopyDisplayToSwapChain(display, swapChain);
+            Check(backBuffer, "Cannot copy scene render target to the swap chain");
             if (filename) { captured = Capture(backend, backBuffer, width, height, output / filename); }
             Check(backend->PresentSwapChain(swapChain), "Present failed");
             Check(engine->EndFrame(), "Cannot fence the scene frame");
@@ -968,8 +998,10 @@ int wmain(int argc, wchar_t** argv)
         const SceneView invalid(SceneViewDescription{});
         Check(!invalid.IsValid() && !system->RenderSceneView(invalid), "Invalid SceneView was accepted");
         world.reset();
-        renderer.reset();
-        backend->FlushRenderDevices();
+        Check(backend->FlushRenderDevices(), "Cannot drain frames before releasing the scene render target");
+        display.Reset();
+        Check(!display.IsValid() && !display.GetHandle() && !display.GetWidth() && !display.GetHeight(),
+              "Released scene render target retained a texture or dimensions");
         uint64 errors = 0;
         for (UINT64 i = 0; i < infoQueue->GetNumStoredMessagesAllowedByRetrievalFilter(); ++i)
         {

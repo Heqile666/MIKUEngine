@@ -2,16 +2,17 @@
 
 #include "RenderGraphCommon.h"
 #include "RenderGraphHandles.h"
-#include "RenderGraphNode.h"
-#include "RenderGraphPass.h"
-#include "RenderGraphResources.h"
 #include "RenderGraphBuilder.h"
 #include "RenderGraphBlackboard.h"
+#include "RenderGraphResourceRegistry.h"
 
 namespace MIKU
 {
-    class RenderGraph;
+    class RenderGraphNode;
     class RenderGraphPass;
+    class RenderGraphPersistentBuffer;
+    class RenderGraphPersistentTexture;
+    class RenderGraphResourcePool;
     class RenderBackendGPUProfiler;
 
     struct RenderGraphExecuteContext
@@ -29,22 +30,6 @@ namespace MIKU
         }
     };
 
-    //class RenderGraphScopedEvent
-    //{
-    //public:
-    //    RenderGraphScopedEvent(RenderGraph& renderGraph, const std::string& name)
-    //    {
-
-    //    }
-
-    //    ~RenderGraphScopedEvent()
-    //    {
-
-    //    }
-    //private:
-    //    RenderGraph& renderGraph;
-    //};
-
     enum class RenderGraphSourceDataLifetimeHint
     {
         OnlyValidNow,
@@ -61,15 +46,7 @@ namespace MIKU
 
         RenderGraphBlackboard blackboard;
 
-        /**
-         * Adds a pass to the render graph with a lamda functions.
-         *
-         * TBD
-         *
-         * @param[in] name The pass name used for debugging/profiling.
-         * @param[in] flags Describe the workload to the pass.
-         * @param[in] setup The lambda function used to setup the resource dependencies, which is executed in the AddPass() function, must return a lambda function used to execute the pass.
-         */
+        // Setup declares dependencies immediately and returns the callback used during Execute().
         template <typename SetupLambdaType>
         void AddPass(const std::string& name, RenderGraphPassFlags flags, SetupLambdaType setup);
 
@@ -144,6 +121,8 @@ namespace MIKU
         friend class RenderGraphBuilder;
         friend class RenderGraphResourceRegistry;
 
+        RenderGraphPass* CreatePass(const std::string& name, RenderGraphPassFlags flags);
+        void RegisterPass(RenderGraphPass* pass, RenderGraphExecuteCallback execute);
         bool Compile();
         bool Validate(RenderGraphTextureHandle texture)
         {
@@ -183,7 +162,7 @@ namespace MIKU
         RenderGraphResourcePool* resourcePool;
         RenderBackendGPUProfiler* gpuProfiler;
 
-        RenderGraphDAG dag;
+        std::vector<RenderGraphNode*> nodes;
 
         uint32 asyncComputePassCount = 0;
         std::vector<RenderGraphPass*> passes;
@@ -221,14 +200,10 @@ namespace MIKU
     template <typename SetupLambdaType>
     void RenderGraph::AddPass(const std::string& name, RenderGraphPassFlags flags, SetupLambdaType setup)
     {
-        if (!valid) { return; }
-        RenderGraphLambdaPass* pass = AllocObject<RenderGraphLambdaPass>(name, flags);
+        RenderGraphPass* pass = CreatePass(name, flags);
         if (!pass) { return; }
         RenderGraphBuilder builder(this, pass);
-        auto execute = setup(builder);
-        pass->SetExecuteCallback(std::move(execute));
-        passes.emplace_back(pass);
-        dag.RegisterNode(pass);
+        RegisterPass(pass, setup(builder));
     }
 
     class RenderGraphDebugLabelRegion

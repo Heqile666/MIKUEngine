@@ -3,7 +3,7 @@
 #include "Engine/Scene/EntityRegistry.h"
 #include "Engine/Scene/MeshSkinning.h"
 #include "Rendering/Renderer/RenderScene.h"
-#include "Rendering/Renderer/ShaderParameters.h"
+#include "Rendering/Material/ShaderParameters.h"
 #include "Rendering/Renderer/SurfaceShader.h"
 #include <map>
 #include <memory>
@@ -232,7 +232,6 @@ namespace MIKU
         {
             std::unique_ptr<SceneGpuResources> resources;
             RenderGraphPersistentTexture* view = nullptr;
-            std::uint32_t descriptor = 0;
             std::shared_ptr<const AlphaMask> alpha;
         };
         using TextureMap = std::map<std::string, TextureResource>;

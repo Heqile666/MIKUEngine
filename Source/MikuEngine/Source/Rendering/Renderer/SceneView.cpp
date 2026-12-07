@@ -1,11 +1,20 @@
 #include "mikupch.h"
 #include "SceneView.h"
+#include "SceneRenderTarget.h"
+#include "Rendering/RenderGraph/RenderGraphResourcePool.h"
 #include <glm/ext/matrix_clip_space.hpp>
 #include <glm/ext/matrix_transform.hpp>
 #include <cmath>
 
 namespace MIKU
 {
+    void SceneViewDescription::SetRenderTarget(const SceneRenderTarget& target)
+    {
+        displayTexture = target.texture;
+        displayWidth = target.GetWidth();
+        displayHeight = target.GetHeight();
+    }
+
     SceneView::SceneView(const SceneViewDescription& desc)
         : scene(desc.scene), displayWidth(desc.displayWidth), displayHeight(desc.displayHeight),
           displayTexture(desc.displayTexture), environment(desc.environment), viewMode(desc.viewMode)

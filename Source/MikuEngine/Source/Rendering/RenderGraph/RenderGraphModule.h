@@ -1,11 +1,10 @@
 #pragma once
 
-#include "Rendering/RenderGraph/RenderGraphCommon.h"
-#include "Rendering/RenderGraph/RenderGraphHandles.h"
-#include "Rendering/RenderGraph/RenderGraphNode.h"
-#include "Rendering/RenderGraph/RenderGraphPass.h"
-#include "Rendering/RenderGraph/RenderGraphResources.h"
-#include "Rendering/RenderGraph/RenderGraphBuilder.h"
-#include "Rendering/RenderGraph/RenderGraphResourceRegistry.h"
-#include "Rendering/RenderGraph/RenderGraphBlackboard.h"
-#include "Rendering/RenderGraph/RenderGraph.h"
+// Pass authors declare resource dependencies during setup and record RHI commands during execution.
+#include "RenderGraph.h"
+#include "RenderGraphBlackboard.h"
+#include "RenderGraphBuilder.h"
+#include "RenderGraphHandles.h"
+#include "RenderGraphResourcePool.h"
+#include "RenderGraphResourceRegistry.h"
+#include "RenderGraphTypes.h"

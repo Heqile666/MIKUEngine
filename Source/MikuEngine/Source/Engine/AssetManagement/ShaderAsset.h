@@ -1,7 +1,7 @@
 #pragma once
 #include "Engine/AssetManagement/HlslSurfaceSource.h"
 #include "Rendering/Material/SphereMapMode.h"
-#include "Rendering/Renderer/ShaderParameters.h"
+#include "Rendering/Material/ShaderParameters.h"
 #include "Rendering/Renderer/SurfaceShader.h"
 #include <filesystem>
 #include <optional>

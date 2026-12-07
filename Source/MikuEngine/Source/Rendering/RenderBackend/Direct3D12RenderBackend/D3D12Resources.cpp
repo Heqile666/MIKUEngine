@@ -300,14 +300,24 @@ namespace MIKU
 
     int32 D3D12RenderBackend::GetTextureSRVBindlessResourceDescriptorIndex(RenderBackendTextureHandle handle)
     {
-        D3D12Device*& device = devices[0];
+        D3D12Device* device = GetGraphicsDevice();
+        if (!device) { return -1; }
         uint32 textureIndex = 0;
-        if (!device->TryGetRenderBackendHandleRepresentation(handle.GetIndex(), &textureIndex))
+        // The graphics device occupies bit zero in the RHI device mask.
+        if (!handle || (handle.GetDeviceMask() & 1u) == 0 ||
+            !device->TryGetRenderBackendHandleRepresentation(handle.GetIndex(), &textureIndex) ||
+            textureIndex >= device->textures.size() || !device->textures[textureIndex])
         {
-            return 0;
+            MIKU_CORE_ERROR("Invalid D3D12 texture for default SRV lookup");
+            return -1;
         }
-        D3D12Texture* texture = device->textures[textureIndex];
-        return texture->shaderResourceView->bindlessIndex;
+        const D3D12ShaderResourceView* view = device->textures[textureIndex]->shaderResourceView;
+        if (!view || view->bindlessIndex < 0)
+        {
+            MIKU_CORE_ERROR("D3D12 texture has no default bindless SRV");
+            return -1;
+        }
+        return view->bindlessIndex;
     }
 
     int32 D3D12RenderBackend::GetTextureSRVBindlessResourceDescriptorIndex(RenderBackendTextureHandle handle,uint32 mipLevel)

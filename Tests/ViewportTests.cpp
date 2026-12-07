@@ -1,5 +1,5 @@
-#include "Editor/ViewportTools.h"
-#include "Editor/ScenePanels.h"
+#include "Editor/Viewport/ViewportTools.h"
+#include "Editor/Scene/ScenePanels.h"
 #include "Engine/Scene/World.h"
 #include <glm/ext/matrix_clip_space.hpp>
 #include <glm/ext/matrix_transform.hpp>

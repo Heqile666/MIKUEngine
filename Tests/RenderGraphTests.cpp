@@ -1,6 +1,9 @@
+#include "Rendering/RenderingModule.h"
+#if defined(__d3d12_h__) || defined(IMGUI_VERSION)
+#error The public rendering module must compile independently of the native backend and the editor.
+#endif
+#include "Rendering/RenderBackend/RenderBackendCommands.h"
 #include "mikupch.h"
-#include "Rendering/RenderGraph/RenderGraphModule.h"
-#include "Rendering/Renderer/SceneGpuResources.h"
 #include "Engine/Scene/MeshSkinning.h"
 #include "Engine/Core/RenderSystem.h"
 #include "Engine/Core/Subsystem.h"

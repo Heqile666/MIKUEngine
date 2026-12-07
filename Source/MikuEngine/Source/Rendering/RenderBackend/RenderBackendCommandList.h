@@ -3,12 +3,13 @@
 #include "Foundation/Definitions.h"
 #include "Foundation/Memory/Memory.h"
 #include "Foundation/Mathematics/MathUtility.h"
-#include "RenderBackendCommands.h"
+#include "Foundation/Log/Log.h"
 #include <Rendering/RenderBackend/RenderBackendHandles.h>
 #include <Rendering/RenderBackend/RenderBackendTypes.h>
 
 namespace MIKU 
 {
+    enum class RenderBackendCommandType;
 	
 	struct RenderBackendCommandContainer 
 	{
@@ -36,6 +37,7 @@ namespace MIKU
 			return static_cast<T*>(data);
 		}
 		bool IsValid() const { return valid; }
+		void Invalidate(const char* reason) { valid = Log::Error(reason); }
 		RenderBackendCommandContainer* GetCommandContainer() 
 		{
 			return &container;

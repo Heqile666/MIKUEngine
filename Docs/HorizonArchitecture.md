@@ -2,6 +2,41 @@
 
 编辑器持有一个运行时 `World`。实体和组件保存在 `EntityRegistry` 中，绘制一个视图前调用 `World::UpdateScene()`，得到供渲染器读取的 `RenderScene`。场景文件、编辑器面板和渲染器分别使用适合自己的数据表示。
 
+## 从哪个头文件开始
+
+Premake 将运行时编译成 `MikuEngine` 静态库。库内按职责提供模块头。编辑器单独编译成 `MikuEditor`，通过运行时的公开接口加载资产和请求绘制。下表中的路径相对 `Source/MikuEngine/Source/`。
+
+| 调用方要做的事 | 公开入口 | 该层负责什么 |
+| --- | --- | --- |
+| 接入整个运行时 | `Engine/MikuEngineModule.h` | 汇集 Core、Scene、AssetManagement、Animation、Project 和 Rendering。原有应用可继续包含 `Miku.h`。 |
+| 驱动一帧 | `Engine/Core/CoreModule.h` | 引擎和子系统生命周期、选择帧槽、执行渲染图和提交命令。 |
+| 创建实体或加载内容 | `Engine/Scene/SceneModule.h`、`Engine/AssetManagement/AssetManagementModule.h`、`Engine/Animation/AnimationModule.h` | 分别维护世界与组件、CPU 资产、动画片段与采样。文件格式读取实现归入 `AssetManagement/Importers/`。 |
+| 使用整个渲染栈 | `Rendering/RenderingModule.h` | 汇集下面四个渲染模块，适用于需要访问多个层次的宿主。 |
+| 绘制一个视图 | `Rendering/Renderer/RendererModule.h` | 输入场景代理和相机视图，写入指定渲染目标。光栅绘制命令在 `Renderer/RasterizationRenderer/`，模型缩略图绘制在 `Renderer/Thumbnails/`。 |
+| 添加渲染 Pass | `Rendering/RenderGraph/RenderGraphModule.h` | 声明资源、读写依赖及执行回调。图节点和 Pass 执行对象放在 `RenderGraph/Private/`。 |
+| 创建 GPU 资源或录制命令 | `Rendering/RenderBackend/RenderBackendModule.h` | RHI 提供资源句柄、队列和命令列表。DX12 实现在 `RenderBackend/Direct3D12RenderBackend/`。需要借用原生设备的适配器显式包含 `RenderBackend/Interop/D3D12GraphicsInterop.h`。 |
+| 编译 HLSL | `Rendering/ShaderCompiler/ShaderCompilerModule.h` | 预处理、编译与反射校验。项目资产层决定入口、参数、依赖文件和缓存位置。 |
+
+例如，编辑器绘制动画预览时，通过 `RenderSystem` 提交 `SceneView`。新增场景 Pass 时，从 `SceneRenderer` 和 `RenderGraphBuilder` 入手。调查 DX12 如何分配描述符时，再进入 `Direct3D12RenderBackend/`。运行时的渲染路径依次为 `World → RenderScene → SceneRenderer → RenderGraph → RenderBackend → DX12`。
+
+## 编辑器的模块入口和实现
+
+Horizon 的 `Editor/HorizonEditorModule.h` 汇总运行时入口和 `Framework/HorizonEditor.h`。其 Framework 包含宿主、场景管理、各类窗口和主交换链操作，MaterialGraph 则单独组织。入口集中便于接入，功能增加后需要进一步区分公共支撑和具体工具。
+
+本项目采用按职责分层的编辑器结构。下面的路径相对 `Source/MikuEditor/Source/`，两层共用一个 `MikuEditor` 静态库。
+
+| 部分 | 职责与依赖 |
+| --- | --- |
+| `Editor/MikuEditorModule.h`、`Editor/MikuEditor.h` | 导出宿主的 Init、Run、Tick、Exit 及启动函数。公开头仅依赖标准库。 |
+| `Editor/Private/` | 持有宿主的私有状态，协调引擎帧、项目、文档、工具和主视口。 |
+| `Editor/Content/`、`Scene/`、`Animation/`、`Viewport/`、`Project/`、`Workspace/` | 实现内容浏览、场景编辑、动画编辑、视口工具、项目流程和工作区。使用 Framework 和运行时的接口。 |
+| `Framework/Platform/`、`Presentation/` | 封装原生窗口、文件对话框、交换链、图像上传、UI 合成和回读。 |
+| `Framework/UI/`、`Viewport/`、`Diagnostics/` | 提供公共控件、图像接口、相机、骨架绘制和日志窗口。 |
+
+依赖方向为 `Launcher → Editor → Framework → MikuEngine`，具体编辑工具也可直接使用运行时的 World、资产和渲染服务。Framework 接受数据与回调，它的头文件和实现均不引用 Editor。公开宿主通过一份私有实现持有面板和渲染目标，Launcher 编译时只需编辑器源码的包含目录。只有呈现适配器访问 RHI 和原生图形接口，面板通过 `EditorImages` 显示图片，通过 `RenderSystem` 请求场景绘制。[编辑器入口](../Source/MikuEditor/Source/Editor/MikuEditorModule.h) · [宿主接口](../Source/MikuEditor/Source/Editor/MikuEditor.h) · [私有状态](../Source/MikuEditor/Source/Editor/Private/MikuEditorPrivate.h)
+
+模型缩略图的文件读取、参考姿势选择、异步任务和缓存由 `Editor/Content/` 管理。`Rendering/Renderer/Thumbnails/MeshThumbnailRenderer.*` 接收三角形与边界，建立离屏渲染 Pass 并输出纹理。参考的 Horizon 版本在 `Framework/AssetBrowserWindow.cpp` 加载文件、文件夹 PNG 图标并显示，尚无对应的模型三维缩略图 Pass。[CPU 几何读取](../Source/MikuEditor/Source/Editor/Content/MeshThumbnailLoader.cpp) · [GPU 绘制](../Source/MikuEngine/Source/Rendering/Renderer/Thumbnails/MeshThumbnailRenderer.cpp)
+
 ## 所有权与依赖
 
 | 所有者 | 持有的数据 | 使用者和生命周期 |
@@ -12,7 +47,12 @@
 | `World` | 一个实体集合、网格与表面 Shader 资源、每个网格实体的 `PrimitiveSceneInfo` 和一个 `RenderScene` | 同一资源键共享顶点和材质。每个实体拥有独立的变换、可见性和代理。 |
 | `RenderScene` | 已登记代理的指针及方向光、点光源、聚光灯参数 | 视图和渲染器读取稳定地址的代理。世界在销毁代理前撤销登记。 |
 | `RenderSystem` | Shader、RenderBackend、帧调度器、CPU arena 池和图资源池 | 初始化和关闭设备，选择当前帧槽，将图产生的命令列表提交给 RHI。 |
-| 编辑器 | 当前运行时场景、编辑器相机、窗口、交换链及离屏视口纹理 | `MikuEditor` 接收输入，`ScenePanels` 编辑实体，`AssetBrowser` 从项目 Content 定位资源。 |
+| 编辑器宿主 | 当前运行时场景、编辑器相机、窗口、主视口的 `SceneRenderTarget` | `MikuEditor` 编排输入、运行时帧和各工具。动画与资产预览分别持有自己的视图目标。 |
+| `EditorPresentation` | 主交换链和可选的 ImGui 绘制器 | 项目选择、加载页、主编辑器共用窗口缩放、合成、截图、Present 和关闭流程。无 UI 输出通过同一交换链显示场景。 |
+
+主视口、动画预览和资产预览通过 `RenderSystem::ResizeSceneTarget` 请求输出尺寸，用 `SceneViewDescription::SetRenderTarget` 指定绘制目标。内容浏览器读取参考姿势后，把几何和尺寸传给 `EditorImages::CreateMeshThumbnail`。图像适配器向同一渲染设备请求缩略图，并返回面板可以绘制的图像引用。窗口绘制完成后，适配器才回收已释放的图片。[面板图像接口](../Source/MikuEditor/Source/Framework/UI/EditorImages.h) · [交换链与呈现](../Source/MikuEditor/Source/Framework/Presentation/EditorPresentation.cpp)
+
+场景渲染器和缩略图向 RenderGraph 登记 Pass，在回调中使用 RHI 命令列表。RenderSystem 执行图并提交命令，DX12 后端翻译为原生命令。World 将网格顶点和变更范围交给渲染服务，上传与资源绑定留在渲染侧。编辑器合成 UI 时，`ImGuiRenderer.cpp` 显式通过 `D3D12GraphicsInterop` 借用同一个设备和队列。Premake 分别生成引擎和编辑器静态库，`Build.bat -WithTests` 会检查这几层的源代码依赖。[缩略图 Pass](../Source/MikuEngine/Source/Rendering/Renderer/Thumbnails/MeshThumbnailRenderer.cpp) · [依赖检查](../Tests/CheckRenderingBoundaries.ps1)
 
 世界与存档代码位于 `Engine/Scene/`。EnTT 用带版本号的实体句柄识别已删除的实体。加载场景时按文件顺序创建新实体，再按该顺序恢复活动相机。编辑器停靠布局和资产浏览器选择属于编辑器会话。[World](../Source/MikuEngine/Source/Engine/Scene/World.h) · [EntityRegistry](../Source/MikuEngine/Source/Engine/Scene/EntityRegistry.h) · [场景读写](../Source/MikuEngine/Source/Engine/Scene/SceneWorldFile.cpp)
 

@@ -71,12 +71,8 @@ namespace MIKU
         virtual bool IsFrameComplete(uint64 value) = 0;
         virtual bool WaitForFrameCompletion(uint64 value) = 0;
 
-        /**
-         * TBD.
-         */
+        // Compatibility hook for native integrations. Returned pointers are borrowed from the backend.
         virtual RenderBackendDeviceContext GetNativeDevice() = 0;
-
-        //virtual void GetRenderBackendVulkanInfo(RenderBackendVulkanInfo* vulkanInfo) {}
 
         /**
          * TBD.
@@ -158,6 +154,7 @@ namespace MIKU
         /**
          * TBD.
          */
+        // The default shader resource view uses a nonnegative heap index. Returns -1 if unavailable.
         virtual int32 GetTextureSRVBindlessResourceDescriptorIndex(RenderBackendTextureHandle handle) = 0;
 
         /**

@@ -2,7 +2,7 @@
 
 #include "RenderGraphCommon.h"
 #include "RenderGraphHandles.h"
-#include "RenderGraphResources.h"
+#include "RenderGraphTypes.h"
 
 namespace MIKU
 {

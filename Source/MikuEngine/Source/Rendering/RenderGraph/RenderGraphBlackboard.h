@@ -1,6 +1,7 @@
 #pragma once
 
 #include "RenderGraphCommon.h"
+#include "Foundation/Memory/Memory.h"
 
 namespace MIKU
 {

@@ -4,7 +4,6 @@
 #include "Engine/Core/RenderSystem.h"
 #include "Engine/AssetManagement/ImageDecoder.h"
 #include "Rendering/Renderer/SceneGpuResources.h"
-#include "Foundation/Memory/Memory.h"
 #include <limits>
 #include <map>
 #include <set>
@@ -234,10 +233,10 @@ namespace MIKU
         }
         MikuEngine* engine = MikuEngine::GetInstance();
         RenderSystem* renderSystem = engine ? engine->GetSubsystem<RenderSystem>() : nullptr;
-        if (!renderSystem || !renderSystem->GetRenderGraphResourcePool())
+        if (renderSystem) { prepared.resources = renderSystem->CreateSceneGpuResources(); }
+        if (!prepared.resources)
         { return Log::Error("Initialize the renderer before uploading a world mesh", error); }
         if (!RegisterModelTexture({}, {}, error)) { return false; }
-        prepared.resources = std::make_unique<SceneGpuResources>(*renderSystem->GetRenderBackend(), *renderSystem->GetRenderGraphResourcePool());
         TextureCache textureCache;
         textureCache[{}] = modelTextures.at("").view;
         std::map<const std::vector<std::uint8_t>*, RenderGraphPersistentTexture*> embeddedTextures;
@@ -264,8 +263,7 @@ namespace MIKU
             }
             materialTextures.push_back(texture);
         }
-        RenderGraphPersistentBuffer* vertices = prepared.resources->UploadVertices(renderSystem->GetFrameArena(), reference.data(),
-            sizeof(SceneVertex), static_cast<uint32>(reference.size()));
+        RenderGraphPersistentBuffer* vertices = renderSystem->UploadMeshVertices(*prepared.resources, reference);
         if (!vertices) { return Log::Error("Cannot upload mesh vertices", error); }
         prepared.pickVertices.reserve(reference.size());
         for (const SceneVertex& vertex : reference) { prepared.pickVertices.push_back({vertex.position, vertex.uv}); }

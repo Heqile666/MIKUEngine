@@ -52,6 +52,11 @@ try {
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
     if ($GenerateOnly) { return }
 
+    if ($WithTests) {
+        & "$repoRoot\Tests\CheckRenderingBoundaries.ps1"
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    }
+
     $project = if ($WithTests) { 'MIKUEngine.sln' } else { 'Build\VS\MikuEditorLauncher.vcxproj' }
     # MSBuild parallelizes projects and cl.exe parallelizes translation units inside each project.
     $compilerJobs = [Math]::Min(6, [Environment]::ProcessorCount)

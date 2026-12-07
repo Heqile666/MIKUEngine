@@ -1,12 +1,9 @@
 #include "mikupch.h"
-#include "Engine/AssetManagement/AssetFileExtensions.h"
 #include "EntityRegistry.h"
 #include "Foundation/Mathematics/MathUtility.h"
 #include <algorithm>
-#include <cctype>
 #include <cmath>
 #include <map>
-#include <string_view>
 
 namespace MIKU
 {
@@ -43,58 +40,6 @@ namespace MIKU
                 registry.remove<SkeletalMeshComponent>(entity);
             }
         }
-    }
-
-    bool IsValidMeshAssetKey(const std::string& key)
-    {
-        if (key.empty()) { return true; }
-        if (key.find_first_of("\\:*?\"<>|") != std::string::npos ||
-            std::any_of(key.begin(), key.end(), [](unsigned char c) { return c < 32; })) { return false; }
-        size_t start = 0;
-        while (start < key.size())
-        {
-            const std::size_t slash = key.find('/', start);
-            const std::size_t end = slash == std::string::npos ? key.size() : slash;
-            if (end == start || key[end - 1] == '.' || key[end - 1] == ' ') { return false; }
-            if (end == key.size()) { return true; }
-            start = end + 1;
-        }
-        return false;
-    }
-
-    bool IsValidAnimationAssetKey(const std::string& key)
-    {
-        if (!IsValidMeshAssetKey(key)) { return false; }
-        const std::size_t filename = key.find_last_of('/') + 1;
-        const std::size_t dot = key.rfind('.');
-        return dot != std::string::npos && dot > filename &&
-               AssetFileExtensions::Equals(std::string_view(key).substr(dot), AssetFileExtensions::Animation);
-    }
-
-    bool IsValidShaderAssetKey(const std::string& key)
-    {
-        if (key.empty()) { return true; }
-        if (!IsValidMeshAssetKey(key)) { return false; }
-        const std::size_t filename = key.find_last_of('/') + 1;
-        const std::size_t dot = key.rfind('.');
-        return dot != std::string::npos && dot > filename && AssetFileExtensions::IsShader(std::string_view(key).substr(dot));
-    }
-
-    glm::mat4 TransformComponent::LocalToWorld() const
-    {
-        const glm::mat4 rotation = glm::mat4_cast(glm::quat(glm::radians(rotationDegrees)));
-        return glm::scale(glm::translate(glm::mat4(1.0f), position) * rotation, scale);
-    }
-
-    glm::vec3 TransformComponent::RotateDirection(const glm::vec3& direction) const
-    {
-        return glm::quat(glm::radians(rotationDegrees)) * direction;
-    }
-
-    bool CameraComponent::HasValidProjection() const
-    {
-        return verticalFovDegrees > 0.0f && verticalFovDegrees < 180.0f && nearClip > 0.0f &&
-               farClip > nearClip && std::isfinite(farClip);
     }
 
     SceneEntity EntityRegistry::CreateEntity(std::string name)

@@ -2,12 +2,19 @@
 #include "RenderSystem.h"
 #include "Foundation/Memory/Memory.h"
 #include "Rendering/RenderGraph/RenderGraphModule.h"
-#include "Rendering/Renderer/SceneRenderer.h"
-#include "Rendering/Renderer/ShaderCollection.h"
-#include "Rendering/Renderer/SceneView.h"
+#include "Rendering/Renderer/RendererModule.h"
+#include "Rendering/Renderer/Thumbnails/MeshThumbnailRenderer.h"
 
 namespace MIKU
 {
+    // Imports can request previews before the host's first frame or between two host frames.
+    struct RenderSystem::StandaloneRenderFrames
+    {
+        StandaloneRenderFrames(RenderBackend& backend, uint32 count) : scheduler(count), resources(&backend, count) {}
+        FrameScheduler scheduler;
+        RenderGraphResourcePool resources;
+    };
+
     FrameScheduler::FrameScheduler(uint32 framesInFlight) : completionValues(framesInFlight)
     {
         if (!framesInFlight) { MIKU_CORE_ERROR("At least one frame in flight is required"); }
@@ -77,6 +84,7 @@ namespace MIKU
             return false;
         }
         renderGraphResourcePool = std::make_unique<RenderGraphResourcePool>(renderBackend, framesInFlight);
+        standaloneFrames = std::make_unique<StandaloneRenderFrames>(*renderBackend, framesInFlight);
         SetCurrentFrameArena(frameArenas->GetCurrentArena());
         return true;
     }
@@ -84,6 +92,7 @@ namespace MIKU
     {
         if (!renderBackend) { return; }
         renderBackend->FlushRenderDevices();
+        standaloneFrames.reset();
         renderGraphResourcePool.reset();
         SetCurrentFrameArena(nullptr);
         frameArenas.reset();
@@ -112,10 +121,82 @@ namespace MIKU
     {
         return *frameArenas->GetCurrentArena();
     }
+    std::unique_ptr<SceneGpuResources> RenderSystem::CreateSceneGpuResources() const
+    {
+        if (!renderGraphResourcePool) { return {}; }
+        return std::make_unique<SceneGpuResources>(*renderBackend, *renderGraphResourcePool);
+    }
+
+    RenderGraphPersistentBuffer* RenderSystem::UploadMeshVertices(SceneGpuResources& resources, const std::vector<SceneVertex>& vertices)
+    {
+        if (vertices.size() > UINT32_MAX) { MIKU_CORE_ERROR("Mesh vertex count exceeds the renderer limit"); return nullptr; }
+        return resources.UploadVertices(GetFrameArena(), vertices.data(), sizeof(SceneVertex), static_cast<uint32>(vertices.size()), IsFrameOpen());
+    }
+
+    bool RenderSystem::UpdateMeshVertices(SceneGpuResources& resources, const std::vector<SceneVertex>& vertices,
+                                          const std::vector<MeshVertexRange>& ranges)
+    {
+        if (vertices.size() > UINT32_MAX) { return Log::Error("Mesh vertex count exceeds the renderer limit"); }
+        return resources.UpdateVertices(GetFrameArena(), vertices.data(), sizeof(SceneVertex), static_cast<uint32>(vertices.size()), ranges, IsFrameOpen());
+    }
+
     bool RenderSystem::RenderSceneView(const SceneView& sceneView)
     {
         const SceneRenderer renderer(*shaderLibrary);
         return RenderSceneView(&renderer, &sceneView);
+    }
+
+    bool RenderSystem::RenderSceneView(const SceneView& sceneView, uint64& drawCalls)
+    {
+        drawCalls = 0;
+        const uint64 before = renderBackend->GetSubmittedDrawCalls();
+        if (!RenderSceneView(sceneView)) { return false; }
+        drawCalls = renderBackend->GetSubmittedDrawCalls() - before;
+        return true;
+    }
+
+    bool RenderSystem::ResizeSceneTarget(SceneRenderTarget& target, uint32 width, uint32 height, const char* name)
+    {
+        if (!renderGraphResourcePool) { return Log::Error("Initialize the renderer before resizing a scene target"); }
+        return target.Resize(*renderGraphResourcePool, width, height, name);
+    }
+
+    RenderBackendTextureHandle RenderSystem::RenderMeshThumbnail(const MeshThumbnailGeometry& geometry, uint32 size)
+    {
+        if (!renderGraphResourcePool) { return {}; }
+        const bool standalone = !IsFrameOpen();
+        RenderGraphResourcePool& resources = standalone ? standaloneFrames->resources : *renderGraphResourcePool;
+        std::optional<LinearArena> scratch;
+        if (standalone)
+        {
+            uint32 slot = 0;
+            if (!standaloneFrames->scheduler.BeginFrame(*renderBackend, slot)) { return {}; }
+            if (!resources.BeginFrame(slot)) { standaloneFrames->scheduler.EndFrame(*renderBackend); return {}; }
+            scratch.emplace("Mesh thumbnail commands", 16 * 1024);
+        }
+        LinearArena& arena = scratch ? *scratch : GetFrameArena();
+        RenderGraph graph(&arena, &resources, nullptr);
+        RenderGraphPersistentTexture* output = nullptr;
+        const bool submitted = AddMeshThumbnailPass(graph, *shaderLibrary, geometry, size, output) && SubmitGraph(graph, arena);
+        // Even a failed submit can have queued work. A failed signal leaves the slot open for retry.
+        const bool fenced = !standalone || standaloneFrames->scheduler.EndFrame(*renderBackend);
+        if (!submitted || !fenced || !output || output->GetShaderResourceIndex() < 0)
+        {
+            if (output) { resources.ReleaseTexture(output); }
+            return {};
+        }
+        return resources.TakeTexture(output);
+    }
+
+    RenderBackendTextureHandle RenderSystem::CopyDisplayToSwapChain(const SceneRenderTarget& target,
+                                                                    RenderBackendSwapChainHandle swapChain)
+    {
+        if (!target.IsValid() || target.owner != renderGraphResourcePool.get())
+        {
+            MIKU_CORE_ERROR("A scene target from this renderer is required");
+            return {};
+        }
+        return CopyDisplayToSwapChain(*target.texture, swapChain);
     }
 
     SceneRenderer* RenderSystem::CreateRenderer()
@@ -125,10 +206,14 @@ namespace MIKU
     bool RenderSystem::RenderSceneView(const SceneRenderer* renderer, const SceneView* sceneView)
     {
         if (!renderer || !sceneView) { return Log::Error("Renderer and SceneView are required"); }
-        LinearArena* arena = &GetFrameArena();
-        RenderBackendCommandList commandList(arena);
-        RenderGraph graph(arena, renderGraphResourcePool.get(), nullptr);
-        if (!renderer->Render(graph, *sceneView) || !graph.Execute(commandList)) { return false; }
+        RenderGraph graph(&GetFrameArena(), renderGraphResourcePool.get(), nullptr);
+        return renderer->Render(graph, *sceneView) && SubmitGraph(graph, GetFrameArena());
+    }
+
+    bool RenderSystem::SubmitGraph(RenderGraph& graph, LinearArena& recordingArena)
+    {
+        RenderBackendCommandList commandList(&recordingArena);
+        if (!graph.Execute(commandList)) { return false; }
         RenderBackendCommandList* commands = &commandList;
         return renderBackend->SubmitCommandLists(&commands, 1, {});
     }

@@ -2,7 +2,7 @@
 #include "ShaderAsset.h"
 #include "Engine/AssetManagement/AssetFileExtensions.h"
 #include "Engine/AssetManagement/ShaderParameterJson.h"
-#include "Engine/Scene/EntityRegistry.h"
+#include "Engine/AssetManagement/AssetKey.h"
 #include "Foundation/Log/Log.h"
 #include <nlohmann/json.hpp>
 #include <fstream>

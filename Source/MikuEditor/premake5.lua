@@ -1,6 +1,8 @@
 -- ============================================================
 --  MikuEditor —— 编辑器窗口、场景工具和资产浏览
 -- ============================================================
+local renderDocBreadSource = "Plugins/DevelopmentTools/RenderDocBread/Source"
+
 project "MikuEditor"
     kind "StaticLib"
     language "C++"
@@ -10,18 +12,19 @@ project "MikuEditor"
 
     buildoptions { "/utf-8" }
 
-    sourcedirs { "Source" }
+    sourcedirs { "Source", renderDocBreadSource }
     files { thirdpartypath("ImGuizmo/ImGuizmo.cpp"), thirdpartypath("ImGuizmo/ImGuizmo.h") }
 
     includedirs {
         "Source",
+        renderDocBreadSource,
+        thirdpartypath("RenderDocBread/renderdoc/api/app"),
         sourcepath("MikuEngine/Source"),
         "%{IncludeDir.spdlog}",
         "%{IncludeDir.glm}",
         "%{IncludeDir.GLFW}",
         "%{IncludeDir.ImGui}",
         "%{IncludeDir.EnTT}",
-        "%{IncludeDir.DX12}",
         thirdpartypath("ImGuizmo"),
         thirdpartypath("ufbx"),
         thirdpartypath("stb"),

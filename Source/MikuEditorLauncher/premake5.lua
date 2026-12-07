@@ -8,6 +8,8 @@ local shaderDirectory = path.join(_MAIN_SCRIPT_DIR, "Source/MikuEngine/Shaders")
 local templateDirectory = path.join(_MAIN_SCRIPT_DIR, "Source/MikuEditor/Content/Shaders")
 local registry = path.join(_MAIN_SCRIPT_DIR, "Source/MikuEngine/Source/Rendering/Renderer/BuiltinShaders.inc")
 local compilerScript = path.join(_MAIN_SCRIPT_DIR, "Tools/CompileShaders.ps1")
+local renderDocBreadSetup = path.join(_MAIN_SCRIPT_DIR, "Tools/SetupRenderDocBread.ps1")
+local renderDocBreadBundle = "%{cfg.targetdir}/Tools/RenderDocBread"
 local bytecodeInputs = { compilerScript }
 local bytecodeOutputs = {}
 local stagedFiles = {}
@@ -22,6 +24,8 @@ local function stageFile(sourceRoot, name, destinations)
         outputs = outputs,
     })
 end
+stageFile(path.join(_MAIN_SCRIPT_DIR, "ThirdParty/RenderDocBread/docs/imgs"), "logo.png",
+          { "%{cfg.targetdir}/EditorContent/Icons/RenderDoc" })
 -- Motion import is an editor tool. Projects can play saved clips without installing it.
 local motionToolDirectory = path.join(_MAIN_SCRIPT_DIR, "Build/Tools")
 for _, name in ipairs({ "MmdMotionImporter.exe", "MmdMotionImporter-Licenses.txt" }) do
@@ -74,6 +78,7 @@ project "MikuEditorLauncher"
         "**.h",
         "**.cpp",
         registry,
+        renderDocBreadSetup,
     }
 
     includedirs {
@@ -90,6 +95,17 @@ project "MikuEditorLauncher"
         "D3D12.lib",
         "dxgi.lib",
     }
+
+    filter { "system:windows", "files:**/SetupRenderDocBread.ps1" }
+        buildmessage "Preparing RenderDocBread portable runtime"
+        buildcommands {
+            'powershell -NoProfile -ExecutionPolicy Bypass -File "' .. renderDocBreadSetup .. '" -Configuration "%{cfg.buildcfg}" || exit /b 1',
+        }
+        buildoutputs {
+            renderDocBreadBundle .. "/.miku-release", renderDocBreadBundle .. "/renderdoc.dll",
+            renderDocBreadBundle .. "/RenderDocBread.exe", renderDocBreadBundle .. "/RenderDocBread.portable",
+        }
+    filter {}
 
     if compilerPath then
         filter { "system:windows", "files:**BuiltinShaders.inc" }

@@ -2,6 +2,7 @@
 
 #include "Direct3D12RenderBackendCommon.h"
 #include "Direct3D12RenderBackendDefinitions.h"
+#include "Foundation/Misc/Misc.h"
 
 #include <deque>
 #include <wrl/client.h>
@@ -2162,6 +2163,8 @@ namespace MIKU
 		}
 
 
+		D3D12SubmissionWorkload BeginGraphicsCommands();
+		uint64 SubmitGraphicsCommands(D3D12SubmissionWorkload work, uint64 drawCalls);
 		uint64 SignalGraphicsCompletion();
 		bool WaitIdle() const;
 

@@ -1,5 +1,5 @@
-#include "Editor/EditorSceneHistory.h"
-#include "Editor/ContentDirectoryHistory.h"
+#include "Editor/Scene/EditorSceneHistory.h"
+#include "Editor/Content/ContentDirectoryHistory.h"
 #include "Engine/Scene/World.h"
 #include <cstdlib>
 #include <iostream>

@@ -354,7 +354,7 @@ texture->finalState = RenderBackendResourceState::ShaderResource;
 
 注意 `newTexture` 这个变量名不意味着新建；它可能是上一次图留下的池对象。`SetObjectName()` 仍可能更新调试名称，但资源池命中时不再创建资源或视图。
 
-[资源池 AllocateTexture](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderGraph/RenderGraphResources.cpp:74)：
+[资源池 AllocateTexture](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderGraph/RenderGraphResourcePool.cpp:74)：
 
 ```cpp
 for (RenderGraphPersistentTexture* texture : allocatedTextures) {
@@ -391,7 +391,7 @@ return persistentTexture;
 
 ### 3.4 归还租用与再次借出
 
-`ReleaseTexture()` 和 `ReleaseBuffer()` 清除租用标志并保留底层资源和描述符。GPU 专用的 SceneColor/SceneDepth 可按同一 Direct 队列顺序复用。CPU 可写或可读的资源还记录 `reusableAfterSlot`，在释放槽的完成值达到后，由 `BeginFrame(slot)` 清除此限制。例如 CPU 上传缓冲在此期间即使已归还，也不能分给下一次 CPU 写入。[纹理归还](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderGraph/RenderGraphResources.cpp:131)、[缓冲归还](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderGraph/RenderGraphResources.cpp:146)
+`ReleaseTexture()` 和 `ReleaseBuffer()` 清除租用标志并保留底层资源和描述符。GPU 专用的 SceneColor/SceneDepth 可按同一 Direct 队列顺序复用。CPU 可写或可读的资源还记录 `reusableAfterSlot`，在释放槽的完成值达到后，由 `BeginFrame(slot)` 清除此限制。例如 CPU 上传缓冲在此期间即使已归还，也不能分给下一次 CPU 写入。[纹理归还](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderGraph/RenderGraphResourcePool.cpp:131)、[缓冲归还](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderGraph/RenderGraphResourcePool.cpp:146)
 
 [RenderGraph::Clear](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderGraph/RenderGraph.cpp:339) 对自己创建且仍持有的资源进行归还：
 
@@ -406,7 +406,7 @@ for (auto& texture : textures) {
 
 在当前 `RenderSceneView()` 中，执行顺序是构建图、录制 RHI 命令、提交，然后局部 Graph 析构并 `Clear()`。此时 GPU 可能尚未执行完，`active=false` 只表示图不再拥有这次租用。后续同队列使用仍需正确排序和 Barrier；它不授权 CPU 随意覆盖 GPU 尚在读取的数据。
 
-真正释放原生对象发生在资源池析构等销毁路径中；池中空闲的资源继续保留到析构。[资源池析构](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderGraph/RenderGraphResources.cpp:15)
+真正释放原生对象发生在资源池析构等销毁路径中；池中空闲的资源继续保留到析构。[资源池析构](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderGraph/RenderGraphResourcePool.cpp:15)
 
 ### 3.5 资源状态为什么也必须保留
 
@@ -551,7 +551,7 @@ drawConstants.vertexBufferIndex = registry.GetBufferSRVBindlessResourceDescripto
 drawConstants.baseColorIndex = registry.GetTextureSRVBindlessResourceDescriptorIndex(draw.albedo);
 ```
 
-Renderer 将 `DrawConstants` 复制进 root constants。顶点 SRV、纹理 SRV 分别占 DWORD 0、1；变换矩阵在单独的 StructuredBuffer 中，常量保存它的 SRV 和本次 Draw 的变换下标。后端的 `PrepareForDraw()` 再通过 `SetGraphicsRoot32BitConstants()` 把这组数值录入命令列表。[Renderer](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/Renderer/MeshDrawCommand.cpp)、[Root constants 录制](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/D3D12Commands.cpp:723)
+Renderer 将 `DrawConstants` 复制进 root constants。顶点 SRV、纹理 SRV 分别占 DWORD 0、1；变换矩阵在单独的 StructuredBuffer 中，常量保存它的 SRV 和本次 Draw 的变换下标。后端的 `PrepareForDraw()` 再通过 `SetGraphicsRoot32BitConstants()` 把这组数值录入命令列表。[Renderer](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/Renderer/RasterizationRenderer/MeshDrawCommand.cpp)、[Root constants 录制](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/D3D12Commands.cpp:723)
 
 Shader 的对应代码：
 
@@ -787,7 +787,7 @@ D3D12 允许在 GPU 仍执行旧工作时，用另一可用的 allocator 调用 
 
 ### 6.7 一帧包含多个提交时如何标记
 
-`RenderSceneView()` 提交场景图，后端为这批工作记录完成值。开启 UI 时，下一个批次在后缓冲绘制面板，并通过共享堆中的 SRV 采样场景。无界面时，由 `CopyDisplayToSwapChain()` 提交显示复制。Editor 可输出纯场景图像或合成后的界面截图。调用 `PresentSwapChain()` 后，再调用 `EndFrame()`，在同一 Direct 队列追加属于帧槽的 Signal。它保护整帧的 CPU 帧资源；设备按各批值回收命令对象，可以更早回收已经完成的批次。DXGI 的 Present 排在创建交换链使用的图形队列上，后端在 Present 末尾直接返回结果。[编辑器帧尾](D:/MIKUEngine/Source/MikuEditor/Source/Framework/MikuEditor.cpp:215)、[帧完成值](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/Direct3D12RenderBackend.cpp:354)、[DXGI 交换链](https://learn.microsoft.com/en-us/windows/win32/direct3d12/swap-chains)
+`RenderSceneView()` 提交场景图，后端为这批工作记录完成值。开启 UI 时，下一个批次在后缓冲绘制面板，并通过共享堆中的 SRV 采样场景。无界面时，由 `CopyDisplayToSwapChain()` 提交显示复制。Editor 可输出纯场景图像或合成后的界面截图。调用 `PresentSwapChain()` 后，再调用 `EndFrame()`，在同一 Direct 队列追加属于帧槽的 Signal。它保护整帧的 CPU 帧资源；设备按各批值回收命令对象，可以更早回收已经完成的批次。DXGI 的 Present 排在创建交换链使用的图形队列上，后端在 Present 末尾直接返回结果。[编辑器帧尾](D:/MIKUEngine/Source/MikuEditor/Source/Framework/Presentation/EditorPresentation.cpp)、[帧完成值](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/Direct3D12RenderBackend.cpp:354)、[DXGI 交换链](https://learn.microsoft.com/en-us/windows/win32/direct3d12/swap-chains)
 
 ```mermaid
 sequenceDiagram
@@ -968,7 +968,7 @@ CPU 按返回的目标行距写入 Upload Buffer，再用 `D3D12_TEXTURE_COPY_LO
 
 ### 7.7 RenderGraph Staging 池：上传随图一起执行
 
-`AllocateStagingBuffer()` 将请求的字节数向上对齐到四字节，在当前槽的 `buffers[usedCount..end)` 范围内查找同容量缓冲。未命中时创建新的 Upload Buffer。取出的对象移到已用区并推进 `usedCount`，因此同一槽本轮的后续申请会得到独立的写入空间。[Staging 分配](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderGraph/RenderGraphResources.cpp:163)
+`AllocateStagingBuffer()` 将请求的字节数向上对齐到四字节，在当前槽的 `buffers[usedCount..end)` 范围内查找同容量缓冲。未命中时创建新的 Upload Buffer。取出的对象移到已用区并推进 `usedCount`，因此同一槽本轮的后续申请会得到独立的写入空间。[Staging 分配](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderGraph/RenderGraphResourcePool.cpp:163)
 
 [ExecuteBufferUploadJobs](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderGraph/RenderGraph.cpp:82) 的实际调用链是：
 
@@ -990,11 +990,11 @@ AllocateStagingBuffer(size)
 
 ### 7.8 各槽在什么时候重新开放
 
-`RenderGraphResourcePool` 按配置建立与帧槽数量相同的 staging 容器。帧调度器确认当前槽的 GPU 工作已完成，才调用 `BeginFrame(slot)` 重置该槽的 `usedCount`。其它槽中的内存继续保留给各自在途的帧。GPU 专用临时资源可以依赖同队列顺序和屏障复用；有 CPU 读写用途的池资源还要等记录的释放槽完成。[池的槽位切换](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderGraph/RenderGraphResources.cpp:43)
+`RenderGraphResourcePool` 按配置建立与帧槽数量相同的 staging 容器。帧调度器确认当前槽的 GPU 工作已完成，才调用 `BeginFrame(slot)` 重置该槽的 `usedCount`。其它槽中的内存继续保留给各自在途的帧。GPU 专用临时资源可以依赖同队列顺序和屏障复用；有 CPU 读写用途的池资源还要等记录的释放槽完成。[池的槽位切换](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderGraph/RenderGraphResourcePool.cpp:43)
 
 ### 7.9 非四字节倍数的请求如何分配
 
-`CreateUpload()` 使用四字节元素构造缓冲描述。Staging 在调用它前先校验请求范围，并向上取整。例如 6 字节的请求借用 8 字节的上传空间，图仍按原始 6 字节写入和复制。搜索可复用缓冲时比较对齐后的容量。[缓冲描述](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderBackend/RenderBackendTypes.h:304)、[实际分配](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderGraph/RenderGraphResources.cpp:163)
+`CreateUpload()` 使用四字节元素构造缓冲描述。Staging 在调用它前先校验请求范围，并向上取整。例如 6 字节的请求借用 8 字节的上传空间，图仍按原始 6 字节写入和复制。搜索可复用缓冲时比较对齐后的容量。[缓冲描述](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderBackend/RenderBackendTypes.h:304)、[实际分配](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderGraph/RenderGraphResourcePool.cpp:163)
 
 <a id="frames"></a>
 

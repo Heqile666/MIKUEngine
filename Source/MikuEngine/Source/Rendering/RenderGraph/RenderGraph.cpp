@@ -1,5 +1,7 @@
 #include "mikupch.h"
 #include "RenderGraph.h"
+#include "Private/RenderGraphPass.h"
+#include "Private/RenderGraphResources.h"
 
 
 
@@ -18,6 +20,18 @@ namespace MIKU
     RenderGraph::~RenderGraph()
     {
         Clear();
+    }
+
+    RenderGraphPass* RenderGraph::CreatePass(const std::string& name, RenderGraphPassFlags flags)
+    {
+        return valid ? AllocObject<RenderGraphPass>(name, flags) : nullptr;
+    }
+
+    void RenderGraph::RegisterPass(RenderGraphPass* pass, RenderGraphExecuteCallback execute)
+    {
+        pass->executeCallback = std::move(execute);
+        passes.push_back(pass);
+        nodes.push_back(pass);
     }
 
     std::string RenderGraph::Graphviz() const
@@ -48,7 +62,7 @@ namespace MIKU
         RenderGraphTexture* texture = AllocObject<RenderGraphTexture>(name, desc);
         if (!texture) { return RenderGraphTextureHandle::Null; }
         textures.push_back(texture);
-        dag.RegisterNode(texture);
+        nodes.push_back(texture);
         return handle;
     }
 
@@ -59,7 +73,7 @@ namespace MIKU
         RenderGraphBuffer* buffer = AllocObject<RenderGraphBuffer>(name, desc);
         if (!buffer) { return RenderGraphBufferHandle::Null; }
         buffers.push_back(buffer);
-        dag.RegisterNode(buffer);
+        nodes.push_back(buffer);
         return handle;
     }
 
@@ -214,7 +228,7 @@ namespace MIKU
         texture->SetInternalTexture(externalTexture, initialState);
         texture->finalState = finalState;
 
-        dag.RegisterNode(texture);
+        nodes.push_back(texture);
         textures.push_back(texture);
         importedTextures.emplace(renderBackendTextureHandle.ToUnit64(), handle);
 
@@ -252,7 +266,7 @@ namespace MIKU
         buffer->SetInternalBuffer(externalBuffer, externalBuffer->state);
         buffer->finalState = state;
 
-        dag.RegisterNode(buffer);
+        nodes.push_back(buffer);
         buffers.push_back(buffer);
         importedBuffers.emplace(renderBackendBufferHandle.ToUnit64(), handle);
 
@@ -316,7 +330,7 @@ namespace MIKU
 
         // Push nodes with a 0 reference count on a stack.
         std::vector<RenderGraphNode*> nodesToCull;
-        for (RenderGraphNode* node : dag.nodes)
+        for (RenderGraphNode* node : nodes)
         {
             if (node->GetReferenceCount() == 0)
             {
@@ -366,7 +380,7 @@ namespace MIKU
             std::destroy_at(buffer);
         }
 
-        dag.Clear();
+        nodes.clear();
         passes.clear();
         textures.clear();
         buffers.clear();
@@ -542,7 +556,7 @@ namespace MIKU
                 commandList.BeginRenderPass(renderPass);
             }
 
-            pass->Execute(commandList, resourceRegistry);
+            pass->executeCallback(commandList, resourceRegistry);
 
             if (EnumClassHasFlags(passFlags, RenderGraphPassFlags::Graphics) && !EnumClassHasFlags(passFlags, RenderGraphPassFlags::SkipRenderPass))
             {

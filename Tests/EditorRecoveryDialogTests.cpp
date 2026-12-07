@@ -1,6 +1,6 @@
 #include "Engine/Project/ProjectDescriptor.h"
 #include "Engine/Scene/SceneWorldFile.h"
-#include "Framework/MikuEditor.h"
+#include "Editor/MikuEditorModule.h"
 #include <imgui_internal.h>
 #include <Windows.h>
 #include <cstdio>

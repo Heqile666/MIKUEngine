@@ -69,8 +69,8 @@ namespace MIKU
         }
         if (asset->legacy.HasTextures())
         {
-            resource.legacyResources = std::make_unique<SceneGpuResources>(*renderer->GetRenderBackend(),
-                                                                            *renderer->GetRenderGraphResourcePool());
+            resource.legacyResources = renderer->CreateSceneGpuResources();
+            if (!resource.legacyResources) { return Log::Error("Renderer is not initialized", error); }
             if (!UploadLegacyTexture(root, asset->legacy.rampTexture, *resource.legacyResources, resource.legacyRamp, error) ||
                 !UploadLegacyTexture(root, asset->legacy.sphereTexture, *resource.legacyResources, resource.legacySphere, error))
             { return false; }

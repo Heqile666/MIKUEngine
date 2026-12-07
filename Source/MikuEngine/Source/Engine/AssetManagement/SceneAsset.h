@@ -1,9 +1,11 @@
 #pragma once
 #include "Rendering/Material/MaterialAlphaMode.h"
 #include "Rendering/Material/SphereMapMode.h"
-#include "Rendering/Renderer/ShaderParameters.h"
+#include "Rendering/Renderer/SceneVertex.h"
+#include "Rendering/Material/ShaderParameters.h"
 #include <filesystem>
 #include <glm/glm.hpp>
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <optional>
@@ -13,13 +15,6 @@
 namespace MIKU
 {
     struct SkeletonAsset;
-    struct SceneVertex
-    {
-        glm::vec3 position;
-        glm::vec3 normal;
-        glm::vec2 uv;
-    };
-    static_assert(sizeof(SceneVertex) == 32, "Must match the HLSL vertex layout");
 
     struct SceneMaterial
     {
@@ -100,4 +95,8 @@ namespace MIKU
         // Geometry-only access for source asset previews; material and attachment overrides belong to the manifest.
         static std::optional<SceneAsset> LoadFbxGeometry(const std::filesystem::path& file, std::string* error = nullptr);
     };
+
+    // Read the source bind pose and glTF skin index before editing a shared skeleton reference.
+    bool LoadGltfReferenceSkeleton(const std::filesystem::path& path, MeshSkeleton& mesh,
+                                   std::size_t& skinIndex, std::string* error);
 } // namespace MIKU

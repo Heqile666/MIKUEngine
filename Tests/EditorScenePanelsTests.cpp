@@ -1,9 +1,9 @@
-#include "Editor/ScenePanels.h"
-#include "Editor/EditorWorkspace.h"
-#include "Editor/ViewportTools.h"
-#include "Editor/OutputLog.h"
-#include "Editor/AssetDragDrop.h"
-#include "Editor/AssetPreview.h"
+#include "Editor/Scene/ScenePanels.h"
+#include "Editor/Workspace/EditorWorkspace.h"
+#include "Editor/Viewport/ViewportTools.h"
+#include "Framework/Diagnostics/OutputLog.h"
+#include "Editor/Content/AssetDragDrop.h"
+#include "Editor/Content/AssetFileKind.h"
 #include "Engine/Scene/World.h"
 #include <imgui.h>
 #include <imgui_internal.h>
@@ -26,10 +26,12 @@ namespace
         static constexpr ImTextureID maskImage = 0x4321;
         static constexpr ImTextureID importedImage = 0x4322;
         static constexpr ImTextureID modelImage = 0x4323;
+        static constexpr ImTextureID renderDocIcon = 0x4324;
         PanelInput()
         {
             documentState.panels.contentDocked = true;
             documentState.panels.outputLogOpen = true;
+            documentState.renderDocIcon = ImTextureRef(renderDocIcon);
             ImGui::CreateContext();
             ImGuiIO& io = ImGui::GetIO();
             io.IniFilename = nullptr;
@@ -368,6 +370,14 @@ int wmain(int argc, wchar_t** argv)
 
     ui.Click(toolbar, "Frame selection");
     Check(ui.actions.frame == FrameTarget::Selection, "Frame selection did not reach the viewport");
+    const auto checkRenderDocButtons = [&] {
+        Check(ui.DrewImage(PanelInput::renderDocIcon), "Toolbar did not draw the RenderDoc logo");
+        ui.Click(toolbar, "Open RenderDocBread");
+        Check(ui.actions.tool == WorkspaceTool::OpenRenderDocBread, "Attach button did not request the debugger");
+        ui.Click(toolbar, "Launch RenderDocBread standalone");
+        Check(ui.actions.tool == WorkspaceTool::LaunchRenderDocBreadStandalone, "Launch button did not request a standalone RenderDocBread window");
+    };
+    checkRenderDocButtons();
     ui.Click(toolbar, "Browse current scene");
     Check(ui.actions.tool == WorkspaceTool::None, "An unsaved scene offered an asset location");
     ui.hasSavedScene = true;
@@ -816,6 +826,7 @@ int wmain(int argc, wchar_t** argv)
     Check(content->DockId == hierarchy->DockId && hierarchy->DockId == inspector->DockId &&
           viewport->DockId != content->DockId && content->DockNode->Pos.y > viewport->Pos.y &&
           viewport->Size.x == content->DockNode->Size.x, "Narrow layout lost the full-width viewport");
+    checkRenderDocButtons();
     ui.ClickMenu("View", "Frame scene");
     Check(ui.actions.frame == FrameTarget::Scene, "Compact menu lost its scene frame action");
     ui.ClickMenu("File", "Save scene");

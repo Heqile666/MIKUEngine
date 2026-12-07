@@ -187,7 +187,7 @@ flowchart TB
 | 5–7、8、9–11 | 光源方向、强度与颜色 |
 | 12–15、16、17 | 材质 BaseColor 因子、透明度裁剪阈值、混合模式标记 |
 
-[共享常量定义](D:/MIKUEngine/Source/MikuEngine/Shaders/SceneDrawData.h:19)、[Renderer 填写](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/Renderer/MeshDrawCommand.cpp)、[Shader 选择材质纹理](D:/MIKUEngine/Source/MikuEngine/Shaders/Scene.hlsl:36)
+[共享常量定义](D:/MIKUEngine/Source/MikuEngine/Shaders/SceneDrawData.h:19)、[Renderer 填写](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/Renderer/RasterizationRenderer/MeshDrawCommand.cpp)、[Shader 选择材质纹理](D:/MIKUEngine/Source/MikuEngine/Shaders/Scene.hlsl:36)
 
 后端统一 Root Signature 的 root parameter 0 映射到 `b999`，容量为 32 DWORD，即 128 字节；每次 Draw 当前都设置完整的 128 字节。`b999` 是 Shader 绑定位置，不表示创建了 999 个常量 Buffer。
 
@@ -197,7 +197,7 @@ Root Signature 同时开启资源与采样器 heap 的直接索引标志，并�
 
 当前没有反射机制自动校验上述 slot。若将 `draw.baseColorIndex` 写成 RHI handle index，Shader 就会访问错误的 descriptor；图的读写声明正确也救不了这个绑定错误。
 
-源码：[常量结构](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderBackend/RenderBackendTypes.h:1509)、[Root Signature](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/D3D12Device.cpp:472)、[实际参数填写](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/Renderer/MeshDrawCommand.cpp)、[Shader 读取](D:/MIKUEngine/Source/MikuEngine/Shaders/Scene.hlsl:36)。
+源码：[常量结构](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderBackend/RenderBackendTypes.h:1509)、[Root Signature](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/D3D12Device.cpp:472)、[实际参数填写](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/Renderer/RasterizationRenderer/MeshDrawCommand.cpp)、[Shader 读取](D:/MIKUEngine/Source/MikuEngine/Shaders/Scene.hlsl:36)。
 
 ## 7. Shader、PSO、RenderPass：分别封装代码、规则和目标
 
@@ -405,7 +405,7 @@ flowchart TB
 
 图清理后，纯 GPU 临时资源可以在同一 Direct 队列上按提交顺序继续使用，下一次图以保存的状态录制屏障。CPU 可访问的池资源还记录释放槽，待槽位完成后才允许再次借出。上传 staging 独属于各帧槽，CPU 只重用已完成槽中的内存。
 
-源码：[分配与归还](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderGraph/RenderGraphResources.cpp:74)、[保持导出租用](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderGraph/RenderGraphResources.cpp:146)、[导出交接](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderGraph/RenderGraph.cpp:585)、[场景加载](D:/MIKUEngine/Source/MikuEngine/Source/Engine/Scene/World.cpp)、[纹理解码](D:/MIKUEngine/Source/MikuEngine/Source/Engine/AssetManagement/ImageDecoder.cpp:14)、[材质纹理上传](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/Renderer/SceneGpuResources.cpp:20)、[顶点上传](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/Renderer/SceneGpuResources.cpp:40)、[GPU 资源释放](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/Renderer/SceneGpuResources.cpp:12)。
+源码：[分配与归还](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderGraph/RenderGraphResourcePool.cpp:74)、[保持导出租用](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderGraph/RenderGraphResourcePool.cpp:146)、[导出交接](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderGraph/RenderGraph.cpp:585)、[场景加载](D:/MIKUEngine/Source/MikuEngine/Source/Engine/Scene/World.cpp)、[纹理解码](D:/MIKUEngine/Source/MikuEngine/Source/Engine/AssetManagement/ImageDecoder.cpp:14)、[材质纹理上传](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/Renderer/SceneGpuResources.cpp:20)、[顶点上传](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/Renderer/SceneGpuResources.cpp:40)、[GPU 资源释放](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/Renderer/SceneGpuResources.cpp:12)。
 
 ## 12. 最上层：Scene、Renderer、RenderSystem、Editor 为什么分开
 
@@ -427,7 +427,7 @@ Renderer 将场景渲染到独立的 RGBA8 EditorDisplay。开启编辑器界面
 
 交换链将 DXGI 的后缓冲包装为 RHI Texture 句柄。窗口尺寸变化时，后端等待已提交工作完成并释放旧后缓冲引用，调用 `ResizeBuffers()`、取得新资源并重建 RTV。视口的场景输出尺寸由 Editor 管理。
 
-源码：[RenderScene](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/Renderer/RenderScene.h:30)、[SceneView](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/Renderer/SceneView.h:8)、[RenderSystem](D:/MIKUEngine/Source/MikuEngine/Source/Engine/Core/RenderSystem.cpp:40)、[交换链调整尺寸](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/D3D12SwapChain.cpp:168)、[Editor 呈现](D:/MIKUEngine/Source/MikuEditor/Source/Framework/MikuEditor.cpp:214)。
+源码：[RenderScene](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/Renderer/RenderScene.h:30)、[SceneView](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/Renderer/SceneView.h:8)、[RenderSystem](D:/MIKUEngine/Source/MikuEngine/Source/Engine/Core/RenderSystem.cpp:40)、[交换链调整尺寸](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/D3D12SwapChain.cpp:168)、[Editor 呈现](D:/MIKUEngine/Source/MikuEditor/Source/Framework/Presentation/EditorPresentation.cpp)。
 
 ## 13. 用现有 BasePass 串起一整帧
 
@@ -501,9 +501,11 @@ nativeList->EndRenderPass();
 
 这个调用序列解释了各层存在的必要性：Renderer 给出 Section 和材质；Graph 保证访问状态；RHI 命令保存绘制意图；Context 补齐原生状态；Queue 才将工作交给 GPU。
 
-源码：[两个实际 Pass](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/Renderer/SceneRenderer.cpp)、[Draw 准备](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/D3D12Commands.cpp:696)、[图外复制](D:/MIKUEngine/Source/MikuEngine/Source/Engine/Core/RenderSystem.cpp:108)、[编辑器调用](D:/MIKUEngine/Source/MikuEditor/Source/Framework/MikuEditor.cpp:210)。
+源码：[两个实际 Pass](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/Renderer/SceneRenderer.cpp)、[Draw 准备](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/D3D12Commands.cpp:696)、[图外复制](D:/MIKUEngine/Source/MikuEngine/Source/Engine/Core/RenderSystem.cpp)、[编辑器调用](D:/MIKUEngine/Source/MikuEditor/Source/Framework/Presentation/EditorPresentation.cpp)。
 
-开启 UI 时，ImGui 的 DX12 后端使用引擎的设备、Direct 队列、可见 SRV 堆和实际交换链格式，顶点与索引上传缓冲按配置的在途帧数轮换。UI 合成借用引擎的原生命令对象，按该批提交的完成值回收。场景视口直接借用 EditorDisplay 的 GPU SRV，资源所有权留在渲染资源池。Content Browser 在后台解码可见贴图，主线程上传并缓存缩略图。打开资产时，Viewer 展示更大的贴图、静态网格线框、JSON 或文本文档。替换的预览纹理和 SRV 一直保留到最后可能引用它的 UI 批次完成。[ImGui 初始化](D:/MIKUEngine/Source/MikuEditor/Source/Framework/ImGuiRenderer.cpp:15)、[提交 UI 绘制](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/D3D12Commands.cpp:1067)、[场景视口的 SRV](D:/MIKUEngine/Source/MikuEditor/Source/Framework/ImGuiRenderer.cpp:90)、[截图读回](D:/MIKUEngine/Source/MikuEditor/Source/Framework/MikuEditor.cpp:363)
+编辑器面板通过 EditorImages 获取可显示的场景图像或缩略图。`ImGuiRenderer.cpp` 负责把句柄适配给 ImGui 的 DX12 后端。初始化时，它从 `D3D12GraphicsInterop` 借用引擎的设备、Direct 队列和可见描述符堆。显示纹理时，互操作层通过 RHI 查询该纹理的默认 SRV 下标，再换算成 ImGui 需要的 GPU 描述符地址。替换的预览纹理保留到最后一次使用它的 UI 提交完成。[ImGui 适配器](../Source/MikuEditor/Source/Framework/Presentation/ImGuiRenderer.cpp) · [DX12 原生互操作](../Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/D3D12GraphicsInterop.cpp)
+
+场景与缩略图由引擎用 `RenderBackendCommandList` 录制并提交。项目资源的扫描、导入和引用查询属于编辑器。扫描 Shader 的包含文件只需要 Shader 工具目录，可在图形设备初始化之前执行。[引擎命令提交](../Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/D3D12Commands.cpp) · [项目资源操作](../Source/MikuEditor/Source/Editor/Content/ProjectContent.cpp)
 
 ## 14. 配套模块与当前实现边界
 
@@ -517,7 +519,7 @@ nativeList->EndRenderPass();
 
 当前 RenderSystem 给 Graph 传入空 profiler；该 profiler 的实现还使用固定 `timestampPeriod`，并未完成可靠的设备频率换算与初始化/清理管理，因此不能把它视为已经接入的可信计时系统。
 
-`GetNativeDevice()` 和 supersampling callback 提供原生集成出口，便于接入直接需要 D3D12 对象的功能；使用这些出口的代码会承担平台依赖与状态恢复责任，超采样回调的存在本身不代表已有完整超分算法。
+`RenderBackend::GetNativeDevice()` 保留给已有的原生集成，返回指针的生命周期由后端管理。当前编辑器适配器和 DX12 调试测试使用带有明确类型的 `D3D12GraphicsInterop`。超采样回调是另一处原生扩展，调用方负责遵守其资源状态约定。
 
 源码：[格式描述](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderBackend/RenderBackendTextureFormat.h:1)、[状态转换](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/Direct3D12RenderBackendUtility.h:797)、[Profiler](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderBackend/RenderBackendGPUProfiler.cpp:20)、[原生扩展回调](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/D3D12Commands.cpp:842)。
 

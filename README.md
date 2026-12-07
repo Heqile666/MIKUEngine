@@ -16,7 +16,7 @@ cd MIKUEngine
 .\Build.bat
 ```
 
-脚本自动准备 Git 子模块和 DirectX 12 Agility SDK，用仓库随附的 Premake 生成 `MIKUEngine.sln`，再调用 MSBuild 编译 **Dist / x64** 的编辑器及其依赖。首次恢复依赖需要访问 GitHub 和 NuGet。
+脚本自动准备 Git 子模块和 DirectX 12 Agility SDK，用仓库随附的 Premake 生成 `MIKUEngine.sln`，再调用 MSBuild 编译 **Dist / x64** 的编辑器及其依赖。首次构建会从 GitHub 下载 RenderDocBread 的 Windows x64 完整便携包（约 840 MiB），校验 SHA-256 后缓存到 `Build/Dependencies/`。首次恢复依赖需要访问 GitHub 和 NuGet。
 
 | 要做的事 | 在仓库根目录运行 |
 | --- | --- |
@@ -27,6 +27,8 @@ cd MIKUEngine
 | 用已构建的 Dist 编辑器直接打开初音示例 | `.\Build\Bin\Dist\MikuEditorLauncher.exe --project .\Projects\HatsuneMiku\HatsuneMiku.project` |
 
 使用 Visual Studio 调试时，打开生成的 `MIKUEngine.sln`，切到 **Debug / x64**，选择启动项目 **MikuEditorLauncher** 并按 F5。新增源码或修改 Premake 配置后，再运行构建脚本即可更新工程。
+
+**RenderDocBread**　打开项目后，顶部工具栏有两个带 RenderDoc 绿色图标的按钮。**Attach to Editor** 连接当前编辑器，再次点击会唤起已连接的窗口。在连接页抓取一帧，双击捕获记录可检查 D3D12 绘制调用和纹理。**Launch RenderDoc Standalone** 单独启动随编辑器提供的 `Tools/RenderDocBread/RenderDocBread.exe`。窄窗口下两个按钮分别显示为 **Attach** 和 **Launch**。插件实现位于 `Source/MikuEditor/Plugins/DevelopmentTools/RenderDocBread/Source/`，随 `MikuEditor` 静态库编译。第三方源码和便携包固定为同一版本 v1.46.145。[源码子模块](ThirdParty/RenderDocBread) · [作者的使用教程](https://zhuanlan.zhihu.com/p/2098534987763131428)
 
 **可选的 VMD 导入器**用于把 MMD 动作烘焙成 `.anim`。仓库中的示例动作已烘焙好，可以直接播放。要导入自己的 VMD，另装 CMake 3.24 或更高版本，运行 `powershell -ExecutionPolicy Bypass -File Tools/MmdMotion/Build.ps1`，再运行 `.\Build.bat`，即可将导入器及其许可放入编辑器输出目录。[MMD 导入器说明](Tools/MmdMotion/README.md)
 
@@ -106,6 +108,7 @@ v2 场景以 Content 相对路径记录网格资产，`sectionIndex` 可为整�
 
 - **指定骨架**　在 Content Browser 右键骨骼网格，选 **Create or assign skeleton** 创建或选用项目里的 `.skeleton`。这份资产保存骨名、父骨和局部参考姿势。网格保留各自的权重与逆绑定矩阵，动作按骨名记录关键帧。共享骨架允许网格增加配饰骨。
 - **选择动作**　在 Outliner 选中角色，打开 **Window → Animation → Open clip**。列表默认显示可以播放的动作，勾选 **Show incompatible clips** 可以查看其他动作和不兼容原因。旧版 `.anim` 保留原有秒数和关键帧，按轨道骨名检查。给已指定骨架的角色编辑并保存片段后，文件会记住这份骨架。
+- **最大化动画窗口**　点击 Animation 工具栏右上角的方框。停靠时展开到编辑器工作区，拖成独立窗口后展开到所在显示器的工作区。再点 **Restore** 回到原来的大小或停靠位置。
 - **按帧打键**　用 **New clip** 新建动作，或暂停已有动作。在 **Frame** 输入帧号并回车，也可以用旁边的减号、加号逐帧移动。VMD 片段可切换源帧率和采样帧率。打开 **Snap** 后，拖时间条、新增或移动关键帧都会吸附到当前帧网格。选择骨骼后用 **Add key** 打键，调整局部平移或旋转，最后用 **Save clip** 保存。`Go to key` 可以跳到已有关键帧的精确时间，包括两帧之间的键。
 - **给角色指定动作**　把 Content Browser 里的 `.anim` 拖到 Animation 面板的动作栏。**Loop** 控制循环，**Auto play** 控制下次打开场景时是否自动播放。保存场景会写入动作的 Content 相对路径和这两个选项。每个角色拥有独立的播放时间，同一动作文件可以被多个角色引用。
 - **导入 MMD 动作**　选中目标角色后使用 **Import VMD**，或把 `.vmd` 拖进 Animation 的动作栏。导入器需要原始 PMX 中的骨骼约束。初音项目已将它放在 `SourceAssets/Characters/BreathYou`，与 Content 中的模型目录对应。编辑器优先匹配同名 PMX，也能自动使用目录中唯一的 PMX。导入按钮旁的下拉菜单可指定其他源文件。生成的 `.anim` 可以继续编辑，播放时只需要动作及其目标模型。表情、刚体物理和相机轨道未接入。首次构建及打包离线导入器见[工具说明](Tools/MmdMotion/README.md)。
@@ -118,11 +121,18 @@ v2 场景以 Content 相对路径记录网格资产，`sectionIndex` 可为整�
 
 ## 代码入口
 
+接入运行时使用 [MikuEngineModule.h](Source/MikuEngine/Source/Engine/MikuEngineModule.h)。场景、视图和渲染目标使用 [RendererModule.h](Source/MikuEngine/Source/Rendering/Renderer/RendererModule.h)。同时需要渲染图、RHI 或 Shader 编译器时，可使用 [RenderingModule.h](Source/MikuEngine/Source/Rendering/RenderingModule.h)。
+
+编辑器使用 [MikuEditorModule.h](Source/MikuEditor/Source/Editor/MikuEditorModule.h)，其中导出 `MIKU::MikuEditor` 和 `MikuEditorMain`。公开宿主头仅依赖标准库，面板及渲染状态保存在私有实现中。`Editor/` 组合具体工具，`Framework/` 提供共用支撑，调用方向为 `Launcher → Editor → Framework → MikuEngine`。
+
 | 路径 | 职责 |
 | --- | --- |
 | `Source/MikuEditorLauncher/` | Windows 可执行入口 |
-| `Source/MikuEditor/Source/Framework/` | 窗口、编辑器主循环、相机、后台渲染与截图 |
-| `Source/MikuEditor/Source/Editor/` | 工作区、实体面板、内容浏览器和资源预览 |
+| `Source/MikuEditor/Source/Editor/` | 编辑器公开接口、具体工具和应用流程，`Private/` 持有宿主状态及命令实现 |
+| `Source/MikuEditor/Source/Framework/` | 由各工具共用的窗口、UI、相机、日志和呈现支撑 |
+| `Framework/Presentation/`、`Framework/Platform/` | 前者管理窗口呈现、UI 合成和回读，后者封装 GLFW 窗口与原生文件对话框 |
+| `Editor/` 下的 `Content/`、`Project/`、`Scene/`、`Animation/`、`Viewport/`、`Workspace/` | 内容浏览、项目流程、场景文档与详情、动画编辑、视口操纵和工作区 |
+| `Framework/UI/`、`Framework/Viewport/`、`Framework/Diagnostics/` | 共用的图像接口和控件、预览相机与骨架绘制、日志窗口 |
 | `Source/MikuEngine/Source/Engine/Project/` | 解析项目描述、发现项目及解析内容路径 |
 | `Source/MikuEngine/Source/Engine/AssetManagement/` | glTF/GLB、FBX 清单、材质、图像解码及场景缓存 |
 | `Source/MikuEngine/Source/Engine/Animation/` | 可编辑的动画片段、骨骼轨道绑定与运行时采样 |

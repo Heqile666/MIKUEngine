@@ -365,10 +365,10 @@ namespace MIKU
 
     RenderBackendDeviceContext D3D12RenderBackend::GetNativeDevice()
     {
-        RenderBackendDeviceContext d = {};
-        d.device = devices[0]->device.Get();
-        d.physicalDevice = nullptr;
-        return d;
+        D3D12Device* graphicsDevice = GetGraphicsDevice();
+        RenderBackendDeviceContext context{};
+        if (graphicsDevice) { context.device = graphicsDevice->GetID3D12Device(); }
+        return context;
     }
 
     RenderBackend* RenderBackendCreateDirect3D12(const RenderBackendDesc* desc)

@@ -14,6 +14,7 @@ The engine and editor use C++17. Runtime asset licenses belong to the content pr
 | nlohmann/json | v3.11.3 | Project descriptors, scene edit files and FBX import manifests | [JSON license](nlohmann/LICENSE.MIT) |
 | stb | commit `2c980bb59875b0d32144a71867fbdebb2f77cd20` | Decode PNG, JPEG and TGA, including images held in memory. Write PNG captures. | [stb license](stb/LICENSE) |
 | Microsoft.Direct3D.D3D12 | NuGet 1.614.1, Agility SDK version 614 | Direct3D 12 runtime and debug layer | [SDK license](D3D12SDK/LICENSE.txt), [code license](D3D12SDK/LICENSE-CODE.txt) |
+| RenderDocBread | [v1.46.145](https://github.com/Straw1997/renderdocBread/releases/tag/v1.46.145), source submodule and matching Windows x64 portable release | Capture and inspect the editor’s D3D12 frames | [RenderDocBread license](RenderDocBread/LICENSE.md) and the notices in the portable package |
 
 Run `powershell -File Tools/SetupDX12Runtime.ps1` from the repository root to restore the pinned Agility SDK. The script verifies the package SHA-256. The launcher stages the runtime DLLs beside the executable under `D3D12/`. The launcher build also runs `Tools/CompileShaders.ps1` to compile the scene shaders using the Windows SDK DXC compiler and Shader Model 6.6.
 

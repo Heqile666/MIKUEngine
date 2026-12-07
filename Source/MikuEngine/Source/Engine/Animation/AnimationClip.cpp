@@ -1,7 +1,8 @@
 #include "mikupch.h"
 #include "AnimationClip.h"
-#include "Engine/Scene/EntityRegistry.h"
+#include "Engine/AssetManagement/AssetKey.h"
 #include "Foundation/IO/TextFile.h"
+#include "Foundation/Log/Log.h"
 #include <nlohmann/json.hpp>
 #include <cmath>
 #include <fstream>

@@ -3,7 +3,6 @@
 #include "Engine/AssetManagement/ImageDecoder.h"
 #include "Engine/Core/MikuEngine.h"
 #include "Engine/Core/RenderSystem.h"
-#include "Rendering/RenderGraph/RenderGraphResourcePool.h"
 #include "Rendering/Renderer/SceneGpuResources.h"
 
 namespace MIKU
@@ -56,18 +55,15 @@ namespace MIKU
         }
         MikuEngine* engine = MikuEngine::GetInstance();
         RenderSystem* renderer = engine ? engine->GetSubsystem<RenderSystem>() : nullptr;
-        if (!renderer || !renderer->GetRenderGraphResourcePool()) { return Log::Error("Renderer is not initialized", error); }
+        if (!renderer) { return Log::Error("Renderer is not initialized", error); }
         const DecodedImage image(file);
         if (!image.Data()) { return Log::Error(image.GetError(), error); }
-        RenderBackend& backend = *renderer->GetRenderBackend();
         const auto upload = [&](TextureColorSpace space, TextureResource& texture) {
-            texture.resources = std::make_unique<SceneGpuResources>(backend, *renderer->GetRenderGraphResourcePool());
+            texture.resources = renderer->CreateSceneGpuResources();
+            if (!texture.resources) { return Log::Error("Renderer is not initialized", error); }
             const char* label = key.empty() ? "Default model base color" : key.c_str();
             texture.view = texture.resources->UploadColorTexture(label, image.Data(), image.GetWidth(), image.GetHeight(), space);
             if (!texture.view) { return Log::Error("Cannot upload texture: " + key, error); }
-            const int32 descriptor = backend.GetTextureSRVBindlessResourceDescriptorIndex(texture.view->GetHandle());
-            if (descriptor < 0) { return Log::Error("Texture has no SRV: " + key, error); }
-            texture.descriptor = static_cast<uint32>(descriptor);
             return true;
         };
         TextureResource raw, color;

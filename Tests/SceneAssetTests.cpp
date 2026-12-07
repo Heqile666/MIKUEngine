@@ -1,16 +1,8 @@
+#include "Engine/MikuEngineModule.h"
 #include "Engine/AssetManagement/ImageDecoder.h"
-#include "Engine/AssetManagement/AssetFileExtensions.h"
-#include "Engine/AssetManagement/SceneAsset.h"
-#include "Engine/AssetManagement/ShaderAsset.h"
-#include "Engine/AssetManagement/RuntimeAssetDatabase.h"
-#include "Engine/Project/ProjectDescriptor.h"
-#include "Engine/Scene/EntityRegistry.h"
 #include "Engine/Scene/MeshSkinning.h"
-#include "Engine/Scene/SceneWorldFile.h"
-#include "Engine/Scene/World.h"
 #include "Foundation/Mathematics/MathUtility.h"
 #include "mikupch.h"
-#include "Engine/AssetManagement/SkeletonAsset.h"
 #include <fstream>
 #include <random>
 

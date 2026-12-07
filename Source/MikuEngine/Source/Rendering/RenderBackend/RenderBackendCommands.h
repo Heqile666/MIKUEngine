@@ -1,5 +1,4 @@
 #pragma once
-#include "RenderBackendCommon.h"
 #include "RenderBackendConfig.h"
 #include "RenderBackendHandles.h"
 #include "RenderBackendTypes.h"

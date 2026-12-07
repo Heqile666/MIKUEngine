@@ -1,14 +1,14 @@
-#include "Editor/EditorSceneDocument.h"
-#include "Editor/EditorSceneHistory.h"
-#include "Editor/ProjectBrowser.h"
-#include "Editor/AssetDragDrop.h"
-#include "Editor/AssetPreview.h"
-#include "Editor/MeshThumbnailGeometry.h"
-#include "Editor/MmdMotionImport.h"
-#include "Editor/ViewportTools.h"
+#include "Editor/Scene/EditorSceneDocument.h"
+#include "Editor/Scene/EditorSceneHistory.h"
+#include "Editor/Project/ProjectCreation.h"
+#include "Editor/Content/AssetDragDrop.h"
+#include "Editor/Content/AssetFileKind.h"
+#include "Editor/Content/MeshThumbnailLoader.h"
+#include "Editor/Animation/MmdMotionImport.h"
+#include "Editor/Viewport/ViewportTools.h"
 #include <glm/ext/matrix_clip_space.hpp>
 #include <glm/ext/matrix_transform.hpp>
-#include "Editor/ProjectContent.h"
+#include "Editor/Content/ProjectContent.h"
 #include "Engine/AssetManagement/RuntimeAssetDatabase.h"
 #include "Engine/AssetManagement/SkeletonAsset.h"
 #include "Engine/Core/MikuEngine.h"
@@ -17,8 +17,7 @@
 #include "Engine/Project/ProjectDescriptor.h"
 #include "Engine/Scene/SceneWorldFile.h"
 #include "Foundation/Log/Log.h"
-#include "Framework/EditorCamera.h"
-#include "Framework/MeshThumbnailRenderer.h"
+#include "Framework/Viewport/EditorCamera.h"
 #include "Rendering/Renderer/SceneRenderer.h"
 #include "Rendering/Renderer/SceneView.h"
 #include "Rendering/RenderGraph/RenderGraphResourcePool.h"
@@ -62,7 +61,7 @@ static bool Exists(const fs::path& path)
 static void CheckMeshThumbnails(RenderSystem& system, const fs::path& model)
 {
     std::string error;
-    const std::optional<MeshThumbnailGeometry> imported = MeshThumbnailGeometry::Load(model, &error);
+    const std::optional<MeshThumbnailGeometry> imported = LoadMeshThumbnailGeometry(model, &error);
     Check(imported && !imported->vertices.empty() && imported->vertices.size() % 3 == 0, "Invalid preview triangles: " + error);
     for (const SceneVertex& vertex : imported->vertices)
     {
@@ -71,16 +70,13 @@ static void CheckMeshThumbnails(RenderSystem& system, const fs::path& model)
     }
     constexpr uint32 size = 128;
     RenderBackend& backend = *system.GetRenderBackend();
-    MeshThumbnailRenderer renderer(backend, *system.GetShaderLibrary());
-    const auto capture = [&](const MeshThumbnailGeometry& mesh) {
-        const RenderBackendTextureHandle texture = renderer.Render(mesh, size);
+    const auto readPixels = [&](RenderBackendTextureHandle texture) {
         Check(bool(texture), "No mesh preview texture");
         void* data = nullptr;
         backend.GetTextureReadbackData(texture, &data, RenderBackendResourceState::ShaderResource);
         Check(data != nullptr, "Cannot read preview pixels");
         const uint8* rgba = static_cast<const uint8*>(data);
         const std::vector<uint8> pixels(rgba, rgba + size * size * 4);
-        renderer.CollectCompleted();
         backend.DestroyTexture(texture);
         return pixels;
     };
@@ -96,15 +92,26 @@ static void CheckMeshThumbnails(RenderSystem& system, const fs::path& model)
         for (const glm::vec2 p : {glm::vec2(-1.f, -1.f), glm::vec2(1.f, -1.f), glm::vec2(0.f, 1.f)})
         { mesh.vertices.push_back({{p.x, p.y, z}, normal, {}}); }
     }
-    const std::vector<uint8> both = capture(mesh);
+    // The Content Browser can submit several previews before displaying or releasing any of them.
+    const RenderBackendTextureHandle first = system.RenderMeshThumbnail(mesh, size);
     std::rotate(mesh.vertices.begin(), mesh.vertices.begin() + 3, mesh.vertices.end());
-    Check(capture(mesh) == both, "Mesh thumbnail occlusion depends on triangle submission order");
+    const RenderBackendTextureHandle reversed = system.RenderMeshThumbnail(mesh, size);
+    mesh.vertices.erase(mesh.vertices.begin(), mesh.vertices.begin() + 3);
+    const RenderBackendTextureHandle backOnly = system.RenderMeshThumbnail(mesh, size);
+    Check(!system.IsFrameOpen() && system.Tick(0.f), "Standalone thumbnails disturbed the host frame");
+    const RenderBackendTextureHandle inFrame = system.RenderMeshThumbnail(mesh, size);
+    Check(system.IsFrameOpen() && system.EndFrame(), "Thumbnail rendering prematurely ended the host frame");
+    const RenderBackendTextureHandle afterFrame = system.RenderMeshThumbnail(mesh, size);
+    Check(first != reversed && first != backOnly && reversed != backOnly, "Live mesh thumbnails must have independent textures");
+    const std::vector<uint8> both = readPixels(first);
+    Check(readPixels(reversed) == both, "Mesh thumbnail occlusion depends on triangle submission order");
     const size_t center = (size * (size / 2) + size / 2) * 4;
     const size_t nearCenter = center + 2 * 4;
     Check(!std::equal(both.begin(), both.begin() + 3, both.begin() + center) &&
           !std::equal(both.begin(), both.begin() + 3, both.begin() + nearCenter), "Preview triangle interior was left empty");
-    mesh.vertices.erase(mesh.vertices.begin(), mesh.vertices.begin() + 3);
-    const std::vector<uint8> back = capture(mesh);
+    const std::vector<uint8> back = readPixels(backOnly);
+    Check(readPixels(inFrame) == back && readPixels(afterFrame) == back,
+          "Interleaving standalone thumbnails and an editor frame changed their pixels");
     Check(!std::equal(back.begin() + center, back.begin() + center + 3, both.begin() + center),
           "The preview shader did not shade different normals");
 }
@@ -1024,7 +1031,7 @@ static void CheckBinarySlotReferences(ProjectContent& content, Json model, const
           SceneAsset::Load(moved, &error).has_value(), "Rewriting a GLB URI damaged its geometry chunk: " + error);
 }
 
-static void CheckShaderSourceDependencies(const ProjectDescriptor& project, const fs::path& external)
+static void CheckOfflineShaderDependencies(const fs::path& external, const fs::path& shaders)
 {
     std::error_code ec;
     fs::create_directories(external / "Shared" / "nested", ec);
@@ -1036,7 +1043,20 @@ static void CheckShaderSourceDependencies(const ProjectDescriptor& project, cons
     std::ofstream(external / "Shared" / "Common.hlsli") << "#include \"nested/Color.hlsli\"\n";
     std::ofstream(external / "Shared" / "nested" / "Color.hlsli")
         << "float4 InkColor(float2 uv) { return float4(uv, 0, 1); }\n";
-    ProjectContent content(project.contentDirectory);
+    const ProjectContent source(external, shaders);
+    std::vector<fs::path> dependencies;
+    std::string error;
+    Check(source.Dependencies(descriptor, dependencies, error) && dependencies.size() == 3,
+          "Could not inspect shader includes before starting the renderer: " + error);
+    const ProjectContent missingCompiler(external, external / "MissingShaderDirectory");
+    Check(!missingCompiler.Dependencies(descriptor, dependencies, error) && !error.empty(),
+          "Dependency scan ignored the configured shader directory");
+}
+
+static void CheckShaderSourceDependencies(const ProjectDescriptor& project, const fs::path& external, const fs::path& shaders)
+{
+    const fs::path descriptor = external / "Ink.shader";
+    ProjectContent content(project.contentDirectory, shaders);
     std::string error;
     const fs::path destination = project.contentDirectory / "ShaderImport";
     fs::path imported;
@@ -1657,6 +1677,7 @@ static void Run(const fs::path& descriptor, const std::string& primaryKey, std::
     saved.replace_extension(".mikuscene"); // A v1 model sidecar predating the short extensions.
     const fs::path savedRelative = saved.lexically_relative(project.contentDirectory);
 
+    CheckOfflineShaderDependencies(output / "ShaderSource", shaders);
     Check(InitializeEngine(shaders, true, 2), "Cannot initialize renderer");
     struct Shutdown { ~Shutdown() { ShutdownEngine(); } } shutdown;
     if (!sourceClip.empty()) { CheckSourceReimport(original, project, sourceClip, fs::absolute(importer)); }
@@ -1664,7 +1685,7 @@ static void Run(const fs::path& descriptor, const std::string& primaryKey, std::
     CheckContentManagement(project, output/"ImportSource");
     CheckAnimationReferences(project);
     CheckCrossProjectAnimationImport(project, output / "AnimationSourceProject");
-    CheckShaderSourceDependencies(project, output/"ShaderSource");
+    CheckShaderSourceDependencies(project, output / "ShaderSource", shaders);
     CheckShaderDocuments(project);
     CheckModelReimport(project);
     CheckTrianglePicking(project.contentDirectory);

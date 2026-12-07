@@ -2,7 +2,6 @@
 #include "World.h"
 #include "Engine/Core/MikuEngine.h"
 #include "Engine/Core/RenderSystem.h"
-#include "Foundation/Memory/Memory.h"
 #include "Rendering/Renderer/SceneGpuResources.h"
 #include <cmath>
 
@@ -76,20 +75,18 @@ namespace MIKU
         if (pose.pendingUpload.Empty()) { return true; }
         MikuEngine* engine = MikuEngine::GetInstance();
         RenderSystem* system = engine ? engine->GetSubsystem<RenderSystem>() : nullptr;
-        if (!system || !system->GetRenderGraphResourcePool()) { return Log::Error("Cannot upload a pose without a renderer"); }
+        if (!system) { return Log::Error("Cannot upload a pose without a renderer"); }
         if (!pose.resources)
         {
-            pose.resources = std::make_unique<SceneGpuResources>(*system->GetRenderBackend(), *system->GetRenderGraphResourcePool());
+            pose.resources = system->CreateSceneGpuResources();
+            if (!pose.resources) { return Log::Error("Cannot upload a pose without a renderer"); }
         }
-        const uint32 count = static_cast<uint32>(pose.vertices.size());
         if (!pose.vertexBuffer)
         {
-            pose.vertexBuffer = pose.resources->UploadVertices(system->GetFrameArena(), pose.vertices.data(), sizeof(SceneVertex),
-                                                              count, system->IsFrameOpen());
+            pose.vertexBuffer = system->UploadMeshVertices(*pose.resources, pose.vertices);
             if (!pose.vertexBuffer) { return false; }
         }
-        else if (!pose.resources->UpdateVertices(system->GetFrameArena(), pose.vertices.data(), sizeof(SceneVertex), count,
-                                                 pose.pendingUpload.GetRanges(pose.asset->skin->blocks), system->IsFrameOpen()))
+        else if (!system->UpdateMeshVertices(*pose.resources, pose.vertices, pose.pendingUpload.GetRanges(pose.asset->skin->blocks)))
         { return false; }
         pose.pendingUpload.Clear();
         return true;
@@ -165,8 +162,7 @@ namespace MIKU
                 if (texture == shaderTextures.end()) { texture = shaderTextures.find(ShaderDefaultWhiteTexture); }
                 // Registration creates the white view before publishing any layout that samples a texture.
                 if (texture == shaderTextures.end()) { MIKU_CORE_ERROR("Missing default shader texture"); continue; }
-                *destination = texture->second.descriptor;
-                batch.surfaceParameterTextures.push_back(texture->second.view);
+                batch.surfaceParameterTextures.push_back({parameter.byteOffset, texture->second.view});
             }
             else
             {

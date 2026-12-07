@@ -1,14 +1,17 @@
 #pragma once
-#include "Rendering/RenderGraph/RenderGraphResourcePool.h"
+#include "Rendering/RenderBackend/RenderBackendTypes.h"
 #include <glm/glm.hpp>
 
 namespace MIKU
 {
     class RenderScene;
+    class SceneRenderTarget;
+    class RenderGraphPersistentTexture;
     enum class SceneViewMode { Lit, Unlit, Wireframe };
     enum class SceneViewEnvironment { None, Studio, StudioWithGrid };
     struct SceneViewDescription
     {
+        void SetRenderTarget(const SceneRenderTarget& target);
         RenderScene* scene = nullptr;
         glm::vec3 cameraPosition{0.0f};
         glm::vec3 cameraForwardVector{0.0f, 0.0f, -1.0f};

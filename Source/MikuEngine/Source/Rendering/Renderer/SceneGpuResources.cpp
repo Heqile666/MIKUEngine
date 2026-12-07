@@ -36,6 +36,13 @@ namespace MIKU
             MIKU_CORE_ERROR("Cannot retain scene texture");
             return nullptr;
         }
+        if (textures.back()->GetShaderResourceIndex() < 0)
+        {
+            textures.pop_back();
+            backend.DestroyTexture(handle);
+            MIKU_CORE_ERROR("Texture has no SRV: {}", name);
+            return nullptr;
+        }
         return textures.back().get();
     }
 

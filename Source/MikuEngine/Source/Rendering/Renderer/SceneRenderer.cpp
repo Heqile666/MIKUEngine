@@ -1,8 +1,8 @@
 #include "mikupch.h"
 #include "SceneRenderer.h"
-#include "MeshDrawCommand.h"
+#include "RasterizationRenderer/MeshDrawCommand.h"
 #include "SceneView.h"
-#include "ViewportEnvironment.h"
+#include "RasterizationRenderer/ViewportEnvironment.h"
 #include "Rendering/RenderGraph/RenderGraphModule.h"
 
 namespace MIKU

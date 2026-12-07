@@ -113,10 +113,6 @@ namespace MIKU
         {
             result |= D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS;
         }
-        if (!EnumClassHasFlags(flags, RenderBackendBufferCreateFlags::ShaderResource))
-        {
-            result |= D3D12_RESOURCE_FLAG_DENY_SHADER_RESOURCE;
-        }
         if (EnumClassHasFlags(flags, RenderBackendBufferCreateFlags::RayTracingAccelerationStructure))
         {
             result |= D3D12_RESOURCE_FLAG_RAYTRACING_ACCELERATION_STRUCTURE;
@@ -131,10 +127,6 @@ namespace MIKU
         {
             result |= D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS;
         }
-        if (!EnumClassHasFlags(flags, RenderBackendTextureCreateFlags::ShaderResource))
-        {
-            result |= D3D12_RESOURCE_FLAG_DENY_SHADER_RESOURCE;
-        }
         if (EnumClassHasFlags(flags, RenderBackendTextureCreateFlags::RenderTarget))
         {
             result |= D3D12_RESOURCE_FLAG_ALLOW_RENDER_TARGET;
@@ -142,6 +134,10 @@ namespace MIKU
         if (EnumClassHasFlags(flags, RenderBackendTextureCreateFlags::DepthStencil))
         {
             result |= D3D12_RESOURCE_FLAG_ALLOW_DEPTH_STENCIL;
+            if (!EnumClassHasFlags(flags, RenderBackendTextureCreateFlags::ShaderResource))
+            {
+                result |= D3D12_RESOURCE_FLAG_DENY_SHADER_RESOURCE;
+            }
         }
         return result;
     }

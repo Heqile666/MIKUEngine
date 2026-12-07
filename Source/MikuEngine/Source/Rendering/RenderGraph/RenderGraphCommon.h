@@ -14,5 +14,4 @@
 #include <vector>
 #include "Foundation/Log/Log.h"
 
-#include "Foundation/FoundationModule.h"
 #include "Rendering/RenderBackend/RenderBackendModule.h"

@@ -1,9 +1,11 @@
-#include "Framework/MikuEditor.h"
+#include "Editor/MikuEditorModule.h"
 #include <imgui_internal.h>
 #include <Windows.h>
 #include <algorithm>
 #include <cstdio>
 #include <iterator>
+#include <string>
+#include <utility>
 
 static bool Failed(const char* step)
 {
@@ -108,6 +110,24 @@ bool CheckNativeEditorWindows(std::string projectFile)
     RECT workspaceRect{}, ownerRect{};
     if (workspaceHandle == owner || !IsWindowVisible(workspaceHandle) || !GetWindowRect(workspaceHandle, &workspaceRect) ||
         !GetWindowRect(owner, &ownerRect) || workspaceRect.left < ownerRect.right) { return Failed("separate visible Animation HWND"); }
+
+    MONITORINFO workspaceMonitor{sizeof(MONITORINFO)};
+    if (!GetMonitorInfoW(MonitorFromWindow(workspaceHandle, MONITOR_DEFAULTTONEAREST), &workspaceMonitor))
+    { return Failed("detached Animation monitor"); }
+    const auto toggleWorkspaceSize = [&]() {
+        ImGui::FocusWindow(workspace);
+        ImGui::ActivateItemByID(workspace->GetID("###AnimationWindowSize"));
+        return advance(4);
+    };
+    RECT maximizedRect{}, restoredRect{}, currentOwnerRect{};
+    if (!toggleWorkspaceSize() || !GetWindowRect(workspaceHandle, &maximizedRect) ||
+        !GetWindowRect(owner, &currentOwnerRect) || !EqualRect(&currentOwnerRect, &ownerRect) ||
+        maximizedRect.left > workspaceMonitor.rcWork.left + 1 || maximizedRect.top > workspaceMonitor.rcWork.top + 1 ||
+        maximizedRect.right < workspaceMonitor.rcWork.right - 1 || maximizedRect.bottom < workspaceMonitor.rcWork.bottom - 1)
+    { return Failed("maximize detached Animation on its monitor without resizing the editor"); }
+    if (!toggleWorkspaceSize() || !GetWindowRect(workspaceHandle, &restoredRect) || !EqualRect(&restoredRect, &workspaceRect) ||
+        animation->DockId != dock || !workspace->Active)
+    { return Failed("restore detached Animation bounds and keep its original dock tab"); }
 
     ShowWindow(owner, SW_MINIMIZE);
     const int beforeMinimize = ImGui::GetFrameCount();

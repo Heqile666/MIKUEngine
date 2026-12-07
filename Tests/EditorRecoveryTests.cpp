@@ -1,5 +1,5 @@
-#include "Editor/EditorSession.h"
-#include "Editor/EditorSceneDocument.h"
+#include "Editor/Workspace/EditorSession.h"
+#include "Editor/Scene/EditorSceneDocument.h"
 #include "Engine/AssetManagement/RuntimeAssetDatabase.h"
 #include "Engine/Scene/SceneWorldFile.h"
 #include "Engine/Scene/World.h"

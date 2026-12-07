@@ -12,6 +12,12 @@ namespace MIKU
     class RenderGraphPersistentBuffer;
     class RenderGraphPersistentTexture;
 
+    struct SurfaceTextureBinding
+    {
+        uint32 byteOffset;
+        RenderGraphPersistentTexture* texture;
+    };
+
     struct MeshBatch
     {
         RenderGraphPersistentBuffer* vertexBuffer = nullptr;
@@ -27,9 +33,9 @@ namespace MIKU
         RenderGraphPersistentTexture* rampTexture = nullptr;
         RenderGraphPersistentTexture* sphereTexture = nullptr;
         SphereMapMode sphereMode = SphereMapMode::None;
-        // Texture words are stable SRV indices; keep the views so the graph declares their reads.
+        // Numeric values are packed by layout. Renderer resolves texture references when building draws.
         std::vector<uint32> surfaceParameterWords;
-        std::vector<RenderGraphPersistentTexture*> surfaceParameterTextures;
+        std::vector<SurfaceTextureBinding> surfaceParameterTextures;
     };
 
     // One registered entity can submit multiple mesh batches sharing a single world transform.
