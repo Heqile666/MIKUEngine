@@ -43,13 +43,13 @@
     },
     {
       "path": "Projects/HatsuneMiku/Content/Characters/Laevatein/Laevatein.gltf",
-      "bytes": 59803,
-      "sha256": "fb8652799ab1070df99ca1e225514d599f47afb477295f64347b18011f60be94"
+      "bytes": 57286,
+      "sha256": "bd7598afae30b1fddb07c192a6fe37a7b29775a2826acac0848aa41b7e6e8789"
     },
     {
       "path": "Projects/HatsuneMiku/Content/Characters/Laevatein/MODEL-NOTICE.md",
-      "bytes": 997,
-      "sha256": "daf7f8f45a81639d065cad3eb4bbf1ce01e5a05a6d6ce4c83ac2bfc8f6c33ebf"
+      "bytes": 986,
+      "sha256": "80eed96d3dcacd84358c56bae1b6126b4786c41dafd4cf23978a7f9f641a3ff3"
     },
     {
       "path": "Projects/HatsuneMiku/Content/Characters/Laevatein/SourceData/buffer_2955ff5429dc058f.buffer",
@@ -323,13 +323,13 @@
     },
     {
       "path": "Projects/HatsuneMiku/Content/Characters/LaevateinLayers/LaevateinLayers.gltf",
-      "bytes": 45392,
-      "sha256": "d4f92e044cdc3693c92541cdd4a2e9f87df58e8dc09754b03bfd11e8c988905b"
+      "bytes": 43464,
+      "sha256": "41fd431c2c8291f2fc9672b19806ac0ea0eb0709ecf251d6cafeb01218cdf981"
     },
     {
       "path": "Projects/HatsuneMiku/Content/Characters/LaevateinLayers/SOURCE-NOTICE.md",
-      "bytes": 161,
-      "sha256": "5118be6295452a46a70445b4a597e7bc9b9b1d1d0049d35f786ecce87563510b"
+      "bytes": 159,
+      "sha256": "5005f65c99ac287df2bc0fb12cecd926e5365c3f99cdc78c0feee6c48c1d567c"
     },
     {
       "path": "Projects/HatsuneMiku/Content/Characters/LaevateinLayers/SourceData/buffer_2955ff5429dc058f.buffer",
@@ -453,8 +453,8 @@
     },
     {
       "path": "Projects/HatsuneMiku/Content/Environments/StudioBackdrop/SOURCE-NOTICE.md",
-      "bytes": 161,
-      "sha256": "5118be6295452a46a70445b4a597e7bc9b9b1d1d0049d35f786ecce87563510b"
+      "bytes": 159,
+      "sha256": "5005f65c99ac287df2bc0fb12cecd926e5365c3f99cdc78c0feee6c48c1d567c"
     },
     {
       "path": "Projects/HatsuneMiku/Content/Environments/StudioBackdrop/SourceData/texture_63981.dds",
@@ -473,8 +473,8 @@
     },
     {
       "path": "Projects/HatsuneMiku/Content/Environments/StudioBackdrop/StudioBackdrop.gltf",
-      "bytes": 3221,
-      "sha256": "21beb488164a41fda07df28cfeadbee9ac305feee6a63fb1040ecf437f52605e"
+      "bytes": 3060,
+      "sha256": "27b2d8865419db2c74fbc296a7341b45d1f38a67f82ec2ed03a9e7de50edb6f3"
     },
     {
       "path": "Projects/HatsuneMiku/Content/Environments/StudioBackdrop/Textures/texture_165.png",
@@ -483,8 +483,8 @@
     },
     {
       "path": "Projects/HatsuneMiku/Content/Environments/StudioEffects/SOURCE-NOTICE.md",
-      "bytes": 161,
-      "sha256": "5118be6295452a46a70445b4a597e7bc9b9b1d1d0049d35f786ecce87563510b"
+      "bytes": 159,
+      "sha256": "5005f65c99ac287df2bc0fb12cecd926e5365c3f99cdc78c0feee6c48c1d567c"
     },
     {
       "path": "Projects/HatsuneMiku/Content/Environments/StudioEffects/SourceData/texture_71527.dds",
@@ -503,13 +503,13 @@
     },
     {
       "path": "Projects/HatsuneMiku/Content/Environments/StudioEffects/StudioEffects.gltf",
-      "bytes": 7097,
-      "sha256": "46e5c859b2d42f42af01799d7842b121cf14dec6062035ba9017206e9a16eac7"
+      "bytes": 6760,
+      "sha256": "23a97462af9a7f37a46591ac9c72e947fdee646f4c7361131d03c7dc814f1695"
     },
     {
       "path": "Projects/HatsuneMiku/Content/Environments/StudioFloor/SOURCE-NOTICE.md",
-      "bytes": 161,
-      "sha256": "5118be6295452a46a70445b4a597e7bc9b9b1d1d0049d35f786ecce87563510b"
+      "bytes": 159,
+      "sha256": "5005f65c99ac287df2bc0fb12cecd926e5365c3f99cdc78c0feee6c48c1d567c"
     },
     {
       "path": "Projects/HatsuneMiku/Content/Environments/StudioFloor/SourceData/texture_71370.dds",
@@ -528,13 +528,14 @@
     },
     {
       "path": "Projects/HatsuneMiku/Content/Environments/StudioFloor/StudioFloor.gltf",
-      "bytes": 4434,
-      "sha256": "04884ef31700e6ab52757c8f96f3e780716869a124c0111b849993c5820bac61"
+      "bytes": 4224,
+      "sha256": "724ada659df8891bcb97f800ce3715a7783b0ca303a6daf42630614d0e712d71"
     },
     {
       "path": "Projects/HatsuneMiku/Content/Environments/StudioLighting/SourceData/texture_74963.dds",
       "bytes": 1152,
       "sha256": "c82180de8c0771757b0318a8e2784c3a0e3432c50c15fee1f6091378a313f713"
     }
-  ]
+  ],
+  "textFileLineEndings": "LF, enforced by .gitattributes"
 }
