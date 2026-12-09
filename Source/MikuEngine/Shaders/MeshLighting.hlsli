@@ -7,12 +7,18 @@ void EvaluateLight(SceneLight light, float3 worldPosition, out float3 towardLigh
         float3 offset = light.position - worldPosition;
         float distance = length(offset);
         towardLight = offset / max(distance, 0.0001);
-        attenuation = saturate(1.0 - distance / max(light.range, 0.0001));
-        attenuation *= attenuation;
+        float normalizedDistanceSquared = dot(offset, offset) / max(light.range * light.range, 0.0001);
+        attenuation = pow(saturate(1.0 - normalizedDistanceSquared), light.falloffExponent);
+        if (light.inverseSquaredFalloff)
+        {
+            float window = saturate(1.0 - normalizedDistanceSquared * normalizedDistanceSquared);
+            attenuation = window * window / (1.0 + distance * distance);
+        }
         if (light.type == 2)
         {
             float cone = dot(-towardLight, light.direction);
-            attenuation *= smoothstep(light.coneCosine, lerp(light.coneCosine, 1.0, 0.2), cone);
+            float angle = saturate((cone - light.coneCosine) / max(light.innerConeCosine - light.coneCosine, 0.0001));
+            attenuation *= angle * angle;
         }
     }
 }

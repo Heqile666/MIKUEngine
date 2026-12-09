@@ -20,6 +20,6 @@ namespace MIKU
     bool CameraComponent::HasValidProjection() const
     {
         return verticalFovDegrees > 0.0f && verticalFovDegrees < 180.0f && nearClip > 0.0f &&
-               farClip > nearClip && std::isfinite(farClip);
+               farClip > nearClip && std::isfinite(farClip) && std::isfinite(projectionOffset.x) && std::isfinite(projectionOffset.y);
     }
 }

@@ -1,4 +1,4 @@
-﻿#include "mikupch.h"
+#include "mikupch.h"
 #include "Direct3D12RenderBackendPrivate.h"
 
 //D3D12 调试层调用
@@ -444,150 +444,40 @@ namespace MIKU
         //允许着色器通过索引直接访问 Sampler 描述符堆中的任意采样器。
         rootSignatureFlags |= D3D12_ROOT_SIGNATURE_FLAG_SAMPLER_HEAP_DIRECTLY_INDEXED;
 
-        D3D12_STATIC_SAMPLER_DESC staticSamplers[9] = {};
+        RenderBackendSamplerDesc linearPointWrap = RenderBackendSamplerDesc::CreateLinearWarp(0.0f, -FLT_MAX, FLT_MAX, 1);
+        linearPointWrap.filter = RenderBackendTextureFilter::MinMagLinearMipPoint;
+        RenderBackendSamplerDesc linearPointClamp = RenderBackendSamplerDesc::CreateLinearClamp(0.0f, -FLT_MAX, FLT_MAX, 1);
+        linearPointClamp.filter = RenderBackendTextureFilter::MinMagLinearMipPoint;
+        const RenderBackendSamplerDesc samplerPresets[] = {
+            RenderBackendSamplerDesc::CreatePointWarp(0.0f, -FLT_MAX, FLT_MAX, 1),
+            RenderBackendSamplerDesc::CreatePointClamp(0.0f, -FLT_MAX, FLT_MAX, 1),
+            RenderBackendSamplerDesc::CreatePointBorder(0.0f, -FLT_MAX, FLT_MAX, 1),
+            RenderBackendSamplerDesc::CreateLinearWarp(0.0f, -FLT_MAX, FLT_MAX, 1),
+            RenderBackendSamplerDesc::CreateLinearClamp(0.0f, -FLT_MAX, FLT_MAX, 1),
+            RenderBackendSamplerDesc::CreateLinearBorder(0.0f, -FLT_MAX, FLT_MAX, 1),
+            RenderBackendSamplerDesc::CreateLinearMirror(0.0f, -FLT_MAX, FLT_MAX, 1),
+            RenderBackendSamplerDesc::CreateComparisonLinearClamp(0.0f, -FLT_MAX, FLT_MAX, 0, RenderBackendCompareOp::Greater),
+            RenderBackendSamplerDesc::CreateComparisonLinearClamp(0.0f, -FLT_MAX, FLT_MAX, 1, RenderBackendCompareOp::Less),
+            linearPointWrap, linearPointClamp
+        };
+        D3D12_STATIC_SAMPLER_DESC staticSamplers[std::size(samplerPresets)]{};
+        for (uint32 index = 0; index < std::size(samplerPresets); ++index)
         {
-            RenderBackendSamplerDesc desc = RenderBackendSamplerDesc::CreatePointWarp(0.0f, -FLT_MAX, FLT_MAX, 1);
-            staticSamplers[0].Filter = ConvertToD3D12Filter(desc.filter);
-            staticSamplers[0].AddressU = ConvertToD3D12TextureAddressMode(desc.addressModeU);
-            staticSamplers[0].AddressV = ConvertToD3D12TextureAddressMode(desc.addressModeV);
-            staticSamplers[0].AddressW = ConvertToD3D12TextureAddressMode(desc.addressModeW);
-            staticSamplers[0].MipLODBias = desc.mipLodBias;
-            staticSamplers[0].MaxAnisotropy = desc.maxAnisotropy;
-            staticSamplers[0].ComparisonFunc = ConvertToD3D12ComparisonFunc(desc.compareOp);
-            staticSamplers[0].BorderColor = D3D12_STATIC_BORDER_COLOR_TRANSPARENT_BLACK;
-            staticSamplers[0].MinLOD = desc.minLod;
-            staticSamplers[0].MaxLOD = desc.maxLod;
-            staticSamplers[0].ShaderRegister = 100;
-            staticSamplers[0].RegisterSpace = 0;
-            staticSamplers[0].ShaderVisibility = D3D12_SHADER_VISIBILITY_ALL;
-        }
-        {
-            RenderBackendSamplerDesc desc = RenderBackendSamplerDesc::CreatePointClamp(0.0f, -FLT_MAX, FLT_MAX, 1);
-            staticSamplers[1].Filter = ConvertToD3D12Filter(desc.filter);
-            staticSamplers[1].AddressU = ConvertToD3D12TextureAddressMode(desc.addressModeU);
-            staticSamplers[1].AddressV = ConvertToD3D12TextureAddressMode(desc.addressModeV);
-            staticSamplers[1].AddressW = ConvertToD3D12TextureAddressMode(desc.addressModeW);
-            staticSamplers[1].MipLODBias = desc.mipLodBias;
-            staticSamplers[1].MaxAnisotropy = desc.maxAnisotropy;
-            staticSamplers[1].ComparisonFunc = ConvertToD3D12ComparisonFunc(desc.compareOp);
-            staticSamplers[1].BorderColor = D3D12_STATIC_BORDER_COLOR_TRANSPARENT_BLACK;
-            staticSamplers[1].MinLOD = desc.minLod;
-            staticSamplers[1].MaxLOD = desc.maxLod;
-            staticSamplers[1].ShaderRegister = 101;
-            staticSamplers[1].RegisterSpace = 0;
-            staticSamplers[1].ShaderVisibility = D3D12_SHADER_VISIBILITY_ALL;
-        }
-        {
-            RenderBackendSamplerDesc desc = RenderBackendSamplerDesc::CreatePointBorder(0.0f, -FLT_MAX, FLT_MAX, 1);
-            staticSamplers[2].Filter = ConvertToD3D12Filter(desc.filter);
-            staticSamplers[2].AddressU = ConvertToD3D12TextureAddressMode(desc.addressModeU);
-            staticSamplers[2].AddressV = ConvertToD3D12TextureAddressMode(desc.addressModeV);
-            staticSamplers[2].AddressW = ConvertToD3D12TextureAddressMode(desc.addressModeW);
-            staticSamplers[2].MipLODBias = desc.mipLodBias;
-            staticSamplers[2].MaxAnisotropy = desc.maxAnisotropy;
-            staticSamplers[2].ComparisonFunc = ConvertToD3D12ComparisonFunc(desc.compareOp);
-            staticSamplers[2].BorderColor = D3D12_STATIC_BORDER_COLOR_TRANSPARENT_BLACK;
-            staticSamplers[2].MinLOD = desc.minLod;
-            staticSamplers[2].MaxLOD = desc.maxLod;
-            staticSamplers[2].ShaderRegister = 102;
-            staticSamplers[2].RegisterSpace = 0;
-            staticSamplers[2].ShaderVisibility = D3D12_SHADER_VISIBILITY_ALL;
-        }
-        {
-            RenderBackendSamplerDesc desc = RenderBackendSamplerDesc::CreateLinearWarp(0.0f, -FLT_MAX, FLT_MAX, 1);
-            staticSamplers[3].Filter = ConvertToD3D12Filter(desc.filter);
-            staticSamplers[3].AddressU = ConvertToD3D12TextureAddressMode(desc.addressModeU);
-            staticSamplers[3].AddressV = ConvertToD3D12TextureAddressMode(desc.addressModeV);
-            staticSamplers[3].AddressW = ConvertToD3D12TextureAddressMode(desc.addressModeW);
-            staticSamplers[3].MipLODBias = desc.mipLodBias;
-            staticSamplers[3].MaxAnisotropy = desc.maxAnisotropy;
-            staticSamplers[3].ComparisonFunc = ConvertToD3D12ComparisonFunc(desc.compareOp);
-            staticSamplers[3].BorderColor = D3D12_STATIC_BORDER_COLOR_TRANSPARENT_BLACK;
-            staticSamplers[3].MinLOD = desc.minLod;
-            staticSamplers[3].MaxLOD = desc.maxLod;
-            staticSamplers[3].ShaderRegister = 103;
-            staticSamplers[3].RegisterSpace = 0;
-            staticSamplers[3].ShaderVisibility = D3D12_SHADER_VISIBILITY_ALL;
-        }
-        {
-            RenderBackendSamplerDesc desc = RenderBackendSamplerDesc::CreateLinearClamp(0.0f, -FLT_MAX, FLT_MAX, 1);
-            staticSamplers[4].Filter = ConvertToD3D12Filter(desc.filter);
-            staticSamplers[4].AddressU = ConvertToD3D12TextureAddressMode(desc.addressModeU);
-            staticSamplers[4].AddressV = ConvertToD3D12TextureAddressMode(desc.addressModeV);
-            staticSamplers[4].AddressW = ConvertToD3D12TextureAddressMode(desc.addressModeW);
-            staticSamplers[4].MipLODBias = desc.mipLodBias;
-            staticSamplers[4].MaxAnisotropy = desc.maxAnisotropy;
-            staticSamplers[4].ComparisonFunc = ConvertToD3D12ComparisonFunc(desc.compareOp);
-            staticSamplers[4].BorderColor = D3D12_STATIC_BORDER_COLOR_TRANSPARENT_BLACK;
-            staticSamplers[4].MinLOD = desc.minLod;
-            staticSamplers[4].MaxLOD = desc.maxLod;
-            staticSamplers[4].ShaderRegister = 104;
-            staticSamplers[4].RegisterSpace = 0;
-            staticSamplers[4].ShaderVisibility = D3D12_SHADER_VISIBILITY_ALL;
-        }
-        {
-            RenderBackendSamplerDesc desc = RenderBackendSamplerDesc::CreateLinearBorder(0.0f, -FLT_MAX, FLT_MAX, 1);
-            staticSamplers[5].Filter = ConvertToD3D12Filter(desc.filter);
-            staticSamplers[5].AddressU = ConvertToD3D12TextureAddressMode(desc.addressModeU);
-            staticSamplers[5].AddressV = ConvertToD3D12TextureAddressMode(desc.addressModeV);
-            staticSamplers[5].AddressW = ConvertToD3D12TextureAddressMode(desc.addressModeW);
-            staticSamplers[5].MipLODBias = desc.mipLodBias;
-            staticSamplers[5].MaxAnisotropy = desc.maxAnisotropy;
-            staticSamplers[5].ComparisonFunc = ConvertToD3D12ComparisonFunc(desc.compareOp);
-            staticSamplers[5].BorderColor = D3D12_STATIC_BORDER_COLOR_TRANSPARENT_BLACK;
-            staticSamplers[5].MinLOD = desc.minLod;
-            staticSamplers[5].MaxLOD = desc.maxLod;
-            staticSamplers[5].ShaderRegister = 105;
-            staticSamplers[5].RegisterSpace = 0;
-            staticSamplers[5].ShaderVisibility = D3D12_SHADER_VISIBILITY_ALL;
-        }
-        {
-            RenderBackendSamplerDesc desc = RenderBackendSamplerDesc::CreateLinearMirror(0.0f, -FLT_MAX, FLT_MAX, 1);
-            staticSamplers[6].Filter = ConvertToD3D12Filter(desc.filter);
-            staticSamplers[6].AddressU = ConvertToD3D12TextureAddressMode(desc.addressModeU);
-            staticSamplers[6].AddressV = ConvertToD3D12TextureAddressMode(desc.addressModeV);
-            staticSamplers[6].AddressW = ConvertToD3D12TextureAddressMode(desc.addressModeW);
-            staticSamplers[6].MipLODBias = desc.mipLodBias;
-            staticSamplers[6].MaxAnisotropy = desc.maxAnisotropy;
-            staticSamplers[6].ComparisonFunc = ConvertToD3D12ComparisonFunc(desc.compareOp);
-            staticSamplers[6].BorderColor = D3D12_STATIC_BORDER_COLOR_TRANSPARENT_BLACK;
-            staticSamplers[6].MinLOD = desc.minLod;
-            staticSamplers[6].MaxLOD = desc.maxLod;
-            staticSamplers[6].ShaderRegister = 106;
-            staticSamplers[6].RegisterSpace = 0;
-            staticSamplers[6].ShaderVisibility = D3D12_SHADER_VISIBILITY_ALL;
-        }
-        {
-            RenderBackendSamplerDesc desc = RenderBackendSamplerDesc::CreateComparisonLinearClamp(0.0f, -FLT_MAX, FLT_MAX, 0, RenderBackendCompareOp::Greater);
-            staticSamplers[7].Filter = ConvertToD3D12Filter(desc.filter);
-            staticSamplers[7].AddressU = ConvertToD3D12TextureAddressMode(desc.addressModeU);
-            staticSamplers[7].AddressV = ConvertToD3D12TextureAddressMode(desc.addressModeV);
-            staticSamplers[7].AddressW = ConvertToD3D12TextureAddressMode(desc.addressModeW);
-            staticSamplers[7].MipLODBias = desc.mipLodBias;
-            staticSamplers[7].MaxAnisotropy = desc.maxAnisotropy;
-            staticSamplers[7].ComparisonFunc = ConvertToD3D12ComparisonFunc(desc.compareOp);
-            staticSamplers[7].BorderColor = D3D12_STATIC_BORDER_COLOR_TRANSPARENT_BLACK;
-            staticSamplers[7].MinLOD = desc.minLod;
-            staticSamplers[7].MaxLOD = desc.maxLod;
-            staticSamplers[7].ShaderRegister = 107;
-            staticSamplers[7].RegisterSpace = 0;
-            staticSamplers[7].ShaderVisibility = D3D12_SHADER_VISIBILITY_ALL;
-        }
-        {
-            RenderBackendSamplerDesc desc = RenderBackendSamplerDesc::CreateComparisonLinearClamp(0.0f, -FLT_MAX, FLT_MAX, 1, RenderBackendCompareOp::Less);
-            staticSamplers[8].Filter = ConvertToD3D12Filter(desc.filter);
-            staticSamplers[8].AddressU = ConvertToD3D12TextureAddressMode(desc.addressModeU);
-            staticSamplers[8].AddressV = ConvertToD3D12TextureAddressMode(desc.addressModeV);
-            staticSamplers[8].AddressW = ConvertToD3D12TextureAddressMode(desc.addressModeW);
-            staticSamplers[8].MipLODBias = desc.mipLodBias;
-            staticSamplers[8].MaxAnisotropy = desc.maxAnisotropy;
-            staticSamplers[8].ComparisonFunc = ConvertToD3D12ComparisonFunc(desc.compareOp);
-            staticSamplers[8].BorderColor = D3D12_STATIC_BORDER_COLOR_TRANSPARENT_BLACK;
-            staticSamplers[8].MinLOD = desc.minLod;
-            staticSamplers[8].MaxLOD = desc.maxLod;
-            staticSamplers[8].ShaderRegister = 108;
-            staticSamplers[8].RegisterSpace = 0;
-            staticSamplers[8].ShaderVisibility = D3D12_SHADER_VISIBILITY_ALL;
+            const RenderBackendSamplerDesc& description = samplerPresets[index];
+            D3D12_STATIC_SAMPLER_DESC& sampler = staticSamplers[index];
+            sampler.Filter = ConvertToD3D12Filter(description.filter);
+            sampler.AddressU = ConvertToD3D12TextureAddressMode(description.addressModeU);
+            sampler.AddressV = ConvertToD3D12TextureAddressMode(description.addressModeV);
+            sampler.AddressW = ConvertToD3D12TextureAddressMode(description.addressModeW);
+            sampler.MipLODBias = description.mipLodBias;
+            sampler.MaxAnisotropy = description.maxAnisotropy;
+            sampler.ComparisonFunc = ConvertToD3D12ComparisonFunc(description.compareOp);
+            sampler.BorderColor = D3D12_STATIC_BORDER_COLOR_TRANSPARENT_BLACK;
+            sampler.MinLOD = description.minLod;
+            sampler.MaxLOD = description.maxLod;
+            sampler.ShaderRegister = 100 + index;
+            sampler.RegisterSpace = 0;
+            sampler.ShaderVisibility = D3D12_SHADER_VISIBILITY_ALL;
         }
 
         CD3DX12_VERSIONED_ROOT_SIGNATURE_DESC versionedRootSignatureDesc;
@@ -606,6 +496,14 @@ namespace MIKU
         );
 
         D3D12_CHECK(rootSignature->SetName(L"BindlessRootSignature"));
+        LARGE_INTEGER driverVersion{};
+        adapter->GetIDXGIAdapter()->CheckInterfaceSupport(__uuidof(IDXGIDevice), &driverVersion);
+        const std::string cacheIdentity = std::to_string(adapter->desc.VendorId) + ":" + std::to_string(adapter->desc.DeviceId) + ":" +
+            std::to_string(adapter->desc.SubSysId) + ":" + std::to_string(adapter->desc.Revision) + ":" +
+            std::to_string(driverVersion.QuadPart) + ":" + std::to_string(backend->useDebugLayers) + ":" +
+            std::to_string(backend->useGPUBasedValidation);
+        pipelineCache.Initialize(backend->pipelineCacheDirectory, cacheIdentity,
+                                serializedRootSignature->GetBufferPointer(), serializedRootSignature->GetBufferSize());
 
         D3D12MA::ALLOCATOR_DESC allocatorDesc = {};
 

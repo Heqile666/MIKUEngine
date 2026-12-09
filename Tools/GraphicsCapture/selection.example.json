@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "assetName": "CapturedCharacter",
+  "displayName": "角色资源",
+  "captureSha256": "REPLACE_WITH_SHA256_FROM_INVENTORY",
+  "draws": [
+    {
+      "event": 0,
+      "name": "VerifiedMeshPart",
+      "attributes": {
+        "POSITION": "REPLACE_WITH_VERIFIED_WORLD_POSITION_VARYING",
+        "NORMAL": "REPLACE_WITH_VERIFIED_WORLD_NORMAL_VARYING",
+        "TEXCOORD_0": "REPLACE_WITH_VERIFIED_UV_VARYING"
+      },
+      "baseColorResource": "ResourceId::0"
+    }
+  ],
+  "supportEvents": [],
+  "coordinateSystem": {
+    "policy": "preserve verified captured world coordinates",
+    "matrix": [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1],
+    "unitScale": 1
+  },
+  "uvPolicy": "preserve",
+  "limitations": [
+    "Static pose only; original skeleton hierarchy and animation are not recovered.",
+    "glTF is a base-color preview; captured shaders and bindings are retained separately."
+  ]
+}

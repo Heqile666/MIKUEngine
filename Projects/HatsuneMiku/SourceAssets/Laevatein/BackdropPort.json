@@ -1,0 +1,12 @@
+{
+  "assetDirectory": "Environments/StudioBackdrop",
+  "shaderDirectory": "Shaders/Environments/StudioBackdrop",
+  "sceneBridge": "Shaders/Characters/SourceBridge/SceneInputs.hlsli",
+  "sceneInputs": {
+    "ResourceId::83444": "ScreenShadingMask",
+    "ResourceId::63559": "EmptyShadowDepth",
+    "ResourceId::83441": "SceneDepth"
+  },
+  "assetName": "StudioBackdrop",
+  "lightingRig": "SourceAssets/Laevatein/LightingRig.json"
+}

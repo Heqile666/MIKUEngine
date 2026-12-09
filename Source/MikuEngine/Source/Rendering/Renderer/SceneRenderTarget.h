@@ -1,5 +1,6 @@
 #pragma once
 #include "Rendering/RenderBackend/RenderBackendHandles.h"
+#include <memory>
 
 namespace MIKU
 {
@@ -7,12 +8,14 @@ namespace MIKU
     class RenderGraphResourcePool;
     class RenderSystem;
     struct SceneViewDescription;
+    class SceneViewState;
 
-    // Owns a scene output while its RenderSystem is alive. Reset before shutting the renderer down.
+    // Owns an opaque scene output while its RenderSystem is alive. Intermediate alpha is private.
+    // Reset before shutting the renderer down.
     class SceneRenderTarget
     {
     public:
-        SceneRenderTarget() = default;
+        SceneRenderTarget();
         ~SceneRenderTarget();
         SceneRenderTarget(const SceneRenderTarget&) = delete;
         SceneRenderTarget& operator=(const SceneRenderTarget&) = delete;
@@ -29,5 +32,6 @@ namespace MIKU
         bool Resize(RenderGraphResourcePool& pool, uint32 width, uint32 height, const char* name);
         RenderGraphResourcePool* owner = nullptr;
         RenderGraphPersistentTexture* texture = nullptr;
+        std::unique_ptr<SceneViewState> viewState;
     };
 }

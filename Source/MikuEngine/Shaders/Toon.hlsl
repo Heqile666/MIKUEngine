@@ -25,8 +25,9 @@ float4 PSMain(VertexOutput input) : SV_Target0
         float3 towardLight;
         float attenuation;
         EvaluateLight(light, input.worldPosition, towardLight, attenuation);
+        float visibility = SampleSceneShadow(input.worldPosition, normal, index);
         lighting += (SampleToonRamp(dot(normal, normalize(towardLight))) - shadow)
-                    * light.color * light.intensity * attenuation;
+                    * light.color * light.intensity * light.diffuseScale * attenuation * visibility;
     }
     return SurfaceOutput(ApplySphereMap(color.rgb * max(lighting, 0.0), input.viewNormal), color.a);
 }

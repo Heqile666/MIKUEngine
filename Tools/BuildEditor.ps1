@@ -47,6 +47,7 @@ try {
     & git submodule update --init --recursive
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
     & "$PSScriptRoot\SetupDX12Runtime.ps1"
+    & "$PSScriptRoot\SetupShaderCompiler.ps1" | Out-Null
 
     & '.\ThirdParty\premake\premake5.exe' vs2022
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

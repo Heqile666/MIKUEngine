@@ -28,6 +28,7 @@ namespace MIKU
     void RenderScene::SetLights(std::vector<RenderLight> values)
     {
         lights = std::move(values);
+        std::stable_partition(lights.begin(), lights.end(), [](const RenderLight& value) { return value.type == RenderLightType::Directional; });
         light = {};
         light.intensity = 0;
         for (const RenderLight& entry : lights)

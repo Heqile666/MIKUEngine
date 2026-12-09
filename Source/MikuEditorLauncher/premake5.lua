@@ -6,24 +6,28 @@ local compiledShaders = path.join(_MAIN_SCRIPT_DIR, "Build/Shaders")
 local packagedShaders = "%{cfg.targetdir}/Shaders"
 local shaderDirectory = path.join(_MAIN_SCRIPT_DIR, "Source/MikuEngine/Shaders")
 local templateDirectory = path.join(_MAIN_SCRIPT_DIR, "Source/MikuEditor/Content/Shaders")
+local launcherDirectory = path.join(_MAIN_SCRIPT_DIR, "Source/MikuEditorLauncher")
+local applicationResources = path.join(launcherDirectory, "Resources")
 local registry = path.join(_MAIN_SCRIPT_DIR, "Source/MikuEngine/Source/Rendering/Renderer/BuiltinShaders.inc")
 local compilerScript = path.join(_MAIN_SCRIPT_DIR, "Tools/CompileShaders.ps1")
 local renderDocBreadSetup = path.join(_MAIN_SCRIPT_DIR, "Tools/SetupRenderDocBread.ps1")
 local renderDocBreadBundle = "%{cfg.targetdir}/Tools/RenderDocBread"
 local bytecodeInputs = { compilerScript }
+local powerShell = '"' .. path.join(os.getenv("SystemRoot") or "C:/Windows", "System32/WindowsPowerShell/v1.0/powershell.exe") .. '"'
 local bytecodeOutputs = {}
 local stagedFiles = {}
-local function stageFile(sourceRoot, name, destinations)
+local function stageFile(sourceRoot, name, destinations, filePattern)
     local outputs = {}
     for _, directory in ipairs(destinations) do
         table.insert(outputs, directory .. "/" .. name)
     end
     table.insert(stagedFiles, {
         source = path.join(sourceRoot, name),
-        pattern = "files:**/" .. path.getname(path.getdirectory(sourceRoot)) .. "/" .. path.getname(sourceRoot) .. "/" .. name,
+        pattern = filePattern or ("files:**/" .. path.getname(path.getdirectory(sourceRoot)) .. "/" .. path.getname(sourceRoot) .. "/" .. name),
         outputs = outputs,
     })
 end
+stageFile(applicationResources, "NOTICE.md", { "%{cfg.targetdir}/EditorContent/Icons/Editor" }, "files:Resources/NOTICE.md")
 stageFile(path.join(_MAIN_SCRIPT_DIR, "ThirdParty/RenderDocBread/docs/imgs"), "logo.png",
           { "%{cfg.targetdir}/EditorContent/Icons/RenderDoc" })
 -- Motion import is an editor tool. Projects can play saved clips without installing it.
@@ -50,15 +54,26 @@ for _, file in ipairs(os.matchfiles(shaderDirectory .. "/**")) do
 end
 local compilerPath
 if os.host() == "windows" then
-    local result, status = os.outputof('powershell -NoProfile -ExecutionPolicy Bypass -File "' .. compilerScript .. '" -PrintCompilerPath')
-    if status ~= 0 then error("Cannot locate the Windows SDK shader compiler: " .. result) end
-    compilerPath = path.translate(result:match("^%s*(.-)%s*$"), "/")
+    local compilerManifest = path.join(_MAIN_SCRIPT_DIR, "Tools/ShaderCompiler.json")
+    local version = io.readfile(compilerManifest):match('"version"%s*:%s*"([%d.]+)"')
+    if not version then error("ShaderCompiler.json requires a pinned version") end
+    compilerPath = path.join(_MAIN_SCRIPT_DIR, "Build/Dependencies/DirectXShaderCompiler", version, "bin/x64/dxc.exe")
+    if not os.isfile(compilerPath) then
+        os.execute(powerShell .. ' -NoProfile -ExecutionPolicy Bypass -File "' .. path.join(_MAIN_SCRIPT_DIR, "Tools/SetupShaderCompiler.ps1") .. '"')
+        if not os.isfile(compilerPath) then error("Cannot prepare the pinned shader compiler") end
+    end
+    table.insert(bytecodeInputs, compilerManifest)
+    table.insert(bytecodeInputs, path.join(_MAIN_SCRIPT_DIR, "Tools/SetupShaderCompiler.ps1"))
     table.insert(bytecodeInputs, compilerPath)
     for _, name in ipairs({ "dxcompiler.dll", "dxil.dll" }) do
         local source = path.join(path.getdirectory(compilerPath), name)
         table.insert(bytecodeInputs, source)
         stageFile(path.getdirectory(compilerPath), name,
                   { compiledShaders .. "/Compiler", packagedShaders .. "/Compiler" })
+    end
+    local compilerRoot = path.getdirectory(path.getdirectory(path.getdirectory(compilerPath)))
+    for _, name in ipairs({ "LICENCE-MIT.txt", "LICENSE-LLVM.txt", "LICENSE-MS.txt" }) do
+        stageFile(compilerRoot, name, { compiledShaders .. "/Compiler", packagedShaders .. "/Compiler" })
     end
 end
 for _, file in ipairs(os.matchfiles(templateDirectory .. "/**")) do
@@ -77,6 +92,9 @@ project "MikuEditorLauncher"
     files {
         "**.h",
         "**.cpp",
+        "Resources/**.rc",
+        "Resources/**.ico",
+        "Resources/**.jpg",
         registry,
         renderDocBreadSetup,
     }
@@ -84,6 +102,7 @@ project "MikuEditorLauncher"
     includedirs {
         sourcepath("MikuEditor/Source"),
     }
+    resincludedirs { "Resources" }
 
     -- exe 需显式链接所有外部库
     links {
@@ -99,7 +118,7 @@ project "MikuEditorLauncher"
     filter { "system:windows", "files:**/SetupRenderDocBread.ps1" }
         buildmessage "Preparing RenderDocBread portable runtime"
         buildcommands {
-            'powershell -NoProfile -ExecutionPolicy Bypass -File "' .. renderDocBreadSetup .. '" -Configuration "%{cfg.buildcfg}" || exit /b 1',
+            powerShell .. ' -NoProfile -ExecutionPolicy Bypass -File "' .. renderDocBreadSetup .. '" -Configuration "%{cfg.buildcfg}" || exit /b 1',
         }
         buildoutputs {
             renderDocBreadBundle .. "/.miku-release", renderDocBreadBundle .. "/renderdoc.dll",
@@ -113,7 +132,7 @@ project "MikuEditorLauncher"
             buildinputs(bytecodeInputs)
             buildoutputs(bytecodeOutputs)
             buildcommands {
-                'powershell -NoProfile -ExecutionPolicy Bypass -File "' .. compilerScript .. '" -CompilerPath "' .. compilerPath .. '" -EditorBytecodeDirectory "%{cfg.targetdir}/Shaders" || exit /b 1',
+                powerShell .. ' -NoProfile -ExecutionPolicy Bypass -File "' .. compilerScript .. '" -CompilerPath "' .. compilerPath .. '" -EditorBytecodeDirectory "%{cfg.targetdir}/Shaders" || exit /b 1',
             }
         filter {}
     end

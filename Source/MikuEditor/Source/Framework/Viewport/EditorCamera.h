@@ -30,6 +30,7 @@ namespace MIKU
         float verticalFOV = glm::radians(35.0f);
         float nearClippingPlane = 0.01f;
         float farClippingPlane = 100.0f;
+        glm::vec2 projectionOffset{0.0f};
     private:
         glm::vec3 pivot{};
         float orbitDistance = 1.0f;

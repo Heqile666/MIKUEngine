@@ -2,8 +2,10 @@
 
 #include "Rendering/Material/MaterialAlphaMode.h"
 #include "Rendering/Material/SphereMapMode.h"
+#include "Rendering/Material/SurfaceRenderState.h"
 #include "Foundation/FundamentalTypes.h"
 #include "Rendering/RenderBackend/RenderBackendHandles.h"
+#include "ShaderParameterBindings.h"
 #include <glm/glm.hpp>
 #include <vector>
 
@@ -11,12 +13,6 @@ namespace MIKU
 {
     class RenderGraphPersistentBuffer;
     class RenderGraphPersistentTexture;
-
-    struct SurfaceTextureBinding
-    {
-        uint32 byteOffset;
-        RenderGraphPersistentTexture* texture;
-    };
 
     struct MeshBatch
     {
@@ -34,8 +30,12 @@ namespace MIKU
         RenderGraphPersistentTexture* sphereTexture = nullptr;
         SphereMapMode sphereMode = SphereMapMode::None;
         // Numeric values are packed by layout. Renderer resolves texture references when building draws.
-        std::vector<uint32> surfaceParameterWords;
-        std::vector<SurfaceTextureBinding> surfaceParameterTextures;
+        ShaderParameterBindings surfaceParameters;
+        glm::vec3 localExtent{0.0f};
+        RenderGraphPersistentBuffer* customVertexAttributes = nullptr;
+        uint32 customVertexStride = 0;
+        SurfaceRenderState renderState;
+        RenderBackendShaderHandle depthNormalsShader;
     };
 
     // One registered entity can submit multiple mesh batches sharing a single world transform.
@@ -45,5 +45,7 @@ namespace MIKU
         bool visible = true;
         std::vector<MeshBatch> meshBatches;
         glm::vec4 materialTint{1.0f};
+        bool castsShadow = true;
+        bool isSky = false;
     };
 }

@@ -14,6 +14,7 @@ namespace MIKU
     class SceneGpuResources;
     class CompiledPixelShader;
     class DecodedImage;
+    class AssetLoadProgress;
 
     struct MeshSlotTextures
     {
@@ -99,15 +100,20 @@ namespace MIKU
         bool RaycastMeshes(const glm::vec3& origin, const glm::vec3& direction, float maxDistance, WorldRayHit& hit) const;
         bool ValidateMeshReferences(const EntityRegistry& candidate, std::string* error = nullptr) const;
         bool RegisterMeshAsset(const std::string& assetKey, const SceneAsset& asset, std::string* error = nullptr,
-                               std::vector<std::string>* addedShaders = nullptr, std::vector<std::string>* addedTextures = nullptr);
+                               std::vector<std::string>* addedShaders = nullptr, std::vector<std::string>* addedTextures = nullptr,
+                               AssetLoadProgress* progress = nullptr);
         bool RegisterShaderAsset(const std::filesystem::path& contentRoot, const std::string& key,
-                                 std::string* error = nullptr, bool reload = false);
+                                 std::string* error = nullptr, bool reload = false, AssetLoadProgress* progress = nullptr);
         bool HasShaderAsset(const std::string& key) const { return shaderAssets.count(key) != 0; }
         const ShaderParameterLayout* GetShaderParameterLayout(const std::string& key) const;
         std::vector<std::string> GetShaderAssetKeys() const;
         bool RegisterShaderTexture(const std::filesystem::path& contentRoot, const std::string& key,
                                    std::string* error = nullptr, bool reload = false);
-        bool HasShaderTexture(const std::string& key) const { return shaderTextures.count(key) != 0; }
+        bool HasShaderTexture(const std::string& key) const
+        { const TextureMap::const_iterator resource = shaderResources.find(key); return resource != shaderResources.end() && resource->second.view; }
+        bool HasShaderResource(const std::string& key) const { return shaderResources.count(key) != 0; }
+        bool RegisterShaderResource(const std::filesystem::path& contentRoot, const std::string& key,
+                                    std::string* error = nullptr, bool reload = false);
         std::vector<std::string> GetShaderTextureKeys() const;
         void DiscardUnusedShaderTexture(const std::string& key);
         bool RegisterModelTexture(const std::filesystem::path& contentRoot, const std::string& key,
@@ -120,7 +126,8 @@ namespace MIKU
         void DiscardUnusedShaderAsset(const std::string& key);
         bool ReplaceMeshAsset(const std::string& key, const SceneAsset& asset, std::string* error = nullptr);
         void DiscardUnusedMeshAsset(const std::string& key, bool discardDependencies = true);
-        bool Load(const SceneAsset& asset, std::string* error = nullptr, EntityRegistry* initialEntities = nullptr);
+        bool Load(const SceneAsset& asset, std::string* error = nullptr, EntityRegistry* initialEntities = nullptr,
+                  AssetLoadProgress* progress = nullptr);
 
         // Compatibility for hosts using the original Scene interface.
         EntityRegistry& GetWorld() { return GetEntityRegistry(); }
@@ -128,6 +135,10 @@ namespace MIKU
         RenderScene* GetRenderScene() const { return &UpdateScene(); }
 
     private:
+        struct ShaderResource;
+        void BindShaderParameters(ShaderParameterBindings& bindings, const ShaderResource& shader,
+            const ShaderParameterValues& defaults, const ShaderParameterValues& overrides,
+            const ShaderParameterValues* slotOverrides = nullptr) const;
         struct PickVertex { glm::vec3 position; glm::vec2 uv; };
         struct AlphaMask
         {
@@ -211,7 +222,7 @@ namespace MIKU
         bool PrepareMeshAsset(const SceneAsset& asset, MeshAsset& prepared, std::string* error);
         bool RegisterModelShaderResources(const SceneAsset& source, const MeshAssetInfo& info, std::string* error,
                                           std::vector<std::string>* addedShaders = nullptr,
-                                          std::vector<std::string>* addedTextures = nullptr);
+                                          std::vector<std::string>* addedTextures = nullptr, AssetLoadProgress* progress = nullptr);
         void DiscardUnusedModelShaderResources(const MeshAssetInfo& info);
         bool EnsureDefaultShaderTexture(std::string* error);
         bool ValidateMaterialSlots(const MeshComponent& mesh, const MeshAssetInfo& info,
@@ -233,10 +244,11 @@ namespace MIKU
             std::unique_ptr<SceneGpuResources> resources;
             RenderGraphPersistentTexture* view = nullptr;
             std::shared_ptr<const AlphaMask> alpha;
+            RenderGraphPersistentBuffer* buffer = nullptr;
         };
         using TextureMap = std::map<std::string, TextureResource>;
         // Shader parameters sample raw UNORM data. Built-in model channels sample sRGB color.
-        TextureMap shaderTextures;
+        TextureMap shaderResources;
         TextureMap modelTextures;
         const TextureResource* FindModelTexture(const std::string& key) const;
         bool LoadTextureViews(const std::filesystem::path& contentRoot, const std::string& key,
@@ -244,9 +256,11 @@ namespace MIKU
         struct ShaderResource
         {
             RenderBackendShaderHandle program;
+            RenderBackendShaderHandle depthNormalsProgram;
             SurfaceShaderInputs inputs;
             ShaderParameterLayout layout;
             std::shared_ptr<const CompiledPixelShader> customProgram;
+            std::shared_ptr<const CompiledPixelShader> customDepthNormals;
             std::unique_ptr<SceneGpuResources> legacyResources;
             RenderGraphPersistentTexture* legacyRamp = nullptr;
             RenderGraphPersistentTexture* legacySphere = nullptr;

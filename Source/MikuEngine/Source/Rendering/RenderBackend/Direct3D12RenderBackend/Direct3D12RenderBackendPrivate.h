@@ -1,8 +1,9 @@
-﻿#pragma once
+#pragma once
 
 #include "Direct3D12RenderBackendCommon.h"
 #include "Direct3D12RenderBackendDefinitions.h"
 #include "Foundation/Misc/Misc.h"
+#include "D3D12PipelineCache.h"
 
 #include <deque>
 #include <wrl/client.h>
@@ -221,6 +222,7 @@ namespace MIKU
 		uint32 depth;
 		uint32 arraySize; //纹理的数量
 		uint32 mipLevels;
+		uint32 planeCount = 1;
 		DXGI_FORMAT format;
 
 		RenderBackendTextureType t;
@@ -588,6 +590,7 @@ namespace MIKU
 		Microsoft::WRL::ComPtr<D3D12MA::Allocator> allocator;
 
 		std::vector<D3D12TimingQueryHeap*> queryHeaps;//用来测量 GPU 上某段操作花了多少时间。
+        D3D12PipelineCache pipelineCache;
 
 		struct CopyWorkload
 		{
@@ -1324,6 +1327,7 @@ namespace MIKU
 			texture->height = desc->height;
 			texture->depth = desc->depth;
 			texture->mipLevels = desc->mipLevelCount;
+			texture->planeCount = RenderBackendGetTextureFormatDesc(desc->format).isStencil ? 2u : 1u;
 			texture->arraySize = desc->arrayLayerCount;
 			texture->format = viewFormat;
 			texture->initialState = desc->initialState;
@@ -1356,59 +1360,21 @@ namespace MIKU
 
 			if(data != nullptr)
 			{
-#if 0
-				std::vector<D3D12_SUBRESOURCE_DATA> subresourceData(texture->footprints.size());
-				for (uint32 i = 0; i < numSubresources; i++)
-				{
-					subresourceData[i] = {};
-					subresourceData[i].pData = data;
-					subresourceData[i].RowPitch = texture->width * RenderBackendGetTextureFormatDesc(desc->format).bytes;
-					if (desc->type == RenderBackendTextureType::Texture3D)
-					{
-						//subresourceData[i].SlicePitch = texture->height * subresourceData[i].RowPitch;
-					}
-				}
 
-				CopyWorkload copyWorkload = AllocateCopyWorkload(texture->totalSize);
-				copyWorkload.commandList->Reset(copyWorkload.commandAllocator.Get(), nullptr);
+				// Source subresources are tightly packed in array-layer / mip order.
+                // Footprint row sizes also cover block-compressed formats and volume slices.
+                std::vector<D3D12_SUBRESOURCE_DATA> subresourceData(numSubresource);
+                const uint8* sourceBytes = static_cast<const uint8*>(data);
+                for (uint32 subresource = 0; subresource < numSubresource; ++subresource)
+                {
+                    D3D12_SUBRESOURCE_DATA& source = subresourceData[subresource];
+                    source.pData = sourceBytes;
+                    source.RowPitch = static_cast<LONG_PTR>(texture->rowSizesInBytes[subresource]);
+                    source.SlicePitch = source.RowPitch * texture->numRows[subresource];
+                    sourceBytes += source.SlicePitch * texture->footprints[subresource].Footprint.Depth;
+                }
 
-				void* mappedData = copyWorkload.uploadBuffer->mappedData;
-				for (uint32 subresourceIndex = 0; subresourceIndex < numSubresources; subresourceIndex++)
-				{
-					D3D12_MEMCPY_DEST memcpyDest = {
-						.pData = (void*)((UINT64)mappedData + texture->footprints[subresourceIndex].Offset),
-						.RowPitch = (SIZE_T)texture->footprints[subresourceIndex].Footprint.RowPitch,
-						.SlicePitch = (SIZE_T)texture->footprints[subresourceIndex].Footprint.RowPitch * (SIZE_T)texture->numRows[subresourceIndex],
-					};
-					MemcpySubresource(&memcpyDest, &subresourceData[subresourceIndex], (SIZE_T)texture->rowSizesInBytes[subresourceIndex], texture->numRows[subresourceIndex], texture->footprints[subresourceIndex].Footprint.Depth);
-
-					CD3DX12_TEXTURE_COPY_LOCATION dstTextureCopyLocation(texture->GetID3D12Resource(), subresourceIndex);
-					CD3DX12_TEXTURE_COPY_LOCATION srcTextureCopyLocation(copyWorkload.uploadBuffer->GetID3D12Resource(), texture->footprints[subresourceIndex]);
-					copyWorkload.commandList->CopyTextureRegion(
-						&dstTextureCopyLocation,
-						0,
-						0,
-						0,
-						&srcTextureCopyLocation,
-						nullptr);
-				}
-				if (!SubmitCopyWorkload(copyWorkload)) { ReleaseTexture(index); return UINT32_MAX; }
-#else
-				//上传数据在CPU上的布局信息
-				std::vector<D3D12_SUBRESOURCE_DATA> subresourceData(1);
-				for (uint32 i = 0; i < 1; i++) 
-				{
-					subresourceData[i] = {};
-					subresourceData[i].pData = data;
-					subresourceData[i].RowPitch = texture->width * RenderBackendGetTextureFormatDesc(desc->format).bytes;
-					if (desc->type == RenderBackendTextureType::Texture3D)
-					{
-						//subresourceData[i].SlicePitch = texture->height * subresourceData[i].RowPitch;
-					}
-
-				}
-
-				//获取一个CopyWorkload,用于上传数据，CopyWorkload里面提供的是上传堆资源
+                //获取一个CopyWorkload,用于上传数据，CopyWorkload里面提供的是上传堆资源
 				CopyWorkload copyWorkload = AllocateCopyWorkload(std::max(texture->totalSize, UINT64(4)));
 				copyWorkload.commandList->Reset(copyWorkload.commandAllocator.Get(), nullptr);
 				
@@ -1444,7 +1410,7 @@ namespace MIKU
 				}
 
 				void* mappedData = copyWorkload.uploadBuffer->mappedData;
-				for (uint32 subresourceIndex = 0; subresourceIndex < 1; subresourceIndex++)
+				for (uint32 subresourceIndex = 0; subresourceIndex < numSubresource; subresourceIndex++)
 				{
 					D3D12_MEMCPY_DEST memcpyDest =
 					{
@@ -1497,7 +1463,7 @@ namespace MIKU
 				}
 
 				if (!SubmitCopyWorkload(copyWorkload)) { ReleaseTexture(index); return UINT32_MAX; }
-#endif
+
 			}
 
 			//创建资源描述符的DESC
@@ -1794,7 +1760,7 @@ namespace MIKU
 				dsvDesc.Flags = D3D12_DSV_FLAG_READ_ONLY_DEPTH;
 				device->CreateDepthStencilView(texture->GetID3D12Resource(), &dsvDesc, texture->depthStencilViews[1]->descriptor);
 			
-				const bool hasStencil = false;
+				const bool hasStencil = RenderBackendGetTextureFormatDesc(desc->format).isStencil;
 				if (hasStencil)
 				{
 					texture->depthStencilViews[2] = new D3D12DepthStencilView();
@@ -2333,7 +2299,7 @@ namespace MIKU
 					graphicsPipelineStateDesc.RTVFormats[i] = renderPass->renderTargetFormats[i];
 				}
 
-				const HRESULT result = device->CreateGraphicsPipelineState(&graphicsPipelineStateDesc, IID_PPV_ARGS(&newGraphicsPipelineState->stateObject));
+                const HRESULT result = pipelineCache.CreateGraphicsPipeline(*device.Get(), graphicsPipelineStateDesc, newGraphicsPipelineState->stateObject);
                 if (FAILED(result))
                 {
                     MIKU_CORE_ERROR("Cannot create graphics pipeline (HRESULT {:#x})", static_cast<uint32>(result));
@@ -2440,6 +2406,7 @@ namespace MIKU
 		}
 		bool useDebugLayers;
 		bool useGPUBasedValidation;
+        std::filesystem::path pipelineCacheDirectory;
 		bool enableHardwareRayTracing;
 		D3D12RenderBackendHandleManager handleManager;
 	private:

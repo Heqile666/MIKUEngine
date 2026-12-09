@@ -4,8 +4,8 @@
 
 namespace MIKU::RenderDocBreadPlugin
 {
-    // Call before creating the editor's first graphics device, including the project browser.
-    void Initialize(const std::filesystem::path& executableDirectory);
+    // Before device creation: adopt an attached debugger, or load it only on explicit request.
+    void Initialize(const std::filesystem::path& executableDirectory, bool enableCapture = false);
     bool Open(std::string& error);
     bool LaunchStandalone(const std::filesystem::path& executableDirectory, std::string& error);
 }

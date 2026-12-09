@@ -22,9 +22,10 @@ namespace MIKU
             for (const ShaderParameter& parameter : layout.parameters)
             {
                 const ShaderParameterType type = parameter.defaultValue.type;
-                if (type == ShaderParameterType::Texture2D)
+                if (IsShaderResourceParameter(type))
                 {
-                    output << "Texture2D<float4> Get" << parameter.name << "() { Texture2D<float4> result = "
+                    const std::string spelling = std::string(ShaderParameterTypeName(type)) + (IsShaderTextureParameter(type) ? "<float4>" : "");
+                    output << spelling << " Get" << parameter.name << "() { " << spelling << " result = "
                            << SurfaceParameterReadExpression(parameter) << "; return result; }\n";
                 }
                 else

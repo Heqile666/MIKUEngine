@@ -214,6 +214,7 @@ namespace MIKU
         }
         catch (const std::bad_alloc&) { return Log::Error("Insufficient memory to copy scene state"); }
         snapshot.activeCamera = activeCamera;
+        snapshot.renderSettings = renderSettings;
         destination = std::move(snapshot);
         return true;
     }
@@ -252,7 +253,7 @@ namespace MIKU
         const glm::vec3 forward = rotation * glm::vec3(0, 0, -1), up = rotation * glm::vec3(0, 1, 0);
         if (!glm::all(glm::isfinite(position)) || !glm::all(glm::isfinite(forward)) || !glm::all(glm::isfinite(up))) { return false; }
         pose = {position, forward, up,
-                camera->verticalFovDegrees, camera->nearClip, camera->farClip};
+                camera->verticalFovDegrees, camera->nearClip, camera->farClip, camera->projectionOffset};
         return true;
     }
 }

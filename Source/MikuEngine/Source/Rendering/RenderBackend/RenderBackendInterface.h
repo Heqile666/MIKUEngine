@@ -35,6 +35,7 @@ namespace MIKU
 		const RenderBackendFeature* features;
 		uint32                         featureCount;
         bool enableGpuValidation = true;
+        const char* pipelineCacheDirectory = nullptr; // Optional UTF-8 path owned by the host for initialization.
 	};
 
 	class RenderBackend 

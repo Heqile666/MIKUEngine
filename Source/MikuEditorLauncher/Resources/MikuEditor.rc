@@ -1,0 +1,3 @@
+// GLFW uses this named executable resource for native window icons.
+GLFW_ICON ICON "MikuEditor.ico"
+MIKU_ICON_CREDIT RCDATA "NOTICE.md"

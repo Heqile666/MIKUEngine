@@ -29,3 +29,21 @@ Thumbs.db
 
 # Project-local editor recovery, layouts and captures
 Projects/**/Saved/
+# Shared, hardware-specific driver pipeline caches
+/Saved/
+
+# Offline capture imports stay local; shaders and import recipes remain versioned.
+/Projects/HatsuneMiku/Content/Characters/Laevatein/
+/Projects/HatsuneMiku/Content/Characters/LaevateinLayers/
+/Projects/HatsuneMiku/Content/Environments/StudioBackdrop/
+/Projects/HatsuneMiku/Content/Environments/StudioEffects/
+/Projects/HatsuneMiku/Content/Environments/StudioFloor/
+/Projects/HatsuneMiku/Content/Environments/StudioLighting/
+
+# Temporary probes, captures and compiler outputs never belong in Content/source.
+Projects/**/Content/**/__*
+*.rdc
+*.rdds
+*.dmp
+*.tmp
+*.dxil

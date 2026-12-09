@@ -135,8 +135,8 @@ namespace MIKU
                 command.dstSubresourceLayers.mipLevel,
                 command.dstSubresourceLayers.firstLayer,
                 0,
-                1,
-                command.dstSubresourceLayers.arrayLayers)
+                dstTexture->mipLevels,
+                dstTexture->arraySize)
         };
 
 
@@ -148,8 +148,8 @@ namespace MIKU
                 command.srcSubresourceLayers.mipLevel,
                 command.srcSubresourceLayers.firstLayer,
                 0,
-                1,
-                command.srcSubresourceLayers.arrayLayers)
+                srcTexture->mipLevels,
+                srcTexture->arraySize)
         };
 
         D3D12_BOX srcBox =
@@ -162,7 +162,15 @@ namespace MIKU
             (UINT)command.srcOffset.z + command.extent.depth
         };
 
-        commandList->GetID3D12GraphicsCommandList6()->CopyTextureRegion(&dstLocation, command.dstOffset.x, command.dstOffset.y, command.dstOffset.z, &srcLocation, &srcBox);
+        const D3D12_RESOURCE_DESC sourceDescription = srcTexture->GetID3D12Resource()->GetDesc();
+        const bool depthCopy = (sourceDescription.Flags & D3D12_RESOURCE_FLAG_ALLOW_DEPTH_STENCIL) != 0;
+        if (depthCopy && (command.srcOffset.x || command.srcOffset.y || command.srcOffset.z ||
+            command.dstOffset.x || command.dstOffset.y || command.dstOffset.z ||
+            command.extent.width != (std::max)(srcTexture->width >> command.srcSubresourceLayers.mipLevel, 1u) ||
+            command.extent.height != (std::max)(srcTexture->height >> command.srcSubresourceLayers.mipLevel, 1u)))
+        { return Log::Error("A depth-stencil copy must cover a complete subresource"); }
+        commandList->GetID3D12GraphicsCommandList6()->CopyTextureRegion(&dstLocation, command.dstOffset.x, command.dstOffset.y,
+            command.dstOffset.z, &srcLocation, depthCopy ? nullptr : &srcBox);
 
         return true;
     }
@@ -272,7 +280,7 @@ namespace MIKU
                 subresourceRange.FirstArraySlice = barrier.textureRange.firstLayer;
                 subresourceRange.NumArraySlices = (barrier.textureRange.arrayLayers == RenderBackendTextureSubresourceRange::RemainingArrayLayers) ? (texture->arraySize - barrier.textureRange.firstLayer) : barrier.textureRange.arrayLayers;
                 subresourceRange.FirstPlane = 0;
-                subresourceRange.NumPlanes = 1; // @todo
+                subresourceRange.NumPlanes = texture->planeCount;
 
                 D3D12_BARRIER_SYNC syncBefore = D3D12_BARRIER_SYNC_ALL; //屏障之前需要等待完成的 GPU 工作阶段
                 D3D12_BARRIER_SYNC syncAfter = D3D12_BARRIER_SYNC_ALL; //屏障之后需要阻塞直到屏障完成的 GPU 工作阶段
@@ -574,7 +582,9 @@ namespace MIKU
 
             D3D12Texture* texture = device->GetTexture(depthStencil.texture);
 
-            depthStencilDesc.cpuDescriptor = texture->GetDepthStencilView(GetDepthStencilViewIndex(depthStencil.depthStencilAccessType))->descriptor;
+            const D3D12DepthStencilView* view = texture ? texture->GetDepthStencilView(GetDepthStencilViewIndex(depthStencil.depthStencilAccessType)) : nullptr;
+            if (!view) { return Log::Error("Missing depth/stencil view for render pass"); }
+            depthStencilDesc.cpuDescriptor = view->descriptor;
             depthStencilDesc.DepthBeginningAccess.Type = ConvertToD3D12RenderPassBeginningAccessType(depthStencil.depthLoadOperation);
             depthStencilDesc.DepthBeginningAccess.Clear.ClearValue = texture->clearValue;
             depthStencilDesc.DepthEndingAccess.Type = ConvertToD3D12RenderPassEndingAccessType(depthStencil.depthStoreOperation);
@@ -633,8 +643,8 @@ namespace MIKU
                 D3D12_RECT clearRect = {};
                 clearRect.left = 0;
                 clearRect.top = 0;
-                clearRect.right = texture->width - 1;
-                clearRect.bottom = texture->height - 1;
+                clearRect.right = static_cast<LONG>(texture->width);
+                clearRect.bottom = static_cast<LONG>(texture->height);
 
                 commandList->GetID3D12GraphicsCommandList6()->ClearRenderTargetView(renderTargetViews[index], texture->clearValue.Color, 1, &clearRect);
             }
@@ -646,7 +656,9 @@ namespace MIKU
 
             D3D12Texture* texture = device->GetTexture(depthStencil.texture);
 
-            depthStencilView = texture->GetDepthStencilView(GetDepthStencilViewIndex(depthStencil.depthStencilAccessType))->descriptor;
+            const D3D12DepthStencilView* view = texture ? texture->GetDepthStencilView(GetDepthStencilViewIndex(depthStencil.depthStencilAccessType)) : nullptr;
+            if (!view) { return Log::Error("Missing depth/stencil view for render pass"); }
+            depthStencilView = view->descriptor;
 
             hasDepthStencil = true;
             activeRenderPass.hasDepthStencil = true;
@@ -669,8 +681,8 @@ namespace MIKU
                 D3D12_RECT clearRect = {};
                 clearRect.left = 0;
                 clearRect.top = 0;
-                clearRect.right = texture->width - 1;
-                clearRect.bottom = texture->height - 1;
+                clearRect.right = static_cast<LONG>(texture->width);
+                clearRect.bottom = static_cast<LONG>(texture->height);
 
                 commandList->GetID3D12GraphicsCommandList6()->ClearDepthStencilView(depthStencilView, clearFlags, texture->clearValue.DepthStencil.Depth, texture->clearValue.DepthStencil.Stencil, 1, &clearRect);
             }

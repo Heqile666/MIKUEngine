@@ -62,7 +62,7 @@ namespace MIKU
         { "BGRA8UnormSrgb",    RenderBackendTextureFormat::B8G8R8A8UnormSrgb,       RenderBackendTextureFormatType::UnormSrgb,    4,     4,        { false, false },    { 8,  8,  8,  8  } },
 
         { "D32Float",          RenderBackendTextureFormat::D32Float,                RenderBackendTextureFormatType::Float,        4,     1,        { true,  false },    { 32, 0,  0,  0  } },
-        { "D32FloatS8Uint",    RenderBackendTextureFormat::D32FloatS8Uint,          RenderBackendTextureFormatType::Float,        5,     2,        { true,  true  },    { 32, 8,  0,  0  } },
+        { "D32FloatS8Uint",    RenderBackendTextureFormat::D32FloatS8Uint,          RenderBackendTextureFormatType::Float,        8,     2,        { true,  true  },    { 32, 8,  0,  0  } },
         { "D16Unorm",          RenderBackendTextureFormat::D16Unorm,                RenderBackendTextureFormatType::Unorm,        2,     1,        { true,  false },    { 16, 0,  0,  0  } },
         { "D24UnormS8Uint",    RenderBackendTextureFormat::D24UnormS8Uint,          RenderBackendTextureFormatType::Unorm,        4,     2,        { true,  true  },    { 24, 8,  0,  0  } },
 

@@ -10,10 +10,11 @@ namespace MIKU
 
     SceneGpuResources::~SceneGpuResources()
     {
-        if (!vertexBuffer && textures.empty()) { return; }
+        if (!vertexBuffer && textures.empty() && buffers.empty()) { return; }
         if (!backend.FlushRenderDevices()) { return; }
         if (vertexBuffer) { pool.ReleaseBuffer(vertexBuffer); }
         for (const std::unique_ptr<RenderGraphPersistentTexture>& texture : textures) { backend.DestroyTexture(texture->GetHandle()); }
+        for (const std::unique_ptr<RenderGraphPersistentBuffer>& buffer : buffers) { backend.DestroyBuffer(buffer->GetHandle()); }
     }
 
     RenderGraphPersistentTexture* SceneGpuResources::UploadColorTexture(
@@ -24,7 +25,12 @@ namespace MIKU
         RenderBackendTextureDesc desc = RenderBackendTextureDesc::CreateTexture2D(width, height, 1, format);
         desc.flags = RenderBackendTextureCreateFlags::ShaderResource;
         desc.initialState = RenderBackendResourceState::ShaderResource;
-        const RenderBackendTextureHandle handle = backend.CreateTexture(&desc, rgba, name);
+        return UploadTexture(name, desc, rgba);
+    }
+
+    RenderGraphPersistentTexture* SceneGpuResources::UploadTexture(const char* name, const RenderBackendTextureDesc& desc, const void* pixels)
+    {
+        const RenderBackendTextureHandle handle = backend.CreateTexture(&desc, pixels, name);
         if (!handle) { MIKU_CORE_ERROR("Cannot create texture: {}", name); return nullptr; }
         try
         {
@@ -44,6 +50,17 @@ namespace MIKU
             return nullptr;
         }
         return textures.back().get();
+    }
+
+    RenderGraphPersistentBuffer* SceneGpuResources::UploadRawBuffer(const char* name, const void* data, uint32 byteSize)
+    {
+        if (!data || !byteSize || byteSize % sizeof(uint32)) { Log::Error("Shader buffers require a nonempty word-aligned payload"); return nullptr; }
+        const RenderBackendBufferDescription description = RenderBackendBufferDescription::Create(sizeof(uint32),
+            byteSize / sizeof(uint32), RenderBackendBufferCreateFlags::ShaderResource);
+        const RenderBackendBufferHandle handle = backend.CreateBuffer(&description, data, name);
+        if (!handle) { Log::Error(std::string("Cannot upload shader buffer: ") + name); return nullptr; }
+        buffers.push_back(std::make_unique<RenderGraphPersistentBuffer>(name, &backend, description, handle));
+        return buffers.back().get();
     }
 
     RenderGraphPersistentBuffer* SceneGpuResources::UploadVertices(MemoryArena& arena, const void* vertices, uint32 stride,

@@ -1,0 +1,35 @@
+{
+  "assetDirectory": "Environments/StudioFloor",
+  "shaderDirectory": "Shaders/Environments/StudioFloor",
+  "sceneBridge": "Shaders/Characters/SourceBridge/SceneInputs.hlsli",
+  "sceneInputs": {},
+  "assetName": "StudioFloor",
+  "reverseWinding": true,
+  "copyRenderState": true,
+  "depthPrepassEvents": [
+    652
+  ],
+  "prepassStencilReferences": {
+    "652": 5
+  },
+  "translucencySortPriorities": {
+    "736": -1
+  },
+  "lightingRig": "SourceAssets/Laevatein/LightingRig.json",
+  "prepassStates": {
+    "652": {
+      "depthCompare": "greaterOrEqual",
+      "depthWrite": true,
+      "stencil": {
+        "reference": 5,
+        "compare": "always",
+        "readMask": 255,
+        "writeMask": 255,
+        "pass": "replace",
+        "fail": "keep",
+        "depthFail": "keep"
+      },
+      "normalWrite": true
+    }
+  }
+}

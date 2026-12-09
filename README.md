@@ -2,11 +2,15 @@
 
 MIKUEngine 是一个 C++17 / Direct3D 12 渲染引擎。编辑器打开独立的 `.project` 内容项目，导入静态网格及带蒙皮的 glTF/GLB，在可停靠的窗口中浏览资源、编辑实体并保存场景。仓库附带的初音未来项目位于 [Projects/HatsuneMiku](Projects/HatsuneMiku/HatsuneMiku.project)。
 
+本轮架构、渲染功能、目录整理、验证范围及未完成事项见 [开发收尾记录（2026-12-09）](Docs/DevelopmentHandoff-2026-12-09.md)。莱万汀研究场景的 Shader、场景描述和导入配方随代码保存；捕获导出的网格、贴图和原始缓冲只保留本地，克隆仓库后可直接打开原有初音项目，研究场景须先恢复本地导入资产。
+
 **示例模型署名**　Breath You 模型由 Sour暄制作，服装设计为しらこむぎ，角色初音未来属于 Crypton Future Media, INC.。模型用于非商业展示，项目随附原作者 ReadMe、参考姿势与蒙皮转换说明。[模型署名与规约](Projects/HatsuneMiku/Content/Characters/BreathYou/MODEL-NOTICE.md)
+
+**编辑器图标署名**　图标采用 KEI 绘制的 2007 年初音未来官方方形头像，权利归 Crypton Future Media, INC.，按 CC BY-NC 3.0 用于非商业项目。源码资源和编辑器发行目录均附带来源、署名和许可说明。[图标使用规约](Source/MikuEditorLauncher/Resources/NOTICE.md)
 
 ## 构建和启动
 
-在 Windows x64 上安装 Git 和 Visual Studio 2022（或 Build Tools 2022）。在 Visual Studio Installer 中选择 **使用 C++ 的桌面开发**，并勾选 **MSVC v143 x64/x86 构建工具**及包含 x64 `dxc.exe` 的 Windows SDK。DXC 用于编译 Shader Model 6.6。运行编辑器还需要 GPU 和驱动支持 Shader Model 6.6、Resource Binding Tier 3 和 Enhanced Barriers。
+在 Windows x64 上安装 Git 和 Visual Studio 2022（或 Build Tools 2022）。在 Visual Studio Installer 中选择 **使用 C++ 的桌面开发**，并勾选 **MSVC v143 x64/x86 构建工具**及 Windows SDK。构建脚本下载并校验固定版本的 DXC 1.9.2609，构建 Shader 与编辑器导入 Shader 使用同一套编译器。运行编辑器还需要 GPU 和驱动支持 Shader Model 6.6、Resource Binding Tier 3 和 Enhanced Barriers。
 
 **首次构建**可从普通 PowerShell 执行以下命令。已有本地仓库时，在仓库根目录直接运行最后一行。
 
@@ -28,7 +32,9 @@ cd MIKUEngine
 
 使用 Visual Studio 调试时，打开生成的 `MIKUEngine.sln`，切到 **Debug / x64**，选择启动项目 **MikuEditorLauncher** 并按 F5。新增源码或修改 Premake 配置后，再运行构建脚本即可更新工程。
 
-**RenderDocBread**　打开项目后，顶部工具栏有两个带 RenderDoc 绿色图标的按钮。**Attach to Editor** 连接当前编辑器，再次点击会唤起已连接的窗口。在连接页抓取一帧，双击捕获记录可检查 D3D12 绘制调用和纹理。**Launch RenderDoc Standalone** 单独启动随编辑器提供的 `Tools/RenderDocBread/RenderDocBread.exe`。窄窗口下两个按钮分别显示为 **Attach** 和 **Launch**。插件实现位于 `Source/MikuEditor/Plugins/DevelopmentTools/RenderDocBread/Source/`，随 `MikuEditor` 静态库编译。第三方源码和便携包固定为同一版本 v1.46.145。[源码子模块](ThirdParty/RenderDocBread) · [作者的使用教程](https://zhuanlan.zhihu.com/p/2098534987763131428)
+**RenderDocBread**　普通启动不加载抓帧 DLL。需要抓帧时，用 `Build/Bin/Dist/MikuEditorLauncher.exe --renderdoc --project Projects/HatsuneMiku/HatsuneMiku.project` 显式开启捕获模式，再点击顶部的 **Attach to Editor** 连接当前编辑器；再次点击会唤起已连接的窗口。在连接页抓取一帧，双击记录可检查 D3D12 绘制和纹理。**Launch RenderDoc Standalone** 只单独启动工具，不向当前编辑器加载抓帧 DLL。窄窗口下两个按钮分别显示为 **Attach** 和 **Launch**。插件位于 `Source/MikuEditor/Plugins/DevelopmentTools/RenderDocBread/Source/`。第三方源码和便携包固定为同一版本 v1.46.145。[源码子模块](ThirdParty/RenderDocBread) · [作者的使用教程](https://zhuanlan.zhihu.com/p/2098534987763131428)
+
+**离线截帧与资源提取**　`Tools/GraphicsCapture/Run.ps1` 提供回放校验、绘制盘点、资源导出和 glTF/GLB 打包。原始 `.rdc` 放在 `Build/Captures/`，分析记录放在 `Build/Evidence/`，导出的网格、贴图和 Shader 放在 `Build/Exports/`，均不进入代码仓库。[截帧流程、目录和命令](Docs/GraphicsCapture.md)
 
 **可选的 VMD 导入器**用于把 MMD 动作烘焙成 `.anim`。仓库中的示例动作已烘焙好，可以直接播放。要导入自己的 VMD，另装 CMake 3.24 或更高版本，运行 `powershell -ExecutionPolicy Bypass -File Tools/MmdMotion/Build.ps1`，再运行 `.\Build.bat`，即可将导入器及其许可放入编辑器输出目录。[MMD 导入器说明](Tools/MmdMotion/README.md)
 
@@ -53,6 +59,23 @@ cd MIKUEngine
 **升级已有工作区时**，拉取更新后在仓库根目录运行 `.\Build.bat -GenerateOnly`，重新打开 `MIKUEngine.sln`。直接运行 `.\Build.bat` 会一并生成工程并编译编辑器。确认新布局可用后，可清理旧 `Build/Obj/` 和 `Build/<项目名>/` 下生成的 `.vcxproj`、`.vcxproj.filters`。迁移时保留的旧产物可归档到 `Build/Legacy/`。
 
 需要重新编译单个项目时，关闭使用该配置的程序，清理对应的 `Build/Intermediate/<配置>/<项目>/` 后重新构建。`.vs/` 保存本机 IDE 状态，`Projects/` 保存项目资产。测试记录和下载缓存分别位于 `Build/Evidence/` 和 `Build/Dependencies/`。
+
+### Shader 和图形管线缓存
+
+内置 Shader 在构建时编译，项目 HLSL 在首次使用时编译。再次打开项目会复用两层磁盘缓存：
+
+| 路径 | 缓存内容与失效条件 |
+| --- | --- |
+| `<项目>/Saved/ShaderCache/` | 项目 HLSL 编译后的 DXIL。键包含预处理后的完整源码、入口、目标版本、编译选项和编译器标识；修改引用的 `.hlsli` 也会产生新缓存。 |
+| `<引擎>/Saved/PipelineCache/` | DX12 驱动生成的图形管线 PSO 数据。按显卡、驱动、验证模式及根签名隔离，再按 Shader 字节码和完整图形管线状态索引。安装版保存在编辑器所在目录的 `Saved/PipelineCache/`。 |
+
+首次使用或缓存失效时需要编译、创建管线；正常重开直接复用。PSO 缓存损坏或被驱动拒绝时会记录日志并重新创建。上述目录都是可重新生成的本机数据，不提交到仓库。缓存命中后仍需读取模型、解码贴图及上传 GPU 资源，不能将场景加载时间视为 Shader 编译时间。
+
+启动时加 `--profile` 可记录场景加载阶段耗时、帧内 CPU 耗时和退出时的 PSO 缓存命中统计。例如：
+
+```powershell
+.\Build\Bin\Dist\MikuEditorLauncher.exe --project .\Projects\HatsuneMiku\HatsuneMiku.project --scene Scenes/Laevatein.scene --profile
+```
 
 ## 打开和保存项目
 
@@ -145,6 +168,8 @@ v2 场景以 Content 相对路径记录网格资产，`sectionIndex` 可为整�
 
 源码边界和所有权见[工程架构](Docs/HorizonArchitecture.md)。图资源的状态、帧槽和绘制顺序见[RenderGraph 实现](Docs/RenderGraphMigration.md)。[第三方依赖清单](ThirdParty/RendererDependencies.md)
 
+角色场景、逐阶段渲染入口、HDR 后处理和本地莱万汀资源的导入说明见[角色渲染](Docs/CharacterRendering.md)。
+
 ## 模型 Shader 资源
 
 从项目的 **Content → Shaders** 把 **Dissolve** 放到 **Details → Materials** 的 Hair 槽。在 Lit 视图中拖动 **Progress** 查看头发的溶解效果，给 **Mask** 选择贴图可以控制局部溶解，**Edge color** 控制边缘颜色。也可以把同一文件拖到视口中的网格。每个实例和槽可独立编辑、复位，场景以项目相对路径保存 Shader 和纹理引用。[Dissolve.hlsl 完整示例](Projects/HatsuneMiku/Content/Shaders/Dissolve.hlsl)
@@ -181,6 +206,8 @@ float4 PSMain(VertexOutput input) : SV_Target0
 ```
 
 引擎提供 `VertexOutput`、`SampleSurface` 和 `linearWrap` 等表面接口。显式纹理参数按 UNORM 采样，例如遮罩通道的 128 会读作 128/255；模型自带的 sRGB 底色通过 `SampleSurface(input)` 读取。在资源浏览器对 HLSL 选择 **Reimport** 可重新编译。编译失败时，诊断显示出错位置，场景继续使用上一个有效程序。已有 v3 描述文件继续支持 `source`、`entry`、`parameters` 和 `Get…()` 访问函数。[网格表面接口](Source/MikuEngine/Shaders/MeshSurface.hlsli)
+
+需要把法线贴图用于描边或屏幕空间光照时，可在同一独立 HLSL 顶层增加 `DepthNormalsPSMain` 入口，返回编码到 `[0,1]` 的世界法线。它与 `PSMain` 共用参数和 Bindless 资源；未提供时使用网格法线。[材质法线预通道及角色导入](Docs/CharacterRendering.md#材质法线预通道)
 
 数值和贴图索引存放在当帧的原始缓冲中，每次绘制通过共享根签名传入缓冲的描述符索引及该槽的字节偏移。参数按名字和类型匹配，槽级覆盖优先于整模覆盖、模型导入值和 Shader 默认值。glTF 材质可在 `extras.mikuSurface.parameters` 中提供标量、向量或相对模型的贴图 URI。内置 Lit、Toon 和 Unlit 继续使用 v2 程序描述。v1 的预设贴图和已有的自定义 DXIL 描述仍可加载。
 

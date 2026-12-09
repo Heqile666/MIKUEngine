@@ -45,6 +45,7 @@ namespace MIKU
         const fs::path executable = EditorExecutable();
         std::wstring command = L"\"" + executable.wstring() + L"\" --project \"" + file.wstring() + L"\"";
         if (gpuValidation) { command += L" --gpu-validation"; }
+        else if (cpuValidation) { command += L" --debug-layer"; }
         STARTUPINFOW startup{};
         startup.cb = sizeof(startup);
         PROCESS_INFORMATION process{};

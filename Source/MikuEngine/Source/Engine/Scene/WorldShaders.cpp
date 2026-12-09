@@ -1,5 +1,6 @@
 #include "mikupch.h"
 #include "World.h"
+#include "Engine/AssetManagement/AssetLoadProgress.h"
 #include "Engine/AssetManagement/AssetFileExtensions.h"
 #include "Engine/AssetManagement/ImageDecoder.h"
 #include "Engine/AssetManagement/ShaderAsset.h"
@@ -38,10 +39,13 @@ namespace MIKU
         }
     }
 
-    bool World::RegisterShaderAsset(const fs::path& contentRoot, const std::string& key, std::string* error, bool reload)
+    bool World::RegisterShaderAsset(const fs::path& contentRoot, const std::string& key, std::string* error, bool reload,
+                                    AssetLoadProgress* progress)
     {
         if (key.empty() || !IsValidShaderAssetKey(key)) { return Log::Error("Invalid shader asset key: " + key, error); }
         if (!reload && HasShaderAsset(key)) { return true; }
+        if (progress && !progress->Continue(error)) { return false; }
+        if (progress) { progress->Report(AssetLoadStage::ReadShader, key); }
         std::error_code ec;
         const fs::path root = fs::canonical(contentRoot, ec);
         if (ec) { return Log::Error("Cannot resolve shader content root", error); }
@@ -61,10 +65,9 @@ namespace MIKU
         resource.layout = asset->layout;
         for (const ShaderParameter& parameter : resource.layout.parameters)
         {
-            if (parameter.defaultValue.type == ShaderParameterType::Texture2D)
+            if (IsShaderResourceParameter(parameter.defaultValue.type))
             {
-                if (!EnsureDefaultShaderTexture(error)) { return false; }
-                break;
+                if (!RegisterShaderResource({}, DefaultShaderResource(parameter.defaultValue.type), error)) { return false; }
             }
         }
         if (asset->legacy.HasTextures())
@@ -78,14 +81,29 @@ namespace MIKU
         }
         if (asset->program == SurfaceProgram::Custom)
         {
+            if (progress) { progress->Report(AssetLoadStage::PrepareShader, key); }
             const fs::path pixelShader = asset->source.empty() ? ResolveShaderFile(root, asset->pixelShader, error) :
                 CompileSurfaceShader(*asset, file, root, shaders.GetDirectory(), error);
             if (pixelShader.empty()) { return false; }
             // Source artifacts are keyed by compiled inputs; a changed source naturally selects a new handle.
             const char* entry = asset->source.empty() ? "PSMain" : asset->entry.c_str();
+            if (progress && !progress->Continue(error)) { return false; }
+            if (progress) { progress->Report(AssetLoadStage::CreatePipeline, key); }
             resource.customProgram = shaders.LoadPixelShader(pixelShader, reload && asset->source.empty(), error, entry);
             if (!resource.customProgram) { return false; }
             resource.program = resource.customProgram->GetHandle();
+            if (asset->standalone && asset->standalone->hasDepthNormalsEntry)
+            {
+                ShaderAsset normals = *asset;
+                normals.entry = "DepthNormalsPSMain";
+                if (progress) { progress->Report(AssetLoadStage::PrepareShader, key + " (depth / normals)"); }
+                const fs::path normalShader = CompileSurfaceShader(normals, file, root, shaders.GetDirectory(), error);
+                if (normalShader.empty()) { return false; }
+                if (progress) { progress->Report(AssetLoadStage::CreatePipeline, key + " (depth / normals)"); }
+                resource.customDepthNormals = shaders.LoadPixelShader(normalShader, false, error, normals.entry.c_str());
+                if (!resource.customDepthNormals) { return false; }
+                resource.depthNormalsProgram = resource.customDepthNormals->GetHandle();
+            }
         }
         else
         {
@@ -93,6 +111,7 @@ namespace MIKU
         }
         if (!resource.program) { return Log::Error("Cannot load surface program for " + key, error); }
         shaderAssets.insert_or_assign(key, std::move(resource));
+        if (progress) { progress->ShaderLoaded(); }
         if (reload) { UpdateScene(); }
         return true;
     }
@@ -112,13 +131,14 @@ namespace MIKU
     }
 
     bool World::RegisterModelShaderResources(const SceneAsset& source, const MeshAssetInfo& info, std::string* error,
-                                             std::vector<std::string>* addedShaders, std::vector<std::string>* addedTextures)
+                                             std::vector<std::string>* addedShaders, std::vector<std::string>* addedTextures,
+                                             AssetLoadProgress* progress)
     {
         std::vector<std::string> added;
         for (const std::string& key : info.defaultShaders)
         {
             if (key.empty() || HasShaderAsset(key)) { continue; }
-            if (source.contentRoot.empty() || !RegisterShaderAsset(source.contentRoot, key, error))
+            if (source.contentRoot.empty() || !RegisterShaderAsset(source.contentRoot, key, error, false, progress))
             {
                 for (const std::string& pending : added) { shaderAssets.erase(pending); }
                 if (source.contentRoot.empty()) { return Log::Error("Missing Content root for default shader " + key, error); }
@@ -132,15 +152,17 @@ namespace MIKU
             for (const ShaderParameterValues::value_type& entry : slot)
             {
                 const ShaderParameterValue& value = entry.second;
-                if (value.type != ShaderParameterType::Texture2D || value.texture == ShaderDefaultWhiteTexture ||
-                    HasShaderTexture(value.texture)) { continue; }
-                if (!RegisterShaderTexture(source.contentRoot, value.texture, error))
+                if (!IsShaderResourceParameter(value.type) || value.texture == ShaderDefaultWhiteTexture ||
+                    HasShaderResource(value.texture)) { continue; }
+                if (progress) { progress->Report(AssetLoadStage::UploadResource, value.texture); }
+                if ((progress && !progress->Continue(error)) || !RegisterShaderResource(source.contentRoot, value.texture, error))
                 {
                     for (const std::string& key : added) { shaderAssets.erase(key); }
-                    for (const std::string& key : textures) { shaderTextures.erase(key); }
+                    for (const std::string& key : textures) { shaderResources.erase(key); }
                     return false;
                 }
                 textures.push_back(value.texture);
+                if (progress) { progress->ResourceLoaded(); }
             }
         }
         if (addedShaders) { addedShaders->insert(addedShaders->end(), added.begin(), added.end()); }
@@ -158,7 +180,7 @@ namespace MIKU
         {
             for (const ShaderParameterValues::value_type& entry : slot)
             {
-                if (entry.second.type == ShaderParameterType::Texture2D) { DiscardUnusedShaderTexture(entry.second.texture); }
+                if (IsShaderResourceParameter(entry.second.type)) { DiscardUnusedShaderTexture(entry.second.texture); }
             }
         }
     }
@@ -166,6 +188,9 @@ namespace MIKU
     void World::DiscardUnusedShaderAsset(const std::string& key)
     {
         if (!HasShaderAsset(key)) { return; }
+        if (entities.GetRenderSettings().postProcessShader == key) { return; }
+        if (entities.GetRenderSettings().shadingMaskShader == key) { return; }
+        if (entities.GetRenderSettings().lightingShader == key) { return; }
         for (const MeshAssetMap::value_type& entry : assets)
         {
             const std::vector<std::string>& defaults = entry.second.info.defaultShaders;

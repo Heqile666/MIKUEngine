@@ -60,6 +60,7 @@ namespace MIKU
 
         useDebugLayers = desc->enableDebugLayer;
         useGPUBasedValidation = useDebugLayers && desc->enableGpuValidation;
+        pipelineCacheDirectory = desc->pipelineCacheDirectory ? std::filesystem::u8path(desc->pipelineCacheDirectory) : std::filesystem::path{};
 
        /* for (uint32 i = 0; i < desc->featureCount; i++)
         {

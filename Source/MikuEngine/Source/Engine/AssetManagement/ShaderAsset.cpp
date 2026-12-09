@@ -80,15 +80,23 @@ namespace MIKU
             const std::optional<ShaderParameterType> type = ParseShaderParameterType(value["type"].get_ref<const std::string&>());
             if (!type) { error = "unknown parameter type for " + parameter.name; return false; }
             parameter.defaultValue.type = *type;
-            if (*type == ShaderParameterType::Texture2D) { parameter.defaultValue.texture = ShaderDefaultWhiteTexture; }
-            if (value.contains("default") && (!ReadShaderParameterValue(value["default"], parameter.defaultValue) ||
-                parameter.defaultValue.type != *type || (*type == ShaderParameterType::Texture2D && parameter.defaultValue.texture != ShaderDefaultWhiteTexture)))
-            { error = "invalid default for " + parameter.name; return false; }
+            if (IsShaderResourceParameter(*type)) { parameter.defaultValue.texture = DefaultShaderResource(*type); }
+            if (value.contains("default"))
+            {
+                ShaderParameterValue parsed;
+                if (!ReadShaderParameterValue(value["default"], parsed))
+                { error = "invalid default for " + parameter.name; return false; }
+                if (IsShaderResourceParameter(*type) && parsed.type == ShaderParameterType::Texture2D)
+                { parsed.type = *type; }
+                if (parsed.type != *type || (IsShaderResourceParameter(*type) && parsed.texture != DefaultShaderResource(*type)))
+                { error = "invalid default for " + parameter.name; return false; }
+                parameter.defaultValue = std::move(parsed);
+            }
             if (value.contains("range"))
             {
                 const nlohmann::json& limits = value["range"];
                 std::array<float, 2> range{};
-                if (*type == ShaderParameterType::Texture2D || !limits.is_array() || limits.size() != 2 ||
+                if (IsShaderResourceParameter(*type) || !limits.is_array() || limits.size() != 2 ||
                     !ReadFiniteFloat(limits[0], range[0]) || !ReadFiniteFloat(limits[1], range[1]) || range[0] >= range[1])
                 { error = "invalid numeric range for " + parameter.name; return false; }
                 parameter.range = range;

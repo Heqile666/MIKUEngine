@@ -35,6 +35,7 @@ project "MikuEditor"
         "MikuEngine",
         "imgui",
         "%{Lib.GLFW}",
+        "gdi32",
     }
 
     filter "system:windows"

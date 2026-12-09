@@ -11,11 +11,32 @@
 namespace MIKU
 {
     inline constexpr char ShaderDefaultWhiteTexture[] = "white";
-    enum class ShaderParameterType { Float, Float2, Float3, Float4, Texture2D };
+    enum class ShaderParameterType { Float, Float2, Float3, Float4, Texture2D, TextureCube, Texture3D, ByteAddressBuffer };
 
-    inline constexpr std::array<std::string_view, 5> ShaderParameterTypeNames = {
-        "float", "float2", "float3", "float4", "Texture2D"
+    inline constexpr std::array<std::string_view, 8> ShaderParameterTypeNames = {
+        "float", "float2", "float3", "float4", "Texture2D", "TextureCube", "Texture3D", "ByteAddressBuffer"
     };
+
+    constexpr bool IsShaderTextureParameter(ShaderParameterType type)
+    {
+        return type == ShaderParameterType::Texture2D || type == ShaderParameterType::TextureCube || type == ShaderParameterType::Texture3D;
+    }
+
+    constexpr bool IsShaderResourceParameter(ShaderParameterType type)
+    {
+        return IsShaderTextureParameter(type) || type == ShaderParameterType::ByteAddressBuffer;
+    }
+
+    constexpr const char* DefaultShaderResource(ShaderParameterType type)
+    {
+        switch (type)
+        {
+        case ShaderParameterType::TextureCube: return "white_cube";
+        case ShaderParameterType::Texture3D: return "white_volume";
+        case ShaderParameterType::ByteAddressBuffer: return "zero_buffer";
+        default: return ShaderDefaultWhiteTexture;
+        }
+    }
 
     constexpr std::string_view ShaderParameterTypeName(ShaderParameterType type)
     {
@@ -101,7 +122,9 @@ namespace MIKU
         {
             if (!values) { continue; }
             const ShaderParameterValues::const_iterator found = values->find(parameter.name);
-            if (found != values->end() && found->second.type == parameter.defaultValue.type) { return found->second; }
+            if (found != values->end() && (found->second.type == parameter.defaultValue.type ||
+                (IsShaderResourceParameter(found->second.type) && IsShaderResourceParameter(parameter.defaultValue.type))))
+            { return found->second; }
         }
         return parameter.defaultValue;
     }

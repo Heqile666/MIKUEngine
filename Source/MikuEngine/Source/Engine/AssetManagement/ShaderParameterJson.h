@@ -1,6 +1,7 @@
 #pragma once
 #include "Rendering/Material/ShaderParameters.h"
 #include <cmath>
+#include "Engine/AssetManagement/AssetKey.h"
 #include <nlohmann/json.hpp>
 
 namespace MIKU
@@ -46,4 +47,42 @@ namespace MIKU
         value = std::move(parsed);
         return true;
     }
+
+    inline bool ReadShaderParameters(const nlohmann::json& object, ShaderParameterValues& values)
+    {
+        if (!object.is_object()) { return false; }
+        for (nlohmann::json::const_iterator field = object.begin(); field != object.end(); ++field)
+        {
+            ShaderParameterValue value;
+            if (!IsShaderParameterName(field.key()) || !ReadShaderParameterValue(*field, value) ||
+                (IsShaderResourceParameter(value.type) && !IsValidMeshAssetKey(value.texture))) { return false; }
+            values.emplace(field.key(), std::move(value));
+        }
+        return true;
+    }
+
+    inline bool WriteShaderParameters(const ShaderParameterValues& values, nlohmann::json& component)
+    {
+        if (values.empty()) { return true; }
+        nlohmann::json parameters = nlohmann::json::object();
+        for (const ShaderParameterValues::value_type& field : values)
+        {
+            if (!IsShaderParameterName(field.first)) { return false; }
+            const ShaderParameterValue& value = field.second;
+            if (IsShaderResourceParameter(value.type))
+            {
+                if (value.texture.empty() || !IsValidMeshAssetKey(value.texture)) { return false; }
+                parameters[field.first] = value.texture;
+                continue;
+            }
+            const std::size_t count = ShaderParameterComponents(value.type);
+            if (!std::all_of(value.numbers.begin(), value.numbers.begin() + count,
+                             [](float n) { return std::isfinite(n); })) { return false; }
+            if (count == 1) { parameters[field.first] = value.numbers.front(); }
+            else { parameters[field.first] = std::vector<float>(value.numbers.begin(), value.numbers.begin() + count); }
+        }
+        component["shaderParameters"] = std::move(parameters);
+        return true;
+    }
+
 }

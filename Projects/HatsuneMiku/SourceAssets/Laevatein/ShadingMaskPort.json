@@ -1,0 +1,29 @@
+{
+  "assetDirectory": "Characters/Laevatein",
+  "shaderDirectory": "Shaders/Lighting/CharacterShadows",
+  "sceneBridge": "Shaders/Characters/SourceBridge/SceneInputs.hlsli",
+  "sceneInputs": {
+    "ResourceId::83441": "SceneDepth",
+    "ResourceId::83459": "SceneNormal",
+    "ResourceId::83462": "ShadowCasterMask",
+    "ResourceId::83916": "ShadowDepth"
+  },
+  "normalFromWorld": [
+    [
+      -0.9992252314412526,
+      0.0018656644567777256,
+      0.039311942242385385
+    ],
+    [
+      1.887241137936053e-10,
+      0.9988757427114112,
+      -0.047404604628808196
+    ],
+    [
+      0.03935618408294779,
+      0.0473678746382666,
+      0.9981018220889469
+    ]
+  ],
+  "lightingRig": "SourceAssets/Laevatein/LightingRig.json"
+}

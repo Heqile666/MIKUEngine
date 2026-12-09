@@ -1,0 +1,13 @@
+{
+  "assetDirectory": "Environments/StudioBackdrop",
+  "shaderDirectory": "Shaders/PostProcess/DisplayTransform",
+  "sceneBridge": "Shaders/Characters/SourceBridge/SceneInputs.hlsli",
+  "sceneInputs": {
+    "ResourceId::63978": "SceneColor",
+    "ResourceId::83354": "Bloom"
+  },
+  "staticResources": {
+    "ResourceId::63981": "View-independent color grading lookup. Stored as a color asset, not as a captured scene image."
+  },
+  "lightingRig": "SourceAssets/Laevatein/LightingRig.json"
+}

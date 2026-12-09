@@ -6,20 +6,14 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 if (!$CompilerPath) {
-    $sdkRoot = (Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows Kits\Installed Roots').KitsRoot10
-    $CompilerPath = Get-ChildItem (Join-Path $sdkRoot 'bin') -Directory |
-        Where-Object { $_.Name -match '^\d+(\.\d+)+$' } |
-        Sort-Object { [version]$_.Name } -Descending |
-        ForEach-Object { Join-Path $_.FullName 'x64\dxc.exe' } |
-        Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } |
-        Select-Object -First 1
+    $CompilerPath = & (Join-Path $PSScriptRoot 'SetupShaderCompiler.ps1')
 }
-if (!$CompilerPath) { Write-Error 'DXC not found. Install a Windows SDK with Shader Model 6.6 support.' }
+if (!$CompilerPath) { Write-Error 'Cannot prepare the pinned DXC shader compiler.' }
 if ($PrintCompilerPath) { Write-Output $CompilerPath; return }
 New-Item -ItemType Directory -Force -Path $OutputDirectory | Out-Null
 $shaderDirectory = (Get-Item -LiteralPath (Join-Path $PSScriptRoot '..\Source\MikuEngine\Shaders')).FullName
 if ($EditorBytecodeDirectory) {
-    # The launcher project stages SDK libraries and public headers through their own copy rules.
+    # The launcher stages the pinned compiler libraries and public headers through its copy rules.
     New-Item -ItemType Directory -Force -Path $EditorBytecodeDirectory | Out-Null
 } else {
     $libraryDirectory = Join-Path $OutputDirectory 'Compiler'

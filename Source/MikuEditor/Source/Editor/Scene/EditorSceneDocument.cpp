@@ -1,6 +1,7 @@
 #include "EditorSceneDocument.h"
 #include "Editor/Animation/MmdMotionImport.h"
 #include "Engine/AssetManagement/AssetFileExtensions.h"
+#include "Engine/AssetManagement/AssetLoadProgress.h"
 #include "Engine/AssetManagement/RuntimeAssetDatabase.h"
 #include "Engine/Scene/World.h"
 #include "Engine/Scene/SceneWorldFile.h"
@@ -8,6 +9,7 @@
 #include <cctype>
 #include <cmath>
 #include <map>
+#include <set>
 #include "Foundation/Log/Log.h"
 #include "Foundation/Mathematics/MathUtility.h"
 
@@ -60,7 +62,7 @@ namespace MIKU
     }
 
     bool EditorSceneDocument::RegisterModel(const fs::path& file, const fs::path& primary, std::string& key,
-                                            NewlyRegisteredAssets* newAssets)
+                                            NewlyRegisteredAssets* newAssets, AssetLoadProgress* progress)
     {
         const fs::path resolved = ResolveContentFile(file);
         if (resolved.empty()) { return false; }
@@ -68,18 +70,22 @@ namespace MIKU
         if (!primary.empty() && fs::equivalent(resolved, primary, ec)) { key.clear(); return true; }
         key = resolved.lexically_relative(root).generic_u8string();
         if (world.FindMeshAsset(key)) { return true; }
+        if (progress && !progress->Continue(&error)) { return false; }
+        if (progress) { progress->Report(AssetLoadStage::ImportModel, key); }
         const SceneAsset* asset = database.ImportAsset(resolved, &error);
         if (!asset || !world.RegisterMeshAsset(key, *asset, &error, newAssets ? &newAssets->shaders : nullptr,
-                                               newAssets ? &newAssets->textures : nullptr)) { return false; }
+                                               newAssets ? &newAssets->textures : nullptr, progress)) { return false; }
         if (newAssets) { newAssets->models.push_back(key); }
         return true;
     }
 
-    bool EditorSceneDocument::OpenModel(const fs::path& file)
+    bool EditorSceneDocument::OpenModel(const fs::path& file, AssetLoadProgress* progress)
     {
         error.clear();
         const fs::path resolved = ResolveContentFile(file);
         if (resolved.empty()) { return false; }
+        if (progress && !progress->Continue(&error)) { return false; }
+        if (progress) { progress->Report(AssetLoadStage::ImportModel, resolved.filename().u8string()); }
         const SceneAsset* model = database.ImportAsset(resolved, &error);
         if (!model) { return false; }
         fs::path sidecar = resolved;
@@ -96,7 +102,8 @@ namespace MIKU
         EntityRegistry pending;
         NewlyRegisteredAssets newAssets;
         if (hasSidecar && (sidecar = ResolveContentFile(sidecar)).empty()) { return false; }
-        if ((hasSidecar && !ReadWorld(sidecar, pending, resolved, newAssets)) || !world.Load(*model, &error, hasSidecar ? &pending : nullptr))
+        if ((hasSidecar && !ReadWorld(sidecar, pending, resolved, newAssets, progress)) ||
+            !world.Load(*model, &error, hasSidecar ? &pending : nullptr, progress))
         {
             DiscardNewAssets(newAssets);
             return false;
@@ -129,7 +136,7 @@ namespace MIKU
         return {};
     }
 
-    bool EditorSceneDocument::RegisterShader(std::string& key, std::vector<std::string>& newAssets)
+    bool EditorSceneDocument::RegisterShader(std::string& key, std::vector<std::string>& newAssets, AssetLoadProgress* progress)
     {
         if (key.empty()) { return true; }
         const fs::path file = ResolveContentFile(fs::u8path(key));
@@ -137,40 +144,58 @@ namespace MIKU
         if (AssetFileExtensions::Equals(file.extension().u8string(), AssetFileExtensions::ShaderSource))
         { key = file.lexically_relative(root).generic_u8string(); }
         if (world.HasShaderAsset(key)) { return true; }
-        if (!world.RegisterShaderAsset(root, key, &error)) { return false; }
+        if (!world.RegisterShaderAsset(root, key, &error, false, progress)) { return false; }
         newAssets.push_back(key);
         return true;
     }
 
-    bool EditorSceneDocument::RegisterParameterTextures(const ShaderParameterValues& values, std::vector<std::string>& newTextures)
+    bool EditorSceneDocument::RegisterParameterTextures(const ShaderParameterValues& values, std::vector<std::string>& newTextures,
+                                                        AssetLoadProgress* progress)
     {
         for (const ShaderParameterValues::value_type& entry : values)
         {
             const ShaderParameterValue& value = entry.second;
-            if (value.type != ShaderParameterType::Texture2D || value.texture == ShaderDefaultWhiteTexture ||
-                world.HasShaderTexture(value.texture)) { continue; }
-            if (!world.RegisterShaderTexture(root, value.texture, &error)) { return false; }
+            if (!IsShaderResourceParameter(value.type) || value.texture == ShaderDefaultWhiteTexture ||
+                world.HasShaderResource(value.texture)) { continue; }
+            if (progress && !progress->Continue(&error)) { return false; }
+            if (progress) { progress->Report(AssetLoadStage::UploadResource, value.texture); }
+            if (!world.RegisterShaderResource(root, value.texture, &error)) { return false; }
             newTextures.push_back(value.texture);
+            if (progress) { progress->ResourceLoaded(); }
         }
         return true;
     }
 
     bool EditorSceneDocument::ReadWorld(const fs::path& file, EntityRegistry& pending, const fs::path& primary,
-                                        NewlyRegisteredAssets& newAssets)
+                                        NewlyRegisteredAssets& newAssets, AssetLoadProgress* progress)
     {
+        if (progress && !progress->Continue(&error)) { return false; }
+        if (progress) { progress->Report(AssetLoadStage::ReadScene, file.filename().u8string()); }
         if (!LoadSceneWorld(file, pending, StaticMeshComponent::AllSections, &error)) { return false; }
+        std::set<std::string> modelKeys;
+        for (const SceneEntity entity : pending.GetEntities())
+        { if (const MeshComponent* mesh = pending.GetMesh(entity)) { modelKeys.insert(mesh->asset); } }
+        if (progress) { progress->SetModelCount(0, modelKeys.size()); }
+        SceneRenderSettings& renderSettings = pending.GetRenderSettings();
+        if (!RegisterShader(renderSettings.postProcessShader, newAssets.shaders, progress) ||
+            !RegisterParameterTextures(renderSettings.postProcessParameters, newAssets.textures, progress) ||
+            !RegisterShader(renderSettings.shadingMaskShader, newAssets.shaders, progress) ||
+            !RegisterParameterTextures(renderSettings.shadingMaskParameters, newAssets.textures, progress) ||
+            !RegisterShader(renderSettings.lightingShader, newAssets.shaders, progress) ||
+            !RegisterParameterTextures(renderSettings.lightingParameters, newAssets.textures, progress)) { return false; }
         using ModelKeys = std::map<std::string, std::string>;
         ModelKeys registered;
         for (const SceneEntity entity : pending.GetEntities())
         {
+            if (progress && !progress->Continue(&error)) { return false; }
             MeshComponent* mesh = pending.GetMesh(entity);
             if (!mesh) { continue; }
-            if (!RegisterShader(mesh->shaderAsset, newAssets.shaders) ||
-                !RegisterParameterTextures(mesh->shaderParameters, newAssets.textures)) { return false; }
+            if (!RegisterShader(mesh->shaderAsset, newAssets.shaders, progress) ||
+                !RegisterParameterTextures(mesh->shaderParameters, newAssets.textures, progress)) { return false; }
             for (std::pair<const std::string, MeshMaterialOverride>& slot : mesh->materialOverrides)
             {
-                if (!RegisterShader(slot.second.shaderAsset, newAssets.shaders) ||
-                    !RegisterParameterTextures(slot.second.shaderParameters, newAssets.textures)) { return false; }
+                if (!RegisterShader(slot.second.shaderAsset, newAssets.shaders, progress) ||
+                    !RegisterParameterTextures(slot.second.shaderParameters, newAssets.textures, progress)) { return false; }
                 for (const std::pair<const MeshTextureChannel, std::string>& texture : slot.second.textures)
                 {
                     const std::string& key = texture.second;
@@ -184,7 +209,8 @@ namespace MIKU
             if (insertion.second)
             {
                 const fs::path source = mesh->asset.empty() ? FindLegacyMesh(file, primary) : fs::u8path(mesh->asset);
-                if (source.empty() || !RegisterModel(source, primary, key, &newAssets)) { return false; }
+                if (source.empty() || !RegisterModel(source, primary, key, &newAssets, progress)) { return false; }
+                if (progress) { progress->SetModelCount(registered.size(), modelKeys.size()); }
             }
             mesh->asset = key;
             const SkeletalMeshComponent* rig = pending.TryGet<SkeletalMeshComponent>(entity);
@@ -232,7 +258,7 @@ namespace MIKU
         for (const std::string& key : world.GetShaderTextureKeys()) { files.push_back(root / fs::u8path(key)); }
         for (const std::string& key : world.GetModelTextureKeys())
         {
-            if (!world.HasShaderTexture(key)) { files.push_back(root / fs::u8path(key)); }
+            if (!world.HasShaderResource(key)) { files.push_back(root / fs::u8path(key)); }
         }
         if (!worldPath.empty()) { files.push_back(worldPath); }
         if (!projectStartupMesh.empty()) { files.push_back(projectStartupMesh); }
@@ -318,22 +344,25 @@ namespace MIKU
         return true;
     }
 
-    bool EditorSceneDocument::OpenWorld(const fs::path& file)
+    bool EditorSceneDocument::OpenWorld(const fs::path& file, AssetLoadProgress* progress)
     {
         error.clear();
         if (!IsWorldFile(file)) { return Log::Error("Expected a .scene file: " + file.u8string(), &error); }
         const fs::path resolved = ResolveContentFile(file);
-        if (resolved.empty() || !ReplaceFromFile(resolved)) { return false; }
+        if (resolved.empty() || !ReplaceFromFile(resolved, progress)) { return false; }
         worldPath = resolved;
         saved = true;
         return true;
     }
 
-    bool EditorSceneDocument::ReplaceFromFile(const fs::path& file)
+    bool EditorSceneDocument::ReplaceFromFile(const fs::path& file, AssetLoadProgress* progress)
     {
         EntityRegistry pending;
         NewlyRegisteredAssets newAssets;
-        if (!ReadWorld(file, pending, primaryMesh, newAssets) || !world.ReplaceWorld(std::move(pending), &error))
+        if (!ReadWorld(file, pending, primaryMesh, newAssets, progress))
+        { DiscardNewAssets(newAssets); return false; }
+        if (progress) { progress->Report(AssetLoadStage::CommitWorld, file.filename().u8string()); }
+        if ((progress && !progress->Continue(&error)) || !world.ReplaceWorld(std::move(pending), &error))
         {
             DiscardNewAssets(newAssets);
             return false;
@@ -527,14 +556,14 @@ namespace MIKU
         if (value)
         {
             if (value->type != parameter->defaultValue.type) { return Log::Error("Parameter type changed: " + name, &error); }
-            if (value->type == ShaderParameterType::Texture2D)
+            if (IsShaderResourceParameter(value->type))
             {
                 if (value->texture != ShaderDefaultWhiteTexture)
                 {
                     const fs::path path = ResolveContentFile(fs::u8path(value->texture));
                     if (path.empty()) { return false; }
                     value->texture = path.lexically_relative(root).generic_u8string();
-                    if (!world.RegisterShaderTexture(root, value->texture, &error)) { return false; }
+                    if (!world.RegisterShaderResource(root, value->texture, &error)) { return false; }
                 }
             }
             else

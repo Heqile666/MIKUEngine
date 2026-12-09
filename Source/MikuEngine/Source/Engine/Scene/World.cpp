@@ -1,5 +1,6 @@
 #include "mikupch.h"
 #include "World.h"
+#include "Engine/AssetManagement/AssetLoadProgress.h"
 #include "Engine/Core/MikuEngine.h"
 #include "Engine/Core/RenderSystem.h"
 #include "Engine/AssetManagement/ImageDecoder.h"
@@ -143,6 +144,14 @@ namespace MIKU
     bool World::ValidateMeshReferences(const EntityRegistry& candidate, std::string* error) const
     {
         if (error) { error->clear(); }
+        const std::string& postProcess = candidate.GetRenderSettings().postProcessShader;
+        if (!postProcess.empty() && !HasShaderAsset(postProcess))
+        { return Log::Error("Unknown post-process shader: " + postProcess, error); }
+        const std::string& shadingMask = candidate.GetRenderSettings().shadingMaskShader;
+        if (!shadingMask.empty() && !HasShaderAsset(shadingMask))
+        { return Log::Error("Unknown shading-mask shader: " + shadingMask, error); }
+        const std::string& lighting = candidate.GetRenderSettings().lightingShader;
+        if (!lighting.empty() && !HasShaderAsset(lighting)) { return Log::Error("Unknown lighting shader: " + lighting, error); }
         for (const SceneEntity entity : candidate.GetEntities())
         {
             const MeshComponent* mesh = candidate.GetMesh(entity);
@@ -265,6 +274,16 @@ namespace MIKU
         }
         RenderGraphPersistentBuffer* vertices = renderSystem->UploadMeshVertices(*prepared.resources, reference);
         if (!vertices) { return Log::Error("Cannot upload mesh vertices", error); }
+        RenderGraphPersistentBuffer* attributes = nullptr;
+        if (asset.customAttributeCount)
+        {
+            if (asset.customAttributeCount > 8 || asset.customVertexAttributes.size() != reference.size() * asset.customAttributeCount ||
+                asset.customVertexAttributes.size() > UINT32_MAX / sizeof(glm::vec4))
+            { return Log::Error("Invalid custom vertex attribute stream", error); }
+            attributes = prepared.resources->UploadRawBuffer("MeshAttributes", asset.customVertexAttributes.data(),
+                static_cast<uint32>(asset.customVertexAttributes.size() * sizeof(glm::vec4)));
+            if (!attributes) { return Log::Error("Cannot upload mesh attributes", error); }
+        }
         prepared.pickVertices.reserve(reference.size());
         for (const SceneVertex& vertex : reference) { prepared.pickVertices.push_back({vertex.position, vertex.uv}); }
         prepared.sections.reserve(asset.sections.size());
@@ -287,6 +306,8 @@ namespace MIKU
             prepared.info.boundsMin = index ? glm::min(prepared.info.boundsMin, minimum) : minimum;
             prepared.info.boundsMax = index ? glm::max(prepared.info.boundsMax, maximum) : maximum;
             MeshBatch mesh{vertices, materialTextures[section.material], section.firstVertex, section.vertexCount};
+            mesh.customVertexAttributes = attributes;
+            mesh.customVertexStride = asset.customAttributeCount * sizeof(glm::vec4);
             if (!LoadSlotTexture(material.rampTexture, *prepared.resources, textureCache, mesh.rampTexture, error) ||
                 !LoadSlotTexture(material.sphereTexture, *prepared.resources, textureCache, mesh.sphereTexture, error)) { return false; }
             mesh.sphereMode = material.sphereMode;
@@ -294,22 +315,27 @@ namespace MIKU
             mesh.alphaMode = material.alphaMode;
             mesh.alphaCutoff = material.alphaCutoff;
             mesh.doubleSided = material.doubleSided;
+            mesh.renderState = material.renderState;
             mesh.localCenter = (minimum + maximum) * 0.5f;
+            mesh.localExtent = (maximum - minimum) * 0.5f;
             prepared.sections.push_back({mesh, minimum, maximum, material.outlineOnly, alphaMasks[mesh.baseColorTexture]});
         }
         return true;
     }
 
     bool World::RegisterMeshAsset(const std::string& assetKey, const SceneAsset& asset, std::string* error,
-                                  std::vector<std::string>* addedShaders, std::vector<std::string>* addedTextures)
+                                  std::vector<std::string>* addedShaders, std::vector<std::string>* addedTextures,
+                                  AssetLoadProgress* progress)
     {
         if (error) { error->clear(); }
         if (assetKey.empty() || !IsValidMeshAssetKey(assetKey))
         { return Log::Error("Expected a project-relative mesh asset key: " + assetKey, error); }
         if (assets.find(assetKey) != assets.end()) { return true; }
+        if (progress && !progress->Continue(error)) { return false; }
+        if (progress) { progress->Report(AssetLoadStage::UploadMesh, assetKey); }
         MeshAsset prepared;
         if (!PrepareMeshAsset(asset, prepared, error)) { return false; }
-        if (!RegisterModelShaderResources(asset, prepared.info, error, addedShaders, addedTextures)) { return false; }
+        if (!RegisterModelShaderResources(asset, prepared.info, error, addedShaders, addedTextures, progress)) { return false; }
         assets.emplace(assetKey, std::move(prepared));
         return true;
     }
@@ -382,23 +408,25 @@ namespace MIKU
         if (discardDependencies) { DiscardUnusedModelShaderResources(oldInfo); }
     }
 
-    bool World::Load(const SceneAsset& asset, std::string* error, EntityRegistry* initialEntities)
+    bool World::Load(const SceneAsset& asset, std::string* error, EntityRegistry* initialEntities, AssetLoadProgress* progress)
     {
         if (error) { error->clear(); }
         if (FindMeshAsset("")) { return Log::Error("Scene is already loaded", error); }
+        if (progress && !progress->Continue(error)) { return false; }
+        if (progress) { progress->Report(AssetLoadStage::UploadMesh, asset.name); }
         MeshAsset prepared;
         if (!PrepareMeshAsset(asset, prepared, error)) { return false; }
         if (initialEntities)
         {
             std::vector<std::string> addedShaders;
             std::vector<std::string> addedTextures;
-            if (!RegisterModelShaderResources(asset, prepared.info, error, &addedShaders, &addedTextures)) { return false; }
+            if (!RegisterModelShaderResources(asset, prepared.info, error, &addedShaders, &addedTextures, progress)) { return false; }
             assets.emplace("", std::move(prepared));
             if (!ValidateMeshReferences(*initialEntities, error))
             {
                 assets.erase("");
                 for (const std::string& shader : addedShaders) { shaderAssets.erase(shader); }
-                for (const std::string& texture : addedTextures) { shaderTextures.erase(texture); }
+                for (const std::string& texture : addedTextures) { shaderResources.erase(texture); }
                 return false;
             }
             ClearPrimitives();
@@ -414,7 +442,7 @@ namespace MIKU
             entities.DestroyEntity(model);
             return Log::Error("Cannot create imported light", error);
         }
-        if (!RegisterModelShaderResources(asset, prepared.info, error))
+        if (!RegisterModelShaderResources(asset, prepared.info, error, nullptr, nullptr, progress))
         {
             entities.DestroyEntity(light);
             entities.DestroyEntity(model);

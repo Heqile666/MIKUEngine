@@ -81,6 +81,7 @@ namespace MIKU
         view.verticalFOV = camera.verticalFOV;
         view.nearClippingPlane = camera.nearClippingPlane;
         view.farClippingPlane = camera.farClippingPlane;
+        view.projectionOffset = camera.projectionOffset;
         view.aspectRatio = static_cast<float>(display.GetWidth()) / display.GetHeight();
         view.SetRenderTarget(display);
         view.environment = SceneViewEnvironment::Studio;

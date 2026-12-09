@@ -1,9 +1,11 @@
 #include "mikupch.h"
 #include "SceneRenderTarget.h"
+#include "SceneViewState.h"
 #include "Rendering/RenderGraph/RenderGraphResourcePool.h"
 
 namespace MIKU
 {
+    SceneRenderTarget::SceneRenderTarget() = default;
     SceneRenderTarget::~SceneRenderTarget() { Reset(); }
 
     uint32 SceneRenderTarget::GetWidth() const { return texture ? texture->GetDesc().width : 0; }
@@ -16,6 +18,7 @@ namespace MIKU
 
     void SceneRenderTarget::Reset()
     {
+        viewState.reset();
         if (texture) { owner->ReleaseTexture(texture); }
         texture = nullptr;
         owner = nullptr;
@@ -34,6 +37,7 @@ namespace MIKU
         Reset();
         owner = &pool;
         texture = next;
+        viewState = std::make_unique<SceneViewState>(pool);
         return true;
     }
 }

@@ -10,6 +10,7 @@ namespace MIKU
     {
         std::string authored;
         std::string bindless;
+        bool hasDepthNormalsEntry = false;
     };
 
     bool LoadHlslSurfaceSource(const std::filesystem::path& file, HlslSurfaceSource& source,

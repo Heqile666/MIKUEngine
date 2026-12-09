@@ -3,6 +3,7 @@
 #include "Rendering/Material/SphereMapMode.h"
 #include "Rendering/Renderer/SceneVertex.h"
 #include "Rendering/Material/ShaderParameters.h"
+#include "Rendering/Material/SurfaceRenderState.h"
 #include <filesystem>
 #include <glm/glm.hpp>
 #include <cstddef>
@@ -32,6 +33,7 @@ namespace MIKU
         std::filesystem::path sphereTexture;
         SphereMapMode sphereMode = SphereMapMode::None;
         ShaderParameterValues shaderParameters;
+        SurfaceRenderState renderState;
     };
 
     struct SceneMeshSection
@@ -78,6 +80,9 @@ namespace MIKU
     struct SceneAsset
     {
         std::vector<SceneVertex> vertices;
+        // Optional float4 attributes, interleaved by vertex. No storage for meshes without them.
+        std::uint32_t customAttributeCount = 0;
+        std::vector<glm::vec4> customVertexAttributes;
         std::vector<SceneMeshSection> sections;
         std::vector<SceneMaterial> materials;
         glm::vec3 boundsMin;

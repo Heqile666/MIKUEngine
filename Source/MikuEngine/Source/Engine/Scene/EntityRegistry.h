@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Components.h"
+#include "Rendering/Renderer/SceneRenderSettings.h"
 #include "Engine/AssetManagement/AssetKey.h"
 #include "Foundation/Log/Log.h"
 #include <glm/gtc/quaternion.hpp>
@@ -30,6 +31,8 @@ namespace MIKU
         bool CloneTo(EntityRegistry& destination) const;
         bool IsValid(SceneEntity entity) const { return registry.valid(entity); }
         const std::vector<SceneEntity>& GetEntities() const { return entities; }
+        const SceneRenderSettings& GetRenderSettings() const { return renderSettings; }
+        SceneRenderSettings& GetRenderSettings() { return renderSettings; }
 
         template<class T> T* TryGet(SceneEntity entity)
         {
@@ -100,5 +103,6 @@ namespace MIKU
         // Registration and display order remain stable when EnTT recycles an entity index.
         std::vector<SceneEntity> entities;
         SceneEntity activeCamera = NullSceneEntity;
+        SceneRenderSettings renderSettings;
     };
 }

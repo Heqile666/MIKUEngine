@@ -114,7 +114,7 @@ namespace MIKU
 
         bool ReadDefault(TokenCursor& cursor, ShaderParameterValue& value)
         {
-            if (value.type == ShaderParameterType::Texture2D) { return false; }
+            if (IsShaderResourceParameter(value.type)) { return false; }
             const std::uint32_t width = ShaderParameterComponents(value.type);
             if (cursor.Take(ShaderParameterTypeName(value.type)))
             {
@@ -143,7 +143,7 @@ namespace MIKU
                 if (cursor.Take("range"))
                 {
                     std::array<float, 2> range{};
-                    if (parameter.range || parameter.defaultValue.type == ShaderParameterType::Texture2D ||
+                    if (parameter.range || IsShaderResourceParameter(parameter.defaultValue.type) ||
                         !cursor.Take("(") || !cursor.Number(range[0]) || !cursor.Take(",") ||
                         !cursor.Number(range[1]) || !cursor.Take(")") || range[0] >= range[1])
                     { error = "expected @range(min, max) on a numeric parameter"; return false; }
@@ -176,13 +176,13 @@ namespace MIKU
         std::string BoundDeclaration(const ShaderParameter& parameter)
         {
             const ShaderParameterType type = parameter.defaultValue.type;
-            const std::string spelling(type == ShaderParameterType::Texture2D ? "Texture2D<float4>" : ShaderParameterTypeName(type));
+            const std::string spelling = std::string(ShaderParameterTypeName(type)) + (IsShaderTextureParameter(type) ? "<float4>" : "");
             return "static const " + spelling + " " + parameter.name + " = " + SurfaceParameterReadExpression(parameter) + ";";
         }
 
-        bool EntryDefinition(TokenCursor cursor)
+        bool EntryDefinition(TokenCursor cursor, std::string_view name = "PSMain")
         {
-            if (!cursor.Take("PSMain") || !cursor.Take("(")) { return false; }
+            if (!cursor.Take(name) || !cursor.Take("(")) { return false; }
             std::size_t parentheses = 1;
             while (parentheses && !cursor.Peek().empty())
             {
@@ -223,6 +223,8 @@ namespace MIKU
                     entry = true;
                     if (!source) { return true; }
                 }
+                if (source && !braces && !parentheses && token == "DepthNormalsPSMain" && EntryDefinition(cursor, token))
+                { source->hasDepthNormalsEntry = true; }
                 if (token == "{") { ++braces; }
                 else if (token == "}") { --braces; statementStart = braces == 0; continue; }
                 else if (token == "(") { ++parentheses; }
@@ -239,7 +241,7 @@ namespace MIKU
                 if (!type) { continue; }
                 ++declaration.index;
                 errorOffset = static_cast<std::size_t>(token.data() - text.data());
-                if (*type == ShaderParameterType::Texture2D && declaration.Take("<") &&
+                if (IsShaderTextureParameter(*type) && declaration.Take("<") &&
                     (!declaration.Take("float4") || !declaration.Take(">")))
                 { error = "mesh texture parameters use Texture2D or Texture2D<float4>"; return false; }
                 ShaderParameter parameter;
@@ -249,7 +251,7 @@ namespace MIKU
                 if (declaration.Peek() == "(") { continue; }
                 if (layout->Find(parameter.name)) { error = "duplicate mesh shader parameter: " + parameter.name; return false; }
                 parameter.defaultValue.type = *type;
-                if (*type == ShaderParameterType::Texture2D) { parameter.defaultValue.texture = ShaderDefaultWhiteTexture; }
+                if (IsShaderResourceParameter(*type)) { parameter.defaultValue.texture = DefaultShaderResource(*type); }
                 if (declaration.Take("=") && !ReadDefault(declaration, parameter.defaultValue))
                 { error = "expected a numeric literal or a vector constructor for " + parameter.name; return false; }
                 const std::string_view semicolon = declaration.Peek();
@@ -274,7 +276,7 @@ namespace MIKU
     std::string SurfaceParameterReadExpression(const ShaderParameter& parameter)
     {
         const ShaderParameterType type = parameter.defaultValue.type;
-        if (type == ShaderParameterType::Texture2D)
+        if (IsShaderResourceParameter(type))
         {
             return "ResourceDescriptorHeap[LoadSurfaceWord(" + std::to_string(parameter.byteOffset) + "u)]";
         }

@@ -26,9 +26,15 @@ namespace MIKU::RenderDocBreadPlugin
         }
     }
 
-    void Initialize(const std::filesystem::path& executableDirectory)
+    void Initialize(const std::filesystem::path& executableDirectory, bool enableCapture)
     {
         if (captureApi) { return; }
+        HMODULE module = GetModuleHandleW(L"renderdoc.dll");
+        if (!module && !enableCapture)
+        {
+            loadError = "GPU capture is disabled. Restart the editor with --renderdoc to attach RenderDocBread, or launch it standalone.";
+            return;
+        }
         const std::filesystem::path gui = executableDirectory / GuiPath;
         const std::filesystem::path directory = gui.parent_path();
         const std::filesystem::path library = directory / "renderdoc.dll";
@@ -40,7 +46,6 @@ namespace MIKU::RenderDocBreadPlugin
             return;
         }
 
-        HMODULE module = GetModuleHandleW(L"renderdoc.dll");
         const bool alreadyLoaded = module != nullptr;
         if (alreadyLoaded)
         {

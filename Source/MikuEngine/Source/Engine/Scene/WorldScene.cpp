@@ -123,7 +123,11 @@ namespace MIKU
                 }
             }
         }
-        if (selected) { batch.pixelShader = selected->program; }
+        if (selected)
+        {
+            batch.pixelShader = selected->program;
+            batch.depthNormalsShader = selected->depthNormalsProgram;
+        }
         if (slotOverride)
         {
             for (const std::pair<const MeshTextureChannel, std::string>& entry : slotOverride->textures)
@@ -150,19 +154,29 @@ namespace MIKU
         if (!inputs.ramp) { batch.rampTexture = nullptr; }
         if (!inputs.sphere) { batch.sphereTexture = nullptr; batch.sphereMode = SphereMapMode::None; }
         if (!selected || !selected->layout.byteSize) { return; }
-        batch.surfaceParameterWords.resize(selected->layout.byteSize / sizeof(uint32));
-        for (const ShaderParameter& parameter : selected->layout.parameters)
+        BindShaderParameters(batch.surfaceParameters, *selected, info.slotParameters[slot], mesh.shaderParameters,
+            slotOverride ? &slotOverride->shaderParameters : nullptr);
+    }
+
+    void World::BindShaderParameters(ShaderParameterBindings& bindings, const ShaderResource& shader,
+        const ShaderParameterValues& defaults, const ShaderParameterValues& overrides,
+        const ShaderParameterValues* slotOverrides) const
+    {
+        bindings = {};
+        bindings.words.resize(shader.layout.byteSize / sizeof(uint32));
+        for (const ShaderParameter& parameter : shader.layout.parameters)
         {
-            const ShaderParameterValue& value = ResolveShaderParameterValue(parameter, info.slotParameters[slot],
-                mesh.shaderParameters, slotOverride ? &slotOverride->shaderParameters : nullptr);
-            uint32* destination = batch.surfaceParameterWords.data() + parameter.byteOffset / sizeof(uint32);
-            if (value.type == ShaderParameterType::Texture2D)
+            const ShaderParameterValue& value = ResolveShaderParameterValue(parameter, defaults, overrides, slotOverrides);
+            uint32* destination = bindings.words.data() + parameter.byteOffset / sizeof(uint32);
+            if (IsShaderResourceParameter(parameter.defaultValue.type))
             {
-                TextureMap::const_iterator texture = shaderTextures.find(value.texture);
-                if (texture == shaderTextures.end()) { texture = shaderTextures.find(ShaderDefaultWhiteTexture); }
+                TextureMap::const_iterator texture = shaderResources.find(value.texture);
+                if (texture == shaderResources.end()) { texture = shaderResources.find(DefaultShaderResource(parameter.defaultValue.type)); }
                 // Registration creates the white view before publishing any layout that samples a texture.
-                if (texture == shaderTextures.end()) { MIKU_CORE_ERROR("Missing default shader texture"); continue; }
-                batch.surfaceParameterTextures.push_back({parameter.byteOffset, texture->second.view});
+                if (texture == shaderResources.end()) { MIKU_CORE_ERROR("Missing default shader texture"); continue; }
+                if (parameter.defaultValue.type == ShaderParameterType::ByteAddressBuffer)
+                { bindings.buffers.push_back({parameter.byteOffset, texture->second.buffer}); }
+                else { bindings.textures.push_back({parameter.byteOffset, texture->second.view}); }
             }
             else
             {
@@ -188,11 +202,14 @@ namespace MIKU
             {
                 batch.vertexBuffer = pose->vertexBuffer;
                 batch.localCenter = (pose->sectionBounds[i].first + pose->sectionBounds[i].second) * 0.5f;
+                batch.localExtent = (pose->sectionBounds[i].second - pose->sectionBounds[i].first) * 0.5f;
             }
             if (override) { batch.baseColorFactor *= override->tint; }
             BindSurfaceShader(batch, asset.info, asset.info.sectionMaterialSlots[i], mesh, override);
         }
         proxy.materialTint = mesh.materialTint;
+        proxy.castsShadow = mesh.castsShadow;
+        proxy.isSky = mesh.isSky;
     }
 
     bool World::BuildMeshPreviewProxy(SceneEntity entity, PrimitiveSceneProxy& proxy) const
@@ -238,6 +255,32 @@ namespace MIKU
 
     RenderScene& World::UpdateScene() const
     {
+        renderScene.SetRenderSettings(entities.GetRenderSettings());
+        const SceneRenderSettings& settings = entities.GetRenderSettings();
+        const std::map<std::string, ShaderResource>::const_iterator postProcess = shaderAssets.find(settings.postProcessShader);
+        ShaderParameterBindings parameters;
+        if (postProcess != shaderAssets.end())
+        {
+            BindShaderParameters(parameters, postProcess->second, {}, settings.postProcessParameters);
+            renderScene.SetPostProcessShader(postProcess->second.program, std::move(parameters));
+        }
+        else { renderScene.SetPostProcessShader({}, {}); }
+        const std::map<std::string, ShaderResource>::const_iterator shadingMask = shaderAssets.find(settings.shadingMaskShader);
+        if (shadingMask != shaderAssets.end())
+        {
+            ShaderParameterBindings maskParameters;
+            BindShaderParameters(maskParameters, shadingMask->second, {}, settings.shadingMaskParameters);
+            renderScene.SetShadingMaskShader(shadingMask->second.program, std::move(maskParameters));
+        }
+        else { renderScene.SetShadingMaskShader({}, {}); }
+        const std::map<std::string, ShaderResource>::const_iterator lighting = shaderAssets.find(settings.lightingShader);
+        if (lighting != shaderAssets.end())
+        {
+            ShaderParameterBindings lightingParameters;
+            BindShaderParameters(lightingParameters, lighting->second, {}, settings.lightingParameters);
+            renderScene.SetLightingShader(lighting->second.program, std::move(lightingParameters));
+        }
+        else { renderScene.SetLightingShader({}, {}); }
         ++sceneRevision;
         std::vector<RenderLight> lights;
         for (SceneEntity entity : entities.GetEntities())
@@ -251,8 +294,12 @@ namespace MIKU
                 const float lengthSquared = glm::dot(direction, direction);
                 if (lengthSquared > 0.0f && std::isfinite(lengthSquared))
                 {
-                    lights.push_back({RenderLightType::Directional, {}, direction, glm::max(component->color, glm::vec3(0)),
-                                      (std::max)(0.0f, component->intensity), 0, 0});
+                    RenderLight light{RenderLightType::Directional, {}, glm::normalize(direction), glm::max(component->color, glm::vec3(0)),
+                                      (std::max)(0.0f, component->intensity), 0, 0};
+                    light.shading = component->shading;
+                    light.castsShadow = component->castsShadow;
+                    light.shadowBias = component->shadowBias;
+                    lights.push_back(light);
                 }
             }
 
@@ -260,16 +307,30 @@ namespace MIKU
             {
                 if (const PointLightComponent* point = entities.TryGet<PointLightComponent>(entity))
                 {
-                    lights.push_back({RenderLightType::Point, glm::vec3(localToWorld[3]), {}, point->color,
-                                      point->intensity, point->range, 0});
+                    RenderLight light{RenderLightType::Point, glm::vec3(localToWorld[3]),
+                                      entities.GetWorldRotation(entity) * glm::vec3(0, 0, 1), point->color,
+                                      point->intensity, point->range, 0};
+                    light.sourceRadius = point->sourceRadius;
+                    light.sourceLength = point->sourceLength;
+                    light.falloffExponent = point->falloffExponent;
+                    light.inverseSquaredFalloff = point->inverseSquaredFalloff;
+                    light.shading = point->shading;
+                    lights.push_back(light);
                 }
                 if (const SpotLightComponent* spot = entities.TryGet<SpotLightComponent>(entity))
                 {
                     const glm::vec3 direction = entities.GetWorldRotation(entity) * spot->direction;
                     if (glm::dot(direction, direction) > 0)
                     {
-                        lights.push_back({RenderLightType::Spot, glm::vec3(localToWorld[3]), glm::normalize(direction),
-                                          spot->color, spot->intensity, spot->range, glm::cos(glm::radians(spot->angleDegrees))});
+                        RenderLight light{RenderLightType::Spot, glm::vec3(localToWorld[3]), glm::normalize(direction),
+                                          spot->color, spot->intensity, spot->range, glm::cos(glm::radians(spot->angleDegrees))};
+                        light.innerConeCosine = glm::cos(glm::radians(spot->innerAngleDegrees));
+                        light.sourceRadius = spot->sourceRadius;
+                        light.sourceLength = spot->sourceLength;
+                        light.falloffExponent = spot->falloffExponent;
+                        light.inverseSquaredFalloff = spot->inverseSquaredFalloff;
+                        light.shading = spot->shading;
+                        lights.push_back(light);
                     }
                 }
             }

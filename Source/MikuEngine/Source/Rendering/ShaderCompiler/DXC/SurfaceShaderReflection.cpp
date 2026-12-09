@@ -28,7 +28,7 @@ namespace MIKU
                 D3D12_SHADER_TYPE_DESC type{};
                 if (!parameter || !reflectedType || FAILED(reflectedType->GetDesc(&type)) ||
                     type.Type != D3D_SVT_FLOAT || (type.Class != D3D_SVC_SCALAR && type.Class != D3D_SVC_VECTOR) ||
-                    type.Elements != 0 || type.Rows != 1 || parameter->defaultValue.type == ShaderParameterType::Texture2D ||
+                    type.Elements != 0 || type.Rows != 1 || IsShaderResourceParameter(parameter->defaultValue.type) ||
                     type.Columns != ShaderParameterComponents(parameter->defaultValue.type))
                 {
                     return Log::Error(source.u8string() + ": unsupported global '" + field.Name +
@@ -64,12 +64,19 @@ namespace MIKU
             }
             // MeshSurface.hlsli supplies these bindings through the shared mesh root signature.
             if ((binding.Type == D3D_SIT_CBUFFER && name == "draw") ||
-                (binding.Type == D3D_SIT_SAMPLER && (name == "linearWrap" || name == "linearClamp"))) { continue; }
+                (binding.Type == D3D_SIT_SAMPLER && binding.Space == 0 && binding.BindCount == 1 &&
+                 binding.BindPoint >= 100 && binding.BindPoint <= 110)) { continue; }
             const ShaderParameter* texture = layout.Find(name);
-            if (binding.Type == D3D_SIT_TEXTURE && binding.Dimension == D3D_SRV_DIMENSION_TEXTURE2D &&
-                binding.BindCount == 1 && texture && texture->defaultValue.type == ShaderParameterType::Texture2D) { continue; }
+            if (texture && binding.BindCount == 1)
+            {
+                const ShaderParameterType type = texture->defaultValue.type;
+                if ((type == ShaderParameterType::Texture2D && binding.Type == D3D_SIT_TEXTURE && binding.Dimension == D3D_SRV_DIMENSION_TEXTURE2D) ||
+                    (type == ShaderParameterType::TextureCube && binding.Type == D3D_SIT_TEXTURE && binding.Dimension == D3D_SRV_DIMENSION_TEXTURECUBE) ||
+                    (type == ShaderParameterType::Texture3D && binding.Type == D3D_SIT_TEXTURE && binding.Dimension == D3D_SRV_DIMENSION_TEXTURE3D) ||
+                    (type == ShaderParameterType::ByteAddressBuffer && binding.Type == D3D_SIT_BYTEADDRESS)) { continue; }
+            }
             return Log::Error(source.u8string() + ": unsupported resource '" + name +
-                "'. Declare editable Texture2D inputs in the main HLSL file and use the mesh surface samplers.", error);
+                "'. Declare editable texture or buffer inputs in the main HLSL file and use the shared scene samplers.", error);
         }
         return true;
     }

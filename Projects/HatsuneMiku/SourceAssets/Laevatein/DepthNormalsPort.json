@@ -1,0 +1,75 @@
+{
+  "surfaceRecipe": "SourceAssets/Laevatein/ImportRecipe.json",
+  "mesh": "Characters/Laevatein/Laevatein.gltf",
+  "assetDirectory": "Characters/Laevatein",
+  "shaderDirectory": "Shaders/Characters/DepthNormals",
+  "sceneBridge": "Shaders/Characters/SourceBridge/SceneInputs.hlsli",
+  "lightingRig": "SourceAssets/Laevatein/LightingRig.json",
+  "normalEncoding": "octahedralXZ",
+  "outputTarget": 3,
+  "draws": [
+    {
+      "surfaceEvent": 602,
+      "normalEvent": 391
+    },
+    {
+      "surfaceEvent": 607,
+      "normalEvent": 380
+    },
+    {
+      "surfaceEvent": 612,
+      "normalEvent": 385
+    },
+    {
+      "surfaceEvent": 617,
+      "normalEvent": 396
+    },
+    {
+      "surfaceEvent": 621,
+      "normalEvent": 400
+    },
+    {
+      "surfaceEvent": 626,
+      "normalEvent": 405
+    },
+    {
+      "surfaceEvent": 631,
+      "normalEvent": 410
+    },
+    {
+      "surfaceEvent": 636,
+      "normalEvent": 415
+    },
+    {
+      "surfaceEvent": 641,
+      "normalEvent": 420
+    },
+    {
+      "normalEvent": 426,
+      "outputTarget": 0,
+      "mesh": "Characters/LaevateinLayers/LaevateinLayers.gltf",
+      "surface": {
+        "displayName": "HairLayerFront",
+        "shader": "../../Shaders/Characters/LaevateinLayers/HairLayerFront.hlsl",
+        "customAttributes": [
+          "_output1",
+          "_output2",
+          "_output4",
+          "_output5"
+        ]
+      }
+    },
+    {
+      "normalEvent": 438,
+      "mesh": "Environments/StudioFloor/StudioFloor.gltf",
+      "surface": {
+        "displayName": "StudioFloor",
+        "shader": "../../Shaders/Environments/StudioFloor/StudioFloor.hlsl",
+        "customAttributes": [
+          "_output3",
+          "_output4"
+        ]
+      }
+    }
+  ]
+}

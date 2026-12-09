@@ -69,6 +69,7 @@ namespace MIKU
         RenderBackendTextureHandle CopyDisplayToSwapChain(const RenderGraphPersistentTexture& display, RenderBackendSwapChainHandle swapChain);
         RenderBackendTextureHandle CopyDisplayToSwapChain(const SceneRenderTarget& target, RenderBackendSwapChainHandle swapChain);
         std::filesystem::path shaderDirectory = "Build/Shaders";
+        std::filesystem::path pipelineCacheDirectory;
         bool enableDebugLayer = true;
         bool enableGpuValidation = true;
     private:

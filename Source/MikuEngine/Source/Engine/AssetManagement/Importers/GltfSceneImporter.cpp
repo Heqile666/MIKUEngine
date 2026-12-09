@@ -2,6 +2,7 @@
 #include "GltfSceneImporter.h"
 #include "Engine/AssetManagement/GltfFileUri.h"
 #include "GltfSkinImporter.h"
+#include "GltfRenderState.h"
 #include "Engine/AssetManagement/SkeletonAsset.h"
 #include "Engine/AssetManagement/AssetFileExtensions.h"
 #include "Engine/AssetManagement/ShaderParameterJson.h"
@@ -141,6 +142,8 @@ namespace MIKU
         {
             if (!extras.data) { return true; }
             const nlohmann::json values = nlohmann::json::parse(extras.data, nullptr, false);
+            if (values.contains("mikuRenderState") && !ReadSurfaceRenderState(values["mikuRenderState"], material.renderState))
+            { return error.Fail("Invalid model surface render state"); }
             if (!values.contains("mikuShader") && !values.contains("mikuSurface")) { return true; }
             if (scene.contentRoot.empty())
             {
@@ -169,7 +172,7 @@ namespace MIKU
                     ShaderParameterValue value;
                     if (!IsShaderParameterName(it.key()) || !ReadShaderParameterValue(it.value(), value))
                     { return error.Fail("Invalid model shader parameter: " + it.key()); }
-                    if (value.type == ShaderParameterType::Texture2D && value.texture != ShaderDefaultWhiteTexture)
+                    if (IsShaderResourceParameter(value.type) && value.texture != ShaderDefaultWhiteTexture)
                     {
                         std::filesystem::path file;
                         if (!ResolveAssetUri(it.value(), directory, scene.contentRoot, file, error)) { return false; }
@@ -362,6 +365,7 @@ namespace MIKU
             const cgltf_texture_view& uvView = primitive.material ? primitive.material->pbr_metallic_roughness.base_color_texture : cgltf_texture_view{};
             const cgltf_int uvSet = uvView.has_transform && uvView.transform.has_texcoord ? uvView.transform.texcoord : uvView.texcoord;
             const cgltf_accessor* texcoord = cgltf_find_accessor(&primitive, cgltf_attribute_type_texcoord, uvSet);
+            const cgltf_accessor* secondTexcoord = cgltf_find_accessor(&primitive, cgltf_attribute_type_texcoord, 1);
             if (uvView.texture && !texcoord) { return error.Fail("glTF base color texture has no matching UV set"); }
             const cgltf_size count = primitive.indices ? primitive.indices->count : position->count;
             if (count < 3 || (mode == cgltf_primitive_type_triangles && count % 3)) { return error.Fail("Invalid glTF triangle count"); }
@@ -372,6 +376,20 @@ namespace MIKU
             std::vector<SkinInfluences> weights;
             if (node.skin && !ReadSkinWeights(primitive, jointToBone, position->count, weights, error)) { return false; }
             std::vector<float> positions, normals, uvs;
+            std::vector<std::vector<float>> customAttributes(scene.customAttributeCount);
+            for (std::uint32_t channel = 0; channel < scene.customAttributeCount; ++channel)
+            {
+                const std::string name = "_CUSTOM" + std::to_string(channel);
+                const cgltf_accessor* accessor = nullptr;
+                for (cgltf_size attribute = 0; attribute < primitive.attributes_count; ++attribute)
+                {
+                    if (primitive.attributes[attribute].name && name == primitive.attributes[attribute].name)
+                    { accessor = primitive.attributes[attribute].data; break; }
+                }
+                if (!ReadAttribute(accessor, cgltf_type_vec4, position->count, customAttributes[channel], error)) { return false; }
+            }
+            std::vector<float> secondUVs;
+            if (!ReadAttribute(secondTexcoord, cgltf_type_vec2, position->count, secondUVs, error)) { return false; }
             if (!ReadAttribute(position, cgltf_type_vec3, position->count, positions, error) ||
                 !ReadAttribute(cgltf_find_accessor(&primitive, cgltf_attribute_type_normal, 0), cgltf_type_vec3, position->count, normals, error) ||
                 !ReadAttribute(texcoord, cgltf_type_vec2, position->count, uvs, error)) { return false; }
@@ -407,6 +425,7 @@ namespace MIKU
                     { return error.Fail("Non-finite transformed glTF position"); }
                     vertex.normal = normals.empty() ? glm::vec3(0.0f) : normalMatrix * glm::make_vec3(normals.data() + index * 3);
                     vertex.uv = uvs.empty() ? glm::vec2(0.0f) : glm::make_vec2(uvs.data() + index * 2);
+                    vertex.uv1 = secondUVs.empty() ? glm::vec2(0.0f) : glm::make_vec2(secondUVs.data() + index * 2);
                     if (uvView.has_transform)
                     {
                         const glm::vec2 uv = vertex.uv * glm::make_vec2(uvView.transform.scale);
@@ -429,6 +448,14 @@ namespace MIKU
                     scene.boundsMin = glm::min(scene.boundsMin, vertex.position);
                     scene.boundsMax = glm::max(scene.boundsMax, vertex.position);
                     scene.vertices.push_back(vertex);
+                }
+                for (const std::uint32_t index : corners)
+                {
+                    for (const std::vector<float>& attribute : customAttributes)
+                    {
+                        scene.customVertexAttributes.push_back(attribute.empty() ? glm::vec4(0.0f)
+                            : glm::make_vec4(attribute.data() + std::size_t(index) * 4));
+                    }
                 }
             }
             section.vertexCount = static_cast<unsigned>(scene.vertices.size()) - section.firstVertex;
@@ -473,6 +500,21 @@ namespace MIKU
                 !error.Check(cgltf_validate(raw), "validate loaded geometry")) { return false; }
 
             result.boundsMin = glm::vec3((std::numeric_limits<float>::max)());
+            for (cgltf_size mesh = 0; mesh < data->meshes_count; ++mesh)
+            {
+                for (cgltf_size primitive = 0; primitive < data->meshes[mesh].primitives_count; ++primitive)
+                {
+                    const cgltf_primitive& source = data->meshes[mesh].primitives[primitive];
+                    for (cgltf_size attribute = 0; attribute < source.attributes_count; ++attribute)
+                    {
+                        const char* name = source.attributes[attribute].name;
+                        if (!name) { continue; }
+                        const std::string_view text(name);
+                        if (text.size() == 8 && text.substr(0, 7) == "_CUSTOM" && text[7] >= '0' && text[7] <= '7')
+                        { result.customAttributeCount = (std::max)(result.customAttributeCount, std::uint32_t(text[7] - '0' + 1)); }
+                    }
+                }
+            }
             result.boundsMax = -result.boundsMin;
             if (!LoadMaterials(result, *data, path.parent_path(), error)) { return false; }
             const cgltf_scene* scene = data->scene ? data->scene : (data->scenes_count ? &data->scenes[0] : nullptr);

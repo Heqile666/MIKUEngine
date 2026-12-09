@@ -54,6 +54,9 @@ namespace MIKU
         std::map<std::string, MeshMaterialOverride> materialOverrides;
         ShaderParameterValues shaderParameters;
 
+        bool castsShadow = true;
+        bool isSky = false;
+        bool includeInSceneBounds = true;
         void SetModel(const std::string& key)
         {
             if (key != asset) { materialOverrides.clear(); }
@@ -77,11 +80,13 @@ namespace MIKU
         float verticalFovDegrees = 35.0f;
         float nearClip = 0.01f;
         float farClip = 100.0f;
+        glm::vec2 projectionOffset{0.0f};
         bool HasValidProjection() const;
     };
     struct SceneCameraPose
     {
         glm::vec3 position, forward, up;
         float verticalFovDegrees, nearClip, farClip;
+        glm::vec2 projectionOffset{0.0f};
     };
 }

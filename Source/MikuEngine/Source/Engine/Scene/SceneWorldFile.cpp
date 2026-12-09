@@ -1,5 +1,7 @@
 #include "mikupch.h"
 #include "SceneWorldFile.h"
+#include "SceneRenderSettingsJson.h"
+#include "LightComponentJson.h"
 #include "Engine/AssetManagement/ShaderParameterJson.h"
 #include "Foundation/Log/Log.h"
 #include "Foundation/Mathematics/MathUtility.h"
@@ -58,43 +60,6 @@ namespace MIKU
         {
             return name.find_first_not_of(' ') != std::string::npos &&
                    std::none_of(name.begin(), name.end(), [](unsigned char ch) { return ch < 32 || ch == 127; });
-        }
-
-        bool ReadShaderParameters(const Json& object, ShaderParameterValues& values)
-        {
-            if (!object.is_object()) { return false; }
-            for (Json::const_iterator field = object.begin(); field != object.end(); ++field)
-            {
-                ShaderParameterValue value;
-                if (!IsShaderParameterName(field.key()) || !ReadShaderParameterValue(*field, value) ||
-                    (value.type == ShaderParameterType::Texture2D && !IsValidMeshAssetKey(value.texture))) { return false; }
-                values.emplace(field.key(), std::move(value));
-            }
-            return true;
-        }
-
-        bool WriteShaderParameters(const ShaderParameterValues& values, Json& component)
-        {
-            if (values.empty()) { return true; }
-            Json parameters = Json::object();
-            for (const ShaderParameterValues::value_type& field : values)
-            {
-                if (!IsShaderParameterName(field.first)) { return false; }
-                const ShaderParameterValue& value = field.second;
-                if (value.type == ShaderParameterType::Texture2D)
-                {
-                    if (value.texture.empty() || !IsValidMeshAssetKey(value.texture)) { return false; }
-                    parameters[field.first] = value.texture;
-                    continue;
-                }
-                const std::size_t count = ShaderParameterComponents(value.type);
-                if (!std::all_of(value.numbers.begin(), value.numbers.begin() + count,
-                                 [](float n) { return std::isfinite(n); })) { return false; }
-                if (count == 1) { parameters[field.first] = value.numbers.front(); }
-                else { parameters[field.first] = std::vector<float>(value.numbers.begin(), value.numbers.begin() + count); }
-            }
-            component["shaderParameters"] = std::move(parameters);
-            return true;
         }
 
         struct TextureChannelField
@@ -202,25 +167,28 @@ namespace MIKU
             const float lengthSquared = glm::dot(light.direction, light.direction);
             return lengthSquared > 0.0f && std::isfinite(lengthSquared) && glm::all(glm::isfinite(light.color)) &&
                    glm::all(glm::greaterThanEqual(light.color, glm::vec3(0))) &&
-                   light.intensity >= 0.0f && std::isfinite(light.intensity);
+                   light.intensity >= 0.0f && std::isfinite(light.intensity) && LightComponentJson::ValidShading(light.shading) &&
+                   LightComponentJson::ValidShadowBias(light.shadowBias);
         }
 
         template<class Light> bool ValidLocalLight(const Light& light)
         {
             return glm::all(glm::isfinite(light.color)) && glm::all(glm::greaterThanEqual(light.color, glm::vec3(0))) &&
-                   std::isfinite(light.intensity) && light.intensity >= 0 && std::isfinite(light.range) && light.range > 0;
+                   std::isfinite(light.intensity) && light.intensity >= 0 && std::isfinite(light.range) && light.range > 0 &&
+                   LightComponentJson::ValidLocalOptions(light);
         }
 
         template<class Light> bool ReadLocalLight(const Json& component, Light& light)
         {
             return ReadVector(Field(component, "color"), light.color) && ReadFloat(Field(component, "intensity"), light.intensity) &&
-                   ReadFloat(Field(component, "range"), light.range) && ValidLocalLight(light);
+                   ReadFloat(Field(component, "range"), light.range) && LightComponentJson::ReadLocalOptions(component, light) && ValidLocalLight(light);
         }
 
         bool ValidSpot(const SpotLightComponent& light)
         {
             const float length = glm::dot(light.direction, light.direction);
-            return length > 0.0f && std::isfinite(length) && light.angleDegrees > 0.0f && light.angleDegrees < 90.0f;
+            return length > 0.0f && std::isfinite(length) && light.angleDegrees > 0.0f && light.angleDegrees < 90.0f &&
+                std::isfinite(light.innerAngleDegrees) && light.innerAngleDegrees >= 0 && light.innerAngleDegrees <= light.angleDegrees;
         }
 
         // Validation errors are annotated with the entity index and scene path by the caller.
@@ -264,6 +232,13 @@ namespace MIKU
                 { return "Invalid mesh shader parameters"; }
                 if (component.contains("materialTint") && !ReadTint(component["materialTint"], mesh.materialTint))
                 { return "Invalid material tint"; }
+                for (const std::pair<const char*, bool*> flag : {std::pair<const char*, bool*>{"castsShadow", &mesh.castsShadow},
+                                                                {"isSky", &mesh.isSky}, {"includeInSceneBounds", &mesh.includeInSceneBounds}})
+                {
+                    if (!component.contains(flag.first)) { continue; }
+                    if (!component[flag.first].is_boolean()) { return "Expected a boolean mesh rendering flag"; }
+                    *flag.second = component[flag.first].get<bool>();
+                }
                 if (component.contains("materialOverrides"))
                 {
                     if (const char* issue = ReadMaterialOverrides(component["materialOverrides"], mesh)) { return issue; }
@@ -317,6 +292,12 @@ namespace MIKU
             {
                 const Json& component = data["camera"];
                 CameraComponent camera;
+                if (component.contains("projectionOffset"))
+                {
+                    const Json& offset = component["projectionOffset"];
+                    if (!offset.is_array() || offset.size() != 2 || !ReadFloat(offset[0], camera.projectionOffset.x) ||
+                        !ReadFloat(offset[1], camera.projectionOffset.y)) { return "Invalid camera projection offset"; }
+                }
                 if (!ReadFloat(Field(component, "verticalFovDegrees"), camera.verticalFovDegrees) ||
                     !ReadFloat(Field(component, "nearClip"), camera.nearClip) ||
                     !ReadFloat(Field(component, "farClip"), camera.farClip) ||
@@ -328,7 +309,10 @@ namespace MIKU
                 const Json& component = data["directionalLight"];
                 DirectionalLightComponent light;
                 if (!ReadVector(Field(component, "direction"), light.direction) || !ReadVector(Field(component, "color"), light.color) ||
-                    !ReadFloat(Field(component, "intensity"), light.intensity) || !ValidLight(light)) { return "Invalid directional light"; }
+                    !ReadFloat(Field(component, "intensity"), light.intensity) ||
+                    !LightComponentJson::ReadShading(component, light.shading) ||
+                    !LightComponentJson::ReadShadowBias(component, light.shadowBias) ||
+                    !LightComponentJson::OptionalBool(component, "castsShadow", light.castsShadow) || !ValidLight(light)) { return "Invalid directional light"; }
                 world.Add<DirectionalLightComponent>(entity) = light;
             }
             if (data.contains("pointLight"))
@@ -342,7 +326,10 @@ namespace MIKU
                 SpotLightComponent light;
                 const Json& component = data["spotLight"];
                 if (!ReadLocalLight(component, light) || !ReadVector(Field(component, "direction"), light.direction) ||
-                    !ReadFloat(Field(component, "angleDegrees"), light.angleDegrees) || !ValidSpot(light)) { return "Invalid spot light"; }
+                    !ReadFloat(Field(component, "angleDegrees"), light.angleDegrees)) { return "Invalid spot light"; }
+                light.innerAngleDegrees = light.angleDegrees * .8f;
+                if (!LightComponentJson::OptionalFloat(component, "innerAngleDegrees", light.innerAngleDegrees) || !ValidSpot(light))
+                { return "Invalid spot light"; }
                 world.Add<SpotLightComponent>(entity) = light;
             }
             return nullptr;
@@ -367,6 +354,9 @@ namespace MIKU
                 component = {{"asset", mesh->asset.empty() ? std::string(defaultMeshAsset) : mesh->asset},
                     {"sectionIndex", mesh->sectionIndex == StaticMeshComponent::AllSections ? Json("all") : Json(mesh->sectionIndex)}};
                 if (!mesh->shaderAsset.empty()) { component["shaderAsset"] = mesh->shaderAsset; }
+                if (!mesh->castsShadow) { component["castsShadow"] = false; }
+                if (mesh->isSky) { component["isSky"] = true; }
+                if (!mesh->includeInSceneBounds) { component["includeInSceneBounds"] = false; }
                 if (!WriteShaderParameters(mesh->shaderParameters, component)) { return "Invalid mesh shader parameters"; }
                 const glm::vec4& tint = mesh->materialTint;
                 if (!ValidTint(tint)) { return "Invalid material tint"; }
@@ -393,23 +383,35 @@ namespace MIKU
                 if (!camera->HasValidProjection()) { return "Invalid camera projection"; }
                 data["camera"] = {{"verticalFovDegrees", camera->verticalFovDegrees}, {"nearClip", camera->nearClip},
                                   {"farClip", camera->farClip}};
+                if (camera->projectionOffset != glm::vec2(0.0f))
+                { data["camera"]["projectionOffset"] = {camera->projectionOffset.x, camera->projectionOffset.y}; }
             }
             if (const DirectionalLightComponent* light = world.TryGet<DirectionalLightComponent>(entity))
             {
                 if (!ValidLight(*light)) { return "Invalid directional light"; }
                 data["directionalLight"] = {{"direction", WriteVector(light->direction)}, {"color", WriteVector(light->color)},
                                             {"intensity", light->intensity}};
+                LightComponentJson::WriteShading(data["directionalLight"], light->shading);
+                if (!light->castsShadow) { data["directionalLight"]["castsShadow"] = false; }
+                if (light->shadowBias)
+                {
+                    const LightShadowBias& bias = *light->shadowBias;
+                    data["directionalLight"]["shadowBias"] = {{"slope", bias.slope}, {"normal", bias.normal}, {"depth", bias.depth}};
+                }
             }
             if (const PointLightComponent* light = world.TryGet<PointLightComponent>(entity))
             {
                 if (!ValidLocalLight(*light)) { return "Invalid point light"; }
                 data["pointLight"] = {{"color", WriteVector(light->color)}, {"intensity", light->intensity}, {"range", light->range}};
+                LightComponentJson::WriteLocalOptions(data["pointLight"], *light);
             }
             if (const SpotLightComponent* light = world.TryGet<SpotLightComponent>(entity))
             {
                 if (!ValidLocalLight(*light) || !ValidSpot(*light)) { return "Invalid spot light"; }
                 data["spotLight"] = {{"color", WriteVector(light->color)}, {"intensity", light->intensity}, {"range", light->range},
                                      {"direction", WriteVector(light->direction)}, {"angleDegrees", light->angleDegrees}};
+                data["spotLight"]["innerAngleDegrees"] = light->innerAngleDegrees;
+                LightComponentJson::WriteLocalOptions(data["spotLight"], *light);
             }
             return nullptr;
         }
@@ -422,6 +424,10 @@ namespace MIKU
         if (error) { error->clear(); }
         if (!IsValidMeshAssetKey(std::string(defaultMeshAsset))) { return Log::Error("Invalid default mesh key in " + path.u8string(), error); }
         Json document = {{"version", 2}, {"activeCamera", nullptr}, {"entities", Json::array()}};
+        document["renderSettings"] = WriteSceneRenderSettings(world.GetRenderSettings());
+        SceneRenderSettings checkedSettings;
+        if (!ReadSceneRenderSettings(document["renderSettings"], checkedSettings))
+        { return Log::Error("Invalid scene render settings in " + path.u8string(), error); }
         Json& entities = document["entities"];
         std::unordered_map<SceneEntity, std::size_t> fileIndices;
         const std::vector<SceneEntity>& ordered = world.GetEntities();
@@ -462,6 +468,8 @@ namespace MIKU
         if (!entities.is_array() || entities.size() > entt::entt_traits<SceneEntity>::entity_mask)
         { return Log::Error("Invalid entity list in " + path.u8string(), error); }
         EntityRegistry pending;
+        if (document.contains("renderSettings") && !ReadSceneRenderSettings(document["renderSettings"], pending.GetRenderSettings()))
+        { return Log::Error("Invalid render settings in " + path.u8string(), error); }
         for (std::size_t index = 0; index < entities.size(); ++index)
         {
             if (const char* issue = ReadEntity(entities[index], pending, meshSectionCount))

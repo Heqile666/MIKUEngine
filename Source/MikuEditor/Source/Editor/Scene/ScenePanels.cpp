@@ -291,6 +291,39 @@ namespace MIKU
             ImGui::EndTable();
         }
 
+        template<class T> void DrawLightShading(InspectorGroup<T>& group)
+        {
+            LightShadingSettings settings = group.primary.shading;
+            bool changed = false;
+            if (group.Shows("Shading model"))
+            {
+                Property("Shading model");
+                const char* names[]{"Default", "Fill", "Toon", "Rim", "Flat"};
+                int model = static_cast<int>(settings.model);
+                if (ImGui::Combo("##LightShading", &model, names, static_cast<int>(std::size(names))))
+                { settings.model = static_cast<LightShadingModel>(model); changed = true; }
+            }
+            const auto scalar = [&](const char* label, const char* id, float& value, float minimum, float maximum) {
+                if (!group.Shows(label)) { return; }
+                Property(label);
+                changed |= ImGui::DragFloat(id, &value, .01f, minimum, maximum, "%.3f", ImGuiSliderFlags_AlwaysClamp);
+            };
+            scalar("Diffuse scale", "##LightDiffuse", settings.diffuseScale, 0, 10);
+            scalar("Specular scale", "##LightSpecular", settings.specularScale, 0, 10);
+            if (settings.model != LightShadingModel::Default)
+            {
+                scalar("Toon threshold", "##ToonThreshold", settings.threshold, -1, 1);
+                scalar("Albedo blend", "##LightAlbedo", settings.albedoBlend, 0, 1);
+                scalar("Normal influence", "##LightNormal", settings.normalInfluence, 0, 1);
+                if (group.Shows("Material mask"))
+                {
+                    Property("Material mask");
+                    changed |= ImGui::Checkbox("##LightMaterialMask", &settings.materialMask);
+                }
+            }
+            if (changed) { group.Set(&T::shading, settings); }
+        }
+
         template<class T> void DrawLight(InspectorGroup<T>& group, LightDirectionDrag& drag)
         {
             if (!BeginProperties("Light properties")) { return; }
@@ -337,9 +370,56 @@ namespace MIKU
             }
             group.Float("Intensity", "##Intensity", &T::intensity, .02f, 0.f, (std::numeric_limits<float>::max)());
             if constexpr (!std::is_same_v<T, DirectionalLightComponent>)
-            { group.Float("Range", "##Range", &T::range, .1f, .001f, (std::numeric_limits<float>::max)()); }
+            {
+                group.Float("Range", "##Range", &T::range, .1f, .001f, (std::numeric_limits<float>::max)());
+                group.Float("Source radius", "##LightRadius", &T::sourceRadius, .01f, 0, (std::numeric_limits<float>::max)());
+                group.Float("Source length", "##LightLength", &T::sourceLength, .01f, 0, (std::numeric_limits<float>::max)());
+                if (group.Shows("Inverse squared falloff"))
+                {
+                    Property("Inverse squared falloff");
+                    bool inverseSquared = group.primary.inverseSquaredFalloff;
+                    if (ImGui::Checkbox("##InverseSquared", &inverseSquared)) { group.Set(&T::inverseSquaredFalloff, inverseSquared); }
+                }
+                if (!group.primary.inverseSquaredFalloff)
+                { group.Float("Falloff exponent", "##LightFalloff", &T::falloffExponent, .02f, 0, 32); }
+            }
+            else
+            {
+                if (group.Shows("Cast shadows"))
+                {
+                    Property("Cast shadows");
+                    bool castsShadow = group.primary.castsShadow;
+                    if (ImGui::Checkbox("##LightShadows", &castsShadow)) { group.Set(&T::castsShadow, castsShadow); }
+                }
+                if (group.Shows("Override shadow bias"))
+                {
+                    Property("Override shadow bias");
+                    bool enabled = group.primary.shadowBias.has_value();
+                    if (ImGui::Checkbox("##ShadowBiasOverride", &enabled))
+                    { group.Set(&T::shadowBias, enabled ? std::optional<LightShadowBias>{LightShadowBias{}} : std::nullopt); }
+                }
+                if (group.primary.shadowBias)
+                {
+                    LightShadowBias bias = *group.primary.shadowBias;
+                    bool changed = false;
+                    for (const std::pair<const char*, float*> field : {std::pair<const char*, float*>{"Shadow slope bias", &bias.slope},
+                         {"Shadow normal bias", &bias.normal}, {"Shadow depth bias", &bias.depth}})
+                    {
+                        if (!group.Shows(field.first)) { continue; }
+                        Property(field.first);
+                        ImGui::PushID(field.first);
+                        changed |= ImGui::DragFloat("##Value", field.second, .0001f, 0, 1, "%.5f", ImGuiSliderFlags_AlwaysClamp);
+                        ImGui::PopID();
+                    }
+                    if (changed) { group.Set(&T::shadowBias, std::optional<LightShadowBias>{bias}); }
+                }
+            }
             if constexpr (std::is_same_v<T, SpotLightComponent>)
-            { group.Float("Cone angle", "##Angle", &T::angleDegrees, .2f, 1.f, 89.f); }
+            {
+                group.Float("Outer cone angle", "##Angle", &T::angleDegrees, .2f, (std::max)(1.f, group.primary.innerAngleDegrees), 89.f);
+                group.Float("Inner cone angle", "##InnerAngle", &T::innerAngleDegrees, .2f, 0, group.primary.angleDegrees);
+            }
+            DrawLightShading(group);
             ImGui::EndTable();
         }
         struct InspectorSelection
@@ -883,11 +963,18 @@ namespace MIKU
         }
         if (all || detailsCategory == DetailsCategory::Light)
         {
-            props.Inspect<DirectionalLightComponent>("Directional Light", Icon::Light, {"Aim direction (world)", "Color", "Intensity"}, propertyClipboard,
+            props.Inspect<DirectionalLightComponent>("Directional Light", Icon::Light,
+                {"Aim direction (world)", "Color", "Intensity", "Cast shadows", "Override shadow bias", "Shadow slope bias", "Shadow normal bias", "Shadow depth bias",
+                 "Shading model", "Diffuse scale", "Specular scale"}, propertyClipboard,
                 [&](InspectorGroup<DirectionalLightComponent>& group) { ImGui::PushID("Directional"); DrawLight(group, lightDirectionDrag); ImGui::PopID(); });
-            props.Inspect<PointLightComponent>("Point Light", Icon::Light, {"Color", "Intensity", "Range"}, propertyClipboard,
+            props.Inspect<PointLightComponent>("Point Light", Icon::Light,
+                {"Color", "Intensity", "Range", "Source radius", "Source length", "Inverse squared falloff", "Falloff exponent",
+                 "Shading model", "Diffuse scale", "Specular scale", "Toon threshold", "Albedo blend", "Normal influence", "Material mask"}, propertyClipboard,
                 [&](InspectorGroup<PointLightComponent>& group) { ImGui::PushID("Point"); DrawLight(group, lightDirectionDrag); ImGui::PopID(); });
-            props.Inspect<SpotLightComponent>("Spot Light", Icon::Light, {"Aim direction (world)", "Color", "Intensity", "Range", "Cone angle"}, propertyClipboard,
+            props.Inspect<SpotLightComponent>("Spot Light", Icon::Light,
+                {"Aim direction (world)", "Color", "Intensity", "Range", "Inner cone angle", "Outer cone angle", "Source radius", "Source length",
+                 "Inverse squared falloff", "Falloff exponent", "Shading model", "Diffuse scale", "Specular scale", "Toon threshold",
+                 "Albedo blend", "Normal influence", "Material mask"}, propertyClipboard,
                 [&](InspectorGroup<SpotLightComponent>& group) { ImGui::PushID("Spot"); DrawLight(group, lightDirectionDrag); ImGui::PopID(); });
         }
         if (ImGui::BeginPopup("Components"))

@@ -1,0 +1,339 @@
+{
+  "sourceCaptureSha256": "ba4f8b272aab5d6a26b098feecd3e15b0be7f9b988fd50e74f96219ba3309b9e",
+  "frame": 6532,
+  "materials": [
+    {
+      "event": 602,
+      "material": "Skin",
+      "parameters": {
+        "DataBinding0_54": "SourceData/buffer_f31e2fedb80b2f57.buffer",
+        "DataBinding0_17": "SourceData/buffer_2955ff5429dc058f.buffer",
+        "DataBinding0_53": "SourceData/buffer_93a9209c29bc20db.buffer",
+        "TextureBinding1_2": "SourceData/texture_86533.dds",
+        "TextureBinding1_1": "SourceData/texture_62125.dds",
+        "TextureBinding0_41": "SourceData/texture_948.dds",
+        "TextureBinding1_4": "SourceData/texture_77909.dds",
+        "TextureBinding1_3": "SourceData/texture_77583.dds",
+        "TextureBinding0_29": "SourceData/texture_165.dds"
+      }
+    },
+    {
+      "event": 607,
+      "material": "Eyes",
+      "parameters": {
+        "DataBinding0_54": "SourceData/buffer_f31e2fedb80b2f57.buffer",
+        "DataBinding0_17": "SourceData/buffer_2955ff5429dc058f.buffer",
+        "DataBinding0_53": "SourceData/buffer_93a9209c29bc20db.buffer",
+        "TextureBinding1_2": "SourceData/texture_102719.dds",
+        "TextureBinding0_41": "SourceData/texture_948.dds",
+        "TextureBinding1_3": "SourceData/texture_78066.dds",
+        "TextureBinding1_1": "SourceData/texture_86527.dds",
+        "TextureBinding0_29": "SourceData/texture_165.dds"
+      }
+    },
+    {
+      "event": 612,
+      "material": "Eyelashes",
+      "parameters": {
+        "DataBinding0_54": "SourceData/buffer_f31e2fedb80b2f57.buffer",
+        "DataBinding0_17": "SourceData/buffer_2955ff5429dc058f.buffer",
+        "DataBinding0_53": "SourceData/buffer_93a9209c29bc20db.buffer",
+        "TextureBinding1_2": "SourceData/texture_102719.dds",
+        "TextureBinding1_1": "SourceData/texture_62125.dds",
+        "TextureBinding0_41": "SourceData/texture_948.dds",
+        "TextureBinding1_3": "SourceData/texture_77958.dds",
+        "TextureBinding0_29": "SourceData/texture_165.dds"
+      }
+    },
+    {
+      "event": 617,
+      "material": "Garment details",
+      "parameters": {
+        "DataBinding0_54": "SourceData/buffer_f31e2fedb80b2f57.buffer",
+        "DataBinding0_17": "SourceData/buffer_2955ff5429dc058f.buffer",
+        "DataBinding0_53": "SourceData/buffer_93a9209c29bc20db.buffer",
+        "TextureBinding1_6": "SourceData/texture_103071.dds",
+        "TextureBinding1_3": "SourceData/texture_103069.dds",
+        "TextureBinding0_46": "SourceData/texture_925.dds",
+        "TextureBinding0_43": "SourceData/texture_42489.dds",
+        "TextureBinding0_41": "SourceData/texture_948.dds",
+        "TextureBinding1_8": "SourceData/texture_76738.dds",
+        "TextureBinding1_4": "SourceData/texture_76747.dds",
+        "TextureBinding1_7": "SourceData/texture_75944.dds",
+        "TextureBinding1_5": "SourceData/texture_76723.dds",
+        "TextureBinding0_47": "SourceData/texture_93459.dds",
+        "TextureBinding1_1": "SourceData/texture_165.dds",
+        "TextureBinding1_2": "SourceData/texture_86620.dds",
+        "TextureBinding0_29": "SourceData/texture_165.dds"
+      }
+    },
+    {
+      "event": 621,
+      "material": "Clothing",
+      "parameters": {
+        "DataBinding0_54": "SourceData/buffer_f31e2fedb80b2f57.buffer",
+        "DataBinding0_17": "SourceData/buffer_2955ff5429dc058f.buffer",
+        "DataBinding0_53": "SourceData/buffer_93a9209c29bc20db.buffer",
+        "TextureBinding1_6": "SourceData/texture_103071.dds",
+        "TextureBinding1_3": "SourceData/texture_103069.dds",
+        "TextureBinding0_46": "SourceData/texture_925.dds",
+        "TextureBinding0_43": "SourceData/texture_42489.dds",
+        "TextureBinding0_41": "SourceData/texture_948.dds",
+        "TextureBinding1_8": "SourceData/texture_76738.dds",
+        "TextureBinding1_4": "SourceData/texture_76747.dds",
+        "TextureBinding1_7": "SourceData/texture_75944.dds",
+        "TextureBinding1_5": "SourceData/texture_76723.dds",
+        "TextureBinding0_47": "SourceData/texture_93459.dds",
+        "TextureBinding1_1": "SourceData/texture_165.dds",
+        "TextureBinding1_2": "SourceData/texture_62449.dds",
+        "TextureBinding0_29": "SourceData/texture_165.dds"
+      }
+    },
+    {
+      "event": 626,
+      "material": "Face",
+      "parameters": {
+        "DataBinding0_54": "SourceData/buffer_f31e2fedb80b2f57.buffer",
+        "DataBinding0_17": "SourceData/buffer_2955ff5429dc058f.buffer",
+        "DataBinding0_53": "SourceData/buffer_93a9209c29bc20db.buffer",
+        "TextureBinding1_6": "SourceData/texture_86533.dds",
+        "TextureBinding1_4": "SourceData/texture_86540.dds",
+        "TextureBinding1_1": "SourceData/texture_62125.dds",
+        "TextureBinding0_45": "SourceData/texture_41495.dds",
+        "TextureBinding0_44": "SourceData/texture_87903.dds",
+        "TextureBinding0_41": "SourceData/texture_948.dds",
+        "TextureBinding1_7": "SourceData/texture_77958.dds",
+        "TextureBinding1_3": "SourceData/texture_62398.dds",
+        "TextureBinding1_2": "SourceData/texture_76840.dds",
+        "TextureBinding0_29": "SourceData/texture_165.dds"
+      }
+    },
+    {
+      "event": 631,
+      "material": "Weapon",
+      "parameters": {
+        "DataBinding0_54": "SourceData/buffer_f31e2fedb80b2f57.buffer",
+        "DataBinding0_17": "SourceData/buffer_2955ff5429dc058f.buffer",
+        "DataBinding0_53": "SourceData/buffer_93a9209c29bc20db.buffer",
+        "TextureBinding1_5": "SourceData/texture_103071.dds",
+        "TextureBinding1_1": "SourceData/texture_103069.dds",
+        "TextureBinding1_2": "SourceData/texture_89611.dds",
+        "TextureBinding0_46": "SourceData/texture_925.dds",
+        "TextureBinding0_43": "SourceData/texture_42489.dds",
+        "TextureBinding0_41": "SourceData/texture_948.dds",
+        "TextureBinding1_7": "SourceData/texture_77083.dds",
+        "TextureBinding1_3": "SourceData/texture_77034.dds",
+        "TextureBinding1_6": "SourceData/texture_77060.dds",
+        "TextureBinding1_4": "SourceData/texture_77048.dds",
+        "TextureBinding0_47": "SourceData/texture_93459.dds",
+        "TextureBinding0_29": "SourceData/texture_165.dds"
+      }
+    },
+    {
+      "event": 636,
+      "material": "Metal fittings",
+      "parameters": {
+        "DataBinding0_54": "SourceData/buffer_f31e2fedb80b2f57.buffer",
+        "DataBinding0_17": "SourceData/buffer_2955ff5429dc058f.buffer",
+        "DataBinding0_53": "SourceData/buffer_93a9209c29bc20db.buffer",
+        "TextureBinding1_3": "SourceData/texture_103071.dds",
+        "TextureBinding1_1": "SourceData/texture_103069.dds",
+        "TextureBinding0_46": "SourceData/texture_925.dds",
+        "TextureBinding0_43": "SourceData/texture_42489.dds",
+        "TextureBinding0_41": "SourceData/texture_948.dds",
+        "TextureBinding1_5": "SourceData/texture_76998.dds",
+        "TextureBinding1_2": "SourceData/texture_76961.dds",
+        "TextureBinding1_4": "SourceData/texture_76993.dds",
+        "TextureBinding0_47": "SourceData/texture_93459.dds",
+        "TextureBinding0_29": "SourceData/texture_165.dds"
+      }
+    },
+    {
+      "event": 641,
+      "material": "Hair",
+      "parameters": {
+        "DataBinding0_54": "SourceData/buffer_f31e2fedb80b2f57.buffer",
+        "DataBinding0_17": "SourceData/buffer_2955ff5429dc058f.buffer",
+        "DataBinding0_53": "SourceData/buffer_93a9209c29bc20db.buffer",
+        "TextureBinding1_4": "SourceData/texture_86503.dds",
+        "TextureBinding1_5": "SourceData/texture_44029.dds",
+        "TextureBinding1_2": "SourceData/texture_62404.dds",
+        "TextureBinding0_41": "SourceData/texture_948.dds",
+        "TextureBinding1_6": "SourceData/texture_77040.dds",
+        "TextureBinding1_3": "SourceData/texture_77023.dds",
+        "TextureBinding1_1": "SourceData/texture_86668.dds",
+        "TextureBinding0_29": "SourceData/texture_165.dds"
+      }
+    },
+    {
+      "event": 768,
+      "material": "Translucent clothing",
+      "parameters": {
+        "DataBinding0_53": "SourceData/buffer_f31e2fedb80b2f57.buffer",
+        "DataBinding0_17": "SourceData/buffer_2955ff5429dc058f.buffer",
+        "DataBinding0_52": "SourceData/buffer_93a9209c29bc20db.buffer",
+        "TextureBinding1_3": "SourceData/texture_62422.dds",
+        "TextureBinding1_1": "SourceData/texture_103069.dds",
+        "TextureBinding0_45": "SourceData/texture_925.dds",
+        "TextureBinding0_42": "SourceData/texture_42489.dds",
+        "TextureBinding0_40": "SourceData/texture_948.dds",
+        "TextureBinding1_5": "SourceData/texture_76738.dds",
+        "TextureBinding1_2": "SourceData/texture_76747.dds",
+        "TextureBinding1_4": "SourceData/texture_75944.dds",
+        "TextureBinding0_46": "SourceData/texture_93459.dds",
+        "TextureBinding0_28": "SourceData/texture_165.dds"
+      }
+    }
+  ],
+  "textures": [
+    {
+      "resource": "ResourceId::77909",
+      "path": "Characters/Laevatein/Textures/texture_77909.png",
+      "format": {
+        "name": "BC7_SRGB",
+        "type": "ResourceFormatType.BC7",
+        "componentType": "CompType.UNormSRGB",
+        "components": 4,
+        "componentBytes": 1,
+        "special": true,
+        "srgb": true,
+        "bgra": false
+      },
+      "source": "Textures/Character/texture_77909.png"
+    },
+    {
+      "resource": "ResourceId::78066",
+      "path": "Characters/Laevatein/Textures/texture_78066.png",
+      "format": {
+        "name": "BC7_SRGB",
+        "type": "ResourceFormatType.BC7",
+        "componentType": "CompType.UNormSRGB",
+        "components": 4,
+        "componentBytes": 1,
+        "special": true,
+        "srgb": true,
+        "bgra": false
+      },
+      "source": "Textures/Character/texture_78066.png"
+    },
+    {
+      "resource": "ResourceId::77958",
+      "path": "Characters/Laevatein/Textures/texture_77958.png",
+      "format": {
+        "name": "BC7_SRGB",
+        "type": "ResourceFormatType.BC7",
+        "componentType": "CompType.UNormSRGB",
+        "components": 4,
+        "componentBytes": 1,
+        "special": true,
+        "srgb": true,
+        "bgra": false
+      },
+      "source": "Textures/Character/texture_77958.png"
+    },
+    {
+      "resource": "ResourceId::76738",
+      "path": "Characters/Laevatein/Textures/texture_76738.png",
+      "format": {
+        "name": "BC7_SRGB",
+        "type": "ResourceFormatType.BC7",
+        "componentType": "CompType.UNormSRGB",
+        "components": 4,
+        "componentBytes": 1,
+        "special": true,
+        "srgb": true,
+        "bgra": false
+      },
+      "source": "Textures/Character/texture_76738.png"
+    },
+    {
+      "resource": "ResourceId::77083",
+      "path": "Characters/Laevatein/Textures/texture_77083.png",
+      "format": {
+        "name": "BC7_SRGB",
+        "type": "ResourceFormatType.BC7",
+        "componentType": "CompType.UNormSRGB",
+        "components": 4,
+        "componentBytes": 1,
+        "special": true,
+        "srgb": true,
+        "bgra": false
+      },
+      "source": "Textures/Character/texture_77083.png"
+    },
+    {
+      "resource": "ResourceId::76998",
+      "path": "Characters/Laevatein/Textures/texture_76998.png",
+      "format": {
+        "name": "BC7_SRGB",
+        "type": "ResourceFormatType.BC7",
+        "componentType": "CompType.UNormSRGB",
+        "components": 4,
+        "componentBytes": 1,
+        "special": true,
+        "srgb": true,
+        "bgra": false
+      },
+      "source": "Textures/Character/texture_76998.png"
+    },
+    {
+      "resource": "ResourceId::77040",
+      "path": "Characters/Laevatein/Textures/texture_77040.png",
+      "format": {
+        "name": "BC7_SRGB",
+        "type": "ResourceFormatType.BC7",
+        "componentType": "CompType.UNormSRGB",
+        "components": 4,
+        "componentBytes": 1,
+        "special": true,
+        "srgb": true,
+        "bgra": false
+      },
+      "source": "Textures/Character/texture_77040.png"
+    }
+  ],
+  "basis": [
+    [
+      -0.9992252588272095,
+      -5.820766091346741e-11,
+      0.03935619071125984,
+      -0.035747559667688056
+    ],
+    [
+      0.001865664729848504,
+      0.9988757967948914,
+      0.0473678819835186,
+      1.290207595438029
+    ],
+    [
+      0.03931194171309471,
+      -0.04740460589528084,
+      0.9981019496917725,
+      3.7307957519139614
+    ],
+    [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+    ]
+  ],
+  "sourceLighting": {
+    "direction": [
+      0.18001675605773926,
+      0.5299192667007446,
+      0.8287216424942017
+    ],
+    "color": [
+      1,
+      1,
+      1
+    ],
+    "intensity": 1.6243867874145508
+  },
+  "limitations": [
+    "The imported mesh is a static capture pose, without an original animation rig.",
+    "Transparent-layer coverage and secondary shadow groups are not fully matched.",
+    "Temporal history is generated by this renderer, not imported from the capture."
+  ]
+}

@@ -164,6 +164,7 @@ namespace MIKU
             desc.verticalFOV = glm::radians(camera.verticalFovDegrees);
             desc.nearClippingPlane = camera.nearClip;
             desc.farClippingPlane = camera.farClip;
+            desc.projectionOffset = camera.projectionOffset;
         }
         else
         {
@@ -173,6 +174,7 @@ namespace MIKU
             desc.verticalFOV = editorCamera.verticalFOV;
             desc.nearClippingPlane = editorCamera.nearClippingPlane;
             desc.farClippingPlane = editorCamera.farClippingPlane;
+            desc.projectionOffset = editorCamera.projectionOffset;
             desc.orthographicHeight = editorCamera.OrthographicHeight();
         }
         desc.viewMode = studio ? viewportTools.viewMode : SceneViewMode::Lit;
@@ -220,6 +222,8 @@ namespace MIKU
                 if (!selection || parent == NullSceneEntity) { continue; }
             }
             if (target == FrameTarget::Scene && !registry.TryGet<VisibilityComponent>(entity)->visible) { continue; }
+            const MeshComponent* mesh = registry.GetMesh(entity);
+            if (target == FrameTarget::Scene && mesh && (mesh->isSky || !mesh->includeInSceneBounds)) { continue; }
             glm::vec3 low, high;
             const glm::mat4 matrix = registry.GetWorldTransform(entity);
             if (!world->GetEntityMeshBounds(entity, low, high))

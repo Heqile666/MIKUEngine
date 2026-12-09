@@ -1,0 +1,78 @@
+{
+  "assetDirectory": "Characters/LaevateinLayers",
+  "shaderDirectory": "Shaders/Characters/LaevateinLayers",
+  "sceneBridge": "Shaders/Characters/SourceBridge/SceneInputs.hlsli",
+  "sceneInputs": {
+    "ResourceId::83441": "SceneDepth",
+    "ResourceId::83444": "ScreenShadingMask",
+    "ResourceId::63559": "EmptyShadowDepth",
+    "ResourceId::83916": "ShadowDepth",
+    "ResourceId::83453": "SceneNormal",
+    "ResourceId::83459": "SceneNormal",
+    "ResourceId::83919": "Lighting"
+  },
+  "assetName": "LaevateinLayers",
+  "reverseWinding": true,
+  "copyRenderState": true,
+  "includeEvents": [
+    658,
+    663,
+    667,
+    672,
+    677,
+    682,
+    688,
+    741,
+    746,
+    752,
+    756,
+    762
+  ],
+  "depthPrepassEvents": [
+    746
+  ],
+  "prepassStencilReferences": {
+    "746": 36
+  },
+  "translucencySortPriorities": {
+    "741": 1,
+    "746": 2,
+    "752": 3,
+    "756": 4,
+    "762": 5
+  },
+  "normalFromWorld": [
+    [
+      -0.9992252314412526,
+      0.0018656644567777256,
+      0.039311942242385385
+    ],
+    [
+      1.887241137936053e-10,
+      0.9988757427114112,
+      -0.047404604628808196
+    ],
+    [
+      0.03935618408294779,
+      0.0473678746382666,
+      0.9981018220889469
+    ]
+  ],
+  "lightingRig": "SourceAssets/Laevatein/LightingRig.json",
+  "prepassStates": {
+    "746": {
+      "depthCompare": "greaterOrEqual",
+      "depthWrite": true,
+      "stencil": {
+        "reference": 36,
+        "compare": "greaterOrEqual",
+        "readMask": 16,
+        "writeMask": 239,
+        "pass": "replace",
+        "fail": "keep",
+        "depthFail": "keep"
+      },
+      "normalWrite": false
+    }
+  }
+}

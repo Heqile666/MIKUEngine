@@ -6,6 +6,7 @@ namespace MIKU
 {
     class RenderScene;
     class SceneRenderTarget;
+    class SceneViewState;
     class RenderGraphPersistentTexture;
     enum class SceneViewMode { Lit, Unlit, Wireframe };
     enum class SceneViewEnvironment { None, Studio, StudioWithGrid };
@@ -22,9 +23,11 @@ namespace MIKU
         float aspectRatio = 1.0f;
         float nearClippingPlane = 0.01f;
         float farClippingPlane = 100.0f;
+        glm::vec2 projectionOffset{0.0f};
         uint32 displayWidth = 0;
         uint32 displayHeight = 0;
         RenderGraphPersistentTexture* displayTexture = nullptr;
+        SceneViewState* viewState = nullptr;
         SceneViewEnvironment environment = SceneViewEnvironment::None;
     };
 
@@ -40,10 +43,14 @@ namespace MIKU
         SceneViewMode GetViewMode() const { return viewMode; }
         const glm::mat4& GetViewMatrix() const { return viewMatrix; }
         const glm::mat4& GetProjectionMatrix() const { return projectionMatrix; }
+        const glm::mat4& GetUnjitteredProjectionMatrix() const { return unjitteredProjection; }
+        const glm::mat4& GetUnjitteredWorldToClipMatrix() const { return unjitteredWorldToClip; }
         glm::mat4 GetForwardDepthProjectionMatrix() const;
         RenderScene* GetRenderScene() const { return scene; }
         const glm::mat4& GetWorldToClipMatrix() const { return worldToClipMatrix; }
         const glm::mat3& GetWorldToViewRotation() const { return worldToViewRotation; }
+        const glm::vec3& GetCameraPosition() const { return cameraPosition; }
+        SceneViewState* GetViewState() const { return viewState; }
 
         RenderScene* scene;
         uint32 displayWidth;
@@ -54,8 +61,12 @@ namespace MIKU
         SceneViewMode viewMode = SceneViewMode::Lit;
         glm::mat4 viewMatrix{1.0f};
         glm::mat4 projectionMatrix{1.0f};
+        glm::mat4 unjitteredProjection{1.0f};
+        glm::mat4 unjitteredWorldToClip{1.0f};
         bool valid = false;
         glm::mat4 worldToClipMatrix{1.0f};
         glm::mat3 worldToViewRotation{1.0f};
+        glm::vec3 cameraPosition{0.0f};
+        SceneViewState* viewState = nullptr;
     };
 }

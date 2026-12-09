@@ -464,7 +464,7 @@ namespace MIKU
             ImGui::TextDisabled("%s", ShaderParameterTypeName(parameter.defaultValue.type).data());
             ImGui::TableSetColumnIndex(1);
             const ShaderParameterValue& value = parameter.defaultValue;
-            if (value.type == ShaderParameterType::Texture2D) { drawImage(parameter.name.c_str(), std::filesystem::u8path(value.texture)); }
+            if (IsShaderResourceParameter(value.type)) { drawImage(parameter.name.c_str(), std::filesystem::u8path(value.texture)); }
             else
             {
                 const std::uint32_t count = ShaderParameterComponents(value.type);

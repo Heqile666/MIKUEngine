@@ -1,6 +1,8 @@
 #include "mikupch.h"
 #include "World.h"
 #include "Engine/AssetManagement/ImageDecoder.h"
+#include "Engine/AssetManagement/DdsTexture.h"
+#include <fstream>
 #include "Engine/Core/MikuEngine.h"
 #include "Engine/Core/RenderSystem.h"
 #include "Rendering/Renderer/SceneGpuResources.h"
@@ -10,6 +12,43 @@ namespace MIKU
     bool World::EnsureDefaultShaderTexture(std::string* error)
     {
         return RegisterShaderTexture({}, ShaderDefaultWhiteTexture, error);
+    }
+
+    bool World::RegisterShaderResource(const std::filesystem::path& contentRoot, const std::string& key,
+                                       std::string* error, bool reload)
+    {
+        if (!reload && HasShaderResource(key)) { return true; }
+        const std::filesystem::path asset = std::filesystem::u8path(key);
+        if (key != "zero_buffer" && asset.extension() != ".buffer")
+        { return RegisterShaderTexture(contentRoot, key, error, reload); }
+        std::vector<uint8> data(sizeof(uint32), 0);
+        if (key != "zero_buffer")
+        {
+            std::error_code code;
+            const std::filesystem::path root = std::filesystem::canonical(contentRoot, code);
+            const std::filesystem::path file = code ? std::filesystem::path{} : std::filesystem::canonical(root / asset, code);
+            const std::filesystem::path relative = file.lexically_relative(root);
+            if (code || !IsValidMeshAssetKey(key) || relative.empty() || relative.has_root_path() || *relative.begin() == "..")
+            { return Log::Error("Invalid shader buffer asset: " + key, error); }
+            std::ifstream stream(file, std::ios::binary | std::ios::ate);
+            const std::streamoff length = stream ? static_cast<std::streamoff>(stream.tellg()) : std::streamoff(-1);
+            if (length <= 0 || length > UINT32_MAX || length % sizeof(uint32))
+            { return Log::Error("Invalid shader buffer payload: " + key, error); }
+            data.resize(static_cast<std::size_t>(length));
+            stream.seekg(0);
+            if (!stream.read(reinterpret_cast<char*>(data.data()), length))
+            { return Log::Error("Cannot read shader buffer: " + key, error); }
+        }
+        MikuEngine* engine = MikuEngine::GetInstance();
+        RenderSystem* renderer = engine ? engine->GetSubsystem<RenderSystem>() : nullptr;
+        TextureResource pending;
+        pending.resources = renderer ? renderer->CreateSceneGpuResources() : nullptr;
+        if (!pending.resources) { return Log::Error("Renderer is not initialized", error); }
+        pending.buffer = pending.resources->UploadRawBuffer(key.c_str(), data.data(), static_cast<uint32>(data.size()));
+        if (!pending.buffer) { return Log::Error("Cannot upload shader buffer: " + key, error); }
+        std::swap(shaderResources[key], pending);
+        if (pending.buffer) { UpdateScene(); }
+        return true;
     }
 
     bool World::RegisterShaderTexture(const std::filesystem::path& contentRoot, const std::string& key,
@@ -41,7 +80,9 @@ namespace MIKU
                                  bool linear, bool srgb, std::string* error)
     {
         std::filesystem::path file;
-        const bool builtInWhite = srgb ? key.empty() : key == ShaderDefaultWhiteTexture;
+        const bool whiteCube = key == "white_cube";
+        const bool whiteVolume = key == "white_volume";
+        const bool builtInWhite = (srgb ? key.empty() : key == ShaderDefaultWhiteTexture) || whiteCube || whiteVolume;
         if (!builtInWhite)
         {
             if (contentRoot.empty() || !IsValidMeshAssetKey(key)) { return Log::Error("Invalid texture asset key: " + key, error); }
@@ -56,13 +97,27 @@ namespace MIKU
         MikuEngine* engine = MikuEngine::GetInstance();
         RenderSystem* renderer = engine ? engine->GetSubsystem<RenderSystem>() : nullptr;
         if (!renderer) { return Log::Error("Renderer is not initialized", error); }
-        const DecodedImage image(file);
+        const bool ddsFile = file.extension() == ".dds";
+        const std::optional<DdsTexture> dds = ddsFile ? DdsTexture::Load(file, error) : std::optional<DdsTexture>{};
+        if (ddsFile && !dds) { return false; }
+        const DecodedImage image(ddsFile ? std::filesystem::path{} : file);
         if (!image.Data()) { return Log::Error(image.GetError(), error); }
         const auto upload = [&](TextureColorSpace space, TextureResource& texture) {
             texture.resources = renderer->CreateSceneGpuResources();
             if (!texture.resources) { return Log::Error("Renderer is not initialized", error); }
             const char* label = key.empty() ? "Default model base color" : key.c_str();
-            texture.view = texture.resources->UploadColorTexture(label, image.Data(), image.GetWidth(), image.GetHeight(), space);
+            if (dds) { texture.view = texture.resources->UploadTexture(label, dds->description, dds->pixels.data()); }
+            else if (whiteCube || whiteVolume)
+            {
+                RenderBackendTextureDesc description = whiteCube ? RenderBackendTextureDesc::CreateCube(1, RenderBackendTextureFormat::R8G8B8A8Unorm,
+                    RenderBackendTextureCreateFlags::ShaderResource) : RenderBackendTextureDesc::Create3D(1, 1, 1,
+                    RenderBackendTextureFormat::R8G8B8A8Unorm, RenderBackendTextureCreateFlags::ShaderResource);
+                description.flags = RenderBackendTextureCreateFlags::ShaderResource;
+                description.initialState = RenderBackendResourceState::ShaderResource;
+                const uint8 white[24] = {255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255};
+                texture.view = texture.resources->UploadTexture(label, description, white);
+            }
+            else { texture.view = texture.resources->UploadColorTexture(label, image.Data(), image.GetWidth(), image.GetHeight(), space); }
             if (!texture.view) { return Log::Error("Cannot upload texture: " + key, error); }
             return true;
         };
@@ -74,7 +129,7 @@ namespace MIKU
             color.alpha = AlphaMask::FromImage(image);
         }
         // Publish all requested views together. Existing batches may still reference both old views.
-        if (linear) { std::swap(shaderTextures[key], raw); }
+        if (linear) { std::swap(shaderResources[key], raw); }
         if (srgb) { std::swap(modelTextures[key], color); }
         if (raw.view || color.view) { UpdateScene(); }
         return true;
@@ -91,9 +146,10 @@ namespace MIKU
     std::vector<std::string> World::GetShaderTextureKeys() const
     {
         std::vector<std::string> result;
-        for (const TextureMap::value_type& entry : shaderTextures)
+        for (const TextureMap::value_type& entry : shaderResources)
         {
-            if (entry.first != ShaderDefaultWhiteTexture) { result.push_back(entry.first); }
+            if (entry.second.view && entry.first != ShaderDefaultWhiteTexture && entry.first != "white_cube" && entry.first != "white_volume")
+            { result.push_back(entry.first); }
         }
         return result;
     }
@@ -126,12 +182,15 @@ namespace MIKU
 
     void World::DiscardUnusedShaderTexture(const std::string& key)
     {
-        if (key == ShaderDefaultWhiteTexture || !HasShaderTexture(key)) { return; }
+        if (key == ShaderDefaultWhiteTexture || key == "white_cube" || key == "white_volume" || key == "zero_buffer" || !HasShaderResource(key)) { return; }
         const auto usesTexture = [&key](const ShaderParameterValues& values) {
             return std::any_of(values.begin(), values.end(), [&key](const ShaderParameterValues::value_type& entry) {
-                return entry.second.type == ShaderParameterType::Texture2D && entry.second.texture == key;
+                return IsShaderResourceParameter(entry.second.type) && entry.second.texture == key;
             });
         };
+        if (usesTexture(entities.GetRenderSettings().postProcessParameters)) { return; }
+        if (usesTexture(entities.GetRenderSettings().shadingMaskParameters)) { return; }
+        if (usesTexture(entities.GetRenderSettings().lightingParameters)) { return; }
         for (const MeshAssetMap::value_type& entry : assets)
         {
             const std::vector<ShaderParameterValues>& slots = entry.second.info.slotParameters;
@@ -146,6 +205,6 @@ namespace MIKU
             { if (usesTexture(slot.second.shaderParameters)) { return; } }
         }
         UpdateScene();
-        shaderTextures.erase(key);
+        shaderResources.erase(key);
     }
 }

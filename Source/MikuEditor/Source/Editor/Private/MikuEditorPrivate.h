@@ -1,4 +1,5 @@
 #pragma once
+#include "Framework/Diagnostics/FrameTimings.h"
 #include "Editor/MikuEditor.h"
 #include "Foundation/FundamentalTypes.h"
 #include "Rendering/Renderer/SceneRenderTarget.h"
@@ -111,9 +112,14 @@ namespace MIKU
         std::filesystem::path scenePath;
         std::string sceneFileStatus;
         std::filesystem::path shaderDirectory;
+        std::filesystem::path pipelineCacheDirectory;
         std::filesystem::path capturePath;
         std::filesystem::path uiCapturePath;
         uint32 frameLimit = 0;
+        uint32 requestedRenderWidth = 0;
+        uint32 requestedRenderHeight = 0;
         bool gpuValidation = false;
+        bool cpuValidation = false;
+        FrameTimings frameTimings;
     };
 }

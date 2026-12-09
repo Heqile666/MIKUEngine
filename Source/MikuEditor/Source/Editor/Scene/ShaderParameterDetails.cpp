@@ -189,7 +189,7 @@ namespace MIKU::Inspector
         {
             const ShaderParameterValue& effective = ResolveShaderParameterValue(parameter, imported,
                 primary.shaderParameters, SlotValues(primary, slot));
-            const bool isTexture = effective.type == ShaderParameterType::Texture2D;
+            const bool isTexture = IsShaderResourceParameter(effective.type);
             const std::string_view origin = isTexture ? TextureOrigin(effective, parameter, imported, primary.shaderParameters) : std::string_view{};
             bool mixed = false;
             bool mixedOrigin = false;

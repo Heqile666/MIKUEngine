@@ -76,6 +76,12 @@ namespace MIKU
     class RenderGraphPersistentBuffer
     {
     public:
+        RenderGraphPersistentBuffer(const char* name, RenderBackend* backend, const RenderBackendBufferDescription& desc, RenderBackendBufferHandle handle)
+            : RenderGraphPersistentBuffer(name, desc, handle)
+        {
+            if (backend && handle && EnumClassHasFlags(desc.flags, RenderBackendBufferCreateFlags::ShaderResource))
+            { shaderResourceIndex = backend->GetBufferSRVBindlessResourceDescriptorIndex(handle); }
+        }
         RenderGraphPersistentBuffer(const char* name, const RenderBackendBufferDescription& desc, RenderBackendBufferHandle handle)
             : active(false)
             , state(EnumClassHasFlags(desc.flags, RenderBackendBufferCreateFlags::Readback)
@@ -102,6 +108,7 @@ namespace MIKU
         {
             return desc;
         }
+        int32 GetShaderResourceIndex() const { return shaderResourceIndex; }
     private:
         friend class RenderGraphResourcePool;
         friend class RenderGraph;
@@ -111,6 +118,7 @@ namespace MIKU
         std::string name;
         RenderBackendBufferDescription desc;
         RenderBackendBufferHandle handle;
+        int32 shaderResourceIndex = -1;
     };
 
     class RenderGraphStagingBuffer : public RenderGraphPersistentBuffer

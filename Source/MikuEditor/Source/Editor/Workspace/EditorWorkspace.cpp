@@ -409,7 +409,7 @@ namespace MIKU
 
                 ToolbarDivider();
                 if (EditorIcons::ToolButton("Open RenderDocBread", Icon::Layers, full ? "Attach to Editor" : "Attach",
-                                            "Connect RenderDocBread to this editor to capture and inspect GPU frames", false, document.renderDocIcon))
+                                            "Connect to this editor in --renderdoc capture mode", false, document.renderDocIcon))
                 { actions.tool = WorkspaceTool::OpenRenderDocBread; }
                 ImGui::SameLine();
                 if (EditorIcons::ToolButton("Launch RenderDocBread standalone", Icon::RestoreWindow, full ? "Launch RenderDoc Standalone" : "Launch",

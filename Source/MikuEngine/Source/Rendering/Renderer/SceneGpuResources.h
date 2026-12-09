@@ -1,6 +1,7 @@
 #pragma once
 #include "Foundation/FundamentalTypes.h"
 #include "MeshVertexRange.h"
+#include "Rendering/RenderBackend/RenderBackendTypes.h"
 #include <memory>
 #include <vector>
 
@@ -25,6 +26,8 @@ namespace MIKU
 
         RenderGraphPersistentTexture* UploadColorTexture(const char* name, const uint8* rgba, uint32 width, uint32 height,
                                                          TextureColorSpace colorSpace = TextureColorSpace::Srgb);
+        RenderGraphPersistentTexture* UploadTexture(const char* name, const RenderBackendTextureDesc& description, const void* pixels);
+        RenderGraphPersistentBuffer* UploadRawBuffer(const char* name, const void* data, uint32 byteSize);
         RenderGraphPersistentBuffer* UploadVertices(MemoryArena& arena, const void* vertices, uint32 stride, uint32 count,
                                                   bool frameOwnsUpload = false);
 
@@ -41,5 +44,6 @@ namespace MIKU
         RenderGraphResourcePool& pool;
         RenderGraphPersistentBuffer* vertexBuffer = nullptr;
         std::vector<std::unique_ptr<RenderGraphPersistentTexture>> textures;
+        std::vector<std::unique_ptr<RenderGraphPersistentBuffer>> buffers;
     };
 }

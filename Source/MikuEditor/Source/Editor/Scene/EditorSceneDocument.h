@@ -10,6 +10,7 @@ namespace MIKU
     class RuntimeAssetDatabase;
     struct AnimationClip;
     class World;
+    class AssetLoadProgress;
 
     class EditorSceneDocument
     {
@@ -33,8 +34,8 @@ namespace MIKU
         bool SaveBakedMotion(const std::filesystem::path& destination, const std::filesystem::path& targetModel,
                              AnimationClip& clip, const std::string& previousSkeleton);
         std::vector<std::filesystem::path> ReferencedFiles() const;
-        bool OpenModel(const std::filesystem::path& file);
-        bool OpenWorld(const std::filesystem::path& file);
+        bool OpenModel(const std::filesystem::path& file, AssetLoadProgress* progress = nullptr);
+        bool OpenWorld(const std::filesystem::path& file, AssetLoadProgress* progress = nullptr);
         SceneEntity AddModel(const std::filesystem::path& file, glm::vec3 position = glm::vec3(0.0f));
         bool Save();
         bool WriteRecoveryCopy(const std::filesystem::path& backup);
@@ -55,18 +56,19 @@ namespace MIKU
             std::vector<std::string> models, shaders, textures, modelTextures, animations;
         };
         std::filesystem::path ResolveScenePath(const std::filesystem::path& file);
-        bool ReplaceFromFile(const std::filesystem::path& file);
+        bool ReplaceFromFile(const std::filesystem::path& file, AssetLoadProgress* progress = nullptr);
         bool WriteScene(const std::filesystem::path& destination);
         std::filesystem::path ResolveContentFile(const std::filesystem::path& file);
         std::filesystem::path FindLegacyMesh(const std::filesystem::path& worldFile, const std::filesystem::path& primary);
         bool ReadWorld(const std::filesystem::path& path, EntityRegistry& pending, const std::filesystem::path& primary,
-                       NewlyRegisteredAssets& newAssets);
+                       NewlyRegisteredAssets& newAssets, AssetLoadProgress* progress = nullptr);
         bool ApplyShader(const std::filesystem::path& file, const std::vector<SceneEntity>& targets,
                          const std::string& slot, bool* changed);
-        bool RegisterShader(std::string& key, std::vector<std::string>& newAssets);
-        bool RegisterParameterTextures(const ShaderParameterValues& values, std::vector<std::string>& newTextures);
+        bool RegisterShader(std::string& key, std::vector<std::string>& newAssets, AssetLoadProgress* progress = nullptr);
+        bool RegisterParameterTextures(const ShaderParameterValues& values, std::vector<std::string>& newTextures,
+                                       AssetLoadProgress* progress = nullptr);
         bool RegisterModel(const std::filesystem::path& file, const std::filesystem::path& primary,
-                           std::string& key, NewlyRegisteredAssets* newAssets = nullptr);
+                           std::string& key, NewlyRegisteredAssets* newAssets = nullptr, AssetLoadProgress* progress = nullptr);
         void DiscardNewAssets(const NewlyRegisteredAssets& assets);
         std::string error;
         World& world;

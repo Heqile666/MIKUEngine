@@ -1,0 +1,644 @@
+{
+  "assetName": "Laevatein",
+  "displayName": "莱万汀",
+  "assetDirectory": "Characters/Laevatein",
+  "sceneFile": "Scenes/Laevatein.scene",
+  "cameraEvent": 621,
+  "keyLight": {
+    "direction": [
+      -0.18001675605773926,
+      -0.5299192667007446,
+      -0.8287216424942017
+    ],
+    "color": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "intensity": 1.0,
+    "shadowBias": {
+      "slope": 0.005116001237183809,
+      "normal": 0.010232002474367619,
+      "depth": 0.0017053337069228292
+    }
+  },
+  "materials": {
+    "602": {
+      "displayName": "Skin",
+      "shader": "../../Shaders/Characters/Laevatein/Skin.hlsl",
+      "parameters": {
+        "DataBinding0_17": "SourceData/buffer_2955ff5429dc058f.buffer",
+        "DataBinding0_53": "SourceData/buffer_93a9209c29bc20db.buffer",
+        "TextureBinding1_2": "SourceData/texture_86533.dds",
+        "TextureBinding1_1": "SourceData/texture_62125.dds",
+        "TextureBinding0_41": "SourceData/texture_948.dds",
+        "TextureBinding1_4": "SourceData/texture_77909.dds",
+        "TextureBinding1_3": "SourceData/texture_77583.dds",
+        "TextureBinding0_29": "SourceData/texture_165.dds"
+      },
+      "customAttributes": [
+        "_output2",
+        "_output3",
+        "_output4",
+        "_output5",
+        "_output6",
+        "_output7",
+        "_output8"
+      ],
+      "copyRenderState": true,
+      "depthPrepass": true,
+      "prepassStencilReference": 36,
+      "prepass": {
+        "depthCompare": "greaterOrEqual",
+        "depthWrite": true,
+        "stencil": {
+          "reference": 36,
+          "compare": "always",
+          "readMask": 255,
+          "writeMask": 255,
+          "pass": "replace",
+          "fail": "keep",
+          "depthFail": "keep"
+        },
+        "normalWrite": true
+      }
+    },
+    "607": {
+      "displayName": "Eyes",
+      "shader": "../../Shaders/Characters/Laevatein/Eyes.hlsl",
+      "parameters": {
+        "DataBinding0_17": "SourceData/buffer_2955ff5429dc058f.buffer",
+        "DataBinding0_53": "SourceData/buffer_93a9209c29bc20db.buffer",
+        "TextureBinding1_2": "SourceData/texture_102719.dds",
+        "TextureBinding0_41": "SourceData/texture_948.dds",
+        "TextureBinding1_3": "SourceData/texture_78066.dds",
+        "TextureBinding1_1": "SourceData/texture_86527.dds",
+        "TextureBinding0_29": "SourceData/texture_165.dds"
+      },
+      "customAttributes": [
+        "_output2",
+        "_output3",
+        "_output4",
+        "_output5",
+        "_output6",
+        "_output7"
+      ],
+      "copyRenderState": true,
+      "depthPrepass": true,
+      "prepassStencilReference": 52,
+      "prepass": {
+        "depthCompare": "greaterOrEqual",
+        "depthWrite": true,
+        "stencil": {
+          "reference": 52,
+          "compare": "always",
+          "readMask": 255,
+          "writeMask": 255,
+          "pass": "replace",
+          "fail": "keep",
+          "depthFail": "keep"
+        },
+        "normalWrite": true
+      }
+    },
+    "612": {
+      "displayName": "Eyelashes",
+      "shader": "../../Shaders/Characters/Laevatein/Eyelashes.hlsl",
+      "parameters": {
+        "DataBinding0_17": "SourceData/buffer_2955ff5429dc058f.buffer",
+        "DataBinding0_53": "SourceData/buffer_93a9209c29bc20db.buffer",
+        "TextureBinding1_2": "SourceData/texture_102719.dds",
+        "TextureBinding1_1": "SourceData/texture_62125.dds",
+        "TextureBinding0_41": "SourceData/texture_948.dds",
+        "TextureBinding1_3": "SourceData/texture_77958.dds",
+        "TextureBinding0_29": "SourceData/texture_165.dds"
+      },
+      "customAttributes": [
+        "_output2",
+        "_output4",
+        "_output5",
+        "_output6",
+        "_output7"
+      ],
+      "copyRenderState": true,
+      "depthPrepass": true,
+      "prepassStencilReference": 52,
+      "prepass": {
+        "depthCompare": "greaterOrEqual",
+        "depthWrite": true,
+        "stencil": {
+          "reference": 52,
+          "compare": "always",
+          "readMask": 255,
+          "writeMask": 255,
+          "pass": "replace",
+          "fail": "keep",
+          "depthFail": "keep"
+        },
+        "normalWrite": true
+      }
+    },
+    "617": {
+      "secondaryUV": "_output4",
+      "parameters": {
+        "DataBinding0_17": "SourceData/buffer_2955ff5429dc058f.buffer",
+        "DataBinding0_53": "SourceData/buffer_93a9209c29bc20db.buffer",
+        "TextureBinding1_6": "SourceData/texture_103071.dds",
+        "TextureBinding1_3": "SourceData/texture_103069.dds",
+        "TextureBinding0_46": "SourceData/texture_925.dds",
+        "TextureBinding0_43": "SourceData/texture_42489.dds",
+        "TextureBinding0_41": "SourceData/texture_948.dds",
+        "TextureBinding1_8": "SourceData/texture_76738.dds",
+        "TextureBinding1_4": "SourceData/texture_76747.dds",
+        "TextureBinding1_7": "SourceData/texture_75944.dds",
+        "TextureBinding1_5": "SourceData/texture_76723.dds",
+        "TextureBinding0_47": "SourceData/texture_93459.dds",
+        "TextureBinding1_1": "SourceData/texture_165.dds",
+        "TextureBinding1_2": "SourceData/texture_86620.dds",
+        "TextureBinding0_29": "SourceData/texture_165.dds"
+      },
+      "displayName": "Garment details",
+      "shader": "../../Shaders/Characters/Laevatein/GarmentDetails.hlsl",
+      "customAttributes": [
+        "_output2",
+        "_output3",
+        "_output4",
+        "_output5",
+        "_output6",
+        "_output7",
+        "_output8"
+      ],
+      "copyRenderState": true,
+      "depthPrepass": true,
+      "prepassStencilReference": 36,
+      "prepass": {
+        "depthCompare": "greaterOrEqual",
+        "depthWrite": true,
+        "stencil": {
+          "reference": 36,
+          "compare": "always",
+          "readMask": 255,
+          "writeMask": 255,
+          "pass": "replace",
+          "fail": "keep",
+          "depthFail": "keep"
+        },
+        "normalWrite": true
+      }
+    },
+    "621": {
+      "secondaryUV": "_output4",
+      "parameters": {
+        "DataBinding0_17": "SourceData/buffer_2955ff5429dc058f.buffer",
+        "DataBinding0_53": "SourceData/buffer_93a9209c29bc20db.buffer",
+        "TextureBinding1_6": "SourceData/texture_103071.dds",
+        "TextureBinding1_3": "SourceData/texture_103069.dds",
+        "TextureBinding0_46": "SourceData/texture_925.dds",
+        "TextureBinding0_43": "SourceData/texture_42489.dds",
+        "TextureBinding0_41": "SourceData/texture_948.dds",
+        "TextureBinding1_8": "SourceData/texture_76738.dds",
+        "TextureBinding1_4": "SourceData/texture_76747.dds",
+        "TextureBinding1_7": "SourceData/texture_75944.dds",
+        "TextureBinding1_5": "SourceData/texture_76723.dds",
+        "TextureBinding0_47": "SourceData/texture_93459.dds",
+        "TextureBinding1_1": "SourceData/texture_165.dds",
+        "TextureBinding1_2": "SourceData/texture_62449.dds",
+        "TextureBinding0_29": "SourceData/texture_165.dds"
+      },
+      "displayName": "Clothing",
+      "shader": "../../Shaders/Characters/Laevatein/Clothing.hlsl",
+      "customAttributes": [
+        "_output2",
+        "_output3",
+        "_output4",
+        "_output5",
+        "_output6",
+        "_output7",
+        "_output8"
+      ],
+      "copyRenderState": true,
+      "depthPrepass": true,
+      "prepassStencilReference": 36,
+      "prepass": {
+        "depthCompare": "greaterOrEqual",
+        "depthWrite": true,
+        "stencil": {
+          "reference": 36,
+          "compare": "always",
+          "readMask": 255,
+          "writeMask": 255,
+          "pass": "replace",
+          "fail": "keep",
+          "depthFail": "keep"
+        },
+        "normalWrite": true
+      }
+    },
+    "626": {
+      "displayName": "Face",
+      "shader": "../../Shaders/Characters/Laevatein/Face.hlsl",
+      "parameters": {
+        "DataBinding0_17": "SourceData/buffer_2955ff5429dc058f.buffer",
+        "DataBinding0_53": "SourceData/buffer_93a9209c29bc20db.buffer",
+        "TextureBinding1_6": "SourceData/texture_86533.dds",
+        "TextureBinding1_4": "SourceData/texture_86540.dds",
+        "TextureBinding1_1": "SourceData/texture_62125.dds",
+        "TextureBinding0_45": "SourceData/texture_41495.dds",
+        "TextureBinding0_44": "SourceData/texture_87903.dds",
+        "TextureBinding0_41": "SourceData/texture_948.dds",
+        "TextureBinding1_7": "SourceData/texture_77958.dds",
+        "TextureBinding1_3": "SourceData/texture_62398.dds",
+        "TextureBinding1_2": "SourceData/texture_76840.dds",
+        "TextureBinding0_29": "SourceData/texture_165.dds"
+      },
+      "customAttributes": [
+        "_output2",
+        "_output3",
+        "_output4",
+        "_output5",
+        "_output6",
+        "_output7"
+      ],
+      "copyRenderState": true,
+      "depthPrepass": true,
+      "prepassStencilReference": 36,
+      "prepass": {
+        "depthCompare": "greaterOrEqual",
+        "depthWrite": true,
+        "stencil": {
+          "reference": 36,
+          "compare": "always",
+          "readMask": 255,
+          "writeMask": 255,
+          "pass": "replace",
+          "fail": "keep",
+          "depthFail": "keep"
+        },
+        "normalWrite": true
+      }
+    },
+    "631": {
+      "displayName": "Weapon",
+      "shader": "../../Shaders/Characters/Laevatein/Weapon.hlsl",
+      "parameters": {
+        "DataBinding0_17": "SourceData/buffer_2955ff5429dc058f.buffer",
+        "DataBinding0_53": "SourceData/buffer_93a9209c29bc20db.buffer",
+        "TextureBinding1_5": "SourceData/texture_103071.dds",
+        "TextureBinding1_1": "SourceData/texture_103069.dds",
+        "TextureBinding1_2": "SourceData/texture_89611.dds",
+        "TextureBinding0_46": "SourceData/texture_925.dds",
+        "TextureBinding0_43": "SourceData/texture_42489.dds",
+        "TextureBinding0_41": "SourceData/texture_948.dds",
+        "TextureBinding1_7": "SourceData/texture_77083.dds",
+        "TextureBinding1_3": "SourceData/texture_77034.dds",
+        "TextureBinding1_6": "SourceData/texture_77060.dds",
+        "TextureBinding1_4": "SourceData/texture_77048.dds",
+        "TextureBinding0_47": "SourceData/texture_93459.dds",
+        "TextureBinding0_29": "SourceData/texture_165.dds"
+      },
+      "customAttributes": [
+        "_output2",
+        "_output3",
+        "_output4",
+        "_output5",
+        "_output6",
+        "_output7"
+      ],
+      "copyRenderState": true,
+      "depthPrepass": true,
+      "prepassStencilReference": 36,
+      "prepass": {
+        "depthCompare": "greaterOrEqual",
+        "depthWrite": true,
+        "stencil": {
+          "reference": 36,
+          "compare": "always",
+          "readMask": 255,
+          "writeMask": 255,
+          "pass": "replace",
+          "fail": "keep",
+          "depthFail": "keep"
+        },
+        "normalWrite": true
+      }
+    },
+    "636": {
+      "displayName": "Metal fittings",
+      "shader": "../../Shaders/Characters/Laevatein/MetalFittings.hlsl",
+      "parameters": {
+        "DataBinding0_17": "SourceData/buffer_2955ff5429dc058f.buffer",
+        "DataBinding0_53": "SourceData/buffer_93a9209c29bc20db.buffer",
+        "TextureBinding1_3": "SourceData/texture_103071.dds",
+        "TextureBinding1_1": "SourceData/texture_103069.dds",
+        "TextureBinding0_46": "SourceData/texture_925.dds",
+        "TextureBinding0_43": "SourceData/texture_42489.dds",
+        "TextureBinding0_41": "SourceData/texture_948.dds",
+        "TextureBinding1_5": "SourceData/texture_76998.dds",
+        "TextureBinding1_2": "SourceData/texture_76961.dds",
+        "TextureBinding1_4": "SourceData/texture_76993.dds",
+        "TextureBinding0_47": "SourceData/texture_93459.dds",
+        "TextureBinding0_29": "SourceData/texture_165.dds"
+      },
+      "customAttributes": [
+        "_output2",
+        "_output3",
+        "_output4",
+        "_output5",
+        "_output6",
+        "_output7"
+      ],
+      "copyRenderState": true,
+      "depthPrepass": true,
+      "prepassStencilReference": 36,
+      "prepass": {
+        "depthCompare": "greaterOrEqual",
+        "depthWrite": true,
+        "stencil": {
+          "reference": 36,
+          "compare": "always",
+          "readMask": 255,
+          "writeMask": 255,
+          "pass": "replace",
+          "fail": "keep",
+          "depthFail": "keep"
+        },
+        "normalWrite": true
+      }
+    },
+    "641": {
+      "displayName": "Hair",
+      "shader": "../../Shaders/Characters/Laevatein/Hair.hlsl",
+      "parameters": {
+        "DataBinding0_17": "SourceData/buffer_2955ff5429dc058f.buffer",
+        "DataBinding0_53": "SourceData/buffer_93a9209c29bc20db.buffer",
+        "TextureBinding1_4": "SourceData/texture_86503.dds",
+        "TextureBinding1_5": "SourceData/texture_44029.dds",
+        "TextureBinding1_2": "SourceData/texture_62404.dds",
+        "TextureBinding0_41": "SourceData/texture_948.dds",
+        "TextureBinding1_6": "SourceData/texture_77040.dds",
+        "TextureBinding1_3": "SourceData/texture_77023.dds",
+        "TextureBinding1_1": "SourceData/texture_86668.dds",
+        "TextureBinding0_29": "SourceData/texture_165.dds",
+        "DepthNormals_TextureBinding1_2": "SourceData/texture_86677.dds"
+      },
+      "customAttributes": [
+        "_output2",
+        "_output3",
+        "_output4",
+        "_output5",
+        "_output6",
+        "_output7",
+        "_output8"
+      ],
+      "copyRenderState": true,
+      "depthPrepass": true,
+      "prepassStencilReference": 36,
+      "prepass": {
+        "depthCompare": "greaterOrEqual",
+        "depthWrite": true,
+        "stencil": {
+          "reference": 36,
+          "compare": "greaterOrEqual",
+          "readMask": 16,
+          "writeMask": 239,
+          "pass": "replace",
+          "fail": "keep",
+          "depthFail": "keep"
+        },
+        "normalWrite": true
+      }
+    },
+    "768": {
+      "displayName": "Translucent clothing",
+      "shader": "../../Shaders/Characters/Laevatein/TranslucentClothing.hlsl",
+      "parameters": {
+        "DataBinding0_17": "SourceData/buffer_2955ff5429dc058f.buffer",
+        "DataBinding0_52": "SourceData/buffer_93a9209c29bc20db.buffer",
+        "TextureBinding1_3": "SourceData/texture_62422.dds",
+        "TextureBinding1_1": "SourceData/texture_103069.dds",
+        "TextureBinding0_45": "SourceData/texture_925.dds",
+        "TextureBinding0_42": "SourceData/texture_42489.dds",
+        "TextureBinding0_40": "SourceData/texture_948.dds",
+        "TextureBinding1_5": "SourceData/texture_76738.dds",
+        "TextureBinding1_2": "SourceData/texture_76747.dds",
+        "TextureBinding1_4": "SourceData/texture_75944.dds",
+        "TextureBinding0_46": "SourceData/texture_93459.dds",
+        "TextureBinding0_28": "SourceData/texture_165.dds"
+      },
+      "customAttributes": [
+        "_output2",
+        "_output3",
+        "_output4",
+        "_output5",
+        "_output6",
+        "_output7"
+      ],
+      "copyRenderState": true,
+      "depthPrepass": false,
+      "translucencySortPriority": 5
+    }
+  },
+  "renderSettings": {
+    "hdr": true,
+    "toneMapping": true,
+    "exposure": 0.75,
+    "backgroundTop": [
+      0.48,
+      0.48,
+      0.46
+    ],
+    "backgroundBottom": [
+      0.29,
+      0.3,
+      0.29
+    ],
+    "bloomIntensity": 0.14,
+    "bloomThreshold": 0.5225216150283813,
+    "outlineWidth": 0,
+    "outlineColor": [
+      0.016,
+      0.009,
+      0.022
+    ],
+    "outlineNormalThreshold": 0.65,
+    "outlineDepthThreshold": 0.008,
+    "shadows": true,
+    "shadowResolution": 2048,
+    "shadowBias": 0.0015,
+    "shadowStrength": 0.65,
+    "antiAliasing": true,
+    "postProcessShader": "Shaders/PostProcess/DisplayTransform/DisplayTransform.hlsl",
+    "postProcessParameters": {
+      "TextureBinding3_2": "Environments/StudioBackdrop/SourceData/texture_63981.dds"
+    },
+    "shadowProjection": {
+      "worldToClip": [
+        -1.12790384091307,
+        0.08412509234238601,
+        -0.055722470762776775,
+        0.0,
+        -0.009427884817813158,
+        0.7518050038695075,
+        0.21527141307499323,
+        0.0,
+        -0.1986563244378657,
+        -0.5133131745583263,
+        0.3061570619548084,
+        0.0,
+        -0.020093873549228647,
+        -0.8354083114728041,
+        0.2815842824341317,
+        1.0
+      ],
+      "atlasExtent": [
+        4096,
+        2048
+      ],
+      "viewport": [
+        0,
+        1024,
+        1024,
+        1024
+      ],
+      "highPrecisionDepth": false,
+      "referenceDirection": [
+        0.1472619626873242,
+        -0.5689141696340825,
+        -0.8091048813524879
+      ]
+    },
+    "shadingMaskShader": "Shaders/Lighting/CharacterShadows/CharacterShadows.hlsl",
+    "shadingMaskParameters": {},
+    "lightingShader": "Shaders/Lighting/StudioLighting/StudioLighting.hlsl",
+    "lightingParameters": {
+      "TextureBinding3_6": "Environments/StudioLighting/SourceData/texture_74963.dds"
+    },
+    "lightingDownsample": 2,
+    "bloomKnee": 0.5,
+    "bloomScatter": 0.7699999809265137,
+    "bloomMipCount": 9,
+    "highPrecisionColor": false,
+    "temporalAA": {
+      "historyWeight": 0.95,
+      "varianceGamma": 1.25,
+      "depthThreshold": 0.01,
+      "sampleCount": 8
+    },
+    "farDepthOfField": {
+      "startDistance": 9,
+      "endDistance": 20,
+      "maxBlurRadius": 1.8,
+      "temporalWeight": 0.95
+    }
+  },
+  "captureSha256": "ba4f8b272aab5d6a26b098feecd3e15b0be7f9b988fd50e74f96219ba3309b9e",
+  "additionalEntities": [
+    {
+      "name": "Studio backdrop",
+      "visible": true,
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotationDegrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "meshRenderer": {
+        "asset": "Environments/StudioBackdrop/StudioBackdrop.gltf",
+        "castsShadow": false,
+        "isSky": true
+      }
+    },
+    {
+      "name": "Studio atmosphere",
+      "visible": true,
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotationDegrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "meshRenderer": {
+        "asset": "Environments/StudioEffects/StudioEffects.gltf",
+        "castsShadow": false,
+        "includeInSceneBounds": false
+      }
+    },
+    {
+      "name": "Studio floor",
+      "visible": true,
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotationDegrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "meshRenderer": {
+        "asset": "Environments/StudioFloor/StudioFloor.gltf",
+        "castsShadow": false,
+        "includeInSceneBounds": false
+      }
+    },
+    {
+      "name": "Character surface layers",
+      "visible": true,
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotationDegrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "meshRenderer": {
+        "asset": "Characters/LaevateinLayers/LaevateinLayers.gltf",
+        "castsShadow": false,
+        "includeInSceneBounds": false
+      },
+      "parent": 0
+    }
+  ],
+  "lightingRig": "SourceAssets/Laevatein/LightingRig.json",
+  "keyLightName": "Character key"
+}

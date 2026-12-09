@@ -1,0 +1,326 @@
+{
+  "380": {
+    "backFace": {
+      "compareMask": 255,
+      "depthFailOperation": 0,
+      "failOperation": 0,
+      "function": 1,
+      "passOperation": 2,
+      "reference": 52,
+      "writeMask": 255
+    },
+    "depthBoundsEnable": false,
+    "depthFunction": 5,
+    "depthTestEnable": true,
+    "depthWriteEnable": true,
+    "frontFace": {
+      "compareMask": 255,
+      "depthFailOperation": 0,
+      "failOperation": 0,
+      "function": 1,
+      "passOperation": 2,
+      "reference": 52,
+      "writeMask": 255
+    },
+    "maxDepthBounds": 1.0,
+    "minDepthBounds": 0.0,
+    "stencilTestEnable": true
+  },
+  "385": {
+    "backFace": {
+      "compareMask": 255,
+      "depthFailOperation": 0,
+      "failOperation": 0,
+      "function": 1,
+      "passOperation": 2,
+      "reference": 52,
+      "writeMask": 255
+    },
+    "depthBoundsEnable": false,
+    "depthFunction": 5,
+    "depthTestEnable": true,
+    "depthWriteEnable": true,
+    "frontFace": {
+      "compareMask": 255,
+      "depthFailOperation": 0,
+      "failOperation": 0,
+      "function": 1,
+      "passOperation": 2,
+      "reference": 52,
+      "writeMask": 255
+    },
+    "maxDepthBounds": 1.0,
+    "minDepthBounds": 0.0,
+    "stencilTestEnable": true
+  },
+  "391": {
+    "backFace": {
+      "compareMask": 255,
+      "depthFailOperation": 0,
+      "failOperation": 0,
+      "function": 1,
+      "passOperation": 2,
+      "reference": 36,
+      "writeMask": 255
+    },
+    "depthBoundsEnable": false,
+    "depthFunction": 5,
+    "depthTestEnable": true,
+    "depthWriteEnable": true,
+    "frontFace": {
+      "compareMask": 255,
+      "depthFailOperation": 0,
+      "failOperation": 0,
+      "function": 1,
+      "passOperation": 2,
+      "reference": 36,
+      "writeMask": 255
+    },
+    "maxDepthBounds": 1.0,
+    "minDepthBounds": 0.0,
+    "stencilTestEnable": true
+  },
+  "396": {
+    "backFace": {
+      "compareMask": 255,
+      "depthFailOperation": 0,
+      "failOperation": 0,
+      "function": 1,
+      "passOperation": 2,
+      "reference": 36,
+      "writeMask": 255
+    },
+    "depthBoundsEnable": false,
+    "depthFunction": 5,
+    "depthTestEnable": true,
+    "depthWriteEnable": true,
+    "frontFace": {
+      "compareMask": 255,
+      "depthFailOperation": 0,
+      "failOperation": 0,
+      "function": 1,
+      "passOperation": 2,
+      "reference": 36,
+      "writeMask": 255
+    },
+    "maxDepthBounds": 1.0,
+    "minDepthBounds": 0.0,
+    "stencilTestEnable": true
+  },
+  "400": {
+    "backFace": {
+      "compareMask": 255,
+      "depthFailOperation": 0,
+      "failOperation": 0,
+      "function": 1,
+      "passOperation": 2,
+      "reference": 36,
+      "writeMask": 255
+    },
+    "depthBoundsEnable": false,
+    "depthFunction": 5,
+    "depthTestEnable": true,
+    "depthWriteEnable": true,
+    "frontFace": {
+      "compareMask": 255,
+      "depthFailOperation": 0,
+      "failOperation": 0,
+      "function": 1,
+      "passOperation": 2,
+      "reference": 36,
+      "writeMask": 255
+    },
+    "maxDepthBounds": 1.0,
+    "minDepthBounds": 0.0,
+    "stencilTestEnable": true
+  },
+  "405": {
+    "backFace": {
+      "compareMask": 255,
+      "depthFailOperation": 0,
+      "failOperation": 0,
+      "function": 1,
+      "passOperation": 2,
+      "reference": 36,
+      "writeMask": 255
+    },
+    "depthBoundsEnable": false,
+    "depthFunction": 5,
+    "depthTestEnable": true,
+    "depthWriteEnable": true,
+    "frontFace": {
+      "compareMask": 255,
+      "depthFailOperation": 0,
+      "failOperation": 0,
+      "function": 1,
+      "passOperation": 2,
+      "reference": 36,
+      "writeMask": 255
+    },
+    "maxDepthBounds": 1.0,
+    "minDepthBounds": 0.0,
+    "stencilTestEnable": true
+  },
+  "410": {
+    "backFace": {
+      "compareMask": 255,
+      "depthFailOperation": 0,
+      "failOperation": 0,
+      "function": 1,
+      "passOperation": 2,
+      "reference": 36,
+      "writeMask": 255
+    },
+    "depthBoundsEnable": false,
+    "depthFunction": 5,
+    "depthTestEnable": true,
+    "depthWriteEnable": true,
+    "frontFace": {
+      "compareMask": 255,
+      "depthFailOperation": 0,
+      "failOperation": 0,
+      "function": 1,
+      "passOperation": 2,
+      "reference": 36,
+      "writeMask": 255
+    },
+    "maxDepthBounds": 1.0,
+    "minDepthBounds": 0.0,
+    "stencilTestEnable": true
+  },
+  "415": {
+    "backFace": {
+      "compareMask": 255,
+      "depthFailOperation": 0,
+      "failOperation": 0,
+      "function": 1,
+      "passOperation": 2,
+      "reference": 36,
+      "writeMask": 255
+    },
+    "depthBoundsEnable": false,
+    "depthFunction": 5,
+    "depthTestEnable": true,
+    "depthWriteEnable": true,
+    "frontFace": {
+      "compareMask": 255,
+      "depthFailOperation": 0,
+      "failOperation": 0,
+      "function": 1,
+      "passOperation": 2,
+      "reference": 36,
+      "writeMask": 255
+    },
+    "maxDepthBounds": 1.0,
+    "minDepthBounds": 0.0,
+    "stencilTestEnable": true
+  },
+  "420": {
+    "backFace": {
+      "compareMask": 16,
+      "depthFailOperation": 0,
+      "failOperation": 0,
+      "function": 5,
+      "passOperation": 2,
+      "reference": 36,
+      "writeMask": 239
+    },
+    "depthBoundsEnable": false,
+    "depthFunction": 5,
+    "depthTestEnable": true,
+    "depthWriteEnable": true,
+    "frontFace": {
+      "compareMask": 16,
+      "depthFailOperation": 0,
+      "failOperation": 0,
+      "function": 5,
+      "passOperation": 2,
+      "reference": 36,
+      "writeMask": 239
+    },
+    "maxDepthBounds": 1.0,
+    "minDepthBounds": 0.0,
+    "stencilTestEnable": true
+  },
+  "426": {
+    "backFace": {
+      "compareMask": 16,
+      "depthFailOperation": 0,
+      "failOperation": 0,
+      "function": 5,
+      "passOperation": 2,
+      "reference": 36,
+      "writeMask": 239
+    },
+    "depthBoundsEnable": false,
+    "depthFunction": 5,
+    "depthTestEnable": true,
+    "depthWriteEnable": true,
+    "frontFace": {
+      "compareMask": 16,
+      "depthFailOperation": 0,
+      "failOperation": 0,
+      "function": 5,
+      "passOperation": 2,
+      "reference": 36,
+      "writeMask": 239
+    },
+    "maxDepthBounds": 1.0,
+    "minDepthBounds": 0.0,
+    "stencilTestEnable": true
+  },
+  "432": {
+    "backFace": {
+      "compareMask": 255,
+      "depthFailOperation": 0,
+      "failOperation": 0,
+      "function": 1,
+      "passOperation": 2,
+      "reference": 0,
+      "writeMask": 255
+    },
+    "depthBoundsEnable": false,
+    "depthFunction": 5,
+    "depthTestEnable": true,
+    "depthWriteEnable": true,
+    "frontFace": {
+      "compareMask": 255,
+      "depthFailOperation": 0,
+      "failOperation": 0,
+      "function": 1,
+      "passOperation": 2,
+      "reference": 0,
+      "writeMask": 255
+    },
+    "maxDepthBounds": 1.0,
+    "minDepthBounds": 0.0,
+    "stencilTestEnable": true
+  },
+  "438": {
+    "backFace": {
+      "compareMask": 255,
+      "depthFailOperation": 0,
+      "failOperation": 0,
+      "function": 1,
+      "passOperation": 2,
+      "reference": 5,
+      "writeMask": 255
+    },
+    "depthBoundsEnable": false,
+    "depthFunction": 5,
+    "depthTestEnable": true,
+    "depthWriteEnable": true,
+    "frontFace": {
+      "compareMask": 255,
+      "depthFailOperation": 0,
+      "failOperation": 0,
+      "function": 1,
+      "passOperation": 2,
+      "reference": 5,
+      "writeMask": 255
+    },
+    "maxDepthBounds": 1.0,
+    "minDepthBounds": 0.0,
+    "stencilTestEnable": true
+  }
+}

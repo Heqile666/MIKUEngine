@@ -1,0 +1,586 @@
+{
+  "sourceCaptureSha256": "ba4f8b272aab5d6a26b098feecd3e15b0be7f9b988fd50e74f96219ba3309b9e",
+  "sourceWorldFromProject": [
+    [
+      -0.9992252314412526,
+      0.0018656644567777256,
+      0.039311942242385385,
+      -300.01288626757434
+    ],
+    [
+      1.887241137936053e-10,
+      0.9988757427114112,
+      -0.047404604628808196,
+      300.01465622391635
+    ],
+    [
+      0.03935618408294779,
+      0.0473678746382666,
+      0.9981018220889469,
+      -300.27170279192626
+    ],
+    [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+    ]
+  ],
+  "localLights": [
+    {
+      "name": "Portrait point 01",
+      "visible": true,
+      "transform": {
+        "position": [
+          -0.09322011682375575,
+          1.4915061645938532,
+          0.5587795922285346
+        ],
+        "rotationDegrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "pointLight": {
+        "color": [
+          1.0,
+          0.9052666750169938,
+          0.7874123673338953
+        ],
+        "intensity": 0.3499999940395355,
+        "range": 0.45959470279340786,
+        "inverseSquaredFalloff": true,
+        "falloffExponent": 0.0,
+        "shading": {
+          "model": "default",
+          "diffuseScale": 1.0,
+          "specularScale": 1.0,
+          "threshold": 1.0,
+          "albedoBlend": 1.0,
+          "materialMask": false,
+          "normalInfluence": 0.0
+        },
+        "sourceRadius": 0.800000011920929
+      }
+    },
+    {
+      "name": "Portrait point 02",
+      "visible": true,
+      "transform": {
+        "position": [
+          -0.06409123895826874,
+          1.5455432783318226,
+          0.39378014460358424
+        ],
+        "rotationDegrees": [
+          0.17214776778220234,
+          -93.62981267798864,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "pointLight": {
+        "color": [
+          1.0,
+          0.756462279610898,
+          0.5754442054712146
+        ],
+        "intensity": 0.20000000298023224,
+        "range": 0.17164486640212193,
+        "inverseSquaredFalloff": true,
+        "falloffExponent": 0.0,
+        "shading": {
+          "model": "default",
+          "diffuseScale": 1.0,
+          "specularScale": 1.0,
+          "threshold": 0.0,
+          "albedoBlend": 0.0,
+          "materialMask": false,
+          "normalInfluence": 0.0
+        },
+        "sourceLength": 1.0,
+        "sourceRadius": 0.800000011920929
+      }
+    },
+    {
+      "name": "Portrait point 03",
+      "visible": true,
+      "transform": {
+        "position": [
+          -0.11774348364324105,
+          1.6399308645647064,
+          0.39340368085273036
+        ],
+        "rotationDegrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "pointLight": {
+        "color": [
+          1.0,
+          0.03230738946070713,
+          0.011870393368288145
+        ],
+        "intensity": 0.30000001192092896,
+        "range": 0.20822144021007694,
+        "inverseSquaredFalloff": true,
+        "falloffExponent": 0.0,
+        "shading": {
+          "model": "toon",
+          "diffuseScale": 1.0,
+          "specularScale": 1.0,
+          "threshold": 0.6000000238418579,
+          "albedoBlend": 0.949999988079071,
+          "materialMask": true,
+          "normalInfluence": 0.0
+        },
+        "sourceRadius": 0.800000011920929
+      }
+    },
+    {
+      "name": "Portrait point 04",
+      "visible": true,
+      "transform": {
+        "position": [
+          -0.05734244568218039,
+          1.6311052841744338,
+          0.34777886989862106
+        ],
+        "rotationDegrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "pointLight": {
+        "color": [
+          1.0,
+          0.6694559454917908,
+          0.15357427299022675
+        ],
+        "intensity": 0.5,
+        "range": 0.20822144021007694,
+        "inverseSquaredFalloff": true,
+        "falloffExponent": 0.0,
+        "shading": {
+          "model": "toon",
+          "diffuseScale": 1.0,
+          "specularScale": 1.0,
+          "threshold": 0.6000000238418579,
+          "albedoBlend": 0.949999988079071,
+          "materialMask": true,
+          "normalInfluence": 0.0
+        },
+        "sourceRadius": 0.800000011920929
+      }
+    },
+    {
+      "name": "Portrait point 05",
+      "visible": true,
+      "transform": {
+        "position": [
+          -0.08366140193949001,
+          1.7714056772216746,
+          0.266789389635806
+        ],
+        "rotationDegrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "pointLight": {
+        "color": [
+          1.0,
+          0.7943464914957682,
+          0.35727675755818683
+        ],
+        "intensity": 3.0,
+        "range": 0.14913939931828962,
+        "inverseSquaredFalloff": false,
+        "falloffExponent": 2.0,
+        "shading": {
+          "model": "default",
+          "diffuseScale": 1.0,
+          "specularScale": 1.0,
+          "threshold": 0.0,
+          "albedoBlend": 0.0,
+          "materialMask": false,
+          "normalInfluence": 0.0
+        },
+        "sourceRadius": 0.800000011920929
+      }
+    },
+    {
+      "name": "Portrait point 06",
+      "visible": true,
+      "transform": {
+        "position": [
+          0.22705433603477843,
+          1.5472007764348301,
+          0.22591876345605266
+        ],
+        "rotationDegrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "pointLight": {
+        "color": [
+          1.0,
+          0.7321341832478842,
+          0.5269414583841959
+        ],
+        "intensity": 1.5,
+        "range": 0.26348876431281376,
+        "inverseSquaredFalloff": true,
+        "falloffExponent": 0.0,
+        "shading": {
+          "model": "default",
+          "diffuseScale": 1.0,
+          "specularScale": 1.0,
+          "threshold": 0.0,
+          "albedoBlend": 0.0,
+          "materialMask": false,
+          "normalInfluence": 0.0
+        },
+        "sourceRadius": 0.800000011920929
+      }
+    },
+    {
+      "name": "Portrait point 07",
+      "visible": true,
+      "transform": {
+        "position": [
+          -0.2758111551498327,
+          1.2833194246046087,
+          0.18011926380286747
+        ],
+        "rotationDegrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "pointLight": {
+        "color": [
+          1.0,
+          0.6663832068443298,
+          0.6969451308250427
+        ],
+        "intensity": 2.0,
+        "range": 0.1315924563895492,
+        "inverseSquaredFalloff": true,
+        "falloffExponent": 0.0,
+        "shading": {
+          "model": "toon",
+          "diffuseScale": 1.0,
+          "specularScale": 1.0,
+          "threshold": 0.6000000238418579,
+          "albedoBlend": 0.949999988079071,
+          "materialMask": true,
+          "normalInfluence": 0.0
+        },
+        "sourceRadius": 0.800000011920929
+      }
+    },
+    {
+      "name": "Portrait spot 08",
+      "visible": true,
+      "transform": {
+        "position": [
+          0.46796916580932624,
+          1.6983354182780228,
+          0.2103474239385883
+        ],
+        "rotationDegrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "spotLight": {
+        "color": [
+          1.0,
+          0.8273677825927734,
+          0.7077566528320313
+        ],
+        "intensity": 25.0,
+        "range": 0.5550000003308058,
+        "inverseSquaredFalloff": true,
+        "falloffExponent": 0.0,
+        "shading": {
+          "model": "rim",
+          "diffuseScale": 1.0,
+          "specularScale": 1.0,
+          "threshold": 0.4000000059604645,
+          "albedoBlend": 0.699999988079071,
+          "materialMask": false,
+          "normalInfluence": 0.0
+        },
+        "direction": [
+          -0.979700566493179,
+          -0.1849792313062301,
+          -0.07726243588122414
+        ],
+        "angleDegrees": 49.153505693867764,
+        "innerAngleDegrees": 37.444827164740474,
+        "sourceRadius": 0.800000011920929
+      }
+    },
+    {
+      "name": "Portrait spot 09",
+      "visible": true,
+      "transform": {
+        "position": [
+          1.1373785031526706,
+          0.9436006232594021,
+          0.32085308266853696
+        ],
+        "rotationDegrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "spotLight": {
+        "color": [
+          0.7505908542209201,
+          0.9342486063639323,
+          1.0
+        ],
+        "intensity": 18.0,
+        "range": 1.1499999588727965,
+        "inverseSquaredFalloff": true,
+        "falloffExponent": 0.0,
+        "shading": {
+          "model": "rim",
+          "diffuseScale": 1.0,
+          "specularScale": 1.0,
+          "threshold": 0.36800000071525574,
+          "albedoBlend": 0.1940000057220459,
+          "materialMask": false,
+          "normalInfluence": 0.0
+        },
+        "direction": [
+          -0.8885030181719898,
+          -0.021752588010426704,
+          -0.45835489701116255
+        ],
+        "angleDegrees": 35.81143473906846,
+        "innerAngleDegrees": 31.117918400860155,
+        "sourceRadius": 0.800000011920929
+      }
+    },
+    {
+      "name": "Portrait spot 10",
+      "visible": true,
+      "transform": {
+        "position": [
+          -0.20692772958540318,
+          0.9454111303627737,
+          -0.9632971506590997
+        ],
+        "rotationDegrees": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "spotLight": {
+        "color": [
+          0.8321077035443643,
+          0.8321077035443643,
+          1.0
+        ],
+        "intensity": 0.10413092374801636,
+        "range": 1.4999999552965178,
+        "inverseSquaredFalloff": true,
+        "falloffExponent": 0.0,
+        "shading": {
+          "model": "flat",
+          "diffuseScale": 1.0,
+          "specularScale": 1.0,
+          "threshold": 0.699999988079071,
+          "albedoBlend": 1.0,
+          "materialMask": true,
+          "normalInfluence": 0.0
+        },
+        "direction": [
+          0.03935618819306557,
+          0.047367878952698624,
+          0.9981018858285132
+        ],
+        "angleDegrees": 43.33177913103985,
+        "innerAngleDegrees": 40.57287082597111,
+        "sourceRadius": 0.800000011920929
+      }
+    }
+  ],
+  "mainLight": {
+    "direction": [
+      -0.18001675605773926,
+      -0.5299192667007446,
+      -0.8287216424942017
+    ],
+    "color": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "intensity": 1.0,
+    "shadowBias": {
+      "slope": 0.005116001237183809,
+      "normal": 0.010232002474367619,
+      "depth": 0.0017053337069228292
+    }
+  },
+  "projectFromSourceReference": [
+    [
+      -0.9992252588272095,
+      -5.820766091346741e-11,
+      0.03935619071125984,
+      -0.035747559667688056
+    ],
+    [
+      0.001865664729848504,
+      0.9988757967948914,
+      0.0473678819835186,
+      1.290207595438029
+    ],
+    [
+      0.03931194171309471,
+      -0.04740460589528084,
+      0.9981019496917725,
+      3.7307957519139614
+    ],
+    [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+    ]
+  ],
+  "sourceShadowTransform": [
+    [
+      0.5596014261245728,
+      -3.056262443124069e-08,
+      -0.12155792117118835,
+      131.877197265625
+    ],
+    [
+      -0.05141831934452057,
+      0.3876466155052185,
+      -0.23670831322669983,
+      -202.7203369140625
+    ],
+    [
+      0.06811655312776566,
+      0.20051614940166473,
+      0.31357988715171814,
+      54.71881103515625
+    ],
+    [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+    ]
+  ],
+  "shadowGroupTag": 256,
+  "physicalLight": {
+    "name": "Environment sun",
+    "visible": true,
+    "transform": {
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotationDegrees": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    "directionalLight": {
+      "direction": [
+        -0.051509535978289826,
+        -0.6782967106398629,
+        -0.73298044997015
+      ],
+      "color": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "intensity": 2.747547149658203,
+      "castsShadow": false,
+      "shading": {
+        "diffuseScale": 0.5912134347236319
+      }
+    }
+  },
+  "directionalLightSlots": {
+    "character": 0,
+    "physical": 1
+  }
+}

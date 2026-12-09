@@ -60,6 +60,8 @@ namespace MIKU
         desc.engineName = "MIKUEngine";
         desc.enableDebugLayer = enableDebugLayer;
         desc.enableGpuValidation = enableGpuValidation;
+        const std::string cacheDirectory = pipelineCacheDirectory.u8string();
+        desc.pipelineCacheDirectory = cacheDirectory.empty() ? nullptr : cacheDirectory.c_str();
         renderBackend = RenderBackendCreateInstance(&desc);
         if (!renderBackend) { return Log::Error("Cannot initialize render backend"); }
 
@@ -207,7 +209,9 @@ namespace MIKU
     {
         if (!renderer || !sceneView) { return Log::Error("Renderer and SceneView are required"); }
         RenderGraph graph(&GetFrameArena(), renderGraphResourcePool.get(), nullptr);
-        return renderer->Render(graph, *sceneView) && SubmitGraph(graph, GetFrameArena());
+        const bool submitted = renderer->Render(graph, *sceneView) && SubmitGraph(graph, GetFrameArena());
+        renderer->OnFrameSubmitted(*sceneView, submitted);
+        return submitted;
     }
 
     bool RenderSystem::SubmitGraph(RenderGraph& graph, LinearArena& recordingArena)

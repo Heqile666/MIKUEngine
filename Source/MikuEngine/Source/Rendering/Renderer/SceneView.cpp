@@ -1,6 +1,8 @@
 #include "mikupch.h"
 #include "SceneView.h"
 #include "SceneRenderTarget.h"
+#include "SceneViewState.h"
+#include "RenderScene.h"
 #include "Rendering/RenderGraph/RenderGraphResourcePool.h"
 #include <glm/ext/matrix_clip_space.hpp>
 #include <glm/ext/matrix_transform.hpp>
@@ -13,11 +15,12 @@ namespace MIKU
         displayTexture = target.texture;
         displayWidth = target.GetWidth();
         displayHeight = target.GetHeight();
+        viewState = target.viewState.get();
     }
 
     SceneView::SceneView(const SceneViewDescription& desc)
         : scene(desc.scene), displayWidth(desc.displayWidth), displayHeight(desc.displayHeight),
-          displayTexture(desc.displayTexture), environment(desc.environment), viewMode(desc.viewMode)
+          displayTexture(desc.displayTexture), environment(desc.environment), viewMode(desc.viewMode), viewState(desc.viewState)
     {
         if (!scene || !displayTexture || !displayWidth || !displayHeight ||
             displayTexture->GetDesc().width != displayWidth || displayTexture->GetDesc().height != displayHeight)
@@ -25,7 +28,7 @@ namespace MIKU
         if (!(desc.verticalFOV > 0.0f && desc.verticalFOV < glm::radians(180.0f)) ||
             !(desc.aspectRatio > 0.0f) || !std::isfinite(desc.aspectRatio) ||
             !(desc.nearClippingPlane > 0.0f && desc.farClippingPlane > desc.nearClippingPlane) ||
-            !std::isfinite(desc.farClippingPlane))
+            !std::isfinite(desc.farClippingPlane) || !std::isfinite(desc.projectionOffset.x) || !std::isfinite(desc.projectionOffset.y))
         { MIKU_CORE_ERROR("Invalid camera projection"); return; }
         for (int i = 0; i < 3; ++i)
         {
@@ -36,6 +39,7 @@ namespace MIKU
         const glm::vec3 right = glm::cross(desc.cameraForwardVector, desc.cameraUpVector);
         if (glm::dot(right, right) < 1.0e-8f)
         { MIKU_CORE_ERROR("Camera forward and up must be independent"); return; }
+        cameraPosition = desc.cameraPosition;
         viewMatrix = glm::lookAtRH(desc.cameraPosition, desc.cameraPosition + desc.cameraForwardVector, desc.cameraUpVector);
         worldToViewRotation = glm::mat3(viewMatrix);
         if (desc.orthographicHeight > 0.0f)
@@ -48,6 +52,23 @@ namespace MIKU
             // Build reversed Z directly to retain floating-point precision away from the near plane.
             projectionMatrix = glm::perspectiveRH_ZO(desc.verticalFOV, desc.aspectRatio, desc.farClippingPlane, desc.nearClippingPlane);
         }
+        for (int column = 0; column < 4; ++column)
+        {
+            projectionMatrix[column][0] += desc.projectionOffset.x * projectionMatrix[column][3];
+            projectionMatrix[column][1] += desc.projectionOffset.y * projectionMatrix[column][3];
+        }
+        unjitteredProjection = projectionMatrix;
+        unjitteredWorldToClip = projectionMatrix * viewMatrix;
+        if (viewState)
+        {
+            const glm::vec2 jitter = viewState->BeginView(*this);
+            const glm::vec2 clipOffset = -2.0f * jitter / glm::vec2(displayWidth, displayHeight);
+            for (int column = 0; column < 4; ++column)
+            {
+                projectionMatrix[column][0] += clipOffset.x * projectionMatrix[column][3];
+                projectionMatrix[column][1] += clipOffset.y * projectionMatrix[column][3];
+            }
+        }
         worldToClipMatrix = projectionMatrix * viewMatrix;
         valid = true;
     }
@@ -55,10 +76,10 @@ namespace MIKU
     glm::mat4 SceneView::GetForwardDepthProjectionMatrix() const
     {
         // Editor picking, frustum overlays and ImGuizmo expect near at 0, far at 1.
-        glm::mat4 result = projectionMatrix;
+        glm::mat4 result = unjitteredProjection;
         for (int column = 0; column < 4; ++column)
         {
-            result[column][2] = projectionMatrix[column][3] - projectionMatrix[column][2];
+            result[column][2] = unjitteredProjection[column][3] - unjitteredProjection[column][2];
         }
         return result;
     }

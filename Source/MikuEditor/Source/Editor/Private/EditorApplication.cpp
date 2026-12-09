@@ -12,6 +12,8 @@
 #include "Editor/Animation/AnimationPreview.h"
 #include "Framework/UI/EditorTheme.h"
 #include "Framework/Platform/WindowSystem.h"
+#include "Framework/Platform/LoadingOverlay.h"
+#include "Engine/AssetManagement/AssetLoadProgress.h"
 #include "Engine/AssetManagement/ImageDecoder.h"
 #include "Engine/Core/CoreModule.h"
 #include "Engine/Scene/World.h"
@@ -63,8 +65,9 @@ namespace MIKU
 #else
         constexpr RenderValidationMode defaultMode = RenderValidationMode::Disabled;
 #endif
-        const RenderValidationMode validation = gpuValidation ? RenderValidationMode::CpuAndGpu : defaultMode;
-        if (!window->GetGLFWwindow() || !InitializeEngine(shaderDirectory, validation, framesInFlight)) { return false; }
+        const RenderValidationMode validation = gpuValidation ? RenderValidationMode::CpuAndGpu
+            : cpuValidation ? RenderValidationMode::Cpu : defaultMode;
+        if (!window->GetGLFWwindow() || !InitializeEngine(shaderDirectory, validation, framesInFlight, pipelineCacheDirectory)) { return false; }
         engine = MikuEngine::GetInstance();
         RenderSystem* renderSystem = engine->GetSubsystem<RenderSystem>();
         presentation = EditorPresentation::Open(*window, *renderSystem, framesInFlight, withUi);
@@ -97,9 +100,14 @@ namespace MIKU
 
     bool MikuEditor::Impl::LoadStartupScene(const std::string& projectName)
     {
-        const auto loadScene = [this]() {
-            if (EditorSceneDocument::IsWorldFile(scenePath)) { return document->OpenWorld(scenePath); }
-            return document->OpenModel(scenePath);
+        AssetLoadProgress progress;
+        const auto loadScene = [this, &progress]() {
+            const bool success = EditorSceneDocument::IsWorldFile(scenePath)
+                ? document->OpenWorld(scenePath, &progress) : document->OpenModel(scenePath, &progress);
+            progress.Report(AssetLoadStage::Complete, scenePath.filename().u8string());
+            MIKU_CORE_INFO("Scene load {} in {:.2f} s: {}", success ? "finished" : "failed",
+                          progress.Snapshot().elapsedSeconds, success ? scenePath.u8string() : document->GetLastError());
+            return success;
         };
         if (!presentation->HasUi() || frameLimit) { return loadScene(); }
 
@@ -126,15 +134,27 @@ namespace MIKU
             window->Show();
         }
         // Importing owns the world and renderer until it completes. GLFW callbacks stay on the UI thread.
+        LoadingOverlay overlay(*window, projectName, scenePath.filename().u8string());
         std::future<bool> loading = std::async(std::launch::async, loadScene);
-        while (loading.wait_for(std::chrono::milliseconds(16)) != std::future_status::ready) { window->ProcessEvents(); }
-        return loading.get();
+        while (loading.wait_for(std::chrono::milliseconds(50)) != std::future_status::ready)
+        {
+            window->ProcessEvents();
+            if (window->ShouldClose()) { progress.Cancel(); }
+            const AssetLoadStatus status = progress.Snapshot();
+            const std::string counts = "Models " + std::to_string(status.completedModels) + " / " + std::to_string(status.totalModels) +
+                "    Shaders " + std::to_string(status.shaders) + "    Resources " + std::to_string(status.resources);
+            overlay.Update({AssetLoadStageName(status.stage), status.asset, counts, status.elapsedSeconds, status.stageSeconds});
+        }
+        const bool success = loading.get();
+        return success || window->ShouldClose();
     }
 
     bool MikuEditor::Impl::Init(int argc, char** argv)
     {
         if (engine || glfwInitialized) { return Log::Error("Editor is already initialized"); }
         uint32 framesInFlight = DefaultFramesInFlight;
+        bool renderDocCapture = false;
+        WindowCreateInfo launchWindow{};
         std::filesystem::path projectFile;
         std::filesystem::path inspectAsset;
         for (int i = 1; i < argc; ++i)
@@ -143,6 +163,9 @@ namespace MIKU
             if (projectFile.empty() && !option.empty() && option.front() != '-')
             { projectFile = std::filesystem::u8path(option); continue; }
             if (option == "--gpu-validation") { gpuValidation = true; continue; }
+            if (option == "--debug-layer") { cpuValidation = true; continue; }
+            if (option == "--profile") { frameTimings.enabled = true; continue; }
+            if (option == "--renderdoc") { renderDocCapture = true; continue; }
             if (i + 1 >= argc) { return Log::Error("Missing value for " + option); }
             const std::string value = argv[++i];
             const bool configuringFramesInFlight = option == "--frames-in-flight";
@@ -153,6 +176,15 @@ namespace MIKU
                 if (parsed.ec != std::errc() || parsed.ptr != value.data() + value.size() ||
                     (configuringFramesInFlight && count == 0))
                 { return Log::Error("Invalid frame count for " + option); }
+            }
+            else if (option == "--width" || option == "--height")
+            {
+                uint32& dimension = option == "--width" ? launchWindow.width : launchWindow.height;
+                const std::from_chars_result parsed = std::from_chars(value.data(), value.data() + value.size(), dimension);
+                if (parsed.ec != std::errc() || parsed.ptr != value.data() + value.size() || dimension == 0 || dimension > 16384)
+                { return Log::Error("Invalid window dimension for " + option); }
+                if (option == "--width") { requestedRenderWidth = dimension; }
+                else { requestedRenderHeight = dimension; }
             }
             else if (option == "--capture") { capturePath = std::filesystem::u8path(value); }
             else if (option == "--capture-ui") { uiCapturePath = std::filesystem::u8path(value); }
@@ -175,9 +207,10 @@ namespace MIKU
         const std::filesystem::path executableDirectory = ExecutableDirectory();
         if (executableDirectory.empty()) { return false; }
         const std::filesystem::path engineRoot = FindEngineRoot(executableDirectory);
+        pipelineCacheDirectory = (engineRoot.empty() ? executableDirectory : engineRoot) / "Saved/PipelineCache";
         const bool withUi = !frameLimit || !uiCapturePath.empty() || !inspectAsset.empty();
-        // The project browser can create the first D3D device before a project has been chosen.
-        if (withUi) { RenderDocBreadPlugin::Initialize(executableDirectory); }
+        // Capture hooks require device creation to be observed; ordinary startup never loads the DLL.
+        if (withUi || renderDocCapture) { RenderDocBreadPlugin::Initialize(executableDirectory, renderDocCapture); }
         if (shaderDirectory.empty())
         {
             shaderDirectory = executableDirectory / "Shaders";
@@ -235,7 +268,7 @@ namespace MIKU
         const std::string windowTitle = sceneName + " - MikuEditor";
         if (!window)
         {
-            WindowCreateInfo info{};
+            WindowCreateInfo info = launchWindow;
             info.title = windowTitle.c_str();
             if (!InitializeWindow(info, framesInFlight, withUi)) { return false; }
         }
@@ -299,6 +332,7 @@ namespace MIKU
             if (result == FrameResult::Rendered) { ++frames; }
         }
         MIKU_CORE_INFO("Rendered {} frames", frames);
+        frameTimings.Report();
         return 0;
     }
 
@@ -325,10 +359,13 @@ namespace MIKU
             std::chrono::duration<float>(now - previousFrameTime).count();
         previousFrameTime = now;
         const float deltaSeconds = frameLimit ? 1.f / 60.f : elapsed;
+        frameTimings.Begin();
         if (!engine->Tick(deltaSeconds)) { return FrameResult::Failed; }
+        frameTimings.Mark("Wait for frame / renderer tick");
         world->AdvanceAnimations(deltaSeconds);
         RenderSystem* system = engine->GetSubsystem<RenderSystem>();
         if (!presentation->BeginFrame()) { return FrameResult::Failed; }
+        frameTimings.Mark("Animation / begin presentation");
         if (presentation->HasUi())
         {
             sceneHistory.RememberSelection(scenePanels->GetSelection());
@@ -381,17 +418,22 @@ namespace MIKU
             if (!animationPreview->Render()) { return FrameResult::Failed; }
             if (actions.shape != PlaceShape::None) { PlaceBasicShape(actions.shape); }
             if (actions.frame != FrameTarget::None) { FrameCamera(actions.frame); }
+            frameTimings.Mark("Editor panels / animation preview");
             if (!DrawViewport()) { return FrameResult::Failed; }
+            frameTimings.Mark("Viewport CPU build / submission");
             if (actions.contentShortcut) { assetBrowser->HandleShortcut(*actions.contentShortcut); }
             assetBrowser->Draw(workspacePanels);
             ApplyAssetBrowserAction();
+            frameTimings.Mark("Content browser");
             if (!ImGui::IsAnyItemActive() && !viewportEditing &&
                 !sceneHistory.Commit(world->GetEntityRegistry(), scenePanels->GetSelection())) { return FrameResult::Failed; }
             DrawDocumentDialogs();
             DrawEditorTools();
             if (!frameLimit && !viewportEditing && !ImGui::IsAnyItemActive())
             { session.Autosave(*document, sceneHistory.IsDirty(), sceneHistory.GetRevision()); }
+            frameTimings.Mark("History / tools / autosave");
             if (!presentation->DrawUi()) { return FrameResult::Failed; }
+            frameTimings.Mark("UI CPU submission");
             if (!mainMinimized) { CaptureEditorFrame(); }
             if (capture && !capturePath.empty())
             {
@@ -406,15 +448,24 @@ namespace MIKU
         }
         else
         {
-            if (!EnsureDisplaySize(presentation->GetWidth(), presentation->GetHeight()) || !RenderView(false, 0.0f) ||
+            const uint32 width = requestedRenderWidth ? requestedRenderWidth : presentation->GetWidth();
+            const uint32 height = requestedRenderHeight ? requestedRenderHeight : presentation->GetHeight();
+            if (!EnsureDisplaySize(width, height) || !RenderView(false, 0.0f)) { return FrameResult::Failed; }
+            frameTimings.Mark("Viewport CPU build / submission");
+            if (width == presentation->GetWidth() && height == presentation->GetHeight() &&
                 !presentation->CopyScene(displayTexture)) { return FrameResult::Failed; }
             if (capture && !capturePath.empty() &&
-                !presentation->CaptureWindow(capturePath))
+                !presentation->CaptureScene(displayTexture, capturePath))
             { return FrameResult::Failed; }
         }
+        frameTimings.Mark("Capture / display copy");
         if (!presentation->Present()) { return FrameResult::Failed; }
-        if (!mainMinimized) { window->Show(); }
-        return engine->EndFrame() ? FrameResult::Rendered : FrameResult::Failed;
+        if (!mainMinimized && presentation->HasUi()) { window->Show(); }
+        frameTimings.Mark("Present");
+        const bool ended = engine->EndFrame();
+        frameTimings.Mark("End frame");
+        frameTimings.End();
+        return ended ? FrameResult::Rendered : FrameResult::Failed;
     }
 
     bool MikuEditor::Impl::OpenWorld(const std::filesystem::path& file)
