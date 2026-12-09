@@ -1,0 +1,54 @@
+{
+  "schemaVersion": 1,
+  "assetName": "StudioBackdrop",
+  "captureSha256": "ba4f8b272aab5d6a26b098feecd3e15b0be7f9b988fd50e74f96219ba3309b9e",
+  "draws": [
+    {
+      "event": 694,
+      "name": "StudioBackdrop",
+      "attributes": {
+        "POSITION": "_output0"
+      },
+      "baseColorResource": "ResourceId::165"
+    }
+  ],
+  "supportEvents": [],
+  "coordinateSystem": {
+    "policy": "captured camera-relative world coordinates, unchanged",
+    "matrix": [
+      1,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      1
+    ],
+    "unitScale": 1
+  },
+  "uvPolicy": "preserve",
+  "varyingEvidence": "Vertex Shader SPIR-V: _output1 receives skinned object-to-world position minus camera origin, _output2 receives normalized world normal, _output0 receives material UV; built-in _Position is clip-space and is excluded.",
+  "limitations": [
+    "Background mesh, original source shader and cube texture."
+  ],
+  "projectionValidation": {
+    "stage": "ShaderStage.Vertex",
+    "matrixConstantIndex": 0,
+    "jitterConstantIndex": 1,
+    "matrixVariable": "_child8",
+    "jitterVariable": "_child9",
+    "clipVarying": "_Position",
+    "flipClipY": true,
+    "tolerance": 2e-05
+  },
+  "displayName": "Studio backdrop"
+}

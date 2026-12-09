@@ -2,6 +2,8 @@
 
 日期：2026-12-09。
 
+后续补充：按用户要求，将两份原始 RDC、参考图及校验记录归档到 `Captures/Endfield/20261207/`，并补充项目所需的 100 份研究运行资源。二进制通过 Git LFS 保存；可重建的导出包、测试和诊断中间文件仍不提交。此更新没有恢复暂停的角色复刻工作。
+
 本次整理当前引擎、编辑器、渲染和离线导入工具的代码，完成目录检查及构建验证后提交。角色复刻工作按用户要求暂停；本记录是阶段交接，不表示角色已经逐像素还原，也不表示全部编辑器功能已经完成。
 
 ## 当前架构和入口
@@ -56,21 +58,22 @@
 | `Docs/` | 架构、构建、捕获流程和本收尾记录 | 提交 |
 | `Projects/HatsuneMiku/Content/Shaders/` | 项目 HLSL 入口和生成的可编译 helper | 提交；临时探针移出 |
 | `Projects/HatsuneMiku/SourceAssets/Laevatein/` | 导入配方、矩阵和资源映射 | 提交文本配置 |
-| `Projects/HatsuneMiku/Content/Scenes/Laevatein.scene` | 研究场景的实体、灯光和设置 | 提交场景描述；所引用的研究资源保留本地 |
+| `Projects/HatsuneMiku/Content/Scenes/Laevatein.scene` | 研究场景的实体、灯光和设置 | 场景描述与运行资源均提交 |
+| `Captures/Endfield/20261207/` | 原始 RDC、参考图、哈希、回放记录和导出选择 | 后续追加；二进制使用 Git LFS |
 | `Tests/` | 已有测试及本地新增回归 | 本次新增和修改不提交，保留本地；不删除仓库历史中的测试 |
 | `Build/` | 生成工程、EXE、库、中间文件、依赖下载、捕获与验证产物 | Git 忽略 |
 | `Saved/`、`Projects/**/Saved/` | PSO、DXIL、动画派生缓存、自动保存和布局 | Git 忽略 |
-| `Content/Characters/Laevatein*`、`Content/Environments/` | 从捕获导入的本地研究网格、贴图和原始缓冲 | 本次不上传；增加明确忽略规则 |
+| `Content/Characters/Laevatein*`、`Content/Environments/Studio*` | 捕获导入的研究网格、贴图和原始缓冲 | 后续追加；二进制使用 Git LFS，清单和来源说明使用普通 Git |
 
 构建目录继续由 Premake 统一管理：`Build/VS` 为生成工程，`Build/Bin/<配置>` 为运行文件，`Build/Lib/<配置>` 为库，`Build/Intermediate/<配置>/<项目>` 为编译中间文件。不要手工维护生成的 `.vcxproj`。
 
 目录检查发现三份遗留诊断文件、一个旧 `.mikuscene` 文件，以及一个不被当前场景引用的根目录动作文件。它们已移到 `Build/Intermediate/TaskScratch/WrapUp-20261209/`，附带清单；旧动作与正式动作内容不同，保留归档，没有当成重复文件删除。正式场景仍使用 `Animations/WeightShift.anim`。捕获文件、缓存和证据不做全盘删除。
 
-新增忽略规则阻止临时 `__*` 探针、RDC、转储、临时文件和编译后的 DXIL 混入源码。引擎启动器所需图标、资源脚本和许可说明属于正式运行资源，保留提交。
+忽略规则阻止临时 `__*` 探针、未归档 RDC、转储、临时文件和编译后的 DXIL 混入源码。`Captures/` 中的正式归档 RDC 明确例外，通过 Git LFS 维护。引擎启动器所需图标、资源脚本和许可说明属于正式运行资源，保留提交。
 
 ### 克隆后的内容边界
 
-仓库保留原有初音示例。莱万汀的 Shader、场景描述和配方可以查看，但捕获导出的模型、贴图和缓冲不随本次代码提交分发。打开 `Laevatein.scene` 前，需要从本机研究副本恢复这些资源，或按 [捕获与导入说明](GraphicsCapture.md) 重新导入；缺少这些资源不能直接显示完整研究场景。
+仓库保留原有初音示例，同时归档莱万汀的 Shader、场景描述、配方和运行资源。克隆后先执行 `git lfs install` 和 `git lfs pull`，再打开 `Laevatein.scene`；仅运行场景可用 `git lfs pull --include="Projects/HatsuneMiku/Content/**"`，无需下载原始 RDC。重新导出和导入见 [捕获与导入说明](GraphicsCapture.md)。
 
 ## 构建和启动
 
@@ -90,7 +93,7 @@ Windows x64，Visual Studio 2022 / Build Tools 的 C++ 桌面工作负载、v143
 .\Build\Bin\Dist\MikuEditorLauncher.exe --project .\Projects\HatsuneMiku\HatsuneMiku.project
 ```
 
-本地恢复了捕获资产后，可另加 `--scene Scenes/Laevatein.scene --profile`。普通编辑和 Shader 编译不依赖原 RDC；只有重新导出资源才需要匹配版本的回放工具与捕获文件。
+下载项目 LFS 资源后，可另加 `--scene Scenes/Laevatein.scene --profile`。普通编辑和 Shader 编译不依赖原 RDC；只有重新导出资源才需要匹配版本的回放工具与捕获文件。
 
 ## 本次验证
 

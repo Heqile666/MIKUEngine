@@ -2,7 +2,7 @@
 
 MIKUEngine 是一个 C++17 / Direct3D 12 渲染引擎。编辑器打开独立的 `.project` 内容项目，导入静态网格及带蒙皮的 glTF/GLB，在可停靠的窗口中浏览资源、编辑实体并保存场景。仓库附带的初音未来项目位于 [Projects/HatsuneMiku](Projects/HatsuneMiku/HatsuneMiku.project)。
 
-本轮架构、渲染功能、目录整理、验证范围及未完成事项见 [开发收尾记录（2026-12-09）](Docs/DevelopmentHandoff-2026-12-09.md)。莱万汀研究场景的 Shader、场景描述和导入配方随代码保存；捕获导出的网格、贴图和原始缓冲只保留本地，克隆仓库后可直接打开原有初音项目，研究场景须先恢复本地导入资产。
+本轮架构、渲染功能、目录整理、验证范围及未完成事项见 [开发收尾记录（2026-12-09）](Docs/DevelopmentHandoff-2026-12-09.md)。莱万汀研究场景的 Shader、场景描述、导入配方及运行资源均已归档；原始截帧位于 [Captures/Endfield/20261207](Captures/Endfield/20261207/README.md)。RDC 和研究资源的二进制文件通过 Git LFS 保存。
 
 **示例模型署名**　Breath You 模型由 Sour暄制作，服装设计为しらこむぎ，角色初音未来属于 Crypton Future Media, INC.。模型用于非商业展示，项目随附原作者 ReadMe、参考姿势与蒙皮转换说明。[模型署名与规约](Projects/HatsuneMiku/Content/Characters/BreathYou/MODEL-NOTICE.md)
 
@@ -34,7 +34,7 @@ cd MIKUEngine
 
 **RenderDocBread**　普通启动不加载抓帧 DLL。需要抓帧时，用 `Build/Bin/Dist/MikuEditorLauncher.exe --renderdoc --project Projects/HatsuneMiku/HatsuneMiku.project` 显式开启捕获模式，再点击顶部的 **Attach to Editor** 连接当前编辑器；再次点击会唤起已连接的窗口。在连接页抓取一帧，双击记录可检查 D3D12 绘制和纹理。**Launch RenderDoc Standalone** 只单独启动工具，不向当前编辑器加载抓帧 DLL。窄窗口下两个按钮分别显示为 **Attach** 和 **Launch**。插件位于 `Source/MikuEditor/Plugins/DevelopmentTools/RenderDocBread/Source/`。第三方源码和便携包固定为同一版本 v1.46.145。[源码子模块](ThirdParty/RenderDocBread) · [作者的使用教程](https://zhuanlan.zhihu.com/p/2098534987763131428)
 
-**离线截帧与资源提取**　`Tools/GraphicsCapture/Run.ps1` 提供回放校验、绘制盘点、资源导出和 glTF/GLB 打包。原始 `.rdc` 放在 `Build/Captures/`，分析记录放在 `Build/Evidence/`，导出的网格、贴图和 Shader 放在 `Build/Exports/`，均不进入代码仓库。[截帧流程、目录和命令](Docs/GraphicsCapture.md)
+**离线截帧与资源提取**　`Tools/GraphicsCapture/Run.ps1` 提供回放校验、绘制盘点、资源导出和 glTF/GLB 打包。长期保留的原始 `.rdc`、参考图和哈希清单位于 `Captures/`，通过 Git LFS 上传；分析记录放在 `Build/Evidence/`，可再生成的导出包放在 `Build/Exports/`，仍不提交这些中间文件。克隆后运行 `git lfs install` 和 `git lfs pull` 下载完整捕获及项目资源；仅运行研究场景可用 `git lfs pull --include="Projects/HatsuneMiku/Content/**"`。[截帧流程、目录和命令](Docs/GraphicsCapture.md)
 
 **可选的 VMD 导入器**用于把 MMD 动作烘焙成 `.anim`。仓库中的示例动作已烘焙好，可以直接播放。要导入自己的 VMD，另装 CMake 3.24 或更高版本，运行 `powershell -ExecutionPolicy Bypass -File Tools/MmdMotion/Build.ps1`，再运行 `.\Build.bat`，即可将导入器及其许可放入编辑器输出目录。[MMD 导入器说明](Tools/MmdMotion/README.md)
 

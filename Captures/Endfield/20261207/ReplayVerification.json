@@ -1,0 +1,40 @@
+[
+  {
+    "capture": "Endfield_2026.12.07_19.40_frame6369.rdc",
+    "replaySucceeded": true,
+    "openResult": "<Result: 'Success'>",
+    "replayResult": "<Result: 'Success'>",
+    "api": "GraphicsAPI.Vulkan",
+    "frameNumber": 6369,
+    "actions": 334,
+    "drawCalls": 219,
+    "dispatches": 48,
+    "textures": 163,
+    "buffers": 19,
+    "finalEvent": 1386,
+    "imageResult": "<Result: 'Success'>",
+    "presentedImage": "ResourceId::659",
+    "width": 3840,
+    "height": 2160,
+    "replayedImage": "Endfield_2026.12.07_19.40_frame6369.replayed.png"
+  },
+  {
+    "capture": "Endfield_2026.12.07_19.40_frame6532.rdc",
+    "replaySucceeded": true,
+    "openResult": "<Result: 'Success'>",
+    "replayResult": "<Result: 'Success'>",
+    "api": "GraphicsAPI.Vulkan",
+    "frameNumber": 6532,
+    "actions": 335,
+    "drawCalls": 220,
+    "dispatches": 48,
+    "textures": 163,
+    "buffers": 19,
+    "finalEvent": 1392,
+    "imageResult": "<Result: 'Success'>",
+    "presentedImage": "ResourceId::659",
+    "width": 3840,
+    "height": 2160,
+    "replayedImage": "Endfield_2026.12.07_19.40_frame6532.replayed.png"
+  }
+]

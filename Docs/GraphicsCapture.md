@@ -18,8 +18,9 @@
 ```text
 Tools/GraphicsCapture/                       可复用的离线工具
 Docs/GraphicsCapture.md                       本说明
-Build/Captures/Endfield/20261207/              原始 RDC、回放图、校验结果
-  Diagnostics/                               启动探测、图形层快照和恢复记录
+Captures/Endfield/20261207/                    原始 RDC、回放图、校验结果（Git LFS）
+  Selections/                                各组导出选择文件
+Build/Captures/Endfield/20261207/Diagnostics/  本机启动探测、图形层快照和恢复记录
 Build/Evidence/Endfield/20261207/Frame6532/     绘制盘点、Shader 语义分析
 Build/Exports/Endfield/Laevatein/Frame6532/     角色资源包
   index.html                                 本地资源索引
@@ -35,7 +36,9 @@ Build/Exports/Endfield/Laevatein/Frame6532/     角色资源包
   Reference/                                 原始回放参考图、纹理联系表
 ```
 
-`Build/` 已被 Git 忽略。游戏截帧和资源不会加入引擎发行资产或远端代码仓库。
+`Captures/` 是原始数据归档，RDC 和图片使用 Git LFS；`manifest.json` 保存它们及项目导入资源的 SHA-256。项目的角色、附加层和工作室运行资源也随仓库保存，二进制文件使用 LFS，来源说明与 glTF 清单保留为普通文本。`Build/` 继续被 Git 忽略，诊断日志及可重建的导出包不提交。捕获文件不加入引擎发行目录。
+
+克隆后先运行 `git lfs install`、`git lfs pull`，再用 `git lfs fsck` 检查本地对象。只需要运行场景时，可用 `git lfs pull --include="Projects/HatsuneMiku/Content/**"` 下载项目资源，暂不下载两份 RDC。
 
 ## 捕获阶段的已验证流程
 
@@ -45,7 +48,7 @@ Build/Exports/Endfield/Laevatein/Frame6532/     角色资源包
 
 官方启动入口为 `J:\Hypergryph Launcher\Launcher.exe`。直接运行游戏 `Endfield.exe` 缺少官方启动上下文，会提示“请通过官方启动器打开游戏”；直接运行版本子目录里的 `Games.exe` 也不是正确入口。此前的晚附加注入没有成功，不作为可复用方案。
 
-捕获后从 `%TEMP%\RenderDoc\` 复制 `.rdc`，比较源文件和目标文件的 SHA-256，退出游戏，再离线回放。结束时按该次快照恢复捕获层注册，恢复启动器原来的 Vulkan 模式。本次已验证：原 RenderDoc 条目恢复为 DWORD `0`，临时层条目已移除，全局捕获环境变量为空。完整快照与恢复记录保存在本次 `Diagnostics/`；其中恢复脚本只适用于这次会话，不作为通用安装脚本使用。
+捕获后从 `%TEMP%\RenderDoc\` 复制 `.rdc`，比较源文件和目标文件的 SHA-256，退出游戏，再离线回放。结束时按该次快照恢复捕获层注册，恢复启动器原来的 Vulkan 模式。本次已验证：原 RenderDoc 条目恢复为 DWORD `0`，临时层条目已移除，全局捕获环境变量为空。完整快照与恢复记录保存在本机 `Build/Captures/Endfield/20261207/Diagnostics/`；其中恢复脚本只适用于这次会话，不作为通用安装脚本使用。
 
 不要用重命名游戏 DLL、复用其他版本的 Python 绑定等方式处理版本冲突。捕获层、回放 DLL、Python 绑定和源码转换器使用同一固定版本。
 
@@ -56,7 +59,8 @@ Build/Exports/Endfield/Laevatein/Frame6532/     角色资源包
 本版本便携包的 `pymodules/renderdoc.pyd` 对应 **Python 3.6 x64**。`Run.ps1` 默认使用 `py -3.6`，也可传 `-PythonPath`；它不能导入到 Python 3.12。资源打包及索引使用 Python 3.12；索引校验另外使用 NumPy 和 Pillow。
 
 ```powershell
-$captureFile = '.\Build\Captures\Endfield\20261207\Endfield_2026.12.07_19.40_frame6532.rdc'
+$captureFile = '.\Captures\Endfield\20261207\Endfield_2026.12.07_19.40_frame6532.rdc'
+$selectionFile = '.\Captures\Endfield\20261207\Selections\Laevatein\selection.json'
 $exportDirectory = '.\Build\Exports\Endfield\Laevatein\Frame6532'
 
 # 重新回放，保存最终呈现图与文件哈希。
@@ -73,7 +77,7 @@ $exportDirectory = '.\Build\Exports\Endfield\Laevatein\Frame6532'
 
 # 按已核对的选择文件导出当前帧的资源。
 .\Tools\GraphicsCapture\Run.ps1 -Action Export -Capture $captureFile `
-    -SelectionFile "$exportDirectory\selection.json" -OutputDirectory $exportDirectory
+    -SelectionFile $selectionFile -OutputDirectory $exportDirectory
 
 # 使用固定子模块中的 Bread 转换器生成 glTF 和自包含 GLB。
 .\Tools\GraphicsCapture\Run.ps1 -Action Package -OutputDirectory $exportDirectory

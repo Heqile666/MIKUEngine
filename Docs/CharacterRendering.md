@@ -4,7 +4,7 @@
 
 场景位于现有初音项目的 `Content/Scenes/Laevatein.scene`，没有更改项目的启动场景。在内容浏览器中双击该场景即可打开，也可直接运行：
 
-研究模型、贴图和原始缓冲只保留本地，不随代码仓库分发。克隆仓库后须先恢复或重新导入这些资源，才能打开完整研究场景；Shader、场景描述和导入配方随代码保存。阶段状态与未完成项见 [开发收尾记录](DevelopmentHandoff-2026-12-09.md)。
+研究模型、贴图和原始缓冲已随仓库归档，二进制文件使用 Git LFS。克隆后运行 `git lfs install` 和 `git lfs pull`，再打开场景；只需运行场景时，可用 `git lfs pull --include="Projects/HatsuneMiku/Content/**"` 跳过 RDC 下载。原始捕获及哈希清单位于 `Captures/Endfield/20261207/`。阶段状态与未完成项见 [开发收尾记录](DevelopmentHandoff-2026-12-09.md)。
 
 ```powershell
 .\Build\Bin\Dist\MikuEditorLauncher.exe --project Projects/HatsuneMiku/HatsuneMiku.project --scene Scenes/Laevatein.scene

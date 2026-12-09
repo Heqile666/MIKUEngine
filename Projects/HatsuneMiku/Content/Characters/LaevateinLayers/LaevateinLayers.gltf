@@ -1,0 +1,1928 @@
+{
+  "asset": {
+    "version": "2.0",
+    "generator": "MIKUEngine capture adapter / RenderDocBread"
+  },
+  "scene": 0,
+  "scenes": [
+    {
+      "nodes": [
+        0
+      ]
+    }
+  ],
+  "nodes": [
+    {
+      "name": "LaevateinLayers",
+      "mesh": 0,
+      "matrix": [
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    }
+  ],
+  "meshes": [
+    {
+      "name": "LaevateinLayers",
+      "primitives": [
+        {
+          "attributes": {
+            "POSITION": 0,
+            "_CUSTOM0": 24,
+            "_CUSTOM1": 25,
+            "_CUSTOM2": 26,
+            "_CUSTOM3": 27,
+            "TEXCOORD_0": 28
+          },
+          "indices": 1,
+          "material": 0,
+          "mode": 4,
+          "extras": {
+            "event": 658,
+            "name": "SkinOutline"
+          }
+        },
+        {
+          "attributes": {
+            "POSITION": 2,
+            "_CUSTOM0": 29,
+            "_CUSTOM1": 30,
+            "_CUSTOM2": 31,
+            "_CUSTOM3": 32,
+            "TEXCOORD_0": 33
+          },
+          "indices": 3,
+          "material": 1,
+          "mode": 4,
+          "extras": {
+            "event": 663,
+            "name": "GarmentOutline"
+          }
+        },
+        {
+          "attributes": {
+            "POSITION": 4,
+            "_CUSTOM0": 34,
+            "_CUSTOM1": 35,
+            "_CUSTOM2": 36,
+            "_CUSTOM3": 37,
+            "TEXCOORD_0": 38
+          },
+          "indices": 5,
+          "material": 2,
+          "mode": 4,
+          "extras": {
+            "event": 667,
+            "name": "ClothingOutline"
+          }
+        },
+        {
+          "attributes": {
+            "POSITION": 6,
+            "_CUSTOM0": 39,
+            "_CUSTOM1": 40,
+            "_CUSTOM2": 41,
+            "_CUSTOM3": 42,
+            "TEXCOORD_0": 43
+          },
+          "indices": 7,
+          "material": 3,
+          "mode": 4,
+          "extras": {
+            "event": 672,
+            "name": "FaceOutline"
+          }
+        },
+        {
+          "attributes": {
+            "POSITION": 8,
+            "_CUSTOM0": 44,
+            "_CUSTOM1": 45,
+            "_CUSTOM2": 46,
+            "_CUSTOM3": 47,
+            "TEXCOORD_0": 48
+          },
+          "indices": 9,
+          "material": 4,
+          "mode": 4,
+          "extras": {
+            "event": 677,
+            "name": "WeaponOutline"
+          }
+        },
+        {
+          "attributes": {
+            "POSITION": 10,
+            "_CUSTOM0": 49,
+            "_CUSTOM1": 50,
+            "_CUSTOM2": 51,
+            "_CUSTOM3": 52,
+            "TEXCOORD_0": 53
+          },
+          "indices": 11,
+          "material": 5,
+          "mode": 4,
+          "extras": {
+            "event": 682,
+            "name": "MetalOutline"
+          }
+        },
+        {
+          "attributes": {
+            "POSITION": 12,
+            "_CUSTOM0": 54,
+            "_CUSTOM1": 55,
+            "_CUSTOM2": 56,
+            "_CUSTOM3": 57,
+            "TEXCOORD_0": 58
+          },
+          "indices": 13,
+          "material": 6,
+          "mode": 4,
+          "extras": {
+            "event": 688,
+            "name": "HairOutline"
+          }
+        },
+        {
+          "attributes": {
+            "POSITION": 14,
+            "_CUSTOM0": 59,
+            "_CUSTOM1": 60,
+            "_CUSTOM2": 61,
+            "_CUSTOM3": 62,
+            "_CUSTOM4": 63,
+            "_CUSTOM5": 64,
+            "_CUSTOM6": 65,
+            "_CUSTOM7": 66,
+            "TEXCOORD_0": 67
+          },
+          "indices": 15,
+          "material": 7,
+          "mode": 4,
+          "extras": {
+            "event": 741,
+            "name": "HairLayerBack"
+          }
+        },
+        {
+          "attributes": {
+            "POSITION": 16,
+            "_CUSTOM0": 68,
+            "_CUSTOM1": 69,
+            "_CUSTOM2": 70,
+            "_CUSTOM3": 71,
+            "TEXCOORD_0": 72
+          },
+          "indices": 17,
+          "material": 8,
+          "mode": 4,
+          "extras": {
+            "event": 746,
+            "name": "HairLayerFront"
+          }
+        },
+        {
+          "attributes": {
+            "POSITION": 18
+          },
+          "indices": 19,
+          "material": 9,
+          "mode": 4,
+          "extras": {
+            "event": 752,
+            "name": "ClothingEffectBack"
+          }
+        },
+        {
+          "attributes": {
+            "POSITION": 20,
+            "_CUSTOM0": 73,
+            "TEXCOORD_0": 74
+          },
+          "indices": 21,
+          "material": 10,
+          "mode": 4,
+          "extras": {
+            "event": 756,
+            "name": "ClothingEffectFront"
+          }
+        },
+        {
+          "attributes": {
+            "POSITION": 22,
+            "_CUSTOM0": 75,
+            "_CUSTOM1": 76
+          },
+          "indices": 23,
+          "material": 11,
+          "mode": 4,
+          "extras": {
+            "event": 762,
+            "name": "WeaponEffect"
+          }
+        }
+      ]
+    }
+  ],
+  "bufferViews": [
+    {
+      "buffer": 0,
+      "byteLength": 39468,
+      "byteOffset": 0,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteLength": 68148,
+      "byteOffset": 39468,
+      "target": 34963
+    },
+    {
+      "buffer": 0,
+      "byteLength": 61272,
+      "byteOffset": 107616,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteLength": 85956,
+      "byteOffset": 168888,
+      "target": 34963
+    },
+    {
+      "buffer": 0,
+      "byteLength": 210456,
+      "byteOffset": 254844,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteLength": 247740,
+      "byteOffset": 465300,
+      "target": 34963
+    },
+    {
+      "buffer": 0,
+      "byteLength": 21504,
+      "byteOffset": 713040,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteLength": 34872,
+      "byteOffset": 734544,
+      "target": 34963
+    },
+    {
+      "buffer": 0,
+      "byteLength": 384252,
+      "byteOffset": 769416,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteLength": 411528,
+      "byteOffset": 1153668,
+      "target": 34963
+    },
+    {
+      "buffer": 0,
+      "byteLength": 33840,
+      "byteOffset": 1565196,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteLength": 30792,
+      "byteOffset": 1599036,
+      "target": 34963
+    },
+    {
+      "buffer": 0,
+      "byteLength": 138768,
+      "byteOffset": 1629828,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteLength": 172176,
+      "byteOffset": 1768596,
+      "target": 34963
+    },
+    {
+      "buffer": 0,
+      "byteLength": 138768,
+      "byteOffset": 1940772,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteLength": 172176,
+      "byteOffset": 2079540,
+      "target": 34963
+    },
+    {
+      "buffer": 0,
+      "byteLength": 138768,
+      "byteOffset": 2251716,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteLength": 172176,
+      "byteOffset": 2390484,
+      "target": 34963
+    },
+    {
+      "buffer": 0,
+      "byteLength": 1872,
+      "byteOffset": 2562660,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteLength": 1776,
+      "byteOffset": 2564532,
+      "target": 34963
+    },
+    {
+      "buffer": 0,
+      "byteLength": 1872,
+      "byteOffset": 2566308,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteLength": 1776,
+      "byteOffset": 2568180,
+      "target": 34963
+    },
+    {
+      "buffer": 0,
+      "byteLength": 1452,
+      "byteOffset": 2569956,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteLength": 2400,
+      "byteOffset": 2571408,
+      "target": 34963
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 2573808,
+      "byteLength": 52624,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 2626432,
+      "byteLength": 52624,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 2679056,
+      "byteLength": 52624,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 2731680,
+      "byteLength": 52624,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 2784304,
+      "byteLength": 26312,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 2810616,
+      "byteLength": 81696,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 2892312,
+      "byteLength": 81696,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 2974008,
+      "byteLength": 81696,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 3055704,
+      "byteLength": 81696,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 3137400,
+      "byteLength": 40848,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 3178248,
+      "byteLength": 280608,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 3458856,
+      "byteLength": 280608,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 3739464,
+      "byteLength": 280608,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 4020072,
+      "byteLength": 280608,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 4300680,
+      "byteLength": 140304,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 4440984,
+      "byteLength": 28672,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 4469656,
+      "byteLength": 28672,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 4498328,
+      "byteLength": 28672,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 4527000,
+      "byteLength": 28672,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 4555672,
+      "byteLength": 14336,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 4570008,
+      "byteLength": 512336,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 5082344,
+      "byteLength": 512336,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 5594680,
+      "byteLength": 512336,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 6107016,
+      "byteLength": 512336,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 6619352,
+      "byteLength": 256168,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 6875520,
+      "byteLength": 45120,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 6920640,
+      "byteLength": 45120,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 6965760,
+      "byteLength": 45120,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 7010880,
+      "byteLength": 45120,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 7056000,
+      "byteLength": 22560,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 7078560,
+      "byteLength": 185024,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 7263584,
+      "byteLength": 185024,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 7448608,
+      "byteLength": 185024,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 7633632,
+      "byteLength": 185024,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 7818656,
+      "byteLength": 92512,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 7911168,
+      "byteLength": 185024,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 8096192,
+      "byteLength": 185024,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 8281216,
+      "byteLength": 185024,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 8466240,
+      "byteLength": 185024,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 8651264,
+      "byteLength": 185024,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 8836288,
+      "byteLength": 185024,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 9021312,
+      "byteLength": 185024,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 9206336,
+      "byteLength": 185024,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 9391360,
+      "byteLength": 92512,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 9483872,
+      "byteLength": 185024,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 9668896,
+      "byteLength": 185024,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 9853920,
+      "byteLength": 185024,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 10038944,
+      "byteLength": 185024,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 10223968,
+      "byteLength": 92512,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 10316480,
+      "byteLength": 2496,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 10318976,
+      "byteLength": 1248,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 10320224,
+      "byteLength": 1936,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 10322160,
+      "byteLength": 1936,
+      "target": 34962
+    }
+  ],
+  "accessors": [
+    {
+      "bufferView": 0,
+      "byteOffset": 0,
+      "componentType": 5126,
+      "count": 3289,
+      "max": [
+        0.2498873919248581,
+        1.6636196374893188,
+        0.41536542773246765
+      ],
+      "min": [
+        -0.3170223832130432,
+        0.22866831719875336,
+        -0.016715068370103836
+      ],
+      "type": "VEC3"
+    },
+    {
+      "bufferView": 1,
+      "byteOffset": 0,
+      "componentType": 5125,
+      "count": 17037,
+      "type": "SCALAR"
+    },
+    {
+      "bufferView": 2,
+      "byteOffset": 0,
+      "componentType": 5126,
+      "count": 5106,
+      "max": [
+        0.70550936460495,
+        1.4443635940551758,
+        0.3785232901573181
+      ],
+      "min": [
+        -0.2827005088329315,
+        0.45367780327796936,
+        -0.7245267033576965
+      ],
+      "type": "VEC3"
+    },
+    {
+      "bufferView": 3,
+      "byteOffset": 0,
+      "componentType": 5125,
+      "count": 21489,
+      "type": "SCALAR"
+    },
+    {
+      "bufferView": 4,
+      "byteOffset": 0,
+      "componentType": 5126,
+      "count": 17538,
+      "max": [
+        0.30768460035324097,
+        1.2038538455963135,
+        0.7245433926582336
+      ],
+      "min": [
+        -0.5441707968711853,
+        -0.0010458986507728696,
+        -0.24098099768161774
+      ],
+      "type": "VEC3"
+    },
+    {
+      "bufferView": 5,
+      "byteOffset": 0,
+      "componentType": 5125,
+      "count": 61935,
+      "type": "SCALAR"
+    },
+    {
+      "bufferView": 6,
+      "byteOffset": 0,
+      "componentType": 5126,
+      "count": 1792,
+      "max": [
+        0.015898801386356354,
+        1.662954330444336,
+        0.30492809414863586
+      ],
+      "min": [
+        -0.15218780934810638,
+        1.4673224687576294,
+        0.18733908236026764
+      ],
+      "type": "VEC3"
+    },
+    {
+      "bufferView": 7,
+      "byteOffset": 0,
+      "componentType": 5125,
+      "count": 8718,
+      "type": "SCALAR"
+    },
+    {
+      "bufferView": 8,
+      "byteOffset": 0,
+      "componentType": 5126,
+      "count": 32021,
+      "max": [
+        0.3061474859714508,
+        1.7543606758117676,
+        0.6647927165031433
+      ],
+      "min": [
+        -0.4259410500526428,
+        0.8268572688102722,
+        -0.049872178584337234
+      ],
+      "type": "VEC3"
+    },
+    {
+      "bufferView": 9,
+      "byteOffset": 0,
+      "componentType": 5125,
+      "count": 102882,
+      "type": "SCALAR"
+    },
+    {
+      "bufferView": 10,
+      "byteOffset": 0,
+      "componentType": 5126,
+      "count": 2820,
+      "max": [
+        0.5204033851623535,
+        1.4069023132324219,
+        0.5641142725944519
+      ],
+      "min": [
+        -0.7051332592964172,
+        1.0232222080230713,
+        -0.36307650804519653
+      ],
+      "type": "VEC3"
+    },
+    {
+      "bufferView": 11,
+      "byteOffset": 0,
+      "componentType": 5125,
+      "count": 7698,
+      "type": "SCALAR"
+    },
+    {
+      "bufferView": 12,
+      "byteOffset": 0,
+      "componentType": 5126,
+      "count": 11564,
+      "max": [
+        0.09314992278814316,
+        1.7045270204544067,
+        0.3365247845649719
+      ],
+      "min": [
+        -0.2237096130847931,
+        1.2110958099365234,
+        0.018428858369588852
+      ],
+      "type": "VEC3"
+    },
+    {
+      "bufferView": 13,
+      "byteOffset": 0,
+      "componentType": 5125,
+      "count": 43044,
+      "type": "SCALAR"
+    },
+    {
+      "bufferView": 14,
+      "byteOffset": 0,
+      "componentType": 5126,
+      "count": 11564,
+      "max": [
+        0.09308507293462753,
+        1.7035374641418457,
+        0.33651798963546753
+      ],
+      "min": [
+        -0.2237033098936081,
+        1.211120367050171,
+        0.018420852720737457
+      ],
+      "type": "VEC3"
+    },
+    {
+      "bufferView": 15,
+      "byteOffset": 0,
+      "componentType": 5125,
+      "count": 43044,
+      "type": "SCALAR"
+    },
+    {
+      "bufferView": 16,
+      "byteOffset": 0,
+      "componentType": 5126,
+      "count": 11564,
+      "max": [
+        0.09314992278814316,
+        1.7045270204544067,
+        0.3365247845649719
+      ],
+      "min": [
+        -0.2237096130847931,
+        1.2110958099365234,
+        0.018428858369588852
+      ],
+      "type": "VEC3"
+    },
+    {
+      "bufferView": 17,
+      "byteOffset": 0,
+      "componentType": 5125,
+      "count": 43044,
+      "type": "SCALAR"
+    },
+    {
+      "bufferView": 18,
+      "byteOffset": 0,
+      "componentType": 5126,
+      "count": 156,
+      "max": [
+        0.029429400339722633,
+        1.6506006717681885,
+        0.3166259825229645
+      ],
+      "min": [
+        -0.16289401054382324,
+        1.5038375854492188,
+        0.24456961452960968
+      ],
+      "type": "VEC3"
+    },
+    {
+      "bufferView": 19,
+      "byteOffset": 0,
+      "componentType": 5125,
+      "count": 444,
+      "type": "SCALAR"
+    },
+    {
+      "bufferView": 20,
+      "byteOffset": 0,
+      "componentType": 5126,
+      "count": 156,
+      "max": [
+        0.029429400339722633,
+        1.6506006717681885,
+        0.3166259825229645
+      ],
+      "min": [
+        -0.16289401054382324,
+        1.5038375854492188,
+        0.24456961452960968
+      ],
+      "type": "VEC3"
+    },
+    {
+      "bufferView": 21,
+      "byteOffset": 0,
+      "componentType": 5125,
+      "count": 444,
+      "type": "SCALAR"
+    },
+    {
+      "bufferView": 22,
+      "byteOffset": 0,
+      "componentType": 5126,
+      "count": 121,
+      "max": [
+        5.908849239349365,
+        0.3114776313304901,
+        6.197093486785889
+      ],
+      "min": [
+        -6.051187515258789,
+        -0.2554831802845001,
+        -5.7494988441467285
+      ],
+      "type": "VEC3"
+    },
+    {
+      "bufferView": 23,
+      "byteOffset": 0,
+      "componentType": 5125,
+      "count": 600,
+      "type": "SCALAR"
+    },
+    {
+      "bufferView": 24,
+      "componentType": 5126,
+      "count": 3289,
+      "type": "VEC4"
+    },
+    {
+      "bufferView": 25,
+      "componentType": 5126,
+      "count": 3289,
+      "type": "VEC4"
+    },
+    {
+      "bufferView": 26,
+      "componentType": 5126,
+      "count": 3289,
+      "type": "VEC4"
+    },
+    {
+      "bufferView": 27,
+      "componentType": 5126,
+      "count": 3289,
+      "type": "VEC4"
+    },
+    {
+      "bufferView": 28,
+      "componentType": 5126,
+      "count": 3289,
+      "type": "VEC2"
+    },
+    {
+      "bufferView": 29,
+      "componentType": 5126,
+      "count": 5106,
+      "type": "VEC4"
+    },
+    {
+      "bufferView": 30,
+      "componentType": 5126,
+      "count": 5106,
+      "type": "VEC4"
+    },
+    {
+      "bufferView": 31,
+      "componentType": 5126,
+      "count": 5106,
+      "type": "VEC4"
+    },
+    {
+      "bufferView": 32,
+      "componentType": 5126,
+      "count": 5106,
+      "type": "VEC4"
+    },
+    {
+      "bufferView": 33,
+      "componentType": 5126,
+      "count": 5106,
+      "type": "VEC2"
+    },
+    {
+      "bufferView": 34,
+      "componentType": 5126,
+      "count": 17538,
+      "type": "VEC4"
+    },
+    {
+      "bufferView": 35,
+      "componentType": 5126,
+      "count": 17538,
+      "type": "VEC4"
+    },
+    {
+      "bufferView": 36,
+      "componentType": 5126,
+      "count": 17538,
+      "type": "VEC4"
+    },
+    {
+      "bufferView": 37,
+      "componentType": 5126,
+      "count": 17538,
+      "type": "VEC4"
+    },
+    {
+      "bufferView": 38,
+      "componentType": 5126,
+      "count": 17538,
+      "type": "VEC2"
+    },
+    {
+      "bufferView": 39,
+      "componentType": 5126,
+      "count": 1792,
+      "type": "VEC4"
+    },
+    {
+      "bufferView": 40,
+      "componentType": 5126,
+      "count": 1792,
+      "type": "VEC4"
+    },
+    {
+      "bufferView": 41,
+      "componentType": 5126,
+      "count": 1792,
+      "type": "VEC4"
+    },
+    {
+      "bufferView": 42,
+      "componentType": 5126,
+      "count": 1792,
+      "type": "VEC4"
+    },
+    {
+      "bufferView": 43,
+      "componentType": 5126,
+      "count": 1792,
+      "type": "VEC2"
+    },
+    {
+      "bufferView": 44,
+      "componentType": 5126,
+      "count": 32021,
+      "type": "VEC4"
+    },
+    {
+      "bufferView": 45,
+      "componentType": 5126,
+      "count": 32021,
+      "type": "VEC4"
+    },
+    {
+      "bufferView": 46,
+      "componentType": 5126,
+      "count": 32021,
+      "type": "VEC4"
+    },
+    {
+      "bufferView": 47,
+      "componentType": 5126,
+      "count": 32021,
+      "type": "VEC4"
+    },
+    {
+      "bufferView": 48,
+      "componentType": 5126,
+      "count": 32021,
+      "type": "VEC2"
+    },
+    {
+      "bufferView": 49,
+      "componentType": 5126,
+      "count": 2820,
+      "type": "VEC4"
+    },
+    {
+      "bufferView": 50,
+      "componentType": 5126,
+      "count": 2820,
+      "type": "VEC4"
+    },
+    {
+      "bufferView": 51,
+      "componentType": 5126,
+      "count": 2820,
+      "type": "VEC4"
+    },
+    {
+      "bufferView": 52,
+      "componentType": 5126,
+      "count": 2820,
+      "type": "VEC4"
+    },
+    {
+      "bufferView": 53,
+      "componentType": 5126,
+      "count": 2820,
+      "type": "VEC2"
+    },
+    {
+      "bufferView": 54,
+      "componentType": 5126,
+      "count": 11564,
+      "type": "VEC4"
+    },
+    {
+      "bufferView": 55,
+      "componentType": 5126,
+      "count": 11564,
+      "type": "VEC4"
+    },
+    {
+      "bufferView": 56,
+      "componentType": 5126,
+      "count": 11564,
+      "type": "VEC4"
+    },
+    {
+      "bufferView": 57,
+      "componentType": 5126,
+      "count": 11564,
+      "type": "VEC4"
+    },
+    {
+      "bufferView": 58,
+      "componentType": 5126,
+      "count": 11564,
+      "type": "VEC2"
+    },
+    {
+      "bufferView": 59,
+      "componentType": 5126,
+      "count": 11564,
+      "type": "VEC4"
+    },
+    {
+      "bufferView": 60,
+      "componentType": 5126,
+      "count": 11564,
+      "type": "VEC4"
+    },
+    {
+      "bufferView": 61,
+      "componentType": 5126,
+      "count": 11564,
+      "type": "VEC4"
+    },
+    {
+      "bufferView": 62,
+      "componentType": 5126,
+      "count": 11564,
+      "type": "VEC4"
+    },
+    {
+      "bufferView": 63,
+      "componentType": 5126,
+      "count": 11564,
+      "type": "VEC4"
+    },
+    {
+      "bufferView": 64,
+      "componentType": 5126,
+      "count": 11564,
+      "type": "VEC4"
+    },
+    {
+      "bufferView": 65,
+      "componentType": 5126,
+      "count": 11564,
+      "type": "VEC4"
+    },
+    {
+      "bufferView": 66,
+      "componentType": 5126,
+      "count": 11564,
+      "type": "VEC4"
+    },
+    {
+      "bufferView": 67,
+      "componentType": 5126,
+      "count": 11564,
+      "type": "VEC2"
+    },
+    {
+      "bufferView": 68,
+      "componentType": 5126,
+      "count": 11564,
+      "type": "VEC4"
+    },
+    {
+      "bufferView": 69,
+      "componentType": 5126,
+      "count": 11564,
+      "type": "VEC4"
+    },
+    {
+      "bufferView": 70,
+      "componentType": 5126,
+      "count": 11564,
+      "type": "VEC4"
+    },
+    {
+      "bufferView": 71,
+      "componentType": 5126,
+      "count": 11564,
+      "type": "VEC4"
+    },
+    {
+      "bufferView": 72,
+      "componentType": 5126,
+      "count": 11564,
+      "type": "VEC2"
+    },
+    {
+      "bufferView": 73,
+      "componentType": 5126,
+      "count": 156,
+      "type": "VEC4"
+    },
+    {
+      "bufferView": 74,
+      "componentType": 5126,
+      "count": 156,
+      "type": "VEC2"
+    },
+    {
+      "bufferView": 75,
+      "componentType": 5126,
+      "count": 121,
+      "type": "VEC4"
+    },
+    {
+      "bufferView": 76,
+      "componentType": 5126,
+      "count": 121,
+      "type": "VEC4"
+    }
+  ],
+  "materials": [
+    {
+      "alphaMode": "OPAQUE",
+      "doubleSided": false,
+      "name": "SkinOutline",
+      "pbrMetallicRoughness": {
+        "metallicFactor": 0.0,
+        "roughnessFactor": 1.0
+      },
+      "extras": {
+        "mikuShader": "../../Shaders/Characters/LaevateinLayers/SkinOutline.hlsl",
+        "mikuSurface": {
+          "parameters": {
+            "DataBinding0_17": "SourceData/buffer_2955ff5429dc058f.buffer",
+            "DataBinding0_53": "SourceData/buffer_93a9209c29bc20db.buffer",
+            "TextureBinding1_2": "SourceData/texture_86533.dds",
+            "TextureBinding1_1": "SourceData/texture_62125.dds",
+            "TextureBinding1_3": "SourceData/texture_77909.dds"
+          }
+        },
+        "mikuRenderState": {
+          "depthPrepass": false,
+          "depthCompare": "greater",
+          "depthWrite": true,
+          "blend": {
+            "enabled": false,
+            "writeMask": 15,
+            "color": {
+              "source": "zero",
+              "destination": "zero",
+              "operation": "add"
+            },
+            "alpha": {
+              "source": "zero",
+              "destination": "zero",
+              "operation": "add"
+            }
+          },
+          "stencil": {
+            "reference": 36,
+            "compare": "always",
+            "readMask": 255,
+            "writeMask": 255,
+            "pass": "replace",
+            "fail": "keep",
+            "depthFail": "keep"
+          }
+        }
+      }
+    },
+    {
+      "alphaMode": "OPAQUE",
+      "doubleSided": false,
+      "name": "GarmentOutline",
+      "pbrMetallicRoughness": {
+        "metallicFactor": 0.0,
+        "roughnessFactor": 1.0
+      },
+      "extras": {
+        "mikuShader": "../../Shaders/Characters/LaevateinLayers/GarmentOutline.hlsl",
+        "mikuSurface": {
+          "parameters": {
+            "DataBinding0_17": "SourceData/buffer_2955ff5429dc058f.buffer",
+            "DataBinding0_53": "SourceData/buffer_93a9209c29bc20db.buffer",
+            "TextureBinding1_1": "SourceData/texture_103071.dds",
+            "TextureBinding1_2": "SourceData/texture_76738.dds"
+          }
+        },
+        "mikuRenderState": {
+          "depthPrepass": false,
+          "depthCompare": "greater",
+          "depthWrite": true,
+          "blend": {
+            "enabled": false,
+            "writeMask": 15,
+            "color": {
+              "source": "zero",
+              "destination": "zero",
+              "operation": "add"
+            },
+            "alpha": {
+              "source": "zero",
+              "destination": "zero",
+              "operation": "add"
+            }
+          },
+          "stencil": {
+            "reference": 36,
+            "compare": "always",
+            "readMask": 255,
+            "writeMask": 255,
+            "pass": "replace",
+            "fail": "keep",
+            "depthFail": "keep"
+          }
+        }
+      }
+    },
+    {
+      "alphaMode": "OPAQUE",
+      "doubleSided": false,
+      "name": "ClothingOutline",
+      "pbrMetallicRoughness": {
+        "metallicFactor": 0.0,
+        "roughnessFactor": 1.0
+      },
+      "extras": {
+        "mikuShader": "../../Shaders/Characters/LaevateinLayers/ClothingOutline.hlsl",
+        "mikuSurface": {
+          "parameters": {
+            "DataBinding0_17": "SourceData/buffer_2955ff5429dc058f.buffer",
+            "DataBinding0_53": "SourceData/buffer_93a9209c29bc20db.buffer",
+            "TextureBinding1_1": "SourceData/texture_103071.dds",
+            "TextureBinding1_2": "SourceData/texture_76738.dds"
+          }
+        },
+        "mikuRenderState": {
+          "depthPrepass": false,
+          "depthCompare": "greater",
+          "depthWrite": true,
+          "blend": {
+            "enabled": false,
+            "writeMask": 15,
+            "color": {
+              "source": "zero",
+              "destination": "zero",
+              "operation": "add"
+            },
+            "alpha": {
+              "source": "zero",
+              "destination": "zero",
+              "operation": "add"
+            }
+          },
+          "stencil": {
+            "reference": 36,
+            "compare": "always",
+            "readMask": 255,
+            "writeMask": 255,
+            "pass": "replace",
+            "fail": "keep",
+            "depthFail": "keep"
+          }
+        }
+      }
+    },
+    {
+      "alphaMode": "OPAQUE",
+      "doubleSided": false,
+      "name": "FaceOutline",
+      "pbrMetallicRoughness": {
+        "metallicFactor": 0.0,
+        "roughnessFactor": 1.0
+      },
+      "extras": {
+        "mikuShader": "../../Shaders/Characters/LaevateinLayers/FaceOutline.hlsl",
+        "mikuSurface": {
+          "parameters": {
+            "DataBinding0_17": "SourceData/buffer_2955ff5429dc058f.buffer",
+            "DataBinding0_53": "SourceData/buffer_93a9209c29bc20db.buffer",
+            "TextureBinding1_4": "SourceData/texture_86533.dds",
+            "TextureBinding1_2": "SourceData/texture_62125.dds",
+            "TextureBinding1_5": "SourceData/texture_77958.dds",
+            "TextureBinding1_3": "SourceData/texture_76840.dds"
+          }
+        },
+        "mikuRenderState": {
+          "depthPrepass": false,
+          "depthCompare": "greater",
+          "depthWrite": true,
+          "blend": {
+            "enabled": false,
+            "writeMask": 15,
+            "color": {
+              "source": "zero",
+              "destination": "zero",
+              "operation": "add"
+            },
+            "alpha": {
+              "source": "zero",
+              "destination": "zero",
+              "operation": "add"
+            }
+          },
+          "stencil": {
+            "reference": 36,
+            "compare": "always",
+            "readMask": 255,
+            "writeMask": 255,
+            "pass": "replace",
+            "fail": "keep",
+            "depthFail": "keep"
+          }
+        }
+      }
+    },
+    {
+      "alphaMode": "OPAQUE",
+      "doubleSided": false,
+      "name": "WeaponOutline",
+      "pbrMetallicRoughness": {
+        "metallicFactor": 0.0,
+        "roughnessFactor": 1.0
+      },
+      "extras": {
+        "mikuShader": "../../Shaders/Characters/LaevateinLayers/WeaponOutline.hlsl",
+        "mikuSurface": {
+          "parameters": {
+            "DataBinding0_17": "SourceData/buffer_2955ff5429dc058f.buffer",
+            "DataBinding0_53": "SourceData/buffer_93a9209c29bc20db.buffer",
+            "TextureBinding1_2": "SourceData/texture_103071.dds",
+            "TextureBinding1_1": "SourceData/texture_89611.dds",
+            "TextureBinding1_3": "SourceData/texture_77083.dds"
+          }
+        },
+        "mikuRenderState": {
+          "depthPrepass": false,
+          "depthCompare": "greater",
+          "depthWrite": true,
+          "blend": {
+            "enabled": false,
+            "writeMask": 15,
+            "color": {
+              "source": "zero",
+              "destination": "zero",
+              "operation": "add"
+            },
+            "alpha": {
+              "source": "zero",
+              "destination": "zero",
+              "operation": "add"
+            }
+          },
+          "stencil": {
+            "reference": 36,
+            "compare": "always",
+            "readMask": 255,
+            "writeMask": 255,
+            "pass": "replace",
+            "fail": "keep",
+            "depthFail": "keep"
+          }
+        }
+      }
+    },
+    {
+      "alphaMode": "OPAQUE",
+      "doubleSided": false,
+      "name": "MetalOutline",
+      "pbrMetallicRoughness": {
+        "metallicFactor": 0.0,
+        "roughnessFactor": 1.0
+      },
+      "extras": {
+        "mikuShader": "../../Shaders/Characters/LaevateinLayers/MetalOutline.hlsl",
+        "mikuSurface": {
+          "parameters": {
+            "DataBinding0_17": "SourceData/buffer_2955ff5429dc058f.buffer",
+            "DataBinding0_53": "SourceData/buffer_93a9209c29bc20db.buffer",
+            "TextureBinding1_1": "SourceData/texture_103071.dds",
+            "TextureBinding1_2": "SourceData/texture_76998.dds"
+          }
+        },
+        "mikuRenderState": {
+          "depthPrepass": false,
+          "depthCompare": "greater",
+          "depthWrite": true,
+          "blend": {
+            "enabled": false,
+            "writeMask": 15,
+            "color": {
+              "source": "zero",
+              "destination": "zero",
+              "operation": "add"
+            },
+            "alpha": {
+              "source": "zero",
+              "destination": "zero",
+              "operation": "add"
+            }
+          },
+          "stencil": {
+            "reference": 36,
+            "compare": "always",
+            "readMask": 255,
+            "writeMask": 255,
+            "pass": "replace",
+            "fail": "keep",
+            "depthFail": "keep"
+          }
+        }
+      }
+    },
+    {
+      "alphaMode": "OPAQUE",
+      "doubleSided": false,
+      "name": "HairOutline",
+      "pbrMetallicRoughness": {
+        "metallicFactor": 0.0,
+        "roughnessFactor": 1.0
+      },
+      "extras": {
+        "mikuShader": "../../Shaders/Characters/LaevateinLayers/HairOutline.hlsl",
+        "mikuSurface": {
+          "parameters": {
+            "DataBinding0_17": "SourceData/buffer_2955ff5429dc058f.buffer",
+            "DataBinding0_53": "SourceData/buffer_93a9209c29bc20db.buffer",
+            "TextureBinding1_3": "SourceData/texture_44029.dds",
+            "TextureBinding1_4": "SourceData/texture_77040.dds",
+            "TextureBinding1_2": "SourceData/texture_86677.dds"
+          }
+        },
+        "mikuRenderState": {
+          "depthPrepass": false,
+          "depthCompare": "equal",
+          "depthWrite": false,
+          "blend": {
+            "enabled": false,
+            "writeMask": 15,
+            "color": {
+              "source": "zero",
+              "destination": "zero",
+              "operation": "add"
+            },
+            "alpha": {
+              "source": "zero",
+              "destination": "zero",
+              "operation": "add"
+            }
+          },
+          "stencil": {
+            "reference": 16,
+            "compare": "notEqual",
+            "readMask": 16,
+            "writeMask": 255,
+            "pass": "keep",
+            "fail": "keep",
+            "depthFail": "keep"
+          }
+        }
+      }
+    },
+    {
+      "alphaMode": "BLEND",
+      "doubleSided": false,
+      "name": "HairLayerBack",
+      "pbrMetallicRoughness": {
+        "metallicFactor": 0.0,
+        "roughnessFactor": 1.0
+      },
+      "extras": {
+        "mikuShader": "../../Shaders/Characters/LaevateinLayers/HairLayerBack.hlsl",
+        "mikuSurface": {
+          "parameters": {
+            "DataBinding0_17": "SourceData/buffer_2955ff5429dc058f.buffer",
+            "DataBinding0_52": "SourceData/buffer_93a9209c29bc20db.buffer",
+            "TextureBinding1_4": "SourceData/texture_86503.dds",
+            "TextureBinding1_5": "SourceData/texture_44029.dds",
+            "TextureBinding1_2": "SourceData/texture_62404.dds",
+            "TextureBinding0_40": "SourceData/texture_948.dds",
+            "TextureBinding1_6": "SourceData/texture_77040.dds",
+            "TextureBinding1_3": "SourceData/texture_77023.dds",
+            "TextureBinding1_1": "SourceData/texture_86668.dds",
+            "TextureBinding0_28": "SourceData/texture_165.dds"
+          }
+        },
+        "mikuRenderState": {
+          "depthPrepass": false,
+          "depthCompare": "greater",
+          "depthWrite": true,
+          "blend": {
+            "enabled": true,
+            "writeMask": 15,
+            "color": {
+              "source": "srcAlpha",
+              "destination": "oneMinusSrcAlpha",
+              "operation": "add"
+            },
+            "alpha": {
+              "source": "one",
+              "destination": "oneMinusSrcAlpha",
+              "operation": "add"
+            }
+          },
+          "translucencySortPriority": 1
+        }
+      }
+    },
+    {
+      "alphaMode": "BLEND",
+      "doubleSided": false,
+      "name": "HairLayerFront",
+      "pbrMetallicRoughness": {
+        "metallicFactor": 0.0,
+        "roughnessFactor": 1.0
+      },
+      "extras": {
+        "mikuShader": "../../Shaders/Characters/LaevateinLayers/HairLayerFront.hlsl",
+        "mikuSurface": {
+          "parameters": {
+            "DataBinding0_17": "SourceData/buffer_2955ff5429dc058f.buffer",
+            "DataBinding0_52": "SourceData/buffer_93a9209c29bc20db.buffer",
+            "TextureBinding1_2": "SourceData/texture_44029.dds",
+            "TextureBinding1_3": "SourceData/texture_77040.dds",
+            "DepthNormals_TextureBinding1_2": "SourceData/texture_86677.dds"
+          }
+        },
+        "mikuRenderState": {
+          "depthPrepass": true,
+          "depthCompare": "greater",
+          "depthWrite": true,
+          "blend": {
+            "enabled": true,
+            "writeMask": 15,
+            "color": {
+              "source": "srcAlpha",
+              "destination": "oneMinusSrcAlpha",
+              "operation": "add"
+            },
+            "alpha": {
+              "source": "one",
+              "destination": "oneMinusSrcAlpha",
+              "operation": "add"
+            }
+          },
+          "prepassStencilReference": 36,
+          "translucencySortPriority": 2,
+          "stencil": {
+            "reference": 16,
+            "compare": "notEqual",
+            "readMask": 16,
+            "writeMask": 255,
+            "pass": "keep",
+            "fail": "keep",
+            "depthFail": "keep"
+          },
+          "prepass": {
+            "depthCompare": "greaterOrEqual",
+            "depthWrite": true,
+            "stencil": {
+              "reference": 36,
+              "compare": "greaterOrEqual",
+              "readMask": 16,
+              "writeMask": 239,
+              "pass": "replace",
+              "fail": "keep",
+              "depthFail": "keep"
+            },
+            "normalWrite": false
+          }
+        }
+      }
+    },
+    {
+      "alphaMode": "BLEND",
+      "doubleSided": false,
+      "name": "ClothingEffectBack",
+      "pbrMetallicRoughness": {
+        "metallicFactor": 0.0,
+        "roughnessFactor": 1.0
+      },
+      "extras": {
+        "mikuShader": "../../Shaders/Characters/LaevateinLayers/ClothingEffectBack.hlsl",
+        "mikuSurface": {
+          "parameters": {}
+        },
+        "mikuRenderState": {
+          "depthPrepass": false,
+          "depthCompare": "greaterOrEqual",
+          "depthWrite": true,
+          "blend": {
+            "enabled": true,
+            "writeMask": 15,
+            "color": {
+              "source": "zero",
+              "destination": "one",
+              "operation": "add"
+            },
+            "alpha": {
+              "source": "zero",
+              "destination": "one",
+              "operation": "add"
+            }
+          },
+          "translucencySortPriority": 3,
+          "stencil": {
+            "reference": 4,
+            "compare": "equal",
+            "readMask": 20,
+            "writeMask": 255,
+            "pass": "keep",
+            "fail": "keep",
+            "depthFail": "keep"
+          }
+        }
+      }
+    },
+    {
+      "alphaMode": "BLEND",
+      "doubleSided": false,
+      "name": "ClothingEffectFront",
+      "pbrMetallicRoughness": {
+        "metallicFactor": 0.0,
+        "roughnessFactor": 1.0
+      },
+      "extras": {
+        "mikuShader": "../../Shaders/Characters/LaevateinLayers/ClothingEffectFront.hlsl",
+        "mikuSurface": {
+          "parameters": {
+            "TextureBinding1_1": "SourceData/texture_86522.dds"
+          }
+        },
+        "mikuRenderState": {
+          "depthPrepass": false,
+          "depthCompare": "greaterOrEqual",
+          "depthWrite": false,
+          "blend": {
+            "enabled": true,
+            "writeMask": 15,
+            "color": {
+              "source": "zero",
+              "destination": "srcColor",
+              "operation": "add"
+            },
+            "alpha": {
+              "source": "one",
+              "destination": "one",
+              "operation": "add"
+            }
+          },
+          "translucencySortPriority": 4,
+          "stencil": {
+            "reference": 4,
+            "compare": "equal",
+            "readMask": 20,
+            "writeMask": 255,
+            "pass": "keep",
+            "fail": "keep",
+            "depthFail": "keep"
+          }
+        }
+      }
+    },
+    {
+      "alphaMode": "BLEND",
+      "doubleSided": false,
+      "name": "WeaponEffect",
+      "pbrMetallicRoughness": {
+        "metallicFactor": 0.0,
+        "roughnessFactor": 1.0
+      },
+      "extras": {
+        "mikuShader": "../../Shaders/Characters/LaevateinLayers/WeaponEffect.hlsl",
+        "mikuSurface": {
+          "parameters": {
+            "TextureBinding0_48": "SourceData/texture_86171.dds"
+          }
+        },
+        "mikuRenderState": {
+          "depthPrepass": false,
+          "depthCompare": "greaterOrEqual",
+          "depthWrite": false,
+          "blend": {
+            "enabled": true,
+            "writeMask": 15,
+            "color": {
+              "source": "zero",
+              "destination": "srcColor",
+              "operation": "add"
+            },
+            "alpha": {
+              "source": "zero",
+              "destination": "srcAlpha",
+              "operation": "add"
+            }
+          },
+          "translucencySortPriority": 5,
+          "stencil": {
+            "reference": 32,
+            "compare": "notEqual",
+            "readMask": 32,
+            "writeMask": 255,
+            "pass": "keep",
+            "fail": "keep",
+            "depthFail": "keep"
+          }
+        }
+      }
+    }
+  ],
+  "images": [],
+  "textures": [],
+  "samplers": [
+    {
+      "magFilter": 9729,
+      "minFilter": 9729,
+      "wrapS": 10497,
+      "wrapT": 10497
+    }
+  ],
+  "extras": {
+    "captureSha256": "ba4f8b272aab5d6a26b098feecd3e15b0be7f9b988fd50e74f96219ba3309b9e",
+    "frame": 6532,
+    "pose": "captured static pose",
+    "limitations": [
+      "Captured static vertex result; source animation and particle simulation are not included."
+    ]
+  },
+  "buffers": [
+    {
+      "uri": "LaevateinLayers.bin",
+      "byteLength": 10324096
+    }
+  ]
+}

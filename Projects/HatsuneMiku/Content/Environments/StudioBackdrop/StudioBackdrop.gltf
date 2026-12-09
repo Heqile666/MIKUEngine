@@ -1,0 +1,162 @@
+{
+  "asset": {
+    "version": "2.0",
+    "generator": "MIKUEngine capture adapter / RenderDocBread"
+  },
+  "scene": 0,
+  "scenes": [
+    {
+      "nodes": [
+        0
+      ]
+    }
+  ],
+  "nodes": [
+    {
+      "name": "StudioBackdrop",
+      "mesh": 0,
+      "matrix": [
+        -0.9992252588272095,
+        0.001865664729848504,
+        0.03931194171309471,
+        0.0,
+        -5.820766091346741e-11,
+        0.9988757967948914,
+        -0.04740460589528084,
+        0.0,
+        0.03935619071125984,
+        0.0473678819835186,
+        0.9981019496917725,
+        0.0,
+        -287.96290351447817,
+        -284.8944207445623,
+        325.71793763312115,
+        1.0
+      ]
+    }
+  ],
+  "meshes": [
+    {
+      "name": "StudioBackdrop",
+      "primitives": [
+        {
+          "attributes": {
+            "POSITION": 0,
+            "_CUSTOM0": 2
+          },
+          "indices": 1,
+          "material": 0,
+          "mode": 4,
+          "extras": {
+            "event": 694,
+            "name": "StudioBackdrop"
+          }
+        }
+      ]
+    }
+  ],
+  "bufferViews": [
+    {
+      "buffer": 0,
+      "byteLength": 504,
+      "byteOffset": 0,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteLength": 960,
+      "byteOffset": 504,
+      "target": 34963
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 1464,
+      "byteLength": 672,
+      "target": 34962
+    }
+  ],
+  "accessors": [
+    {
+      "bufferView": 0,
+      "byteOffset": 0,
+      "componentType": 5126,
+      "count": 42,
+      "max": [
+        9700.171875,
+        10301.126953125,
+        9703.51171875
+      ],
+      "min": [
+        -10299.828125,
+        -9698.873046875,
+        -10296.48828125
+      ],
+      "type": "VEC3"
+    },
+    {
+      "bufferView": 1,
+      "byteOffset": 0,
+      "componentType": 5125,
+      "count": 240,
+      "type": "SCALAR"
+    },
+    {
+      "bufferView": 2,
+      "componentType": 5126,
+      "count": 42,
+      "type": "VEC4"
+    }
+  ],
+  "materials": [
+    {
+      "alphaMode": "OPAQUE",
+      "doubleSided": false,
+      "name": "StudioBackdrop",
+      "pbrMetallicRoughness": {
+        "metallicFactor": 0.0,
+        "roughnessFactor": 1.0
+      },
+      "extras": {
+        "mikuShader": "../../Shaders/Environments/StudioBackdrop/StudioBackdrop.hlsl",
+        "mikuSurface": {
+          "parameters": {
+            "TextureBinding1_1": "SourceData/texture_71359.dds"
+          }
+        }
+      }
+    }
+  ],
+  "images": [
+    {
+      "uri": "Textures/texture_165.png"
+    }
+  ],
+  "textures": [
+    {
+      "source": 0,
+      "sampler": 0
+    }
+  ],
+  "samplers": [
+    {
+      "magFilter": 9729,
+      "minFilter": 9729,
+      "wrapS": 10497,
+      "wrapT": 10497
+    }
+  ],
+  "extras": {
+    "captureSha256": "ba4f8b272aab5d6a26b098feecd3e15b0be7f9b988fd50e74f96219ba3309b9e",
+    "frame": 6532,
+    "pose": "captured static pose",
+    "limitations": [
+      "Background mesh, original source shader and cube texture."
+    ]
+  },
+  "buffers": [
+    {
+      "uri": "StudioBackdrop.bin",
+      "byteLength": 2136
+    }
+  ]
+}

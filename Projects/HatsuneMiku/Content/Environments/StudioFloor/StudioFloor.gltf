@@ -1,0 +1,210 @@
+{
+  "asset": {
+    "version": "2.0",
+    "generator": "MIKUEngine capture adapter / RenderDocBread"
+  },
+  "scene": 0,
+  "scenes": [
+    {
+      "nodes": [
+        0
+      ]
+    }
+  ],
+  "nodes": [
+    {
+      "name": "StudioFloor",
+      "mesh": 0,
+      "matrix": [
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    }
+  ],
+  "meshes": [
+    {
+      "name": "StudioFloor",
+      "primitives": [
+        {
+          "attributes": {
+            "POSITION": 0,
+            "TEXCOORD_0": 1,
+            "_CUSTOM0": 3,
+            "_CUSTOM1": 4
+          },
+          "indices": 2,
+          "material": 0,
+          "mode": 4,
+          "extras": {
+            "event": 652,
+            "name": "StudioFloor"
+          }
+        }
+      ]
+    }
+  ],
+  "bufferViews": [
+    {
+      "buffer": 0,
+      "byteLength": 48,
+      "byteOffset": 0,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteLength": 32,
+      "byteOffset": 48,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteLength": 24,
+      "byteOffset": 80,
+      "target": 34963
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 104,
+      "byteLength": 64,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 168,
+      "byteLength": 64,
+      "target": 34962
+    }
+  ],
+  "accessors": [
+    {
+      "bufferView": 0,
+      "byteOffset": 0,
+      "componentType": 5126,
+      "count": 4,
+      "max": [
+        25.12226104736328,
+        1.1980619430541992,
+        25.55387306213379
+      ],
+      "min": [
+        -23.923736572265625,
+        -1.126944661140442,
+        -23.436994552612305
+      ],
+      "type": "VEC3"
+    },
+    {
+      "bufferView": 1,
+      "byteOffset": 0,
+      "componentType": 5126,
+      "count": 4,
+      "type": "VEC2"
+    },
+    {
+      "bufferView": 2,
+      "byteOffset": 0,
+      "componentType": 5125,
+      "count": 6,
+      "type": "SCALAR"
+    },
+    {
+      "bufferView": 3,
+      "componentType": 5126,
+      "count": 4,
+      "type": "VEC4"
+    },
+    {
+      "bufferView": 4,
+      "componentType": 5126,
+      "count": 4,
+      "type": "VEC4"
+    }
+  ],
+  "materials": [
+    {
+      "alphaMode": "OPAQUE",
+      "doubleSided": false,
+      "name": "StudioFloor",
+      "pbrMetallicRoughness": {
+        "metallicFactor": 0.0,
+        "roughnessFactor": 1.0
+      },
+      "extras": {
+        "mikuShader": "../../Shaders/Environments/StudioFloor/StudioFloor.hlsl",
+        "mikuSurface": {
+          "parameters": {
+            "TextureBinding1_2": "SourceData/texture_71530.dds",
+            "TextureBinding1_3": "SourceData/texture_71370.dds"
+          }
+        },
+        "mikuRenderState": {
+          "depthPrepass": true,
+          "depthCompare": "greaterOrEqual",
+          "depthWrite": true,
+          "prepassStencilReference": 5,
+          "stencil": {
+            "reference": 0,
+            "compare": "always",
+            "readMask": 255,
+            "writeMask": 32,
+            "pass": "replace",
+            "fail": "keep",
+            "depthFail": "keep"
+          },
+          "prepass": {
+            "depthCompare": "greaterOrEqual",
+            "depthWrite": true,
+            "stencil": {
+              "reference": 5,
+              "compare": "always",
+              "readMask": 255,
+              "writeMask": 255,
+              "pass": "replace",
+              "fail": "keep",
+              "depthFail": "keep"
+            },
+            "normalWrite": true
+          }
+        }
+      }
+    }
+  ],
+  "images": [],
+  "textures": [],
+  "samplers": [
+    {
+      "magFilter": 9729,
+      "minFilter": 9729,
+      "wrapS": 10497,
+      "wrapT": 10497
+    }
+  ],
+  "extras": {
+    "captureSha256": "ba4f8b272aab5d6a26b098feecd3e15b0be7f9b988fd50e74f96219ba3309b9e",
+    "frame": 6532,
+    "pose": "captured static pose",
+    "limitations": [
+      "The captured procedural vertex result is reconstructed as static scene geometry. Original particle simulation is not included."
+    ]
+  },
+  "buffers": [
+    {
+      "uri": "StudioFloor.bin",
+      "byteLength": 232
+    }
+  ]
+}

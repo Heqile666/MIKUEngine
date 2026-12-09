@@ -1,0 +1,338 @@
+{
+  "asset": {
+    "version": "2.0",
+    "generator": "MIKUEngine capture adapter / RenderDocBread"
+  },
+  "scene": 0,
+  "scenes": [
+    {
+      "nodes": [
+        0
+      ]
+    }
+  ],
+  "nodes": [
+    {
+      "name": "StudioEffects",
+      "mesh": 0,
+      "matrix": [
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    }
+  ],
+  "meshes": [
+    {
+      "name": "StudioEffects",
+      "primitives": [
+        {
+          "attributes": {
+            "POSITION": 0,
+            "_CUSTOM0": 4,
+            "_CUSTOM1": 5,
+            "_CUSTOM2": 6,
+            "_CUSTOM3": 7
+          },
+          "indices": 1,
+          "material": 0,
+          "mode": 4,
+          "extras": {
+            "event": 647,
+            "name": "StudioFog"
+          }
+        },
+        {
+          "attributes": {
+            "POSITION": 2,
+            "_CUSTOM0": 8,
+            "_CUSTOM1": 9,
+            "_CUSTOM2": 10,
+            "_CUSTOM3": 11
+          },
+          "indices": 3,
+          "material": 1,
+          "mode": 4,
+          "extras": {
+            "event": 736,
+            "name": "StudioGrid"
+          }
+        }
+      ]
+    }
+  ],
+  "bufferViews": [
+    {
+      "buffer": 0,
+      "byteLength": 12336,
+      "byteOffset": 0,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteLength": 21600,
+      "byteOffset": 12336,
+      "target": 34963
+    },
+    {
+      "buffer": 0,
+      "byteLength": 12144,
+      "byteOffset": 33936,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteLength": 6072,
+      "byteOffset": 46080,
+      "target": 34963
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 52152,
+      "byteLength": 16448,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 68600,
+      "byteLength": 16448,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 85048,
+      "byteLength": 16448,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 101496,
+      "byteLength": 16448,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 117944,
+      "byteLength": 16192,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 134136,
+      "byteLength": 16192,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 150328,
+      "byteLength": 16192,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 166520,
+      "byteLength": 16192,
+      "target": 34962
+    }
+  ],
+  "accessors": [
+    {
+      "bufferView": 0,
+      "byteOffset": 0,
+      "componentType": 5126,
+      "count": 1028,
+      "max": [
+        16.442659378051758,
+        16.41227912902832,
+        17.188583374023438
+      ],
+      "min": [
+        -16.36928939819336,
+        -16.365568161010742,
+        -15.586451530456543
+      ],
+      "type": "VEC3"
+    },
+    {
+      "bufferView": 1,
+      "byteOffset": 0,
+      "componentType": 5125,
+      "count": 5400,
+      "type": "SCALAR"
+    },
+    {
+      "bufferView": 2,
+      "byteOffset": 0,
+      "componentType": 5126,
+      "count": 1012,
+      "max": [
+        30.724681854248047,
+        9.219110488891602,
+        7.47950553894043
+      ],
+      "min": [
+        -10.740121841430664,
+        -7.73459529876709,
+        -34.64449691772461
+      ],
+      "type": "VEC3"
+    },
+    {
+      "bufferView": 3,
+      "byteOffset": 0,
+      "componentType": 5125,
+      "count": 1518,
+      "type": "SCALAR"
+    },
+    {
+      "bufferView": 4,
+      "componentType": 5126,
+      "count": 1028,
+      "type": "VEC4"
+    },
+    {
+      "bufferView": 5,
+      "componentType": 5126,
+      "count": 1028,
+      "type": "VEC4"
+    },
+    {
+      "bufferView": 6,
+      "componentType": 5126,
+      "count": 1028,
+      "type": "VEC4"
+    },
+    {
+      "bufferView": 7,
+      "componentType": 5126,
+      "count": 1028,
+      "type": "VEC4"
+    },
+    {
+      "bufferView": 8,
+      "componentType": 5126,
+      "count": 1012,
+      "type": "VEC4"
+    },
+    {
+      "bufferView": 9,
+      "componentType": 5126,
+      "count": 1012,
+      "type": "VEC4"
+    },
+    {
+      "bufferView": 10,
+      "componentType": 5126,
+      "count": 1012,
+      "type": "VEC4"
+    },
+    {
+      "bufferView": 11,
+      "componentType": 5126,
+      "count": 1012,
+      "type": "VEC4"
+    }
+  ],
+  "materials": [
+    {
+      "alphaMode": "OPAQUE",
+      "doubleSided": false,
+      "name": "StudioFog",
+      "pbrMetallicRoughness": {
+        "metallicFactor": 0.0,
+        "roughnessFactor": 1.0
+      },
+      "extras": {
+        "mikuShader": "../../Shaders/Environments/StudioEffects/StudioFog.hlsl",
+        "mikuSurface": {
+          "parameters": {
+            "TextureBinding1_2": "SourceData/texture_71527.dds"
+          }
+        },
+        "mikuRenderState": {
+          "depthPrepass": false,
+          "depthCompare": "greaterOrEqual",
+          "depthWrite": true,
+          "stencil": {
+            "reference": 0,
+            "compare": "always",
+            "readMask": 255,
+            "writeMask": 255,
+            "pass": "keep",
+            "fail": "keep",
+            "depthFail": "keep"
+          }
+        }
+      }
+    },
+    {
+      "alphaMode": "BLEND",
+      "doubleSided": true,
+      "name": "StudioGrid",
+      "pbrMetallicRoughness": {
+        "metallicFactor": 0.0,
+        "roughnessFactor": 1.0
+      },
+      "extras": {
+        "mikuShader": "../../Shaders/Environments/StudioEffects/StudioGrid.hlsl",
+        "mikuSurface": {
+          "parameters": {
+            "TextureBinding1_2": "SourceData/texture_71547.dds"
+          }
+        },
+        "mikuRenderState": {
+          "depthPrepass": false,
+          "depthCompare": "greaterOrEqual",
+          "depthWrite": false,
+          "translucencySortPriority": -1,
+          "stencil": {
+            "reference": 0,
+            "compare": "always",
+            "readMask": 255,
+            "writeMask": 255,
+            "pass": "keep",
+            "fail": "keep",
+            "depthFail": "keep"
+          }
+        }
+      }
+    }
+  ],
+  "images": [],
+  "textures": [],
+  "samplers": [
+    {
+      "magFilter": 9729,
+      "minFilter": 9729,
+      "wrapS": 10497,
+      "wrapT": 10497
+    }
+  ],
+  "extras": {
+    "captureSha256": "ba4f8b272aab5d6a26b098feecd3e15b0be7f9b988fd50e74f96219ba3309b9e",
+    "frame": 6532,
+    "pose": "captured static pose",
+    "limitations": [
+      "The captured procedural vertex result is reconstructed as static scene geometry. Original particle simulation is not included."
+    ]
+  },
+  "buffers": [
+    {
+      "uri": "StudioEffects.bin",
+      "byteLength": 182712
+    }
+  ]
+}

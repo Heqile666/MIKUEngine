@@ -1,0 +1,197 @@
+{
+  "schemaVersion": 1,
+  "assetName": "Laevatein_Frame6532",
+  "captureSha256": "ba4f8b272aab5d6a26b098feecd3e15b0be7f9b988fd50e74f96219ba3309b9e",
+  "draws": [
+    {
+      "event": 602,
+      "name": "Laevatein_EID_602",
+      "attributes": {
+        "POSITION": "_output1",
+        "NORMAL": "_output2",
+        "TEXCOORD_0": "_output0",
+        "TANGENT": "_output3"
+      },
+      "baseColorResource": "ResourceId::77909"
+    },
+    {
+      "event": 607,
+      "name": "Laevatein_EID_607",
+      "attributes": {
+        "POSITION": "_output1",
+        "NORMAL": "_output2",
+        "TEXCOORD_0": "_output0",
+        "TANGENT": "_output3"
+      },
+      "baseColorResource": "ResourceId::78066"
+    },
+    {
+      "event": 612,
+      "name": "Laevatein_EID_612",
+      "attributes": {
+        "POSITION": "_output1",
+        "NORMAL": "_output2",
+        "TEXCOORD_0": "_output0"
+      },
+      "baseColorResource": "ResourceId::77958"
+    },
+    {
+      "event": 617,
+      "name": "Laevatein_EID_617",
+      "attributes": {
+        "POSITION": "_output1",
+        "NORMAL": "_output2",
+        "TEXCOORD_0": "_output0",
+        "TANGENT": "_output3"
+      },
+      "baseColorResource": "ResourceId::76738"
+    },
+    {
+      "event": 621,
+      "name": "Laevatein_EID_621",
+      "attributes": {
+        "POSITION": "_output1",
+        "NORMAL": "_output2",
+        "TEXCOORD_0": "_output0",
+        "TANGENT": "_output3"
+      },
+      "baseColorResource": "ResourceId::76738"
+    },
+    {
+      "event": 626,
+      "name": "Laevatein_EID_626",
+      "attributes": {
+        "POSITION": "_output1",
+        "NORMAL": "_output2",
+        "TEXCOORD_0": "_output0",
+        "TANGENT": "_output3"
+      },
+      "baseColorResource": "ResourceId::77958"
+    },
+    {
+      "event": 631,
+      "name": "Laevatein_EID_631",
+      "attributes": {
+        "POSITION": "_output1",
+        "NORMAL": "_output2",
+        "TEXCOORD_0": "_output0",
+        "TANGENT": "_output3"
+      },
+      "baseColorResource": "ResourceId::77083"
+    },
+    {
+      "event": 636,
+      "name": "Laevatein_EID_636",
+      "attributes": {
+        "POSITION": "_output1",
+        "NORMAL": "_output2",
+        "TEXCOORD_0": "_output0",
+        "TANGENT": "_output3"
+      },
+      "baseColorResource": "ResourceId::76998"
+    },
+    {
+      "event": 641,
+      "name": "Laevatein_EID_641",
+      "attributes": {
+        "POSITION": "_output1",
+        "NORMAL": "_output2",
+        "TEXCOORD_0": "_output0",
+        "TANGENT": "_output3"
+      },
+      "baseColorResource": "ResourceId::77040"
+    },
+    {
+      "event": 768,
+      "name": "Laevatein_EID_768",
+      "attributes": {
+        "POSITION": "_output1",
+        "NORMAL": "_output2",
+        "TEXCOORD_0": "_output0",
+        "TANGENT": "_output3"
+      },
+      "baseColorResource": "ResourceId::76738"
+    }
+  ],
+  "supportEvents": [
+    304,
+    309,
+    314,
+    318,
+    323,
+    328,
+    333,
+    337,
+    342,
+    347,
+    380,
+    385,
+    391,
+    396,
+    400,
+    405,
+    410,
+    415,
+    420,
+    426,
+    647,
+    658,
+    663,
+    667,
+    672,
+    677,
+    682,
+    688,
+    694,
+    727,
+    730,
+    736,
+    741,
+    746,
+    752,
+    756,
+    762
+  ],
+  "coordinateSystem": {
+    "policy": "captured camera-relative world coordinates, unchanged",
+    "matrix": [
+      1,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      1
+    ],
+    "unitScale": 1
+  },
+  "uvPolicy": "preserve",
+  "varyingEvidence": "Vertex Shader SPIR-V: _output1 receives skinned object-to-world position minus camera origin, _output2 receives normalized world normal, _output0 receives material UV; built-in _Position is clip-space and is excluded.",
+  "limitations": [
+    "Static pose from one captured frame. Original skeleton hierarchy, bone names and animation clips are not recovered.",
+    "Original pre-VS vertex streams, skin weights/indices and bound matrices are retained as evidence, without inventing a rig.",
+    "Texture IDs are capture-local identifiers. Material labels are neutral; original asset filenames are unavailable.",
+    "glTF base-color previews approximate the original custom toon shaders; SPIR-V and bindings are exported separately.",
+    "Character VFX and outline passes are supporting evidence; their instancing or procedural geometry is not merged into the main character mesh."
+  ],
+  "projectionValidation": {
+    "stage": "ShaderStage.Vertex",
+    "matrixConstantIndex": 0,
+    "jitterConstantIndex": 1,
+    "matrixVariable": "_child8",
+    "jitterVariable": "_child9",
+    "clipVarying": "_Position",
+    "flipClipY": true,
+    "tolerance": 2E-05
+  },
+  "displayName": "莱万汀"
+}

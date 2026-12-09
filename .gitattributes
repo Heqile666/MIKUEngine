@@ -1,0 +1,20 @@
+# Original captures and their preview/reference images.
+Captures/**/*.rdc filter=lfs diff=lfs merge=lfs -text
+Captures/**/*.png filter=lfs diff=lfs merge=lfs -text
+Captures/**/*.json text eol=lf
+
+# Captured project runtime resources; glTF manifests, shaders and notices remain text.
+Projects/HatsuneMiku/Content/Characters/Laevatein*/**/*.bin filter=lfs diff=lfs merge=lfs -text
+Projects/HatsuneMiku/Content/Characters/Laevatein*/**/*.buffer filter=lfs diff=lfs merge=lfs -text
+Projects/HatsuneMiku/Content/Characters/Laevatein*/**/*.dds filter=lfs diff=lfs merge=lfs -text
+Projects/HatsuneMiku/Content/Characters/Laevatein*/**/*.png filter=lfs diff=lfs merge=lfs -text
+Projects/HatsuneMiku/Content/Environments/Studio*/**/*.bin filter=lfs diff=lfs merge=lfs -text
+Projects/HatsuneMiku/Content/Environments/Studio*/**/*.buffer filter=lfs diff=lfs merge=lfs -text
+Projects/HatsuneMiku/Content/Environments/Studio*/**/*.dds filter=lfs diff=lfs merge=lfs -text
+Projects/HatsuneMiku/Content/Environments/Studio*/**/*.png filter=lfs diff=lfs merge=lfs -text
+
+# These text files are also covered by the resource hash manifest.
+Projects/HatsuneMiku/Content/Characters/Laevatein*/**/*.gltf text eol=lf
+Projects/HatsuneMiku/Content/Characters/Laevatein*/**/*.md text eol=lf
+Projects/HatsuneMiku/Content/Environments/Studio*/**/*.gltf text eol=lf
+Projects/HatsuneMiku/Content/Environments/Studio*/**/*.md text eol=lf

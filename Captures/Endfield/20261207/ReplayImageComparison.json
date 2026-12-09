@@ -1,0 +1,18 @@
+[
+  {
+    "Frame": 6369,
+    "ReplayWidth": 3840,
+    "ReplayHeight": 2160,
+    "Samples": 9216,
+    "LuminanceCorrelation": 0.999713,
+    "MeanAbsoluteChannelDifference": 1.4784
+  },
+  {
+    "Frame": 6532,
+    "ReplayWidth": 3840,
+    "ReplayHeight": 2160,
+    "Samples": 9216,
+    "LuminanceCorrelation": 0.999703,
+    "MeanAbsoluteChannelDifference": 1.4954
+  }
+]
