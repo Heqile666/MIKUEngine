@@ -261,6 +261,8 @@ namespace MIKU
     {
         RenderBackendRayTracingAccelerationStructureHandle srcTLAS;
         RenderBackendRayTracingAccelerationStructureHandle dstTLAS;
+        const RenderBackendRayTracingInstanceDesc* instances;
+        uint32 instanceCount;
     };
 
     struct RenderBackendCommandDispatchRays : RenderBackendCommand<RenderBackendCommandType::DispatchRays, RenderBackendCommandQueueType::Graphics>
@@ -279,6 +281,7 @@ namespace MIKU
         RenderBackendBufferHandle shaderBindingTable;
         RenderBackendPushConstantValues pushConstantValues;
         RenderBackendBufferHandle argumentBuffer;
+        uint64 argumentOffset;
     };
     //////////////////////////////////////////////////////////////
 

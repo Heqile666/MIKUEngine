@@ -1,4 +1,4 @@
-﻿#include "mikupch.h"
+#include "mikupch.h"
 #include "Direct3D12RenderBackendPrivate.h"
 #include <system_error>
 #include <pix.h>
@@ -67,9 +67,10 @@ namespace MIKU
                 COMPILE_RENDER_COMMAND(container.commands[i], RenderBackendCommandDispatchMeshIndirect);
                 COMPILE_RENDER_COMMAND(container.commands[i], RenderBackendCommandBeginDebugLabel);
                 COMPILE_RENDER_COMMAND(container.commands[i], RenderBackendCommandEndDebugLabel);
-                //COMPILE_RENDER_COMMAND(container.commands[i], RenderBackendCommandBuildRayTracingBottomLevelAccelerationStructure);
-                //COMPILE_RENDER_COMMAND(container.commands[i], RenderBackendCommandBuildRayTracingTopLevelAccelerationStructure);
-                //COMPILE_RENDER_COMMAND(container.commands[i], RenderBackendCommandDispatchRays);
+                COMPILE_RENDER_COMMAND(container.commands[i], RenderBackendCommandBuildRayTracingBottomLevelAccelerationStructure);
+                COMPILE_RENDER_COMMAND(container.commands[i], RenderBackendCommandBuildRayTracingTopLevelAccelerationStructure);
+                COMPILE_RENDER_COMMAND(container.commands[i], RenderBackendCommandDispatchRays);
+                COMPILE_RENDER_COMMAND(container.commands[i], RenderBackendCommandDispatchRaysIndirect);
                 COMPILE_RENDER_COMMAND(container.commands[i], RenderBackendCommandDispatchSuperSampling);
             default:std::abort(); break;
             }
@@ -95,8 +96,8 @@ namespace MIKU
                 COMPILE_RENDER_COMMAND(container.commands[i], RenderBackendCommandDispatchIndirect);
                 COMPILE_RENDER_COMMAND(container.commands[i], RenderBackendCommandBeginDebugLabel);
                 COMPILE_RENDER_COMMAND(container.commands[i], RenderBackendCommandEndDebugLabel);
-                //COMPILE_RENDER_COMMAND(container.commands[i], RenderBackendCommandBuildRayTracingBottomLevelAccelerationStructure);
-                //COMPILE_RENDER_COMMAND(container.commands[i], RenderBackendCommandBuildRayTracingTopLevelAccelerationStructure);
+                COMPILE_RENDER_COMMAND(container.commands[i], RenderBackendCommandBuildRayTracingBottomLevelAccelerationStructure);
+                COMPILE_RENDER_COMMAND(container.commands[i], RenderBackendCommandBuildRayTracingTopLevelAccelerationStructure);
             default: std::abort(); break;
             }
         }
@@ -487,7 +488,6 @@ namespace MIKU
         return true;
     }
 
-    //bool D3D12RenderBackendCommandListContext::CompileRenderBackendCommand(const RenderBackendCommandBuildRayTracingBottomLevelAccelerationStructure& command)
 
     bool D3D12RenderBackendCommandListContext::CompileRenderBackendCommand(const RenderBackendCommandSetViewport& command)
     {
@@ -902,10 +902,6 @@ namespace MIKU
 
         commandList->GetID3D12GraphicsCommandList6()->SetGraphicsRootSignature(device->GetID3D12RootSignature());
         commandList->GetID3D12GraphicsCommandList6()->SetComputeRootSignature(device->GetID3D12RootSignature());
-       /* if (device->backend->enableHardwareRayTracing)
-        {
-            commandList->GetID3D12GraphicsCommandList4()->SetComputeRootSignature(device->GetID3D12RootSignature());
-        }*/
 
         return true;
     }
@@ -928,6 +924,10 @@ namespace MIKU
         D3D12CommandQueue* queue = GetCommandQueue(D3D12CommandQueueType::Direct);
         workloads.push_back(std::move(work));
         queue->GetID3D12CommandQueue()->ExecuteCommandLists(1, &nativeList);
+        // Only executed builds may be referenced by a later submission.
+        auto& builds = workloads.back().commandList->pendingBuilds;
+        for (auto* structure : builds) { structure->built = true; }
+        builds.clear();
         submittedDrawCalls += drawCalls;
         return SignalGraphicsCompletion();
     }
@@ -962,10 +962,6 @@ namespace MIKU
 
         commandList->GetID3D12GraphicsCommandList6()->SetGraphicsRootSignature(device->GetID3D12RootSignature());
         commandList->GetID3D12GraphicsCommandList6()->SetComputeRootSignature(device->GetID3D12RootSignature());
-        /* if (device->backend->enableHardwareRayTracing)
-         {
-             commandList->GetID3D12GraphicsCommandList4()->SetComputeRootSignature(device->GetID3D12RootSignature());
-         }*/
 
         uint64 drawsInSubmission = 0;
         for (uint32 i = 0; i < numCommandLists; i++)

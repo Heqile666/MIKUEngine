@@ -6,6 +6,7 @@
 #include "D3D12PipelineCache.h"
 
 #include <deque>
+#include <unordered_set>
 #include <wrl/client.h>
 
 #include <dxgi1_6.h>
@@ -79,6 +80,8 @@ namespace MIKU
 		}
 	};
 
+    struct D3D12RayTracingAccelerationStructure;
+
 	struct D3D12CommandList
 	{
 		D3D12CommandQueueType  queueType;
@@ -88,6 +91,10 @@ namespace MIKU
 		Microsoft::WRL::ComPtr<ID3D12GraphicsCommandList4> graphicsCommandList4;
 		Microsoft::WRL::ComPtr<ID3D12GraphicsCommandList6> graphicsCommandList6;
 		Microsoft::WRL::ComPtr<ID3D12GraphicsCommandList7> graphicsCommandList7;
+
+        // Keep upload and indirect buffers alive until the submission fence completes.
+        std::vector<Microsoft::WRL::ComPtr<D3D12MA::Allocation>> transientBuffers;
+        std::unordered_set<D3D12RayTracingAccelerationStructure*> pendingBuilds;
 
 		ID3D12CommandList* GetID3D12CommandList()
 		{
@@ -174,14 +181,12 @@ namespace MIKU
 		std::vector<D3D12_CPU_DESCRIPTOR_HANDLE> descriptors;
 
 		//about raytracing
-		struct ShaderBindingTable
-		{
-			D3D12_GPU_VIRTUAL_ADDRESS_RANGE rayGenerationShaderRecord;
-			D3D12_GPU_VIRTUAL_ADDRESS_RANGE_AND_STRIDE missShaderTable;
-			D3D12_GPU_VIRTUAL_ADDRESS_RANGE_AND_STRIDE hitGroupTable;
-			D3D12_GPU_VIRTUAL_ADDRESS_RANGE_AND_STRIDE callableShaderTable;
-		};
-		ShaderBindingTable shaderBindingTable;
+        struct ShaderBindingTable
+        {
+            uint64 pipelineId = 0;
+            D3D12_DISPATCH_RAYS_DESC dispatch = {};
+        } shaderBindingTable;
+
 		ID3D12Resource* GetID3D12Resource() 
 		{
 			return resource.Get();
@@ -292,17 +297,19 @@ namespace MIKU
 		int bindlessIndex;
 	};
 
-	struct D3D12RayTracingAccelerationStructure
-	{
-		D3D12_RAYTRACING_ACCELERATION_STRUCTURE_BUILD_FLAGS buildFlags;
-		Microsoft::WRL::ComPtr<ID3D12Resource> accelerationStructureBuffer;
-		Microsoft::WRL::ComPtr<ID3D12Resource> scratchBuffer;
-		Microsoft::WRL::ComPtr<ID3D12Resource> instanceBuffer;
-		uint32 numInstances = 0;
-		int bindlessIndex = -1;
-		D3D12_CPU_DESCRIPTOR_HANDLE descriptor;
-		std::vector<D3D12_RAYTRACING_GEOMETRY_DESC> geometries;
-	};
+    struct D3D12RayTracingAccelerationStructure
+    {
+        D3D12_RAYTRACING_ACCELERATION_STRUCTURE_BUILD_FLAGS buildFlags = {};
+        Microsoft::WRL::ComPtr<D3D12MA::Allocation> result;
+        Microsoft::WRL::ComPtr<D3D12MA::Allocation> scratch;
+        std::vector<RenderBackendRayTracingGeometryDesc> geometries;
+        std::vector<RenderBackendRayTracingInstanceDesc> instances;
+        int bindlessIndex = -1;
+        bool built = false;
+
+        bool IsTopLevel() const { return !instances.empty(); }
+        D3D12_GPU_VIRTUAL_ADDRESS Address() const { return result->GetResource()->GetGPUVirtualAddress(); }
+    };
 
 	struct D3D12TimingQueryHeap
 	{
@@ -334,6 +341,7 @@ namespace MIKU
 		std::vector<uint8> code;
 		D3D12_SHADER_BYTECODE bytecode;
 		std::wstring entryFunctionName;
+        RenderBackendShaderStage stage;
 		uint32 hash;
 	};
 
@@ -372,19 +380,20 @@ namespace MIKU
 		}
 	};
 
-	struct D3D12RayTracingPipelineStateObject
-	{
-		Microsoft::WRL::ComPtr<ID3D12StateObject> stateObject;
+    struct D3D12RayTracingPipelineStateObject
+    {
+        struct ShaderGroup
+        {
+            RenderBackendRayTracingShaderGroupType type;
+            uint8 identifier[D3D12_SHADER_IDENTIFIER_SIZE_IN_BYTES];
+        };
 
-		uint32 numMissShaders = 0;
-		uint32 numHitGroups = 0;
-		RenderBackendRayTracingPipelineStateDesc desc;
-
-		ID3D12StateObject* GetID3D12StateObject()
-		{
-			return stateObject.Get();
-		}
-	};
+        Microsoft::WRL::ComPtr<ID3D12StateObject> stateObject;
+        Microsoft::WRL::ComPtr<ID3D12RootSignature> localRootSignature;
+        std::vector<ShaderGroup> groups;
+        uint64 id = 0;
+        uint32 localConstantCount = 0;
+    };
 
 	struct D3D12SwapChain 
 	{
@@ -576,8 +585,10 @@ namespace MIKU
 		std::vector<D3D12Sampler*> samplers;
 		std::vector<uint32> freeSamplers;
 
-		std::vector<D3D12RayTracingAccelerationStructure*> accelerationStructures;
-		std::vector<uint32> freeAccelerationStructures;
+        RenderBackendRayTracingTier rayTracingTier = RenderBackendRayTracingTier::Unsupported;
+        uint64 nextRayTracingPipelineId = 1;
+        std::unordered_map<uint32, D3D12RayTracingAccelerationStructure> accelerationStructures;
+        std::unordered_map<uint32, D3D12RayTracingPipelineStateObject> rayTracingPipelineStateObjects;
 
 		std::vector<D3D12Shader*> shaders;
 		std::vector<uint32> freeShaders;
@@ -585,7 +596,6 @@ namespace MIKU
 
 		std::unordered_map<uint64, D3D12ComputePipelineState*> computePipelineStateMap;
 		std::unordered_map<uint64, D3D12GraphicsPipelineState*> graphicsPipelineStateMap;
-		std::vector<D3D12RayTracingPipelineStateObject*> rayTracingPipelineStateObjects;
 
 		Microsoft::WRL::ComPtr<D3D12MA::Allocator> allocator;
 
@@ -718,11 +728,17 @@ namespace MIKU
 			return buffers[index];
 		}
 
-		D3D12RayTracingAccelerationStructure* GetRayTracingAccelerationStructure(RenderBackendRayTracingAccelerationStructureHandle handle)
-		{
-			uint32 index = GetRenderBackendHandleRepresentation(handle.GetIndex());
-			return accelerationStructures[index];
-		}
+        D3D12RayTracingAccelerationStructure* GetRayTracingAccelerationStructure(RenderBackendRayTracingAccelerationStructureHandle handle)
+        {
+            auto it = accelerationStructures.find(handle.GetIndex());
+            return it == accelerationStructures.end() ? nullptr : &it->second;
+        }
+
+        D3D12RayTracingPipelineStateObject* GetRayTracingPipelineStateObject(RenderBackendRayTracingPipelineStateHandle handle)
+        {
+            auto it = rayTracingPipelineStateObjects.find(handle.GetIndex());
+            return it == rayTracingPipelineStateObjects.end() ? nullptr : &it->second;
+        }
 
 		D3D12Shader* GetShader(RenderBackendShaderHandle handle)
 		{
@@ -817,6 +833,7 @@ namespace MIKU
 		void ReleaseCommandList(D3D12CommandList* commandList) 
 		{
 			assert(commandList);
+            commandList->transientBuffers.clear();
 			std::vector<D3D12CommandList*>& commandListPool = commandLists[(uint32)commandList->queueType];
 			commandListPool.push_back(commandList);
 		}
@@ -1864,22 +1881,6 @@ namespace MIKU
             return samplerIndex;
 		}
 
-		uint32 AllocateRayTracingAccelerationStructure()
-		{
-			uint32 index = 0;
-			if (!freeAccelerationStructures.empty())
-			{
-				index = freeAccelerationStructures.back();
-				freeAccelerationStructures.pop_back();
-			}
-			else
-			{
-				index = (uint32)accelerationStructures.size();
-				accelerationStructures.emplace_back(new D3D12RayTracingAccelerationStructure());
-			}
-			return index;
-		}
-
 		uint32 AllocateShader() 
 		{
 			uint32 shaderIndex = 0;
@@ -1999,8 +2000,6 @@ namespace MIKU
 			);
 		}
 		
-		//todo
-		//uint32 CreateD3D12RayTracingBottomLevelAccelerationStructure(const RenderBackendRayTracingBottomLevelAccelerationStructureDesc* desc, const char* name)
 
 		void InitD3D12BlendDesc(const RenderBackendColorBlendStateDescription& blendState, uint32 numRenderTargets, D3D12_BLEND_DESC& dstBlendState)
 		{
@@ -2082,6 +2081,7 @@ namespace MIKU
 			shader->bytecode.pShaderBytecode = shader->code.data();
 			shader->bytecode.BytecodeLength = desc->codeSize;
 			shader->entryFunctionName = D3D12Utils::Widen(desc->entryFunctionName);
+            shader->stage = desc->stage;
 			shader->hash = CRC32(desc->code, desc->codeSize);
 			
 			return index;
@@ -2314,10 +2314,6 @@ namespace MIKU
 
 		}
 
-		//todo 
-		//uint32 CreateD3D12RayTracingPipelineState(const RenderBackendRayTracingPipelineStateDesc* desc, const char* name)
-		//D3D12RayTracingPipelineStateObject* GetRayTracingPipelineStateObject(RenderBackendRayTracingPipelineStateHandle handle)
-
 
 	};
 
@@ -2366,7 +2362,6 @@ namespace MIKU
 		int32 GetBufferCBVBindlessResourceDescriptorIndex(RenderBackendBufferHandle uav) override;
 		int32 GetBufferSRVBindlessResourceDescriptorIndex(RenderBackendBufferHandle uav) override;
 		int32 GetBufferUAVBindlessResourceDescriptorIndex(RenderBackendBufferHandle uav) override;
-		//int32 GetAccelerationStructureSRVBindlessResourceDescriptorIndex(RenderBackendRayTracingAccelerationStructureHandle accelerationStructure) override;
 
 		RenderBackendSamplerHandle CreateSampler(const RenderBackendSamplerDesc* desc, const char* name) override;
 		void DestroySampler(RenderBackendSamplerHandle sampler) override;
@@ -2378,10 +2373,14 @@ namespace MIKU
 		RenderBackendTimingQueryHeapHandle CreateTimingQueryHeap(const RenderBackendTimingQueryHeapDesc* desc, const char* name) override;
 		void DestroyTimingQueryHeap(RenderBackendTimingQueryHeapHandle timingQueryHeap) override;
 		bool SubmitCommandLists(RenderBackendCommandList** commandLists, uint32 numCommandLists, RenderBackendSwapChainHandle swapChain) override;
-		/*RenderBackendRayTracingAccelerationStructureHandle CreateRayTracingBottomLevelAccelerationStructure(const RenderBackendRayTracingBottomLevelAccelerationStructureDesc* desc, const char* name) override;
+		RenderBackendRayTracingTier GetRayTracingTier() const override;
+		RenderBackendRayTracingAccelerationStructureHandle CreateRayTracingBottomLevelAccelerationStructure(const RenderBackendRayTracingBottomLevelAccelerationStructureDesc* desc, const char* name) override;
 		RenderBackendRayTracingAccelerationStructureHandle CreateRayTracingTopLevelAccelerationStructure(const RenderBackendRayTracingTopLevelAccelerationStructureDesc* desc, const char* name) override;
+		int32 GetAccelerationStructureSRVBindlessResourceDescriptorIndex(RenderBackendRayTracingAccelerationStructureHandle handle) override;
+		void DestroyRayTracingAccelerationStructure(RenderBackendRayTracingAccelerationStructureHandle handle) override;
 		RenderBackendRayTracingPipelineStateHandle CreateRayTracingPipelineState(const RenderBackendRayTracingPipelineStateDesc* desc, const char* name) override;
-		RenderBackendBufferHandle CreateRayTracingShaderBindingTable(const RenderBackendRayTracingShaderBindingTableDesc* desc, const char* name) override;*/
+		void DestroyRayTracingPipelineState(RenderBackendRayTracingPipelineStateHandle handle) override;
+		RenderBackendBufferHandle CreateRayTracingShaderBindingTable(const RenderBackendRayTracingShaderBindingTableDesc* desc, const char* name) override;
 
 		void SetObjectName(RenderBackendTextureHandle handle, const char* name) override 
 		{
@@ -2407,7 +2406,7 @@ namespace MIKU
 		bool useDebugLayers;
 		bool useGPUBasedValidation;
         std::filesystem::path pipelineCacheDirectory;
-		bool enableHardwareRayTracing;
+		bool requireHardwareRayTracing = false;
 		D3D12RenderBackendHandleManager handleManager;
 	private:
 		D3D12CommandQueue* GetGraphicsQueue() const;
@@ -2430,7 +2429,7 @@ namespace MIKU
 			, commandList(commandList)
 			, activeComputePipeline(nullptr)
 			, activeGraphicsPipeline(nullptr)
-			//, activeRayTracingPipeline(nullptr)
+
 			, insideRenderPass(false) {}
 		virtual ~D3D12RenderBackendCommandListContext() = default;
 
@@ -2468,12 +2467,18 @@ namespace MIKU
 		bool CompileRenderBackendCommand(const RenderBackendCommandDispatchMeshIndirect& command);
 		bool CompileRenderBackendCommand(const RenderBackendCommandBeginDebugLabel& command);
 		bool CompileRenderBackendCommand(const RenderBackendCommandEndDebugLabel& command);
-		//bool CompileRenderBackendCommand(const RenderBackendCommandBuildRayTracingBottomLevelAccelerationStructure& command);
-		//bool CompileRenderBackendCommand(const RenderBackendCommandBuildRayTracingTopLevelAccelerationStructure& command);
-		//bool CompileRenderBackendCommand(const RenderBackendCommandDispatchRays& command);
+		bool CompileRenderBackendCommand(const RenderBackendCommandBuildRayTracingBottomLevelAccelerationStructure& command);
+		bool CompileRenderBackendCommand(const RenderBackendCommandBuildRayTracingTopLevelAccelerationStructure& command);
+		bool CompileRenderBackendCommand(const RenderBackendCommandDispatchRays& command);
+        bool CompileRenderBackendCommand(const RenderBackendCommandDispatchRaysIndirect& command);
 		bool CompileRenderBackendCommand(const RenderBackendCommandDispatchSuperSampling& command);
 
 	private:
+        bool BuildAccelerationStructure(RenderBackendRayTracingAccelerationStructureHandle destination,
+            RenderBackendRayTracingAccelerationStructureHandle source, bool topLevel,
+            const RenderBackendRayTracingInstanceDesc* instances = nullptr, uint32 instanceCount = 0);
+        D3D12Buffer* PrepareForDispatchRays(RenderBackendRayTracingPipelineStateHandle pipeline,
+            RenderBackendBufferHandle table, const RenderBackendPushConstantValues& constants);
 		bool PrepareForDispatch(RenderBackendShaderHandle computeShader, const RenderBackendPushConstantValues& pushConstantValues);
 		bool PrepareForDraw(
 			RenderBackendShaderHandle vertexShader,
@@ -2489,7 +2494,7 @@ namespace MIKU
 		D3D12RenderPass activeRenderPass;
 		ID3D12PipelineState* activeComputePipeline;
 		ID3D12PipelineState* activeGraphicsPipeline;
-		//ID3D12StateObject* activeRayTracingPipeline;
+
 		bool insideRenderPass;
 
 	

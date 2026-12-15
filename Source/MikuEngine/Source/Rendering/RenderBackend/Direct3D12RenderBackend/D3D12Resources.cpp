@@ -1,4 +1,4 @@
-﻿#include "mikupch.h"
+#include "mikupch.h"
 #include "Direct3D12RenderBackendPrivate.h"
 
 namespace MIKU
@@ -382,18 +382,6 @@ namespace MIKU
     }
 
 
-   /* int32 D3D12RenderBackend::GetAccelerationStructureSRVBindlessResourceDescriptorIndex(RenderBackendRayTracingAccelerationStructureHandle handle)
-    {
-        D3D12Device* device = devices[0];
-        uint32 index = 0;
-        if (!device->TryGetRenderBackendHandleRepresentation(handle.GetIndex(), &index))
-        {
-            return 0;
-        }
-        D3D12RayTracingAccelerationStructure* accelerationStructure = device->accelerationStructures[index];
-        return accelerationStructure->bindlessIndex;
-    }*/
-
     RenderBackendSamplerHandle D3D12RenderBackend::CreateSampler(const RenderBackendSamplerDesc* desc , const char* name)
     {
         RenderBackendSamplerHandle handle = handleManager.Allocate<RenderBackendSamplerHandle>();
@@ -462,42 +450,6 @@ namespace MIKU
     {
 
     }
-
-   /* RenderBackendRayTracingAccelerationStructureHandle D3D12RenderBackend::CreateRayTracingBottomLevelAccelerationStructure(const RenderBackendRayTracingBottomLevelAccelerationStructureDesc* desc, const char* name)
-    {
-        RenderBackendRayTracingAccelerationStructureHandle handle = handleManager.Allocate<RenderBackendRayTracingAccelerationStructureHandle>();
-        D3D12Device* device = devices[0];
-        uint32 index = device->CreateD3D12RayTracingBottomLevelAccelerationStructure(desc, name);
-        device->SetRenderBackendHandleRepresentation(handle.GetIndex(), index);
-        return handle;
-    }*/
-
-    //RenderBackendRayTracingAccelerationStructureHandle D3D12RenderBackend::CreateRayTracingTopLevelAccelerationStructure(const RenderBackendRayTracingTopLevelAccelerationStructureDesc* desc, const char* name)
-    //{
-    //    RenderBackendRayTracingAccelerationStructureHandle handle = handleManager.Allocate<RenderBackendRayTracingAccelerationStructureHandle>();
-    //    D3D12Device* device = devices[0];
-    //    uint32 index = device->CreateD3D12RayTracingTopLevelAccelerationStructure(desc, name);
-    //    device->SetRenderBackendHandleRepresentation(handle.GetIndex(), index);
-    //    return handle;
-    //}
-
-   /* RenderBackendRayTracingPipelineStateHandle D3D12RenderBackend::CreateRayTracingPipelineState(const RenderBackendRayTracingPipelineStateDesc* desc, const char* name)
-    {
-        RenderBackendRayTracingPipelineStateHandle handle = handleManager.Allocate<RenderBackendRayTracingPipelineStateHandle>();
-        D3D12Device* device = devices[0];
-        uint32 index = device->CreateD3D12RayTracingPipelineState(desc, name);
-        device->SetRenderBackendHandleRepresentation(handle.GetIndex(), index);
-        return handle;
-    }
-
-    RenderBackendBufferHandle D3D12RenderBackend::CreateRayTracingShaderBindingTable(const RenderBackendRayTracingShaderBindingTableDesc* desc, const char* name)
-    {
-        RenderBackendBufferHandle handle = handleManager.Allocate<RenderBackendBufferHandle>();
-        D3D12Device* device = devices[0];
-        uint32 index = device->CreateD3D12ShaderBindingTable(desc, name);
-        device->SetRenderBackendHandleRepresentation(handle.GetIndex(), index);
-        return handle;
-    }*/
 
     void D3D12Device::ReleaseBuffer(uint32 index)
     {

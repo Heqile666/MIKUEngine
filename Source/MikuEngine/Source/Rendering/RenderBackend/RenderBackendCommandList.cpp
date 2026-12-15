@@ -392,61 +392,82 @@ namespace MIKU
 		memcpy(&command->pushConstantValues, &pushConstantValues, sizeof(RenderBackendPushConstantValues));
 	}
 
-	/*void RenderBackendCommandList::BuildRayTracingBottomLevelAccelerationStructure(
-		RenderBackendRayTracingAccelerationStructureHandle blas)
-	{
-		RenderBackendCommandBuildRayTracingBottomLevelAccelerationStructure* command = AllocateCommand<RenderBackendCommandBuildRayTracingBottomLevelAccelerationStructure>(RenderBackendCommandBuildRayTracingBottomLevelAccelerationStructure::Type);
-		if (!command) { return; }
-		command->srcBLAS = RenderBackendRayTracingAccelerationStructureHandle::Null;
-		command->dstBLAS = blas;
-	}
+    void RenderBackendCommandList::BuildRayTracingBottomLevelAccelerationStructure(RenderBackendRayTracingAccelerationStructureHandle blas)
+    {
+        using Command = RenderBackendCommandBuildRayTracingBottomLevelAccelerationStructure;
+        if (auto* command = AllocateCommand<Command>(Command::Type)) { command->dstBLAS = blas; }
+    }
 
-	void RenderBackendCommandList::BuildRayTracingTopLevelAccelerationStructure(
-		RenderBackendRayTracingAccelerationStructureHandle tlas)
-	{
-		RenderBackendCommandBuildRayTracingTopLevelAccelerationStructure* command = AllocateCommand<RenderBackendCommandBuildRayTracingTopLevelAccelerationStructure>(RenderBackendCommandBuildRayTracingTopLevelAccelerationStructure::Type);
-		if (!command) { return; }
-		command->srcTLAS = RenderBackendRayTracingAccelerationStructureHandle::Null;
-		command->dstTLAS = tlas;
-	}
+    void RenderBackendCommandList::BuildRayTracingTopLevelAccelerationStructure(RenderBackendRayTracingAccelerationStructureHandle tlas)
+    {
+        using Command = RenderBackendCommandBuildRayTracingTopLevelAccelerationStructure;
+        if (auto* command = AllocateCommand<Command>(Command::Type)) { command->dstTLAS = tlas; }
+    }
 
-	void RenderBackendCommandList::UpdateRayTracingTopLevelAccelerationStructure(
-		RenderBackendRayTracingAccelerationStructureHandle srcTLAS,
-		RenderBackendRayTracingAccelerationStructureHandle dstTLAS)
-	{
-		RenderBackendCommandBuildRayTracingTopLevelAccelerationStructure* command = AllocateCommand<RenderBackendCommandBuildRayTracingTopLevelAccelerationStructure>(RenderBackendCommandBuildRayTracingTopLevelAccelerationStructure::Type);
-		if (!command) { return; }
-		command->srcTLAS = srcTLAS;
-		command->dstTLAS = dstTLAS;
-	}
+    void RenderBackendCommandList::UpdateRayTracingTopLevelAccelerationStructure(
+        RenderBackendRayTracingAccelerationStructureHandle srcTLAS, RenderBackendRayTracingAccelerationStructureHandle dstTLAS,
+        const RenderBackendRayTracingInstanceDesc* instances, uint32 instanceCount)
+    {
+        if (!srcTLAS || (instances != nullptr) != (instanceCount != 0) || instanceCount > (1u << 24))
+        {
+            Invalidate("Invalid TLAS update inputs");
+            return;
+        }
+        using Command = RenderBackendCommandBuildRayTracingTopLevelAccelerationStructure;
+        auto* command = AllocateCommand<Command>(Command::Type, sizeof(Command) + instanceCount * sizeof(*instances));
+        if (!command) { return; }
+        command->srcTLAS = srcTLAS;
+        command->dstTLAS = dstTLAS;
+        if (instances)
+        {
+            static_assert(std::is_trivially_copyable_v<RenderBackendRayTracingInstanceDesc>);
+            auto* copy = reinterpret_cast<RenderBackendRayTracingInstanceDesc*>(command + 1);
+            memcpy(copy, instances, instanceCount * sizeof(*instances));
+            command->instances = copy;
+            command->instanceCount = instanceCount;
+        }
+    }
 
-	void RenderBackendCommandList::UpdateRayTracingBottomLevelAccelerationStructure(
-		RenderBackendRayTracingAccelerationStructureHandle srcBLAS,
-		RenderBackendRayTracingAccelerationStructureHandle dstBLAS)
-	{
-		RenderBackendCommandBuildRayTracingBottomLevelAccelerationStructure* command = AllocateCommand<RenderBackendCommandBuildRayTracingBottomLevelAccelerationStructure>(RenderBackendCommandBuildRayTracingBottomLevelAccelerationStructure::Type);
-		if (!command) { return; }
-		command->srcBLAS = srcBLAS;
-		command->dstBLAS = dstBLAS;
-	}
+    void RenderBackendCommandList::UpdateRayTracingBottomLevelAccelerationStructure(
+        RenderBackendRayTracingAccelerationStructureHandle srcBLAS, RenderBackendRayTracingAccelerationStructureHandle dstBLAS)
+    {
+        if (!srcBLAS) { Invalidate("Missing BLAS update source"); return; }
+        using Command = RenderBackendCommandBuildRayTracingBottomLevelAccelerationStructure;
+        if (auto* command = AllocateCommand<Command>(Command::Type))
+        {
+            command->srcBLAS = srcBLAS;
+            command->dstBLAS = dstBLAS;
+        }
+    }
 
-	void RenderBackendCommandList::DispatchRays(
-		RenderBackendRayTracingPipelineStateHandle pipelineState,
-		RenderBackendBufferHandle shaderBindingTable,
-		const RenderBackendPushConstantValues& pushConstantValues,
-		uint32 width,
-		uint32 height,
-		uint32 depth)
-	{
-		RenderBackendCommandDispatchRays* command = AllocateCommand<RenderBackendCommandDispatchRays>(RenderBackendCommandDispatchRays::Type);
-		if (!command) { return; }
-		command->pipelineStateObject = pipelineState;
-		command->shaderBindingTable = shaderBindingTable;
-		command->width = width;
-		command->height = height;
-		command->depth = depth;
-		memcpy(&command->pushConstantValues, &pushConstantValues, sizeof(RenderBackendPushConstantValues));
-	}*/
+    void RenderBackendCommandList::DispatchRays(RenderBackendRayTracingPipelineStateHandle pipelineState,
+        RenderBackendBufferHandle shaderBindingTable, const RenderBackendPushConstantValues& pushConstantValues,
+        uint32 width, uint32 height, uint32 depth)
+    {
+        using Command = RenderBackendCommandDispatchRays;
+        auto* command = AllocateCommand<Command>(Command::Type);
+        if (!command) { return; }
+        command->pipelineStateObject = pipelineState;
+        command->shaderBindingTable = shaderBindingTable;
+        command->pushConstantValues = pushConstantValues;
+        command->width = width;
+        command->height = height;
+        command->depth = depth;
+    }
+
+    void RenderBackendCommandList::DispatchRaysIndirect(RenderBackendRayTracingPipelineStateHandle pipelineState,
+        RenderBackendBufferHandle shaderBindingTable, const RenderBackendPushConstantValues& pushConstantValues,
+        RenderBackendBufferHandle argumentBuffer, uint64 argumentOffset)
+    {
+        using Command = RenderBackendCommandDispatchRaysIndirect;
+        auto* command = AllocateCommand<Command>(Command::Type);
+        if (!command) { return; }
+        command->pipelineStateObject = pipelineState;
+        command->shaderBindingTable = shaderBindingTable;
+        command->pushConstantValues = pushConstantValues;
+        command->argumentBuffer = argumentBuffer;
+        command->argumentOffset = argumentOffset;
+    }
 
 	void RenderBackendCommandList::DispatchSuperSampling(
 		void* context,

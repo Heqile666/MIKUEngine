@@ -1,4 +1,4 @@
-﻿#pragma once
+#pragma once
 #include <vector>
 #include "Foundation/Definitions.h"
 #include "Foundation/Memory/Memory.h"
@@ -104,11 +104,14 @@ namespace MIKU
         void ResolveTimingQueryResults(RenderBackendTimingQueryHeapHandle timingQueryHeap, uint32 regionStart, uint32 regionCount, RenderBackendBufferHandle buffer, uint64 offset);
 
         // Ray tracing commands
-        /*void BuildRayTracingTopLevelAccelerationStructure(RenderBackendRayTracingAccelerationStructureHandle tlas);
+        void BuildRayTracingTopLevelAccelerationStructure(RenderBackendRayTracingAccelerationStructureHandle tlas);
         void BuildRayTracingBottomLevelAccelerationStructure(RenderBackendRayTracingAccelerationStructureHandle blas);
-        void UpdateRayTracingTopLevelAccelerationStructure(RenderBackendRayTracingAccelerationStructureHandle srcTLAS, RenderBackendRayTracingAccelerationStructureHandle dstTLAS);
+        void UpdateRayTracingTopLevelAccelerationStructure(RenderBackendRayTracingAccelerationStructureHandle srcTLAS, RenderBackendRayTracingAccelerationStructureHandle dstTLAS,
+            const RenderBackendRayTracingInstanceDesc* instances = nullptr, uint32 instanceCount = 0);
         void UpdateRayTracingBottomLevelAccelerationStructure(RenderBackendRayTracingAccelerationStructureHandle srcBLAS, RenderBackendRayTracingAccelerationStructureHandle dstBLAS);
-        void DispatchRays(RenderBackendRayTracingPipelineStateHandle pipelineState, RenderBackendBufferHandle shaderBindingTable, const RenderBackendPushConstantValues& pushConstantValues, uint32 width, uint32 height, uint32 depth);*/
+        void DispatchRays(RenderBackendRayTracingPipelineStateHandle pipelineState, RenderBackendBufferHandle shaderBindingTable, const RenderBackendPushConstantValues& pushConstantValues, uint32 width, uint32 height, uint32 depth);
+        void DispatchRaysIndirect(RenderBackendRayTracingPipelineStateHandle pipelineState, RenderBackendBufferHandle shaderBindingTable,
+            const RenderBackendPushConstantValues& pushConstantValues, RenderBackendBufferHandle argumentBuffer, uint64 argumentOffset = 0);
 
         void DispatchSuperSampling(
             void* context,

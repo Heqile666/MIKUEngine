@@ -1,4 +1,4 @@
-﻿#pragma once
+#pragma once
 #include "RenderBackendTextureFormat.h"
 #include <Foundation/FundamentalTypes.h>
 #include <Foundation/Foundation.h>
@@ -8,6 +8,7 @@
 #include <string>
 #include <memory>
 #include <vector>
+#include <variant>
 
 
 namespace MIKU
@@ -155,6 +156,13 @@ namespace MIKU
         }
     };
 
+    enum class RenderBackendRayTracingTier
+    {
+        Unsupported,
+        Tier1_0, // Acceleration structures and ray tracing pipelines.
+        Tier1_1, // Also supports inline queries and indirect ray dispatch.
+    };
+
     enum class RenderBackendRayTracingShaderGroupType
     {
         RayGen,
@@ -163,94 +171,59 @@ namespace MIKU
         ProceduralHitGroup,
     };
 
+    // Shader indices address the pipeline's shaders array. Each shader names a library export.
     struct RenderBackendRayTracingShaderGroupDesc
     {
-        static const uint32 ShaderUnused = ~0u;
+        static constexpr uint32 ShaderUnused = ~0u;
+        RenderBackendRayTracingShaderGroupType type = RenderBackendRayTracingShaderGroupType::RayGen;
+        uint32 rayGenerationShader = ShaderUnused;
+        uint32 missShader = ShaderUnused;
+        uint32 closestHitShader = ShaderUnused;
+        uint32 anyHitShader = ShaderUnused;
+        uint32 intersectionShader = ShaderUnused;
 
-        static RenderBackendRayTracingShaderGroupDesc CreateRayGen(uint32 rayGenerationShader)
-
+        static RenderBackendRayTracingShaderGroupDesc CreateRayGen(uint32 shader)
         {
-            return RenderBackendRayTracingShaderGroupDesc(
-                RenderBackendRayTracingShaderGroupType::RayGen,
-                rayGenerationShader,
-                ShaderUnused,
-                ShaderUnused,
-                ShaderUnused,
-                ShaderUnused);
+            return { RenderBackendRayTracingShaderGroupType::RayGen, shader };
         }
 
-        static RenderBackendRayTracingShaderGroupDesc CreateMiss(uint32 missShader)
+        static RenderBackendRayTracingShaderGroupDesc CreateMiss(uint32 shader)
         {
-            return RenderBackendRayTracingShaderGroupDesc(
-                RenderBackendRayTracingShaderGroupType::Miss,
-                ShaderUnused,
-                missShader,
-                ShaderUnused,
-                ShaderUnused,
-                ShaderUnused);
+            return { RenderBackendRayTracingShaderGroupType::Miss, ShaderUnused, shader };
         }
 
-        static RenderBackendRayTracingShaderGroupDesc CreateTrianglesHitGroup(uint32 closestHitShader, uint32 anyHitShader, uint32 intersectionShader)
+        static RenderBackendRayTracingShaderGroupDesc CreateTrianglesHitGroup(uint32 closestHit, uint32 anyHit = ShaderUnused)
         {
-            return RenderBackendRayTracingShaderGroupDesc(
-                RenderBackendRayTracingShaderGroupType::TrianglesHitGroup,
-                ShaderUnused,
-                ShaderUnused,
-                closestHitShader,
-                anyHitShader,
-                intersectionShader);
+            return { RenderBackendRayTracingShaderGroupType::TrianglesHitGroup, ShaderUnused, ShaderUnused, closestHit, anyHit };
         }
 
-        RenderBackendRayTracingShaderGroupDesc()
-            : type(RenderBackendRayTracingShaderGroupType::RayGen)
-            , rayGenerationShader(ShaderUnused)
-            , missShader(ShaderUnused)
-            , closestHitShader(ShaderUnused)
-            , anyHitShader(ShaderUnused)
-            , intersectionShader(ShaderUnused)
+        static RenderBackendRayTracingShaderGroupDesc CreateProceduralHitGroup(uint32 intersection, uint32 closestHit, uint32 anyHit = ShaderUnused)
         {
-
+            return { RenderBackendRayTracingShaderGroupType::ProceduralHitGroup, ShaderUnused, ShaderUnused, closestHit, anyHit, intersection };
         }
-
-        RenderBackendRayTracingShaderGroupDesc(
-            RenderBackendRayTracingShaderGroupType type,
-            uint32 rayGenerationShader,
-            uint32 missShader,
-            uint32 closestHitShader,
-            uint32 anyHitShader,
-            uint32 intersectionShader)
-            : type(type)
-            , rayGenerationShader(rayGenerationShader)
-            , missShader(missShader)
-            , closestHitShader(closestHitShader)
-            , anyHitShader(anyHitShader)
-            , intersectionShader(intersectionShader)
-        {
-
-        }
-
-        RenderBackendRayTracingShaderGroupType type;
-        uint32 rayGenerationShader;
-        uint32 missShader;
-        uint32 closestHitShader;
-        uint32 anyHitShader;
-        uint32 intersectionShader;
     };
 
     struct RenderBackendRayTracingPipelineStateDesc
     {
-        uint32 maxRayRecursionDepth;
+        uint32 maxRayRecursionDepth = 1;
+        uint32 maxPayloadBytes = 16;
+        uint32 maxAttributeBytes = 8;
+        uint32 localConstantCount = 0; // Optional 32-bit constants at b0, space1 in each record.
         std::vector<RenderBackendShaderHandle> shaders;
         std::vector<RenderBackendRayTracingShaderGroupDesc> shaderGroupDescs;
+    };
+
+    struct RenderBackendRayTracingShaderRecord
+    {
+        uint32 shaderGroupIndex;
+        std::vector<uint32> localConstants;
     };
 
     struct RenderBackendRayTracingShaderBindingTableDesc
     {
         RenderBackendRayTracingPipelineStateHandle rayTracingPipelineState;
-        uint32 shaderRecordCount;
-        std::vector<uint32> shaderGroupIndices;
-        std::vector<uint32> shaderRecordSizes;
-        std::vector<void*>  shaderRecordValues;
+        // Exactly one ray generation record. Miss and hit records retain their relative order.
+        std::vector<RenderBackendRayTracingShaderRecord> records;
     };
 
     enum class RenderBackendSwapChainPresentMode
@@ -364,14 +337,8 @@ namespace MIKU
 
         static RenderBackendBufferDescription CreateShaderBindingTable(uint64 bytes)
         {
-            RenderBackendBufferCreateFlags flags = RenderBackendBufferCreateFlags::ShaderBindingTable | RenderBackendBufferCreateFlags::CpuOnly | RenderBackendBufferCreateFlags::CreateMapped;
+            RenderBackendBufferCreateFlags flags = RenderBackendBufferCreateFlags::ShaderBindingTable | RenderBackendBufferCreateFlags::Upload | RenderBackendBufferCreateFlags::CreateMapped;
             return RenderBackendBufferDescription(4, (uint32)(bytes >> 2), flags);
-        }
-
-        static RenderBackendBufferDescription CreateShaderBindingTable(uint64 handleSize, uint32 handleCount)
-        {
-            RenderBackendBufferCreateFlags flags = RenderBackendBufferCreateFlags::ShaderBindingTable | RenderBackendBufferCreateFlags::CpuOnly | RenderBackendBufferCreateFlags::CreateMapped;
-            return RenderBackendBufferDescription(4, (uint32)((handleSize * handleCount) >> 2), flags);
         }
 	};
 
@@ -1469,16 +1436,54 @@ namespace MIKU
     };
     MIKU_ENUM_CLASS_OPERATORS(RenderBackendRayTracingAccelerationStructureBuildFlags);
 
-
-    struct RenderBackendShaderBindingTable
+    struct RenderBackendRayTracingTriangles
     {
-        RenderBackendBufferHandle buffer;
-        uint64 offset;
-        uint64 size;
-        uint64 stride;
+        RenderBackendBufferHandle vertexBuffer;
+        uint64 vertexOffset = 0; // Byte offset of the first float3 position.
+        uint32 vertexCount = 0;
+        uint32 vertexStride = 12;
+        RenderBackendBufferHandle indexBuffer; // Null for non-indexed geometry.
+        uint64 indexOffset = 0;
+        uint32 indexCount = 0;
+        RenderBackendIndexType indexType = RenderBackendIndexType::UINT32;
     };
 
+    struct RenderBackendRayTracingAabbs
+    {
+        RenderBackendBufferHandle buffer;
+        uint64 offset = 0;
+        uint32 count = 0;
+        uint32 stride = 24; // float3 minimum followed by float3 maximum.
+    };
 
+    struct RenderBackendRayTracingGeometryDesc
+    {
+        std::variant<RenderBackendRayTracingTriangles, RenderBackendRayTracingAabbs> geometry;
+        bool opaque = true;
+    };
+
+    struct RenderBackendRayTracingBottomLevelAccelerationStructureDesc
+    {
+        RenderBackendRayTracingAccelerationStructureBuildFlags flags = RenderBackendRayTracingAccelerationStructureBuildFlags::None;
+        std::vector<RenderBackendRayTracingGeometryDesc> geometries;
+    };
+
+    struct RenderBackendRayTracingInstanceDesc
+    {
+        RenderBackendRayTracingAccelerationStructureHandle bottomLevel;
+        float transform[3][4] = { {1, 0, 0, 0}, {0, 1, 0, 0}, {0, 0, 1, 0} }; // Row-major object to world.
+        uint32 instanceId = 0;
+        uint32 hitGroupOffset = 0;
+        uint8 mask = 0xff;
+        bool disableTriangleCulling = false;
+        bool frontCounterClockwise = false;
+    };
+
+    struct RenderBackendRayTracingTopLevelAccelerationStructureDesc
+    {
+        RenderBackendRayTracingAccelerationStructureBuildFlags flags = RenderBackendRayTracingAccelerationStructureBuildFlags::None;
+        std::vector<RenderBackendRayTracingInstanceDesc> instances;
+    };
 
     enum class RenderBackendRenderTargetLoadOp
     {
@@ -1573,7 +1578,6 @@ namespace MIKU
 
         void BindAccelerationStructure(uint8 slot, int descriptorIndex)
         {
-            //types[slot] = int8(Type::RayTracingAccelerationStructure);
             data[slot].descriptorIndex = descriptorIndex;
         }
     

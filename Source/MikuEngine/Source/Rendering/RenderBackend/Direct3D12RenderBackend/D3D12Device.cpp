@@ -170,17 +170,13 @@ namespace MIKU
         D3D12_FEATURE_DATA_D3D12_OPTIONS5 options5 = {};
         device->CheckFeatureSupport(D3D12_FEATURE_D3D12_OPTIONS5, &options5, sizeof(options5));
 
-        if (options5.RaytracingTier == D3D12_RAYTRACING_TIER_NOT_SUPPORTED)
+        if (options5.RaytracingTier >= D3D12_RAYTRACING_TIER_1_0 && SUCCEEDED(device.As(&device5)))
         {
-            MIKU_CORE_INFO("DirectX Raytracing (DXR) is not supported.");
+            rayTracingTier = options5.RaytracingTier >= D3D12_RAYTRACING_TIER_1_1
+                ? RenderBackendRayTracingTier::Tier1_1 : RenderBackendRayTracingTier::Tier1_0;
+            MIKU_CORE_INFO("DirectX Raytracing (DXR) tier {}", (int)options5.RaytracingTier);
         }
-        else
-        {
-            MIKU_CORE_INFO("DirectX Raytracing (DXR) is supported. Tier: {}.", (int)options5.RaytracingTier);
-
-            device->QueryInterface(IID_PPV_ARGS(&device5));
-        }
-
+        else if (backend->requireHardwareRayTracing) { return Log::Error("This device does not support hardware ray tracing"); }
 
         D3D12_FEATURE_DATA_D3D12_OPTIONS7 options7 = {};
         device->CheckFeatureSupport(D3D12_FEATURE_D3D12_OPTIONS7, &options7, sizeof(options7));
@@ -192,7 +188,6 @@ namespace MIKU
         else
         {
             MIKU_CORE_INFO("Mesh shader is supported. Tier: {}.", (int)options7.MeshShaderTier);
-            // dispatchRaysIndirect = true;
         }
 
         D3D12_FEATURE_DATA_D3D12_OPTIONS9 options9 = {};
@@ -351,17 +346,16 @@ namespace MIKU
                 commandSignatureDesc.NodeMask = 0;
                 D3D12_CHECK(device->CreateCommandSignature(&commandSignatureDesc, nullptr, IID_PPV_ARGS(&dispatchIndirectCommandSignature)));
         }
-            // TODO: if (supportDispatchRaysIndirect)
+        if (rayTracingTier >= RenderBackendRayTracingTier::Tier1_1)
         {
-                D3D12_INDIRECT_ARGUMENT_DESC dispatchRaysIndirectArgumentDesc = {};
-                dispatchRaysIndirectArgumentDesc.Type = D3D12_INDIRECT_ARGUMENT_TYPE_DISPATCH_RAYS;
-
-                D3D12_COMMAND_SIGNATURE_DESC commandSignatureDesc = {};
-                commandSignatureDesc.ByteStride = sizeof(D3D12_DISPATCH_RAYS_DESC);
-                commandSignatureDesc.NumArgumentDescs = 1;
-                commandSignatureDesc.pArgumentDescs = &dispatchRaysIndirectArgumentDesc;
-                commandSignatureDesc.NodeMask = 0;
-                D3D12_CHECK(device->CreateCommandSignature(&commandSignatureDesc, nullptr, IID_PPV_ARGS(&dispatchRaysIndirectCommandSignature)));
+            D3D12_INDIRECT_ARGUMENT_DESC argument = {};
+            argument.Type = D3D12_INDIRECT_ARGUMENT_TYPE_DISPATCH_RAYS;
+            D3D12_COMMAND_SIGNATURE_DESC signature = {};
+            signature.ByteStride = sizeof(D3D12_DISPATCH_RAYS_DESC);
+            signature.NumArgumentDescs = 1;
+            signature.pArgumentDescs = &argument;
+            if (FAILED(device->CreateCommandSignature(&signature, nullptr, IID_PPV_ARGS(&dispatchRaysIndirectCommandSignature))))
+            { return Log::Error("Cannot create indirect DXR command signature"); }
         }
             //  TODO: if (supportMeshShading)
         {
@@ -539,6 +533,8 @@ namespace MIKU
     {
         WaitIdle();
         workloads.clear();
+        accelerationStructures.clear();
+        rayTracingPipelineStateObjects.clear();
         copyWorkLoadFreeList.clear();
         for (uint32 i = 0; i < textures.size(); ++i) { ReleaseTexture(i); }
         for (uint32 i = 0; i < buffers.size(); ++i) { ReleaseBuffer(i); }

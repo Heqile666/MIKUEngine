@@ -1,4 +1,4 @@
-﻿#include "mikupch.h"
+#include "mikupch.h"
 #include "Direct3D12RenderBackend.h"
 #include "Direct3D12RenderBackendPrivate.h"
 
@@ -62,13 +62,11 @@ namespace MIKU
         useGPUBasedValidation = useDebugLayers && desc->enableGpuValidation;
         pipelineCacheDirectory = desc->pipelineCacheDirectory ? std::filesystem::u8path(desc->pipelineCacheDirectory) : std::filesystem::path{};
 
-       /* for (uint32 i = 0; i < desc->featureCount; i++)
+        if (desc->featureCount && !desc->features) { return Log::Error("Missing required device features"); }
+        for (uint32 i = 0; i < desc->featureCount; ++i)
         {
-            if (desc->features[i] == RenderBackendFeature::HardwareRayTracing)
-            {
-                enableHardwareRayTracing = true;
-            }
-        }*/
+            if (desc->features[i] == RenderBackendFeature::HardwareRayTracing) { requireHardwareRayTracing = true; }
+        }
 
 
         if (useDebugLayers)

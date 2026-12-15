@@ -1,4 +1,4 @@
-﻿#pragma once
+#pragma once
 #include <Rendering/RenderBackend/RenderBackendTypes.h>
 #include <cstring>
 #include <Rendering/RenderBackend/RenderBackendHandles.h>
@@ -32,8 +32,8 @@ namespace MIKU
 		const char* engineName;
 		uint32                         engineVersion;
 		bool                           enableDebugLayer;
-		const RenderBackendFeature* features;
-		uint32                         featureCount;
+		const RenderBackendFeature* features = nullptr;
+		uint32                         featureCount = 0;
         bool enableGpuValidation = true;
         const char* pipelineCacheDirectory = nullptr; // Optional UTF-8 path owned by the host for initialization.
 	};
@@ -183,11 +183,6 @@ namespace MIKU
          */
         virtual int32 GetBufferUAVBindlessResourceDescriptorIndex(RenderBackendBufferHandle buffer) = 0;
 
-        /**
-         * TBD.
-         */
-        //virtual int32 GetAccelerationStructureSRVBindlessResourceDescriptorIndex(RenderBackendRayTracingAccelerationStructureHandle accelerationStructure) = 0;
-
         virtual RenderBackendTextureViewHandle CreateTextureView(RenderBackendTextureHandle textureHandle, const RenderBackendTextureViewDesc* desc, int32* descriptor) = 0;
 
         /**
@@ -244,25 +239,15 @@ namespace MIKU
         // a draw-indirect stream contributes the number of draws it executes.
         virtual uint64 GetSubmittedDrawCalls() const = 0;
 
-        /**
-         * TBD.
-         */
-        //virtual RenderBackendRayTracingAccelerationStructureHandle CreateRayTracingBottomLevelAccelerationStructure(const RenderBackendRayTracingBottomLevelAccelerationStructureDesc* desc, const char* name) = 0;
-
-        /**
-         * TBD.
-         */
-        //virtual RenderBackendRayTracingAccelerationStructureHandle CreateRayTracingTopLevelAccelerationStructure(const RenderBackendRayTracingTopLevelAccelerationStructureDesc* desc, const char* name) = 0;
-
-        /**
-         * TBD.
-         */
-        //virtual RenderBackendRayTracingPipelineStateHandle CreateRayTracingPipelineState(const RenderBackendRayTracingPipelineStateDesc* desc, const char* name) = 0;
-
-        /**
-         * TBD.
-         */
-        //virtual RenderBackendBufferHandle CreateRayTracingShaderBindingTable(const RenderBackendRayTracingShaderBindingTableDesc* desc, const char* name) = 0;
+        // Optional on raster-only backends. Only a TLAS exposes an SRV. Release the shader table via DestroyBuffer.
+        virtual RenderBackendRayTracingTier GetRayTracingTier() const { return RenderBackendRayTracingTier::Unsupported; }
+        virtual RenderBackendRayTracingAccelerationStructureHandle CreateRayTracingBottomLevelAccelerationStructure(const RenderBackendRayTracingBottomLevelAccelerationStructureDesc*, const char*) { return {}; }
+        virtual RenderBackendRayTracingAccelerationStructureHandle CreateRayTracingTopLevelAccelerationStructure(const RenderBackendRayTracingTopLevelAccelerationStructureDesc*, const char*) { return {}; }
+        virtual int32 GetAccelerationStructureSRVBindlessResourceDescriptorIndex(RenderBackendRayTracingAccelerationStructureHandle) { return -1; }
+        virtual void DestroyRayTracingAccelerationStructure(RenderBackendRayTracingAccelerationStructureHandle) {}
+        virtual RenderBackendRayTracingPipelineStateHandle CreateRayTracingPipelineState(const RenderBackendRayTracingPipelineStateDesc*, const char*) { return {}; }
+        virtual void DestroyRayTracingPipelineState(RenderBackendRayTracingPipelineStateHandle) {}
+        virtual RenderBackendBufferHandle CreateRayTracingShaderBindingTable(const RenderBackendRayTracingShaderBindingTableDesc*, const char*) { return {}; }
 
         virtual void SetObjectName(RenderBackendTextureHandle handle, const char* name) = 0;
 
