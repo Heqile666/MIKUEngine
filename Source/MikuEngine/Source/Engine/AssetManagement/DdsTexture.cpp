@@ -9,12 +9,12 @@ namespace MIKU
 {
     namespace
     {
-        RenderBackendTextureFormat TextureFormat(tinyddsloader::DDSFile::DXGIFormat format)
+        PixelFormat TextureFormat(tinyddsloader::DDSFile::DXGIFormat format)
         {
             using Format = tinyddsloader::DDSFile::DXGIFormat;
             switch (format)
             {
-#define DDS_FORMAT(source, target) case Format::source: return RenderBackendTextureFormat::target
+#define DDS_FORMAT(source, target) case Format::source: return PixelFormat::target
                 DDS_FORMAT(R8_UNorm, R8Unorm);
                 DDS_FORMAT(R8G8_UNorm, R8G8Unorm);
                 DDS_FORMAT(R8G8B8A8_UNorm, R8G8B8A8Unorm);
@@ -43,36 +43,33 @@ namespace MIKU
                 DDS_FORMAT(BC7_UNorm, BC7Unorm);
                 DDS_FORMAT(BC7_UNorm_SRGB, BC7UnormSrgb);
 #undef DDS_FORMAT
-            default: return RenderBackendTextureFormat::Unknown;
+            default: return PixelFormat::Unknown;
             }
         }
     }
 
-    std::optional<DdsTexture> DdsTexture::Load(const std::filesystem::path& file, std::string* error)
+    std::optional<TextureSource> LoadDdsTexture(const std::filesystem::path& file, std::string* error)
     {
         std::ifstream stream(file, std::ios::binary);
         tinyddsloader::DDSFile source;
         if (!stream || source.Load(stream) != tinyddsloader::Result::Success)
         { Log::Error("Cannot read DDS texture: " + file.u8string(), error); return std::nullopt; }
-        DdsTexture texture;
-        RenderBackendTextureDesc& description = texture.description;
-        description.width = source.GetWidth();
-        description.height = source.GetHeight();
-        description.depth = source.GetDepth();
-        description.arrayLayerCount = source.GetArraySize();
-        description.mipLevelCount = source.GetMipCount();
-        description.format = TextureFormat(source.GetFormat());
-        description.type = source.IsCubemap() ? RenderBackendTextureType::TextureCube
+        TextureSource texture;
+        texture.width = source.GetWidth();
+        texture.height = source.GetHeight();
+        texture.depth = source.GetDepth();
+        texture.arrayLayerCount = source.GetArraySize();
+        texture.mipLevelCount = source.GetMipCount();
+        texture.format = TextureFormat(source.GetFormat());
+        texture.type = source.IsCubemap() ? TextureDimension::TextureCube
             : source.GetTextureDimension() == tinyddsloader::DDSFile::TextureDimension::Texture3D
-            ? RenderBackendTextureType::Texture3D : RenderBackendTextureType::Texture2D;
-        description.flags = RenderBackendTextureCreateFlags::ShaderResource;
-        description.initialState = RenderBackendResourceState::ShaderResource;
-        if (!description.width || !description.height || !description.depth || !description.mipLevelCount ||
-            !description.arrayLayerCount || description.format == RenderBackendTextureFormat::Unknown)
+            ? TextureDimension::Texture3D : TextureDimension::Texture2D;
+        if (!texture.width || !texture.height || !texture.depth || !texture.mipLevelCount ||
+            !texture.arrayLayerCount || texture.format == PixelFormat::Unknown)
         { Log::Error("Unsupported DDS texture: " + file.u8string(), error); return std::nullopt; }
-        for (uint32 layer = 0; layer < description.arrayLayerCount; ++layer)
+        for (uint32 layer = 0; layer < texture.arrayLayerCount; ++layer)
         {
-            for (uint32 mip = 0; mip < description.mipLevelCount; ++mip)
+            for (uint32 mip = 0; mip < texture.mipLevelCount; ++mip)
             {
                 const tinyddsloader::DDSFile::ImageData* image = source.GetImageData(mip, layer);
                 const uint64 size = uint64(image->m_memSlicePitch) * image->m_depth;

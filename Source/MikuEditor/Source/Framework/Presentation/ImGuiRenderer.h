@@ -11,19 +11,20 @@ struct GLFWwindow;
 namespace MIKU
 {
     class RenderBackend;
-    class RenderSystem;
+    class Renderer;
     enum class RenderBackendTextureFormat;
 
     class ImGuiRenderer final : public EditorImages
     {
     public:
-        ImGuiRenderer(GLFWwindow* window, RenderSystem& renderSystem, uint32 framesInFlight, RenderBackendTextureFormat targetFormat);
+        ImGuiRenderer(GLFWwindow* window, Renderer& renderer, uint32 framesInFlight, RenderBackendTextureFormat targetFormat);
+        static uint64 GraphicsTimestampFrequency(RenderBackend& backend, RenderBackendTextureFormat format);
         // The editor drains its graphics work before destroying the renderer or GLFW window.
         ~ImGuiRenderer() override;
         ImGuiRenderer(const ImGuiRenderer&) = delete;
         ImGuiRenderer& operator=(const ImGuiRenderer&) = delete;
         void BeginFrame();
-        ImTextureRef GetSceneImage(const SceneRenderTarget& target) const override;
+        ImTextureRef GetSceneImage(const RenderTarget& target) const override;
         ImTextureRef CreateImage(const unsigned char* rgba, int width, int height) override;
         ImTextureRef CreateMeshThumbnail(const MeshThumbnailGeometry& geometry, std::uint32_t size) override;
         void ReleaseImage(ImTextureRef image) override;
@@ -44,7 +45,7 @@ namespace MIKU
         void DestroyImage(ImTextureData& image);
         void DestroyRetiredImage(RetiredImage& retired);
         void CollectRetiredImages();
-        RenderSystem& renderSystem;
+        Renderer& renderer;
         RenderBackend* backend;
         GLFWwindow* window;
         float currentDpi = 0.0f;

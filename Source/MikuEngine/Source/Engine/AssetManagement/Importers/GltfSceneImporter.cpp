@@ -1,5 +1,6 @@
 #include "mikupch.h"
 #include "GltfSceneImporter.h"
+#include "MeshTangents.h"
 #include "Engine/AssetManagement/GltfFileUri.h"
 #include "GltfSkinImporter.h"
 #include "GltfRenderState.h"
@@ -133,11 +134,11 @@ namespace MIKU
             std::error_code ec;
             file = std::filesystem::weakly_canonical(directory / relative, ec);
             const std::string key = file.lexically_relative(contentRoot).generic_u8string();
-            if (ec || key.empty() || !IsValidMeshAssetKey(key)) { return error.Fail("Invalid project content path: " + *text); }
+            if (ec || key.empty() || !IsValidAssetKey(key)) { return error.Fail("Invalid project content path: " + *text); }
             return true;
         }
 
-        bool ReadMaterialExtras(const cgltf_extras& extras, SceneMaterial& material, SceneAsset& scene,
+        bool ReadMaterialExtras(const cgltf_extras& extras, MeshSlot& material, SceneAsset& scene,
                                 const std::filesystem::path& directory, const ImportDiagnostic& error)
         {
             if (!extras.data) { return true; }
@@ -155,8 +156,6 @@ namespace MIKU
             {
                 std::filesystem::path file;
                 if (!ResolveAssetUri(values["mikuShader"], directory, scene.contentRoot, file, error)) { return false; }
-                const std::filesystem::path actual = AssetFileExtensions::ResolveForRead(file);
-                if (AssetFileExtensions::Equals(actual.extension().u8string(), AssetFileExtensions::ShaderSource)) { file = actual; }
                 material.defaultShader = file.lexically_relative(scene.contentRoot).generic_u8string();
                 if (!IsValidShaderAssetKey(material.defaultShader)) { return error.Fail("Expected a mesh shader asset: " + material.defaultShader); }
             }
@@ -172,24 +171,17 @@ namespace MIKU
                     ShaderParameterValue value;
                     if (!IsShaderParameterName(it.key()) || !ReadShaderParameterValue(it.value(), value))
                     { return error.Fail("Invalid model shader parameter: " + it.key()); }
-                    if (IsShaderResourceParameter(value.type) && value.texture != ShaderDefaultWhiteTexture)
+                    if (IsShaderResourceParameter(value.type) && !BuiltinShaderResourceType(value.resourceKey))
                     {
                         std::filesystem::path file;
                         if (!ResolveAssetUri(it.value(), directory, scene.contentRoot, file, error)) { return false; }
-                        value.texture = file.lexically_relative(scene.contentRoot).generic_u8string();
+                        value.resourceKey = file.lexically_relative(scene.contentRoot).generic_u8string();
                     }
                     material.shaderParameters.emplace(it.key(), std::move(value));
                 }
             }
-            if (inputs.contains("rampTexture") &&
-                !ResolveAssetUri(inputs["rampTexture"], directory, scene.contentRoot, material.rampTexture, error)) { return false; }
-            if (!inputs.contains("sphereTexture") && !inputs.contains("sphereMode")) { return true; }
-            if (!inputs.contains("sphereTexture") || !inputs.contains("sphereMode"))
-            { return error.Fail("Expected both sphereTexture and sphereMode on the model slot"); }
-            if (inputs["sphereMode"] == "add") { material.sphereMode = SphereMapMode::Add; }
-            else if (inputs["sphereMode"] == "multiply") { material.sphereMode = SphereMapMode::Multiply; }
-            else { return error.Fail("Expected add or multiply for sphereMode"); }
-            return ResolveAssetUri(inputs["sphereTexture"], directory, scene.contentRoot, material.sphereTexture, error);
+            if (inputs.size() != inputs.count("parameters")) { return error.Fail("Expected only named material parameters"); }
+            return true;
         }
 
         bool LoadMaterials(SceneAsset& scene, const cgltf_data& data, const std::filesystem::path& directory,
@@ -199,16 +191,16 @@ namespace MIKU
             for (cgltf_size i = 0; i < data.materials_count; ++i)
             {
                 const cgltf_material& source = data.materials[i];
-                SceneMaterial material;
+                MeshSlot material;
                 if (!ReadMaterialExtras(source.extras, material, scene, directory, error)) { return false; }
-                material.doubleSided = source.double_sided != 0;
+                material.renderState.doubleSided = source.double_sided != 0;
                 material.name = source.name ? source.name : "Material " + std::to_string(i + 1);
-                if (source.alpha_mode == cgltf_alpha_mode_mask) { material.alphaMode = MaterialAlphaMode::Mask; }
-                if (source.alpha_mode == cgltf_alpha_mode_blend) { material.alphaMode = MaterialAlphaMode::Blend; }
-                material.alphaCutoff = source.alpha_cutoff;
+                if (source.alpha_mode == cgltf_alpha_mode_mask) { material.renderState.alphaMode = SurfaceBlendMode::Mask; }
+                if (source.alpha_mode == cgltf_alpha_mode_blend) { material.renderState.alphaMode = SurfaceBlendMode::Blend; }
+                material.renderState.alphaCutoff = source.alpha_cutoff;
                 const cgltf_pbr_metallic_roughness& pbr = source.pbr_metallic_roughness;
                 if (source.has_pbr_metallic_roughness) { material.baseColorFactor = glm::make_vec4(pbr.base_color_factor); }
-                if (!std::isfinite(material.alphaCutoff) || !glm::all(glm::isfinite(material.baseColorFactor)))
+                if (!std::isfinite(material.renderState.alphaCutoff) || !glm::all(glm::isfinite(material.baseColorFactor)))
                 { return error.Fail("Non-finite glTF material parameters"); }
                 if (const cgltf_texture* texture = pbr.base_color_texture.texture)
                 {
@@ -230,7 +222,7 @@ namespace MIKU
                         catch (const std::system_error&) { return error.Fail("Invalid UTF-8 in glTF image URI"); }
                     }
                 }
-                scene.materials.push_back(std::move(material));
+                scene.slots.push_back(std::move(material));
             }
             return true;
         }
@@ -376,18 +368,26 @@ namespace MIKU
             std::vector<SkinInfluences> weights;
             if (node.skin && !ReadSkinWeights(primitive, jointToBone, position->count, weights, error)) { return false; }
             std::vector<float> positions, normals, uvs;
-            std::vector<std::vector<float>> customAttributes(scene.customAttributeCount);
-            for (std::uint32_t channel = 0; channel < scene.customAttributeCount; ++channel)
+            const cgltf_accessor* tangent = cgltf_find_accessor(&primitive, cgltf_attribute_type_tangent, 0);
+            const cgltf_accessor* color = cgltf_find_accessor(&primitive, cgltf_attribute_type_color, 0);
+            const cgltf_type colorType = color && color->type == cgltf_type_vec3 ? cgltf_type_vec3 : cgltf_type_vec4;
+            std::map<std::string, MeshAttribute> attributes;
+            for (cgltf_size i = 0; i < primitive.attributes_count; ++i)
             {
-                const std::string name = "_CUSTOM" + std::to_string(channel);
-                const cgltf_accessor* accessor = nullptr;
-                for (cgltf_size attribute = 0; attribute < primitive.attributes_count; ++attribute)
-                {
-                    if (primitive.attributes[attribute].name && name == primitive.attributes[attribute].name)
-                    { accessor = primitive.attributes[attribute].data; break; }
-                }
-                if (!ReadAttribute(accessor, cgltf_type_vec4, position->count, customAttributes[channel], error)) { return false; }
+                const auto& attribute = primitive.attributes[i];
+                if (!attribute.name || attribute.name[0] != '_') { continue; }
+                const std::string name(attribute.name + 1);
+                if (name == "MIKU_SDEF_C" || name == "MIKU_SDEF_R0" || name == "MIKU_SDEF_R1") { continue; }
+                if (name.empty() || !attribute.data || attributes.count(name) ||
+                    attribute.data->type < cgltf_type_scalar || attribute.data->type > cgltf_type_vec4)
+                { return error.Fail("Invalid or duplicate custom glTF attribute: " + name); }
+                auto& stream = attributes[name];
+                stream.components = static_cast<std::uint32_t>(cgltf_num_components(attribute.data->type));
+                if (!ReadAttribute(attribute.data, attribute.data->type, position->count, stream.values, error)) { return false; }
             }
+            std::vector<float> tangents, colors;
+            if (!ReadAttribute(tangent, cgltf_type_vec4, position->count, tangents, error) ||
+                !ReadAttribute(color, colorType, position->count, colors, error)) { return false; }
             std::vector<float> secondUVs;
             if (!ReadAttribute(secondTexcoord, cgltf_type_vec2, position->count, secondUVs, error)) { return false; }
             if (!ReadAttribute(position, cgltf_type_vec3, position->count, positions, error) ||
@@ -403,9 +403,17 @@ namespace MIKU
             if (!ReadSphericalDeforms(primitive, indices, weights, scene.sphericalDeforms, error)) { return false; }
 
             SceneMeshSection section{};
+            // The same corner order must survive winding changes and skipped degenerate faces.
+            std::vector<std::pair<const MeshAttribute*, MeshAttribute*>> streams;
+            for (const auto& [name, input] : attributes)
+            {
+                auto& output = section.attributes[name];
+                output.components = input.components;
+                streams.emplace_back(&input, &output);
+            }
             section.firstVertex = static_cast<unsigned>(scene.vertices.size());
-            section.material = primitive.material ? static_cast<unsigned>(primitive.material - data.materials) : static_cast<unsigned>(data.materials_count);
-            if (!primitive.material && scene.materials.size() == data.materials_count) { scene.materials.push_back({"Default material"}); }
+            section.slotIndex = primitive.material ? static_cast<unsigned>(primitive.material - data.materials) : static_cast<unsigned>(data.materials_count);
+            if (!primitive.material && scene.slots.size() == data.materials_count) { scene.slots.push_back({"Default material"}); }
             if (node.name) { section.name = node.name; }
             else if (node.mesh->name) { section.name = node.mesh->name; }
             for (std::size_t triangle = 0; triangle < triangles; ++triangle)
@@ -425,17 +433,43 @@ namespace MIKU
                     { return error.Fail("Non-finite transformed glTF position"); }
                     vertex.normal = normals.empty() ? glm::vec3(0.0f) : normalMatrix * glm::make_vec3(normals.data() + index * 3);
                     vertex.uv = uvs.empty() ? glm::vec2(0.0f) : glm::make_vec2(uvs.data() + index * 2);
-                    vertex.uv1 = secondUVs.empty() ? glm::vec2(0.0f) : glm::make_vec2(secondUVs.data() + index * 2);
+                    vertex.tangent = glm::vec4(0.0f);
+                    if (tangent)
+                    {
+                        const glm::vec4 source = glm::make_vec4(tangents.data() + index * 4);
+                        const glm::vec3 axis = glm::mat3(world) * glm::vec3(source);
+                        if (glm::dot(axis, axis) > 1e-16f)
+                        {
+                            const float sign = (source.w < 0.0f) != mirrored ? -1.0f : 1.0f;
+                            vertex.tangent = glm::vec4(glm::normalize(axis), sign);
+                        }
+                    }
+                    if (color)
+                    {
+                        vertex.color = colorType == cgltf_type_vec3
+                            ? glm::vec4(glm::make_vec3(colors.data() + index * 3), 1.0f)
+                            : glm::make_vec4(colors.data() + index * 4);
+                    }
                     if (uvView.has_transform)
                     {
                         const glm::vec2 uv = vertex.uv * glm::make_vec2(uvView.transform.scale);
                         const float c = std::cos(uvView.transform.rotation), s = std::sin(uvView.transform.rotation);
                         vertex.uv = glm::make_vec2(uvView.transform.offset) + glm::vec2(c * uv.x - s * uv.y, s * uv.x + c * uv.y);
                     }
+                    vertex.uv1 = secondUVs.empty() ? vertex.uv : glm::make_vec2(secondUVs.data() + index * 2);
+                    if (!glm::all(glm::isfinite(vertex.uv1)) || !glm::all(glm::isfinite(vertex.color))) { return error.Fail("Non-finite glTF mesh attribute"); }
                     if (!glm::all(glm::isfinite(vertex.uv))) { return error.Fail("Non-finite transformed glTF UV"); }
                 }
                 const glm::vec3 flat = glm::cross(face[1].position - face[0].position, face[2].position - face[0].position);
                 if (glm::dot(flat, flat) == 0.0f) { continue; }
+                for (const auto& [input, output] : streams)
+                {
+                    for (const auto index : corners)
+                    {
+                        const float* value = input->values.data() + size_t(index) * input->components;
+                        output->values.insert(output->values.end(), value, value + input->components);
+                    }
+                }
                 if (!weights.empty())
                 {
                     for (const std::uint32_t index : corners) { scene.skinWeights.push_back(weights[index]); }
@@ -447,15 +481,12 @@ namespace MIKU
                     if (!glm::all(glm::isfinite(vertex.normal))) { return error.Fail("Non-finite transformed glTF normal"); }
                     scene.boundsMin = glm::min(scene.boundsMin, vertex.position);
                     scene.boundsMax = glm::max(scene.boundsMax, vertex.position);
-                    scene.vertices.push_back(vertex);
                 }
-                for (const std::uint32_t index : corners)
+                BuildMissingTangents(face.data());
+                for (const auto& vertex : face)
                 {
-                    for (const std::vector<float>& attribute : customAttributes)
-                    {
-                        scene.customVertexAttributes.push_back(attribute.empty() ? glm::vec4(0.0f)
-                            : glm::make_vec4(attribute.data() + std::size_t(index) * 4));
-                    }
+                    if (!glm::all(glm::isfinite(vertex.tangent))) { return error.Fail("Non-finite glTF tangent"); }
+                    scene.vertices.push_back(vertex);
                 }
             }
             section.vertexCount = static_cast<unsigned>(scene.vertices.size()) - section.firstVertex;
@@ -500,21 +531,6 @@ namespace MIKU
                 !error.Check(cgltf_validate(raw), "validate loaded geometry")) { return false; }
 
             result.boundsMin = glm::vec3((std::numeric_limits<float>::max)());
-            for (cgltf_size mesh = 0; mesh < data->meshes_count; ++mesh)
-            {
-                for (cgltf_size primitive = 0; primitive < data->meshes[mesh].primitives_count; ++primitive)
-                {
-                    const cgltf_primitive& source = data->meshes[mesh].primitives[primitive];
-                    for (cgltf_size attribute = 0; attribute < source.attributes_count; ++attribute)
-                    {
-                        const char* name = source.attributes[attribute].name;
-                        if (!name) { continue; }
-                        const std::string_view text(name);
-                        if (text.size() == 8 && text.substr(0, 7) == "_CUSTOM" && text[7] >= '0' && text[7] <= '7')
-                        { result.customAttributeCount = (std::max)(result.customAttributeCount, std::uint32_t(text[7] - '0' + 1)); }
-                    }
-                }
-            }
             result.boundsMax = -result.boundsMin;
             if (!LoadMaterials(result, *data, path.parent_path(), error)) { return false; }
             const cgltf_scene* scene = data->scene ? data->scene : (data->scenes_count ? &data->scenes[0] : nullptr);

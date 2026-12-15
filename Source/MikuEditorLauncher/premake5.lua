@@ -8,7 +8,7 @@ local shaderDirectory = path.join(_MAIN_SCRIPT_DIR, "Source/MikuEngine/Shaders")
 local templateDirectory = path.join(_MAIN_SCRIPT_DIR, "Source/MikuEditor/Content/Shaders")
 local launcherDirectory = path.join(_MAIN_SCRIPT_DIR, "Source/MikuEditorLauncher")
 local applicationResources = path.join(launcherDirectory, "Resources")
-local registry = path.join(_MAIN_SCRIPT_DIR, "Source/MikuEngine/Source/Rendering/Renderer/BuiltinShaders.inc")
+local registry = path.join(_MAIN_SCRIPT_DIR, "Source/MikuEngine/Source/Rendering/Shader/BuiltinShaders.inc")
 local compilerScript = path.join(_MAIN_SCRIPT_DIR, "Tools/CompileShaders.ps1")
 local renderDocBreadSetup = path.join(_MAIN_SCRIPT_DIR, "Tools/SetupRenderDocBread.ps1")
 local renderDocBreadBundle = "%{cfg.targetdir}/Tools/RenderDocBread"
@@ -47,8 +47,9 @@ end
 for _, file in ipairs(os.matchfiles(shaderDirectory .. "/**")) do
     table.insert(bytecodeInputs, file)
     local extension = path.getextension(file)
-    if extension == ".h" or extension == ".hlsli" then
-        stageFile(shaderDirectory, path.getrelative(shaderDirectory, file),
+    local relative = path.getrelative(shaderDirectory, file)
+    if (relative:match("^Public/") or relative:match("^Shared/")) and (extension == ".h" or extension == ".hlsli") then
+        stageFile(shaderDirectory, relative,
                   { compiledShaders .. "/Include", packagedShaders .. "/Include" })
     end
 end
@@ -107,6 +108,8 @@ project "MikuEditorLauncher"
     -- exe 需显式链接所有外部库
     links {
         "MikuEngine",
+        "MikuRendering",
+        "MikuFoundation",
         "MikuEditor",
         "imgui",
         "%{Lib.GLFW}",

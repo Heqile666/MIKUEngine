@@ -1,5 +1,6 @@
 #include "mikupch.h"
 #include "FbxSceneImporter.h"
+#include "MeshTangents.h"
 #include "Foundation/Log/Log.h"
 #include "Foundation/Mathematics/MathUtility.h"
 #include <fstream>
@@ -66,12 +67,26 @@ namespace MIKU
                     SceneVertex vertex = {{float(position.x), float(position.y), float(position.z)},
                                           glm::normalize(glm::vec3(float(normal.x), float(normal.y), float(normal.z))),
                                           {float(uv.x), 1.0f - float(uv.y)}};
-                    if (!glm::all(glm::isfinite(vertex.position)) || !glm::all(glm::isfinite(vertex.normal)) ||
+                    vertex.tangent = glm::vec4(0.0f);
+                    vertex.uv1 = vertex.uv;
+                    if (mesh->uv_sets.count > 1 && mesh->uv_sets[1].vertex_uv.exists)
+                    {
+                        const ufbx_vec2 second = ufbx_get_vertex_vec2(&mesh->uv_sets[1].vertex_uv, index);
+                        vertex.uv1 = {float(second.x), 1.0f - float(second.y)};
+                    }
+                    if (mesh->vertex_color.exists)
+                    {
+                        const ufbx_vec4 color = ufbx_get_vertex_vec4(&mesh->vertex_color, index);
+                        vertex.color = {float(color.x), float(color.y), float(color.z), float(color.w)};
+                    }
+                    if (!glm::all(glm::isfinite(vertex.uv1)) || !glm::all(glm::isfinite(vertex.color)) ||
+                        !glm::all(glm::isfinite(vertex.position)) || !glm::all(glm::isfinite(vertex.normal)) ||
                         !glm::all(glm::isfinite(vertex.uv)))
                     { return Log::Error("Non-finite FBX vertex: " + file.u8string(), error); }
                     result.boundsMin = glm::min(result.boundsMin, vertex.position);
                     result.boundsMax = glm::max(result.boundsMax, vertex.position);
                     result.vertices.push_back(vertex);
+                    if (i % 3 == 2) { BuildMissingTangents(&result.vertices[result.vertices.size() - 3]); }
                 }
             }
             section.vertexCount = static_cast<unsigned int>(result.vertices.size()) - section.firstVertex;
@@ -89,7 +104,7 @@ namespace MIKU
         result.name = file.stem().u8string();
         result.boundsMin = glm::vec3((std::numeric_limits<float>::max)());
         result.boundsMax = -result.boundsMin;
-        result.materials.emplace_back();
+        result.slots.emplace_back();
         for (const ufbx_node* node : scene->nodes)
         {
             const ufbx_mesh* mesh = node->mesh;
@@ -109,6 +124,13 @@ namespace MIKU
         return result;
     }
 
+    bool IsFbxSceneManifest(const nlohmann::json& document)
+    {
+        return document.is_object() && document.contains("materials") && document["materials"].is_array() &&
+            document.contains("meshes") && document["meshes"].is_array() &&
+            (!document.contains("attachments") || document["attachments"].is_object());
+    }
+
     std::optional<SceneAsset> LoadFbxSceneManifest(const std::filesystem::path& manifestPath, std::string* diagnostic)
     {
         const auto fail = [&](const std::string& message) -> std::optional<SceneAsset>
@@ -122,9 +144,7 @@ namespace MIKU
             return fail("Cannot open scene manifest");
         }
         const nlohmann::json manifest = nlohmann::json::parse(manifestFile, nullptr, false);
-        if (!manifest.is_object() || !manifest.contains("materials") || !manifest["materials"].is_array() ||
-            !manifest.contains("meshes") || !manifest["meshes"].is_array() ||
-            (manifest.contains("attachments") && !manifest["attachments"].is_object()))
+        if (!IsFbxSceneManifest(manifest))
         { return fail("Expected a scene manifest with materials and meshes arrays and optional attachments object"); }
         const std::filesystem::path directory = manifestPath.parent_path();
         SceneAsset result;
@@ -135,7 +155,7 @@ namespace MIKU
             if (!material.is_object() || !material.contains("name") || !material["name"].is_string() ||
                 !material.contains("source_parameters") || !material["source_parameters"].is_object() || !material.contains("textures"))
             { return fail("Invalid material entry"); }
-            SceneMaterial entry;
+            MeshSlot entry;
             entry.name = material.at("name").get<std::string>();
             entry.outlineOnly = material.at("source_parameters").contains("OutlineMap");
             const nlohmann::json& textures = material.at("textures");
@@ -146,8 +166,8 @@ namespace MIKU
                 if (!textures.begin()->is_string()) { return fail("Invalid texture path for material: " + entry.name); }
                 entry.baseColor = directory / std::filesystem::u8path(textures.begin()->get_ref<const std::string&>());
             }
-            materialIndices.emplace(entry.name, static_cast<unsigned int>(result.materials.size()));
-            result.materials.push_back(std::move(entry));
+            materialIndices.emplace(entry.name, static_cast<unsigned int>(result.slots.size()));
+            result.slots.push_back(std::move(entry));
         }
 
         result.boundsMin = glm::vec3((std::numeric_limits<float>::max)());
@@ -210,7 +230,7 @@ namespace MIKU
                     { return std::nullopt; }
                     const SceneMeshSection& section = result.sections.back();
                     MIKU_CORE_INFO("Mesh section {}: {} triangles{}", materialName, section.vertexCount / 3,
-                                   result.materials[section.material].outlineOnly ? " (UE outline shell, excluded from base pass)" : "");
+                                   result.slots[section.slotIndex].outlineOnly ? " (UE outline shell, excluded from base pass)" : "");
                 }
             }
         }
@@ -219,7 +239,7 @@ namespace MIKU
             return fail("FBX contains no drawable triangles");
         }
         MIKU_CORE_INFO("Scene loaded: {} triangles, {} sections, {} materials; bounds ({}, {}, {}) to ({}, {}, {})",
-                       result.vertices.size() / 3, result.sections.size(), result.materials.size(), result.boundsMin.x, result.boundsMin.y,
+                       result.vertices.size() / 3, result.sections.size(), result.slots.size(), result.boundsMin.x, result.boundsMin.y,
                        result.boundsMin.z, result.boundsMax.x, result.boundsMax.y, result.boundsMax.z);
         result.name = manifestPath.stem().u8string();
         return result;

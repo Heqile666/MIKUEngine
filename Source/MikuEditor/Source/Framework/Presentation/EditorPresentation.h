@@ -9,8 +9,8 @@ namespace MIKU
     class EditorImages;
     class ImGuiRenderer;
     class RenderBackend;
-    class RenderSystem;
-    class SceneRenderTarget;
+    class Renderer;
+    class RenderTarget;
     class Window;
     enum class RenderBackendResourceState;
 
@@ -18,8 +18,8 @@ namespace MIKU
     class EditorPresentation
     {
     public:
-        static std::unique_ptr<EditorPresentation> Open(Window& window, RenderSystem& renderer,
-                                                        uint32 framesInFlight, bool withUi);
+        static std::unique_ptr<EditorPresentation> Open(Window& window, Renderer& renderer,
+                                                        uint32 framesInFlight, bool withUi, bool profile = false);
         ~EditorPresentation();
         bool HasUi() const { return ui != nullptr; }
         EditorImages* GetImages() const;
@@ -28,17 +28,17 @@ namespace MIKU
         bool HasVisibleSecondaryWindow() const;
         bool BeginFrame();
         bool DrawUi();
-        bool CopyScene(const SceneRenderTarget& scene);
-        bool CaptureScene(const SceneRenderTarget& scene, const std::filesystem::path& path) const;
+        bool CopyScene(const RenderTarget& scene);
+        bool CaptureScene(const RenderTarget& scene, const std::filesystem::path& path) const;
         bool CaptureWindow(const std::filesystem::path& path) const;
         bool Present();
 
     private:
-        EditorPresentation(Window& window, RenderSystem& renderer, RenderBackend& backend);
+        EditorPresentation(Window& window, Renderer& renderer, RenderBackend& backend);
         bool WriteCapture(RenderBackendTextureHandle texture, RenderBackendResourceState state,
                           uint32 imageWidth, uint32 imageHeight, const std::filesystem::path& path) const;
         Window& window;
-        RenderSystem& renderer;
+        Renderer& renderer;
         RenderBackend& backend;
         std::unique_ptr<ImGuiRenderer> ui;
         RenderBackendSwapChainHandle swapChain;

@@ -187,7 +187,9 @@ namespace MIKU
         if (!impl->MakeSourceBlob(translationUnit, wrapper, error)) { return false; }
         const fs::path& source = impl->input.sourceFile;
         const fs::path folder = source.parent_path();
-        const wchar_t* args[] = {L"-T", impl->profile.c_str(), L"-HV", L"2021", L"-I", impl->includes.c_str(), L"-I", folder.c_str()};
+        const fs::path publicHeaders = impl->includes / "Public";
+        const wchar_t* args[] = {L"-T", impl->profile.c_str(), L"-HV", L"2021",
+            L"-I", impl->includes.c_str(), L"-I", publicHeaders.c_str(), L"-I", folder.c_str()};
         ComPtr<SourceIncludes> handler = Microsoft::WRL::Make<SourceIncludes>(impl->library.Get(), impl->input.sourceRoot,
             impl->includes, source, sourceOverride, sourceDependencies);
         ComPtr<IDxcOperationResult> result;
@@ -199,6 +201,20 @@ namespace MIKU
         return true;
     }
 
+    bool ShaderCompiler::HasDxilProgram(const fs::path& artifact) const
+    {
+        // Ask DXC to check the container and its part table before accepting a disk cache hit.
+        std::error_code ec;
+        if (!fs::is_regular_file(artifact, ec)) { return false; }
+        ComPtr<IDxcBlobEncoding> blob;
+        ComPtr<IDxcContainerReflection> reflection;
+        UINT32 part = 0;
+        return SUCCEEDED(impl->library->CreateBlobFromFile(artifact.c_str(), nullptr, &blob)) && blob &&
+            SUCCEEDED(impl->create(CLSID_DxcContainerReflection, IID_PPV_ARGS(&reflection))) &&
+            SUCCEEDED(reflection->Load(blob.Get())) &&
+            SUCCEEDED(reflection->FindFirstPartKind(DXC_PART_DXIL, &part));
+    }
+
     bool ShaderCompiler::Compile(const std::string& expandedSource, const std::string& entry,
         std::string& bytecode, std::string* error)
     {
@@ -208,14 +224,14 @@ namespace MIKU
         return true;
     }
 
-    bool ShaderCompiler::ValidateSurfaceParameters(const std::string& expandedSource, const std::string& entry,
-        const ShaderParameterLayout& layout, std::string* error)
+    bool ShaderCompiler::ReflectParameters(const std::string& expandedSource, const std::string& entry,
+        const ShaderParameterLayout& layout, ShaderParameterUsage& usage, std::string* error)
     {
         ComPtr<IDxcBlob> program;
         if (!impl->CompileBlob(expandedSource, entry, program, error)) { return false; }
         ComPtr<IDxcContainerReflection> reflection;
         if (FAILED(impl->create(CLSID_DxcContainerReflection, IID_PPV_ARGS(&reflection))))
         { return Log::Error("Cannot initialize DXIL reflection: " + impl->input.sourceFile.u8string(), error); }
-        return ValidateSurfaceShaderReflection(*reflection.Get(), *program.Get(), layout, impl->input.sourceFile, error);
+        return ValidateSurfaceShaderReflection(*reflection.Get(), *program.Get(), layout, usage, impl->input.sourceFile, error);
     }
 }

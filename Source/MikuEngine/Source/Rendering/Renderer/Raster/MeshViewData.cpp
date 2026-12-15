@@ -1,0 +1,123 @@
+#include "mikupch.h"
+#include "MeshViewData.h"
+#include "Rendering/Renderer/Resources/ShaderArguments.h"
+#include "Rendering/Shader/ShaderLibrary.h"
+#include "Rendering/Renderer/View/SceneView.h"
+#include "Rendering/RenderGraph/RenderGraphModule.h"
+#include "Shared/SceneDrawData.h"
+
+namespace MIKU
+{
+    static const CompiledShader* FindEntry(const ShaderResource& shader, RenderBackendShaderHandle handle)
+    {
+        for (const auto* entry : {shader.primary.get(), shader.depthNormals.get(), shader.shadowDepth.get()})
+        { if (entry && entry->GetHandle() == handle) { return entry; } }
+        return nullptr;
+    }
+
+    bool MeshPassBindings::Bind(RenderGraph& graph, const SurfaceBinding& surface, MeshDrawCommand* draw, uint32 instances)
+    {
+        const auto& parameters = surface.parameters;
+        if (!draw) { return true; }
+        draw->instanceCount = instances;
+        if (!parameters.shader) { return true; }
+        const auto* entry = FindEntry(*parameters.shader, draw->pixelShader);
+        if (!entry) { return true; } // A built-in fallback consumes only the draw record.
+        if (parameters.shader->vertex) { draw->vertexOverride = parameters.shader->vertex->GetHandle(); }
+        if (parameters.words.empty()) { return true; }
+        const auto [offset, added] = offsets.try_emplace(surface.id, 0u);
+        if (added && !AppendShaderParameters(graph, parameters, block, offset->second, &entry->GetUsage())) { return false; }
+        draw->parameterOffset = offset->second;
+        return true;
+    }
+
+    bool MeshViewData::Gather()
+    {
+        for (const auto* primitive : view.GetScene()->GetPrimitives())
+        {
+            if (!primitive->visible || primitive->meshBatches.empty()) { continue; }
+            const auto count = primitive->InstanceCount();
+            if (count > UINT32_MAX / sizeof(SceneShader::DrawTransform) - instances.size())
+            { return Log::Error("Mesh instances exceed the transform buffer capacity"); }
+            const auto base = static_cast<uint32>(instances.size());
+            for (size_t i = 0; i < count; ++i)
+            {
+                const auto world = primitive->InstanceToWorld(i);
+                instances.push_back({world, glm::determinant(world) < 0.f});
+            }
+            for (const auto& batch : primitive->meshBatches)
+            {
+                if (!batch.geometry || !batch.surface || !batch.surface->baseColor || !batch.Vertices() || !batch.surface->baseColor->view)
+                { return Log::Error("Mesh batch resources are missing"); }
+                if (count > UINT32_MAX - bounds.size()) { return Log::Error("Too many mesh bounds"); }
+                sections.push_back({primitive, &batch, base, static_cast<uint32>(bounds.size())});
+                for (size_t i = 0; i < count; ++i)
+                {
+                    const auto& world = instances[base + i].world;
+                    const auto& e = batch.localExtent;
+                    const glm::vec3 extent = glm::abs(glm::vec3(world[0])) * e.x +
+                        glm::abs(glm::vec3(world[1])) * e.y + glm::abs(glm::vec3(world[2])) * e.z;
+                    bounds.push_back({glm::vec3(world * glm::vec4(batch.localCenter, 1.f)), extent});
+                }
+            }
+        }
+        transformIndices.resize(instances.size(), UINT32_MAX);
+        return true;
+    }
+
+    bool MeshViewData::GetRecord(RenderGraph& graph, Section& section, uint32 first, uint32& index)
+    {
+        using Data = SceneShader::DrawData;
+        auto& record = bounds[section.boundsBase + first].record;
+        if (record != UINT32_MAX) { index = record; return true; }
+        const auto& primitive = *section.primitive;
+        const auto& batch = *section.batch;
+        auto& base = transformIndices[section.instanceBase];
+        if (base == UINT32_MAX)
+        {
+            base = static_cast<uint32>(transforms.words.size() * sizeof(uint32) / sizeof(SceneShader::DrawTransform));
+            const glm::mat4 rotation(view.GetWorldToViewRotation());
+            for (size_t i = 0; i < primitive.InstanceCount(); ++i)
+            {
+                const auto& world = instances[section.instanceBase + i].world;
+                const auto normal = glm::determinant(world) != 0.f ? glm::transpose(glm::inverse(world)) : glm::mat4(1.f);
+                transforms.Append(SceneShader::DrawTransform{view.GetWorldToClipMatrix() * world, normal, world, rotation * normal});
+            }
+        }
+        if (section.inputOffset == UINT32_MAX &&
+            !AppendShaderParameters(graph, batch.meshInputs, meshInputs, section.inputOffset)) { return false; }
+        Data data{};
+        data.transformIndex = base;
+        data.firstInstance = first;
+        data.meshInputOffset = section.inputOffset;
+        data.baseColorFactor = batch.surface->baseColorFactor * primitive.meshTint;
+        data.alphaThreshold = batch.surface->renderState.alphaMode == SurfaceBlendMode::Mask ? batch.surface->renderState.alphaCutoff : 0.f;
+        data.firstVertex = batch.firstVertex;
+        data.blendAlpha = batch.surface->renderState.alphaMode == SurfaceBlendMode::Blend;
+        data.viewMode = static_cast<uint32>(view.GetViewMode());
+        data.isSky = primitive.isSky;
+        if (records.words.size() > (UINT32_MAX - sizeof(Data)) / sizeof(uint32))
+        { return Log::Error("Draw records exceed buffer capacity"); }
+        const uint32 start = records.Append(data);
+        if (!batch.meshInputs.words.empty()) { meshInputBindings.push_back(start + offsetof(Data, meshInputBufferIndex)); }
+        records.Bind(start + offsetof(Data, vertexBufferIndex), graph.ImportExternalBuffer(batch.Vertices(), "SceneVertices"));
+        records.Bind(start + offsetof(Data, baseColorIndex), graph.ImportExternalTexture(batch.surface->baseColor->view, "BaseColor"));
+        index = record = start / sizeof(Data);
+        return true;
+    }
+
+    RenderGraphBufferHandle MeshViewData::Upload(RenderGraph& graph)
+    {
+        using Data = SceneShader::DrawData;
+        if (records.words.empty()) { return {}; }
+        if (!meshInputs.words.empty())
+        {
+            const auto buffer = graph.CreateParameterBuffer(std::move(meshInputs), "MeshInputs");
+            for (const auto offset : meshInputBindings) { records.Bind(offset, buffer); }
+        }
+        const auto matrices = graph.CreateParameterBuffer(std::move(transforms), "DrawTransforms", sizeof(SceneShader::DrawTransform));
+        for (uint32 start = 0; start < records.words.size() * sizeof(uint32); start += sizeof(Data))
+        { records.Bind(start + offsetof(Data, transformsBufferIndex), matrices); }
+        return graph.CreateParameterBuffer(std::move(records), "DrawData", sizeof(Data));
+    }
+}

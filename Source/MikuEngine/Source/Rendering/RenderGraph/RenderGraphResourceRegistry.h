@@ -27,7 +27,6 @@ namespace MIKU
         int32 GetBufferCBVBindlessResourceDescriptorIndex(RenderGraphBufferHandle handle) const;
         int32 GetBufferSRVBindlessResourceDescriptorIndex(RenderGraphBufferHandle handle) const;
         int32 GetBufferUAVBindlessResourceDescriptorIndex(RenderGraphBufferHandle handle) const;
-        RenderBackendPushConstantValues GetPushConstantValues() const;
     private:
         RenderGraph* const renderGraph;
         RenderGraphPass* const pass;

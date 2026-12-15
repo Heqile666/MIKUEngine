@@ -1,32 +1,25 @@
 #pragma once
 #include "Rendering/RenderGraph/RenderGraphModule.h"
-#include "Rendering/Renderer/ShaderParameterBindings.h"
-#include "Rendering/Renderer/SceneRendering.h"
-#include "Rendering/Renderer/ShaderCollection.h"
-#include "ScreenPassData.h"
+#include "Rendering/Renderer/Resources/ShaderArguments.h"
+#include "Rendering/Renderer/SceneRenderer.h"
+#include "Rendering/Shader/ShaderLibrary.h"
+#include "Shared/ScreenPassData.h"
 #include <array>
 
 namespace MIKU
 {
-    struct SceneRenderContext;
-
-    struct AuthoredScreenPassInputs
+    struct ScreenPassInputs
     {
-        RenderGraphTextureHandle color, bloom, depth, normals, shadingMask, shadowDepth;
-        RenderGraphTextureHandle lighting;
-        glm::uvec2 outputExtent{0, 0};
+        RenderGraphTextureHandle color, depth, normal, bloom, coc, historyColor, historyCoc, real, imaginary, blurred;
+        ScreenPassInputs& Color(RenderGraphTextureHandle value) { color = value; return *this; }
+        ScreenPassInputs& Depth(RenderGraphTextureHandle value) { depth = value; return *this; }
+        ScreenPassInputs& Normal(RenderGraphTextureHandle value) { normal = value; return *this; }
+        ScreenPassInputs& Bloom(RenderGraphTextureHandle value) { bloom = value; return *this; }
+        ScreenPassInputs& Coc(RenderGraphTextureHandle value) { coc = value; return *this; }
+        ScreenPassInputs& HistoryColor(RenderGraphTextureHandle value) { historyColor = value; return *this; }
+        ScreenPassInputs& HistoryCoc(RenderGraphTextureHandle value) { historyCoc = value; return *this; }
+        ScreenPassInputs& Real(RenderGraphTextureHandle value) { real = value; return *this; }
+        ScreenPassInputs& Imaginary(RenderGraphTextureHandle value) { imaginary = value; return *this; }
+        ScreenPassInputs& Blurred(RenderGraphTextureHandle value) { blurred = value; return *this; }
     };
-
-    // Shared fullscreen submission; each caller owns the purpose and ordering of its pass.
-    bool AddScreenPass(SceneRenderContext& context, const char* name, RenderBackendShaderHandle pixelShader,
-        const ShaderParameterBindings& parameters, const AuthoredScreenPassInputs& inputs, RenderGraphTextureHandle output);
-
-    RenderGraphTextureHandle CreateScreenPassTarget(SceneRenderContext& context, const char* name,
-        uint32 width, uint32 height, RenderBackendTextureFormat format);
-    void AddScreenPass(SceneRenderContext& context, const char* name, ShaderID pixelShader,
-        const std::array<RenderGraphTextureHandle, 4>& inputs, RenderGraphTextureHandle output,
-        uint32 width, uint32 height, SceneShader::ScreenPassConstants constants);
-    void AddScreenPassMrt(SceneRenderContext& context, const char* name, ShaderID pixelShader,
-        const std::array<RenderGraphTextureHandle, 4>& inputs, const std::array<RenderGraphTextureHandle, 2>& outputs,
-        uint32 width, uint32 height, SceneShader::ScreenPassConstants constants);
 }

@@ -33,38 +33,6 @@ namespace MIKU
         RenderBackendDepthStencilAccessType depthStencilAccessType;
     };
 
-    struct RenderGraphShaderConstantBinding
-    {
-        enum class Type : int8
-        {
-            Unknown               = 0,
-            UntrackedResource     = 1,
-            BufferSRV             = 2,
-            BufferUAV             = 3,
-            TextureSRV            = 4,
-            TextureUAV            = 5,
-            ScalarInt             = 7,
-            ScalarUnit            = 8,
-            ScalarFloat           = 9,
-            Count                 = 10
-        };
-
-        Type type;
-        uint32 mipLevel = 0;
-
-        union
-        {
-            int                         descriptorIndex;
-            RenderGraphBufferHandle     bufferHandle;
-            RenderGraphTextureHandle    textureHandle;
-            int                         scalarTypeInt;
-            unsigned int                scalarTypeUint;
-            float                       scalarTypeFloat;
-        };
-
-        RenderGraphShaderConstantBinding() : type(Type::Unknown), descriptorIndex(0) {}
-    };
-
     class RenderGraphPass final : public RenderGraphNode
     {
     public:
@@ -131,56 +99,5 @@ namespace MIKU
 
         RenderGraphRenderTargetBinding renderTargetBindings[RenderBackendMaxRenderTargetCount] = {};
         RenderGraphDepthStencilBinding depthStencilBinding = {};
-        RenderGraphShaderConstantBinding shaderConstantsBindings[RenderBackendPushConstantsSlotCount];
-
-        void BindUntrackedResource(uint32 slot, int descriptorIndex)
-        {
-            shaderConstantsBindings[slot].type = RenderGraphShaderConstantBinding::Type::UntrackedResource;
-            shaderConstantsBindings[slot].descriptorIndex = descriptorIndex;
-        }
-
-        void BindBufferSRV(uint32 slot, RenderGraphBufferHandle bufferHandle)
-        {
-            shaderConstantsBindings[slot].type = RenderGraphShaderConstantBinding::Type::BufferSRV;
-            shaderConstantsBindings[slot].bufferHandle = bufferHandle;
-        }
-
-        void BindBufferUAV(uint32 slot, RenderGraphBufferHandle bufferHandle)
-        {
-            shaderConstantsBindings[slot].type = RenderGraphShaderConstantBinding::Type::BufferUAV;
-            shaderConstantsBindings[slot].bufferHandle = bufferHandle;
-        }
-
-        void BindTextureSRV(uint32 slot, RenderGraphTextureHandle textureHandle)
-        {
-            shaderConstantsBindings[slot].type = RenderGraphShaderConstantBinding::Type::TextureSRV;
-            shaderConstantsBindings[slot].textureHandle = textureHandle;
-        }
-
-        void BindTextureUAV(uint32 slot, RenderGraphTextureHandle textureHandle, uint32 mipLevel)
-        {
-            shaderConstantsBindings[slot].type = RenderGraphShaderConstantBinding::Type::TextureUAV;
-            shaderConstantsBindings[slot].textureHandle = textureHandle;
-            shaderConstantsBindings[slot].mipLevel = mipLevel;
-        }
-
-        void BindScalar(uint32 slot, int32 value)
-        {
-            shaderConstantsBindings[slot].type = RenderGraphShaderConstantBinding::Type::ScalarInt;
-            shaderConstantsBindings[slot].scalarTypeInt = value;
-        }
-
-        void BindScalar(uint32 slot, uint32 value)
-        {
-            shaderConstantsBindings[slot].type = RenderGraphShaderConstantBinding::Type::ScalarUnit;
-            shaderConstantsBindings[slot].scalarTypeUint = value;
-        }
-
-        void BindScalar(uint32 slot, float value)
-        {
-            shaderConstantsBindings[slot].type = RenderGraphShaderConstantBinding::Type::ScalarFloat;
-            shaderConstantsBindings[slot].scalarTypeFloat = value;
-        }
     };
-
 }

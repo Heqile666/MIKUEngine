@@ -91,46 +91,4 @@ namespace MIKU
         RenderBackendBufferHandle renderBackendBufferHandle = GetRenderBackendBufferHandle(handle);
         return renderGraph->renderBackend->GetBufferUAVBindlessResourceDescriptorIndex(renderBackendBufferHandle);
     }
-
-    RenderBackendPushConstantValues RenderGraphResourceRegistry::GetPushConstantValues() const
-    {
-        RenderBackendPushConstantValues pushConstantValues = {};
-        for (uint32 i = 0; i < RenderBackendPushConstantsSlotCount; i++)
-        {
-            pushConstantValues.data[i].scalarTypeInt = -1;
-            if (pass->shaderConstantsBindings[i].type == RenderGraphShaderConstantBinding::Type::UntrackedResource)
-            {
-                pushConstantValues.data[i].descriptorIndex = pass->shaderConstantsBindings[i].descriptorIndex;
-            }
-            else if (pass->shaderConstantsBindings[i].type == RenderGraphShaderConstantBinding::Type::BufferSRV)
-            {
-                pushConstantValues.data[i].descriptorIndex = GetBufferSRVBindlessResourceDescriptorIndex(pass->shaderConstantsBindings[i].bufferHandle);
-            }
-            else if (pass->shaderConstantsBindings[i].type == RenderGraphShaderConstantBinding::Type::BufferUAV)
-            {
-                pushConstantValues.data[i].descriptorIndex = GetBufferUAVBindlessResourceDescriptorIndex(pass->shaderConstantsBindings[i].bufferHandle);
-            }
-            else if (pass->shaderConstantsBindings[i].type == RenderGraphShaderConstantBinding::Type::TextureSRV)
-            {
-                pushConstantValues.data[i].descriptorIndex = GetTextureSRVBindlessResourceDescriptorIndex(pass->shaderConstantsBindings[i].textureHandle);
-            }
-            else if (pass->shaderConstantsBindings[i].type == RenderGraphShaderConstantBinding::Type::TextureUAV)
-            {
-                pushConstantValues.data[i].descriptorIndex = GetTextureUAVBindlessResourceDescriptorIndex(pass->shaderConstantsBindings[i].textureHandle, pass->shaderConstantsBindings[i].mipLevel);
-            }
-            else if (pass->shaderConstantsBindings[i].type == RenderGraphShaderConstantBinding::Type::ScalarInt)
-            {
-                pushConstantValues.data[i].scalarTypeInt = pass->shaderConstantsBindings[i].scalarTypeInt;
-            }
-            else if (pass->shaderConstantsBindings[i].type == RenderGraphShaderConstantBinding::Type::ScalarUnit)
-            {
-                pushConstantValues.data[i].scalarTypeUint = pass->shaderConstantsBindings[i].scalarTypeUint;
-            }
-            else if (pass->shaderConstantsBindings[i].type == RenderGraphShaderConstantBinding::Type::ScalarFloat)
-            {
-                pushConstantValues.data[i].scalarTypeFloat = pass->shaderConstantsBindings[i].scalarTypeFloat;
-            }
-        }
-        return pushConstantValues;
-    }
 }

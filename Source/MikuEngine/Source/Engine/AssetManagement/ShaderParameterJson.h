@@ -1,32 +1,20 @@
 #pragma once
-#include "Rendering/Material/ShaderParameters.h"
+#include "Rendering/Shader/ShaderParameters.h"
 #include <cmath>
 #include "Engine/AssetManagement/AssetKey.h"
 #include <nlohmann/json.hpp>
 
 namespace MIKU
 {
-    inline bool IsShaderParameterName(std::string_view name)
-    {
-        const auto isLetter = [](char c) { return c == '_' || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z'); };
-        if (name.empty() || !isLetter(name.front())) { return false; }
-        for (char c : name.substr(1))
-        {
-            if (!isLetter(c) && !(c >= '0' && c <= '9')) { return false; }
-        }
-        return true;
-    }
-
-    // Scalars, vectors and texture references are unambiguous without a separate type tag.
-    // Each caller resolves texture strings relative to its own asset format.
+    // Saved resource keys have no type tag. SceneAssets resolves the exact texture dimension after upload.
     inline bool ReadShaderParameterValue(const nlohmann::json& data, ShaderParameterValue& value)
     {
         ShaderParameterValue parsed;
-        if (const std::string* texture = data.get_ptr<const std::string*>())
+        if (const auto* key = data.get_ptr<const std::string*>())
         {
-            if (texture->empty()) { return false; }
-            parsed.type = ShaderParameterType::Texture2D;
-            parsed.texture = *texture;
+            if (key->empty()) { return false; }
+            parsed.type = ShaderResourceTypeHint(*key);
+            parsed.resourceKey = *key;
         }
         else
         {
@@ -55,13 +43,14 @@ namespace MIKU
         {
             ShaderParameterValue value;
             if (!IsShaderParameterName(field.key()) || !ReadShaderParameterValue(*field, value) ||
-                (IsShaderResourceParameter(value.type) && !IsValidMeshAssetKey(value.texture))) { return false; }
+                (IsShaderResourceParameter(value.type) && !IsValidAssetKey(value.resourceKey))) { return false; }
             values.emplace(field.key(), std::move(value));
         }
         return true;
     }
 
-    inline bool WriteShaderParameters(const ShaderParameterValues& values, nlohmann::json& component)
+    inline bool WriteShaderParameters(const ShaderParameterValues& values, nlohmann::json& component,
+                                      const char* key = "shaderParameters")
     {
         if (values.empty()) { return true; }
         nlohmann::json parameters = nlohmann::json::object();
@@ -71,8 +60,8 @@ namespace MIKU
             const ShaderParameterValue& value = field.second;
             if (IsShaderResourceParameter(value.type))
             {
-                if (value.texture.empty() || !IsValidMeshAssetKey(value.texture)) { return false; }
-                parameters[field.first] = value.texture;
+                if (value.resourceKey.empty() || !IsValidAssetKey(value.resourceKey)) { return false; }
+                parameters[field.first] = value.resourceKey;
                 continue;
             }
             const std::size_t count = ShaderParameterComponents(value.type);
@@ -81,7 +70,7 @@ namespace MIKU
             if (count == 1) { parameters[field.first] = value.numbers.front(); }
             else { parameters[field.first] = std::vector<float>(value.numbers.begin(), value.numbers.begin() + count); }
         }
-        component["shaderParameters"] = std::move(parameters);
+        component[key] = std::move(parameters);
         return true;
     }
 

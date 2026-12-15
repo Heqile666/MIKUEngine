@@ -7,8 +7,6 @@
 
 namespace MIKU
 {
-    bool IsGltf(const std::string& extension);
-    bool CanPlaceMesh(const std::filesystem::path& path);
     std::filesystem::path ResolveContentPath(const std::filesystem::path& root, const std::filesystem::path& input, std::string& error);
     enum class ContentChange { Copy, Move, Delete };
 

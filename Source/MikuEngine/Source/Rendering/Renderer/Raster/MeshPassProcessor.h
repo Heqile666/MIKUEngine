@@ -1,0 +1,20 @@
+#pragma once
+#include "MeshDrawCommand.h"
+#include "Rendering/Renderer/View/SceneView.h"
+#include "Rendering/Shader/ShaderLibrary.h"
+
+namespace MIKU
+{
+    enum class MeshPass { Base, Translucent, ShadowDepth, DepthNormals };
+
+    struct MeshPassProcessor
+    {
+        const ShaderLibrary& shaders;
+        SceneViewMode viewMode;
+        bool depthPrimed;
+        const SceneShadowProjection* shadow;
+
+        MeshDrawCommand* Add(std::vector<MeshDrawCommand>& list, MeshPass pass, const MeshBatch& batch,
+                 bool sky, bool mirrored, float distance, uint32 index) const;
+    };
+}

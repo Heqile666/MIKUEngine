@@ -3,6 +3,7 @@
 #include "RenderGraphCommon.h"
 #include "RenderGraphHandles.h"
 #include "RenderGraphBuilder.h"
+#include "RenderGraphParameters.h"
 #include "RenderGraphBlackboard.h"
 #include "RenderGraphResourceRegistry.h"
 
@@ -52,6 +53,8 @@ namespace MIKU
 
         bool Execute(RenderBackendCommandList& commandList);
         bool IsValid() const { return valid; }
+        uint32 GetCulledPassCount() const { return culledPassCount; }
+        uint64 GetUploadBytes() const { return uploadBytes; }
 
         void Clear();
 
@@ -72,8 +75,8 @@ namespace MIKU
          */
         RenderGraphBufferHandle CreateBuffer(const RenderGraphBufferDescription& desc, const char* name);
 
-        //RenderGraphTextureSRVHandle CreateTextureSRV(RenderGraphTextureHandle texture, const RenderGraphTextureSRVDesc& desc);
-        //RenderGraphTextureUAVHandle CreateTextureUAV(RenderGraphTextureHandle texture, uint32 mipLevel);
+        // A zero stride gives a ByteAddressBuffer. Structured records use an explicit stride.
+        RenderGraphBufferHandle CreateParameterBuffer(RenderGraphParameters data, const char* name, uint32 stride = 0);
 
         void UploadBufferDeferred(RenderGraphBufferHandle buffer, const void* data, uint64 size,
                                   RenderGraphSourceDataLifetimeHint hint, uint64 destinationOffset = 0);
@@ -154,6 +157,7 @@ namespace MIKU
             //return std::construct_at(reinterpret_cast<ObjectType*>(result), std::forward<Args>(args)...);
         }
 
+        bool ResolveParameterBuffers();
         bool ExecuteBufferUploadJobs(RenderBackendCommandList& commandList);
 
         bool valid = true;
@@ -162,9 +166,8 @@ namespace MIKU
         RenderGraphResourcePool* resourcePool;
         RenderBackendGPUProfiler* gpuProfiler;
 
-        std::vector<RenderGraphNode*> nodes;
-
-        uint32 asyncComputePassCount = 0;
+        uint32 culledPassCount = 0;
+        uint64 uploadBytes = 0;
         std::vector<RenderGraphPass*> passes;
 
         std::vector<RenderGraphTexture*> textures;

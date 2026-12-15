@@ -1,6 +1,7 @@
 #pragma once
 
 #include "RenderGraphNode.h"
+#include "Rendering/RenderGraph/RenderGraphParameters.h"
 #include "Rendering/RenderGraph/RenderGraphHandles.h"
 #include "Rendering/RenderGraph/RenderGraphResourcePool.h"
 #include "Rendering/RenderGraph/RenderGraphTypes.h"
@@ -273,6 +274,8 @@ namespace MIKU
         }
     private:
         friend class RenderGraph;
+        friend class RenderGraphBuilder;
+        std::unique_ptr<RenderGraphParameters> parameters;
         void SetInternalBuffer(RenderGraphPersistentBuffer* buffer, RenderBackendResourceState initialState)
         {
             this->internalBuffer = buffer;

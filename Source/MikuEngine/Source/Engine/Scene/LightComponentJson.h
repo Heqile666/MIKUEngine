@@ -1,5 +1,6 @@
 #pragma once
 #include "LightComponents.h"
+#include "Engine/AssetManagement/ShaderParameterJson.h"
 #include <nlohmann/json.hpp>
 #include <cmath>
 #include <cstring>
@@ -7,7 +8,6 @@
 namespace MIKU::LightComponentJson
 {
     using Json = nlohmann::json;
-    inline constexpr const char* ShadingModels[]{"default", "fill", "toon", "rim", "flat"};
 
     inline bool OptionalFloat(const Json& object, const char* name, float& value)
     {
@@ -25,34 +25,27 @@ namespace MIKU::LightComponentJson
         return true;
     }
 
-    inline bool ValidShading(const LightShadingSettings& value)
+    template<class Light> bool ValidResponse(const Light& value)
     {
-        return static_cast<unsigned>(value.model) < std::size(ShadingModels) &&
-            std::isfinite(value.diffuseScale) && value.diffuseScale >= 0 &&
-            std::isfinite(value.specularScale) && value.specularScale >= 0 &&
-            std::isfinite(value.threshold) && value.threshold >= -1 && value.threshold <= 1 &&
-            std::isfinite(value.albedoBlend) && value.albedoBlend >= 0 && value.albedoBlend <= 1 &&
-            std::isfinite(value.normalInfluence) && value.normalInfluence >= 0 && value.normalInfluence <= 1;
+        return std::isfinite(value.diffuseScale) && value.diffuseScale >= 0 &&
+               std::isfinite(value.specularScale) && value.specularScale >= 0;
     }
 
-    inline bool ReadShading(const Json& object, LightShadingSettings& value)
+    template<class Light> bool ReadResponse(const Json& object, Light& value)
     {
-        if (!object.contains("shading")) { return true; }
-        const Json& data = object["shading"];
-        if (!data.is_object()) { return false; }
-        if (data.contains("model"))
-        {
-            if (!data["model"].is_string()) { return false; }
-            const std::string& name = data["model"].get_ref<const std::string&>();
-            std::size_t index = 0;
-            while (index < std::size(ShadingModels) && name != ShadingModels[index]) { ++index; }
-            if (index == std::size(ShadingModels)) { return false; }
-            value.model = static_cast<LightShadingModel>(index);
-        }
-        return OptionalFloat(data, "diffuseScale", value.diffuseScale) &&
-            OptionalFloat(data, "specularScale", value.specularScale) && OptionalFloat(data, "threshold", value.threshold) &&
-            OptionalFloat(data, "albedoBlend", value.albedoBlend) && OptionalBool(data, "materialMask", value.materialMask) &&
-            OptionalFloat(data, "normalInfluence", value.normalInfluence) && ValidShading(value);
+        if (object.contains("shading") ||
+            (object.contains("parameters") && !ReadShaderParameters(object["parameters"], value.parameters))) { return false; }
+        for (const auto& field : value.parameters)
+        { if (field.second.type != ShaderParameterType::Float) { return false; } }
+        return OptionalFloat(object, "diffuseScale", value.diffuseScale) &&
+               OptionalFloat(object, "specularScale", value.specularScale) && ValidResponse(value);
+    }
+
+    template<class Light> void WriteResponse(Json& object, const Light& value)
+    {
+        if (value.diffuseScale != 1.f) { object["diffuseScale"] = value.diffuseScale; }
+        if (value.specularScale != 1.f) { object["specularScale"] = value.specularScale; }
+        for (const auto& field : value.parameters) { object["parameters"][field.first] = field.second.numbers.front(); }
     }
 
     inline bool ValidShadowBias(const std::optional<LightShadowBias>& value)
@@ -72,26 +65,18 @@ namespace MIKU::LightComponentJson
         return ValidShadowBias(value);
     }
 
-    inline void WriteShading(Json& object, const LightShadingSettings& value)
-    {
-        if (!(value != LightShadingSettings{})) { return; }
-        object["shading"] = {{"model", ShadingModels[static_cast<unsigned>(value.model)]},
-            {"diffuseScale", value.diffuseScale}, {"specularScale", value.specularScale}, {"threshold", value.threshold},
-            {"albedoBlend", value.albedoBlend}, {"materialMask", value.materialMask}, {"normalInfluence", value.normalInfluence}};
-    }
-
     template<class Light> bool ValidLocalOptions(const Light& value)
     {
         return std::isfinite(value.sourceRadius) && value.sourceRadius >= 0 &&
             std::isfinite(value.sourceLength) && value.sourceLength >= 0 &&
-            std::isfinite(value.falloffExponent) && value.falloffExponent >= 0 && ValidShading(value.shading);
+            std::isfinite(value.falloffExponent) && value.falloffExponent >= 0 && ValidResponse(value);
     }
 
     template<class Light> bool ReadLocalOptions(const Json& object, Light& value)
     {
         return OptionalFloat(object, "sourceRadius", value.sourceRadius) && OptionalFloat(object, "sourceLength", value.sourceLength) &&
             OptionalFloat(object, "falloffExponent", value.falloffExponent) && OptionalBool(object, "inverseSquaredFalloff", value.inverseSquaredFalloff) &&
-            ReadShading(object, value.shading) && ValidLocalOptions(value);
+            ReadResponse(object, value) && ValidLocalOptions(value);
     }
 
     template<class Light> void WriteLocalOptions(Json& object, const Light& value)
@@ -100,6 +85,6 @@ namespace MIKU::LightComponentJson
         if (value.sourceLength != 0) { object["sourceLength"] = value.sourceLength; }
         if (value.falloffExponent != 2) { object["falloffExponent"] = value.falloffExponent; }
         if (value.inverseSquaredFalloff) { object["inverseSquaredFalloff"] = true; }
-        WriteShading(object, value.shading);
+        WriteResponse(object, value);
     }
 }

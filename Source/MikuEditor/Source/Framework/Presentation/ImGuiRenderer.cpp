@@ -1,7 +1,7 @@
 #include "ImGuiRenderer.h"
 #include "Framework/UI/EditorTheme.h"
-#include "Engine/Core/RenderSystem.h"
-#include "Rendering/Renderer/SceneRenderTarget.h"
+#include "Rendering/Renderer.h"
+#include "Rendering/Renderer/Resources/RenderTarget.h"
 #include "Rendering/RenderBackend/Interop/D3D12GraphicsInterop.h"
 #include <imgui.h>
 #include <backends/imgui_impl_dx12.h>
@@ -16,10 +16,17 @@
 
 namespace MIKU
 {
-    ImGuiRenderer::ImGuiRenderer(GLFWwindow* window, RenderSystem& renderSystem, uint32 framesInFlight, RenderBackendTextureFormat targetFormat)
-        : renderSystem(renderSystem), backend(renderSystem.GetRenderBackend()), window(window), previousContext(ImGui::GetCurrentContext())
+    uint64 ImGuiRenderer::GraphicsTimestampFrequency(RenderBackend& backend, RenderBackendTextureFormat format)
     {
-        if (!backend) { Log::Error("ImGui requires an initialized render system"); return; }
+        const D3D12GraphicsInterop graphics = GetD3D12GraphicsInterop(backend, format);
+        UINT64 frequency = 0;
+        return graphics.queue && SUCCEEDED(graphics.queue->GetTimestampFrequency(&frequency)) ? frequency : 0;
+    }
+
+    ImGuiRenderer::ImGuiRenderer(GLFWwindow* window, Renderer& renderer, uint32 framesInFlight, RenderBackendTextureFormat targetFormat)
+        : renderer(renderer), backend(renderer.GetRenderBackend()), window(window), previousContext(ImGui::GetCurrentContext())
+    {
+        if (!backend) { Log::Error("ImGui requires an initialized renderer"); return; }
         if (!window || !framesInFlight || framesInFlight > static_cast<uint32>((std::numeric_limits<int>::max)()))
         { Log::Error("ImGui requires a window and a valid frame slot count"); return; }
         // The secondary flip-model swap chains require at least two buffers, even
@@ -51,9 +58,9 @@ namespace MIKU
         init.UserData = this;
         init.SrvDescriptorAllocFn = [](ImGui_ImplDX12_InitInfo* info, D3D12_CPU_DESCRIPTOR_HANDLE* cpu, D3D12_GPU_DESCRIPTOR_HANDLE* gpu)
         {
-            ImGuiRenderer& renderer = *static_cast<ImGuiRenderer*>(info->UserData);
-            cpu->ptr = std::exchange(renderer.reservedSrvCpu, uintptr_t{});
-            gpu->ptr = std::exchange(renderer.reservedSrvGpu, uint64{});
+            ImGuiRenderer& uiRenderer = *static_cast<ImGuiRenderer*>(info->UserData);
+            cpu->ptr = std::exchange(uiRenderer.reservedSrvCpu, uintptr_t{});
+            gpu->ptr = std::exchange(uiRenderer.reservedSrvGpu, uint64{});
         };
         init.SrvDescriptorFreeFn = [](ImGui_ImplDX12_InitInfo* info, D3D12_CPU_DESCRIPTOR_HANDLE cpu, D3D12_GPU_DESCRIPTOR_HANDLE)
         {
@@ -112,7 +119,7 @@ namespace MIKU
         ImGui::NewFrame();
     }
 
-    ImTextureRef ImGuiRenderer::GetSceneImage(const SceneRenderTarget& target) const
+    ImTextureRef ImGuiRenderer::GetSceneImage(const RenderTarget& target) const
     {
         return ready && target.IsValid() ? ImTextureRef(GetD3D12TextureSRV(*backend, target.GetHandle()).ptr) : ImTextureRef{};
     }
@@ -166,7 +173,7 @@ namespace MIKU
     ImTextureRef ImGuiRenderer::CreateMeshThumbnail(const MeshThumbnailGeometry& geometry, std::uint32_t size)
     {
         if (!ready) { return {}; }
-        const RenderBackendTextureHandle texture = renderSystem.RenderMeshThumbnail(geometry, size);
+        const RenderBackendTextureHandle texture = renderer.RenderMeshThumbnail(geometry, size);
         if (!texture) { return {}; }
         const ImTextureRef reference(GetD3D12TextureSRV(*backend, texture).ptr);
         if (reference.GetTexID() == ImTextureID_Invalid)

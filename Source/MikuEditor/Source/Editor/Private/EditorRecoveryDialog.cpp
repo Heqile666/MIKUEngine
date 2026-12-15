@@ -1,7 +1,7 @@
 #include "MikuEditorPrivate.h"
 #include "Framework/UI/EditorDocumentDialog.h"
 #include "Framework/UI/EditorIcons.h"
-#include "Editor/Scene/EditorSceneDocument.h"
+#include "Editor/Document/EditorSceneDocument.h"
 #include "Framework/Platform/SceneFileDialog.h"
 #include "Editor/Scene/ScenePanels.h"
 #include "Framework/UI/EditorTheme.h"

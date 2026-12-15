@@ -3,7 +3,7 @@
 #include "Framework/UI/EditorTheme.h"
 #include "Editor/Animation/AnimationEditor.h"
 #include "Framework/UI/EditorIcons.h"
-#include "Editor/Scene/EditorSceneDocument.h"
+#include "Editor/Document/EditorSceneDocument.h"
 #include "Editor/Workspace/EditorWorkspace.h"
 #include "Framework/Platform/SceneFileDialog.h"
 #include "Engine/Scene/World.h"
@@ -18,7 +18,7 @@ namespace MIKU
         EntityRegistry& registry = world->GetEntityRegistry();
         scenePanels->ResetForScene(registry);
         UpdateFrameBounds(FrameTarget::Scene);
-        editorCamera.ResetNavigation();
+        viewport.camera.ResetNavigation();
         cameraFramePending = true;
         return sceneHistory.Reset(registry, scenePanels->GetSelection(), clean);
     }

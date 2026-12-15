@@ -13,13 +13,13 @@ namespace MIKU
                                     SkeletonAsset& skeleton, std::string* error)
         {
             const std::filesystem::path relative = std::filesystem::u8path(key);
-            if (root.empty() || !IsValidMeshAssetKey(key) ||
+            if (root.empty() || !IsValidAssetKey(key) ||
                 !AssetFileExtensions::Equals(relative.extension().u8string(), AssetFileExtensions::Skeleton))
             { return Log::Error("Invalid or unresolved animation skeleton: " + key, error); }
             std::error_code ec;
             const std::filesystem::path file = std::filesystem::weakly_canonical(root / relative, ec);
             const std::string resolved = file.lexically_relative(root).generic_u8string();
-            if (ec || resolved.empty() || !IsValidMeshAssetKey(resolved))
+            if (ec || resolved.empty() || !IsValidAssetKey(resolved))
             { return Log::Error("Skeleton path is outside Content: " + key, error); }
             return skeleton.Load(file, error);
         }
@@ -47,8 +47,8 @@ namespace MIKU
 
     bool World::IsAnimationCompatible(const std::string& meshKey, const AnimationClip& clip, std::string* error) const
     {
-        const MeshAssetMap::const_iterator mesh = assets.find(meshKey);
-        const std::string reason = mesh == assets.end() ? "Unknown mesh asset: " + meshKey : AnimationCompatibilityError(mesh->second, clip);
+        const MeshAssetMap::const_iterator mesh = sceneAssets.meshes.find(meshKey);
+        const std::string reason = mesh == sceneAssets.meshes.end() ? "Unknown mesh asset: " + meshKey : AnimationCompatibilityError(mesh->second, clip);
         if (error) { *error = reason; }
         return reason.empty();
     }
@@ -116,16 +116,16 @@ namespace MIKU
     bool World::RegisterAnimationClip(const std::string& meshKey, const std::string& clipKey, const AnimationClip& source,
                                       std::string* error)
     {
-        const MeshAssetMap::iterator target = assets.find(meshKey);
-        if (target == assets.end() || !target->second.skin) { return Log::Error("Select a skeletal mesh for the animation", error); }
+        const MeshAssetMap::iterator target = sceneAssets.meshes.find(meshKey);
+        if (target == sceneAssets.meshes.end() || !target->second.skin) { return Log::Error("Select a skeletal mesh for the animation", error); }
         return UpdateClipBindings(&target->second, clipKey, source, nullptr, error);
     }
 
     bool World::SaveAnimationClip(const std::filesystem::path& file, const std::string& meshKey, const std::string& clipKey,
                                   const AnimationClip& source, std::string* error)
     {
-        const MeshAssetMap::const_iterator target = assets.find(meshKey);
-        if (target == assets.end() || !target->second.skin) { return Log::Error("The target skeleton is unavailable", error); }
+        const MeshAssetMap::const_iterator target = sceneAssets.meshes.find(meshKey);
+        if (target == sceneAssets.meshes.end() || !target->second.skin) { return Log::Error("The target skeleton is unavailable", error); }
         if (source.skeletonAsset.empty() && !target->second.info.skeletonAsset.empty())
         {
             AnimationClip bound = source;
@@ -155,7 +155,7 @@ namespace MIKU
         if (!IsValidAnimationAssetKey(clipKey)) { return Log::Error("Invalid animation asset key: " + clipKey, error); }
         // Reimport is atomic across all skeletons currently bound to this clip.
         std::map<MeshAsset*, std::shared_ptr<const CompiledAnimation>> bindings;
-        for (MeshAssetMap::value_type& asset : assets)
+        for (MeshAssetMap::value_type& asset : sceneAssets.meshes)
         {
             MeshAsset& mesh = asset.second;
             if (&mesh != target && !mesh.animations.count(clipKey)) { continue; }
@@ -179,18 +179,18 @@ namespace MIKU
 
     void World::DiscardUnusedAnimationClip(const std::string& key)
     {
-        for (SceneEntity entity : entities.GetEntities())
+        for (SceneEntity entity : GetEntityRegistry().GetEntities())
         {
-            const SkeletalMeshComponent* mesh = entities.TryGet<SkeletalMeshComponent>(entity);
+            const SkeletalMeshComponent* mesh = GetEntityRegistry().TryGet<SkeletalMeshComponent>(entity);
             if (mesh && mesh->animationClip == key) { return; }
         }
-        for (MeshAssetMap::value_type& mesh : assets) { mesh.second.animations.erase(key); }
+        for (MeshAssetMap::value_type& mesh : sceneAssets.meshes) { mesh.second.animations.erase(key); }
         animationClips.erase(key);
     }
 
     World::AnimationPlayer* World::ResolvePlayer(SceneEntity entity) const
     {
-        const SkeletalMeshComponent* rig = entities.TryGet<SkeletalMeshComponent>(entity);
+        const SkeletalMeshComponent* rig = GetEntityRegistry().TryGet<SkeletalMeshComponent>(entity);
         std::map<SceneEntity, AnimationPlayer>::iterator current = players.find(entity);
         const bool sameBinding = rig && current != players.end() && current->second.meshKey == rig->asset &&
                                  current->second.clipKey == rig->animationClip;
@@ -201,8 +201,8 @@ namespace MIKU
             return nullptr;
         }
         if (!sameBinding && current != players.end()) { players.erase(current); }
-        const MeshAssetMap::const_iterator mesh = assets.find(rig->asset);
-        if (mesh == assets.end() || !mesh->second.skin) { return nullptr; }
+        const MeshAssetMap::const_iterator mesh = sceneAssets.meshes.find(rig->asset);
+        if (mesh == sceneAssets.meshes.end() || !mesh->second.skin) { return nullptr; }
         const std::shared_ptr<const CompiledAnimation> clip = BindClip(mesh->second, rig->animationClip);
         if (!clip) { return nullptr; }
         AnimationPlayer& player = players[entity];
@@ -217,9 +217,9 @@ namespace MIKU
 
     bool World::PreviewAnimationClip(SceneEntity entity, const AnimationClip& source, std::string* error)
     {
-        const SkeletalMeshComponent* rig = entities.TryGet<SkeletalMeshComponent>(entity);
-        const MeshAssetMap::const_iterator mesh = rig ? assets.find(rig->asset) : assets.end();
-        if (mesh == assets.end() || !mesh->second.skin) { return Log::Error("Select a skeletal mesh to preview an animation", error); }
+        const SkeletalMeshComponent* rig = GetEntityRegistry().TryGet<SkeletalMeshComponent>(entity);
+        const MeshAssetMap::const_iterator mesh = rig ? sceneAssets.meshes.find(rig->asset) : sceneAssets.meshes.end();
+        if (mesh == sceneAssets.meshes.end() || !mesh->second.skin) { return Log::Error("Select a skeletal mesh to preview an animation", error); }
         std::shared_ptr<const CompiledAnimation> clip = CompileClip(mesh->second, source, true, error);
         if (!clip) { return false; }
         const AnimationPlayer* old = ResolvePlayer(entity);
@@ -282,17 +282,17 @@ namespace MIKU
         if (!std::isfinite(deltaSeconds) || deltaSeconds <= 0.f) { return; }
         for (std::map<SceneEntity, AnimationPlayer>::iterator it = players.begin(); it != players.end();)
         {
-            if (!entities.TryGet<SkeletalMeshComponent>(it->first)) { it = players.erase(it); }
+            if (!GetEntityRegistry().TryGet<SkeletalMeshComponent>(it->first)) { it = players.erase(it); }
             else { ++it; }
         }
-        for (SceneEntity entity : entities.GetEntities())
+        for (SceneEntity entity : GetEntityRegistry().GetEntities())
         {
             AnimationPlayer* player = ResolvePlayer(entity);
             if (!player || !player->playing) { continue; }
             const float duration = player->clip->Duration();
             const double next = static_cast<double>(player->seconds) + deltaSeconds;
             if (next < duration) { player->seconds = static_cast<float>(next); continue; }
-            const bool loop = player->previewLoop.value_or(entities.TryGet<SkeletalMeshComponent>(entity)->animationLoop);
+            const bool loop = player->previewLoop.value_or(GetEntityRegistry().TryGet<SkeletalMeshComponent>(entity)->animationLoop);
             if (duration > 0.f && loop)
             { player->seconds = static_cast<float>(std::fmod(next, duration)); }
             else { player->seconds = duration; player->playing = false; }

@@ -107,7 +107,7 @@ namespace MIKU
     {
         for (const fs::path& candidate : candidates)
         {
-            const fs::path file = AssetFileExtensions::PreferredForDisplay(candidate);
+            const fs::path file = ProjectDescriptor::PreferredPath(candidate);
             if (std::any_of(projects.begin(), projects.end(), [&](const Entry& entry) { return entry.project.descriptorPath == file; })) { continue; }
             std::error_code ec;
             if (!fs::is_regular_file(file,ec)) { continue; }

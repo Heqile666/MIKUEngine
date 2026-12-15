@@ -7,6 +7,24 @@
 
 namespace MIKU
 {
+    SceneEntity EntityRegistry::GetActiveEnvironment() const
+    {
+        // Resolve ties in level order so duplication, undo and map reload have the same result.
+        if (registry.view<const WorldEnvironmentComponent>().empty()) { return NullSceneEntity; }
+        for (const auto entity : entities)
+        {
+            if (TryGet<WorldEnvironmentComponent>(entity) && TryGet<VisibilityComponent>(entity)->visible) { return entity; }
+        }
+        return NullSceneEntity;
+    }
+
+    const WorldEnvironmentSettings& EntityRegistry::GetRenderSettings() const
+    {
+        static const WorldEnvironmentSettings defaults;
+        const auto* environment = TryGet<WorldEnvironmentComponent>(GetActiveEnvironment());
+        return environment ? environment->settings : defaults;
+    }
+
     MeshComponent* EntityRegistry::GetMesh(SceneEntity entity)
     {
         if (StaticMeshComponent* mesh = TryGet<StaticMeshComponent>(entity)) { return mesh; }
@@ -64,16 +82,9 @@ namespace MIKU
 
     void EntityRegistry::CopyComponents(SceneEntity source, EntityRegistry& destination, SceneEntity target) const
     {
-        CopyComponent<NameComponent>(source, destination, target);
-        CopyComponent<TransformComponent>(source, destination, target);
-        CopyComponent<VisibilityComponent>(source, destination, target);
-        CopyComponent<StaticMeshComponent>(source, destination, target);
-        CopyComponent<SkeletalMeshComponent>(source, destination, target);
-        CopyComponent<CameraComponent>(source, destination, target);
-        CopyComponent<DirectionalLightComponent>(source, destination, target);
-        CopyComponent<PointLightComponent>(source, destination, target);
-        CopyComponent<SpotLightComponent>(source, destination, target);
-        CopyComponent<FolderComponent>(source, destination, target);
+        VisitComponentTypes([&](auto* type) {
+            CopyComponent<std::remove_pointer_t<decltype(type)>>(source, destination, target);
+        });
     }
 
     SceneEntity EntityRegistry::DuplicateEntity(SceneEntity source)
@@ -144,7 +155,7 @@ namespace MIKU
     {
         glm::mat4 matrix{1.0f};
         for (SceneEntity next = entity; IsValid(next); next = GetParent(next))
-        { matrix = registry.get<TransformComponent>(next).LocalToWorld() * matrix; }
+        { matrix = registry.get<TransformComponent>(next).GetRelativeTransform() * matrix; }
         return matrix;
     }
 
@@ -186,6 +197,17 @@ namespace MIKU
         return true;
     }
 
+    bool EntityRegistry::HasSameEntities(const EntityRegistry& other) const
+    {
+        if (entities != other.entities) { return false; }
+        // Also catch a spawn/delete pair within one transaction that only changes the free list.
+        const auto* a = registry.storage<SceneEntity>();
+        const auto* b = other.registry.storage<SceneEntity>();
+        if (!a || !b) { return a == b; }
+        return a->size() == b->size() && a->free_list() == b->free_list() &&
+               (!a->size() || std::equal(a->data(), a->data() + a->size(), b->data()));
+    }
+
     bool EntityRegistry::CloneTo(EntityRegistry& destination) const
     {
         if (this == &destination) { return true; }
@@ -213,8 +235,7 @@ namespace MIKU
             }
         }
         catch (const std::bad_alloc&) { return Log::Error("Insufficient memory to copy scene state"); }
-        snapshot.activeCamera = activeCamera;
-        snapshot.renderSettings = renderSettings;
+        snapshot.settings = settings;
         destination = std::move(snapshot);
         return true;
     }
@@ -222,7 +243,7 @@ namespace MIKU
     bool EntityRegistry::DestroyEntity(SceneEntity entity)
     {
         if (!IsValid(entity)) { return false; }
-        if (activeCamera == entity) { activeCamera = NullSceneEntity; }
+        if (settings.activeCamera == entity) { settings.activeCamera = NullSceneEntity; }
         for (const SceneEntity child : entities)
         { if (GetParent(child) == entity) { registry.remove<HierarchyComponent>(child); } }
         registry.destroy(entity);
@@ -233,13 +254,13 @@ namespace MIKU
     bool EntityRegistry::SetActiveCamera(SceneEntity entity)
     {
         if (entity != NullSceneEntity && !TryGet<CameraComponent>(entity)) { return false; }
-        activeCamera = entity;
+        settings.activeCamera = entity;
         return true;
     }
 
     bool EntityRegistry::TryGetActiveCamera(SceneCameraPose& pose) const
     {
-        return TryGetCameraPose(activeCamera, pose);
+        return TryGetCameraPose(settings.activeCamera, pose);
     }
 
     bool EntityRegistry::TryGetCameraPose(SceneEntity entity, SceneCameraPose& pose) const

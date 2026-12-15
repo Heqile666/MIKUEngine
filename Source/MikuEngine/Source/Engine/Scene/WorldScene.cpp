@@ -1,8 +1,5 @@
 #include "mikupch.h"
 #include "World.h"
-#include "Engine/Core/MikuEngine.h"
-#include "Engine/Core/RenderSystem.h"
-#include "Rendering/Renderer/SceneGpuResources.h"
 #include <cmath>
 
 namespace MIKU
@@ -10,14 +7,17 @@ namespace MIKU
     void World::ClearPrimitives()
     {
         players.clear();
-        for (PrimitiveMap::value_type& entry : primitives) { renderScene.RemovePrimitive(&entry.second.proxy); }
+        scene.Reset();
         primitives.clear();
-        renderScene.SetLights({});
+        sceneNodes.clear();
+        postProcessVolumes.clear();
+        lastEnvironment = {};
+        renderResourcesDirty = true;
     }
 
     World::PosedMesh* World::GetPose(SceneEntity entity, const MeshAsset& asset) const
     {
-        const SkeletalMeshComponent* component = entities.TryGet<SkeletalMeshComponent>(entity);
+        const SkeletalMeshComponent* component = GetEntityRegistry().TryGet<SkeletalMeshComponent>(entity);
         if (!asset.skin || !component) { return nullptr; }
         const AnimationPlayer* player = ResolvePlayer(entity);
         if (!player && component->boneRotations.empty()) { return nullptr; }
@@ -47,10 +47,11 @@ namespace MIKU
         if (changed.empty()) { return cached.get(); }
         const MeshSkinning::VertexBlock& first = asset.skin->blocks[changed.front()];
         const MeshSkinning::VertexBlock& last = asset.skin->blocks[changed.back()];
+        ++cached->revision;
         cached->pendingUpload.Include(changed);
         for (size_t i = 0; i < asset.sections.size(); ++i)
         {
-            const MeshBatch& section = asset.sections[i].batch;
+            const auto& section = asset.sections[i];
             if (section.firstVertex >= last.first + last.count || section.firstVertex + section.vertexCount <= first.first) { continue; }
             const MeshSkinning::Bounds box = asset.skin->GetBounds(section.firstVertex, section.vertexCount,
                                                                    cached->vertices, cached->blockBounds);
@@ -61,10 +62,10 @@ namespace MIKU
 
     SkeletonPoseView World::GetSkeletonPose(SceneEntity entity) const
     {
-        const SkeletalMeshComponent* component = entities.TryGet<SkeletalMeshComponent>(entity);
+        const SkeletalMeshComponent* component = GetEntityRegistry().TryGet<SkeletalMeshComponent>(entity);
         if (!component) { return {}; }
-        const MeshAssetMap::const_iterator asset = assets.find(component->asset);
-        if (asset == assets.end() || !asset->second.skin) { return {}; }
+        const MeshAssetMap::const_iterator asset = sceneAssets.meshes.find(component->asset);
+        if (asset == sceneAssets.meshes.end() || !asset->second.skin) { return {}; }
         const MeshSkinning& skin = *asset->second.skin;
         const PosedMesh* pose = GetPose(entity, asset->second);
         return {&skin.skeleton.bones, pose ? &pose->modelTransforms : &skin.referenceGlobals};
@@ -73,116 +74,9 @@ namespace MIKU
     bool World::UploadPose(PosedMesh& pose) const
     {
         if (pose.pendingUpload.Empty()) { return true; }
-        MikuEngine* engine = MikuEngine::GetInstance();
-        RenderSystem* system = engine ? engine->GetSubsystem<RenderSystem>() : nullptr;
-        if (!system) { return Log::Error("Cannot upload a pose without a renderer"); }
-        if (!pose.resources)
-        {
-            pose.resources = system->CreateSceneGpuResources();
-            if (!pose.resources) { return Log::Error("Cannot upload a pose without a renderer"); }
-        }
-        if (!pose.vertexBuffer)
-        {
-            pose.vertexBuffer = system->UploadMeshVertices(*pose.resources, pose.vertices);
-            if (!pose.vertexBuffer) { return false; }
-        }
-        else if (!system->UpdateMeshVertices(*pose.resources, pose.vertices, pose.pendingUpload.GetRanges(pose.asset->skin->blocks)))
-        { return false; }
+        if (!sceneAssets.UpdatePose(pose.geometry, pose.vertices, pose.pendingUpload.GetRanges(pose.asset->skin->blocks))) { return false; }
         pose.pendingUpload.Clear();
         return true;
-    }
-
-    void World::BindSurfaceShader(MeshBatch& batch, const MeshAssetInfo& info, uint32 slot,
-                                  const MeshComponent& mesh, const MeshMaterialOverride* slotOverride) const
-    {
-        const ShaderResource* selected = nullptr;
-        const std::map<std::string, ShaderResource>::const_iterator source = shaderAssets.find(info.defaultShaders[slot]);
-        if (source != shaderAssets.end())
-        {
-            selected = &source->second;
-            // Older models kept their slot textures in the default .shader descriptor.
-            if (!batch.rampTexture) { batch.rampTexture = selected->legacyRamp; }
-            if (!batch.sphereTexture && selected->legacySphere)
-            {
-                batch.sphereTexture = selected->legacySphere;
-                batch.sphereMode = selected->legacySphereMode;
-            }
-        }
-        const std::string& overrideKey = slotOverride && !slotOverride->shaderAsset.empty() ? slotOverride->shaderAsset : mesh.shaderAsset;
-        if (!overrideKey.empty())
-        {
-            const std::map<std::string, ShaderResource>::const_iterator override = shaderAssets.find(overrideKey);
-            if (override != shaderAssets.end())
-            {
-                selected = &override->second;
-                if (selected->legacyRamp) { batch.rampTexture = selected->legacyRamp; }
-                if (selected->legacySphere)
-                {
-                    batch.sphereTexture = selected->legacySphere;
-                    batch.sphereMode = selected->legacySphereMode;
-                }
-            }
-        }
-        if (selected)
-        {
-            batch.pixelShader = selected->program;
-            batch.depthNormalsShader = selected->depthNormalsProgram;
-        }
-        if (slotOverride)
-        {
-            for (const std::pair<const MeshTextureChannel, std::string>& entry : slotOverride->textures)
-            {
-                const TextureResource* texture = FindModelTexture(entry.second);
-                if (!texture) { continue; }
-                switch (entry.first)
-                {
-                case MeshTextureChannel::BaseColor:
-                    batch.baseColorTexture = texture->view;
-                    break;
-                case MeshTextureChannel::ToonRamp:
-                    batch.rampTexture = entry.second.empty() ? nullptr : texture->view;
-                    break;
-                case MeshTextureChannel::SphereMap:
-                    batch.sphereTexture = entry.second.empty() ? nullptr : texture->view;
-                    if (!batch.sphereTexture) { batch.sphereMode = SphereMapMode::None; }
-                    else if (batch.sphereMode == SphereMapMode::None) { batch.sphereMode = SphereMapMode::Multiply; }
-                    break;
-                }
-            }
-        }
-        const SurfaceShaderInputs inputs = selected ? selected->inputs : GetSurfaceProgramType(SurfaceProgram::Lit).inputs;
-        if (!inputs.ramp) { batch.rampTexture = nullptr; }
-        if (!inputs.sphere) { batch.sphereTexture = nullptr; batch.sphereMode = SphereMapMode::None; }
-        if (!selected || !selected->layout.byteSize) { return; }
-        BindShaderParameters(batch.surfaceParameters, *selected, info.slotParameters[slot], mesh.shaderParameters,
-            slotOverride ? &slotOverride->shaderParameters : nullptr);
-    }
-
-    void World::BindShaderParameters(ShaderParameterBindings& bindings, const ShaderResource& shader,
-        const ShaderParameterValues& defaults, const ShaderParameterValues& overrides,
-        const ShaderParameterValues* slotOverrides) const
-    {
-        bindings = {};
-        bindings.words.resize(shader.layout.byteSize / sizeof(uint32));
-        for (const ShaderParameter& parameter : shader.layout.parameters)
-        {
-            const ShaderParameterValue& value = ResolveShaderParameterValue(parameter, defaults, overrides, slotOverrides);
-            uint32* destination = bindings.words.data() + parameter.byteOffset / sizeof(uint32);
-            if (IsShaderResourceParameter(parameter.defaultValue.type))
-            {
-                TextureMap::const_iterator texture = shaderResources.find(value.texture);
-                if (texture == shaderResources.end()) { texture = shaderResources.find(DefaultShaderResource(parameter.defaultValue.type)); }
-                // Registration creates the white view before publishing any layout that samples a texture.
-                if (texture == shaderResources.end()) { MIKU_CORE_ERROR("Missing default shader texture"); continue; }
-                if (parameter.defaultValue.type == ShaderParameterType::ByteAddressBuffer)
-                { bindings.buffers.push_back({parameter.byteOffset, texture->second.buffer}); }
-                else { bindings.textures.push_back({parameter.byteOffset, texture->second.view}); }
-            }
-            else
-            {
-                std::memcpy(destination, value.numbers.data(), ShaderParameterComponents(value.type) * sizeof(float));
-            }
-        }
     }
 
     void World::BuildMeshBatches(PrimitiveSceneProxy& proxy, const MeshAsset& asset, const MeshComponent& mesh,
@@ -193,32 +87,46 @@ namespace MIKU
         const size_t end = whole ? asset.sections.size() : first + 1;
         proxy.meshBatches.clear();
         proxy.meshBatches.reserve(end - first);
+        proxy.instances.clear();
+        proxy.instances.reserve(mesh.instances.size());
+        std::vector<const ShaderParameterValues*> instanceData;
+        instanceData.reserve(mesh.instances.size());
+        for (const auto& instance : mesh.instances)
+        {
+            proxy.instances.push_back(instance.transform.GetRelativeTransform());
+            instanceData.push_back(&instance.customData);
+        }
         for (size_t i = first; i < end; ++i)
         {
-            const MeshMaterialOverride* override = asset.FindOverride(mesh, i);
+            const MeshSlotOverrides* override = asset.FindOverride(mesh, i);
             if (!asset.IsVisibleSection(mesh, i, override)) { continue; }
-            MeshBatch& batch = proxy.meshBatches.emplace_back(asset.sections[i].batch);
-            if (pose && pose->vertexBuffer)
-            {
-                batch.vertexBuffer = pose->vertexBuffer;
-                batch.localCenter = (pose->sectionBounds[i].first + pose->sectionBounds[i].second) * 0.5f;
-                batch.localExtent = (pose->sectionBounds[i].second - pose->sectionBounds[i].first) * 0.5f;
-            }
-            if (override) { batch.baseColorFactor *= override->tint; }
-            BindSurfaceShader(batch, asset.info, asset.info.sectionMaterialSlots[i], mesh, override);
+            const auto& section = asset.sections[i];
+            auto& batch = proxy.meshBatches.emplace_back();
+            batch.sectionIndex = static_cast<uint32>(i);
+            batch.geometry = asset.geometry;
+            batch.firstVertex = section.firstVertex;
+            batch.vertexCount = section.vertexCount;
+            if (pose) { batch.deformation = pose->geometry; }
+            const auto& minimum = batch.deformation ? pose->sectionBounds[i].first : section.boundsMin;
+            const auto& maximum = batch.deformation ? pose->sectionBounds[i].second : section.boundsMax;
+            batch.localCenter = (minimum + maximum) * .5f;
+            batch.localExtent = (maximum - minimum) * .5f;
+            batch.surface = sceneAssets.BindSurface(asset, i, override);
+            batch.BindInputs(section.attributes, mesh.primitiveData, instanceData);
         }
-        proxy.materialTint = mesh.materialTint;
+        proxy.meshTint = mesh.meshTint;
         proxy.castsShadow = mesh.castsShadow;
+        proxy.occlusionCapsules = mesh.occlusionCapsules;
         proxy.isSky = mesh.isSky;
     }
 
     bool World::BuildMeshPreviewProxy(SceneEntity entity, PrimitiveSceneProxy& proxy) const
     {
         proxy.meshBatches.clear();
-        const MeshComponent* mesh = entities.GetMesh(entity);
+        const MeshComponent* mesh = GetEntityRegistry().GetMesh(entity);
         if (!mesh) { return false; }
-        const MeshAssetMap::const_iterator asset = assets.find(mesh->asset);
-        if (asset == assets.end() || (mesh->sectionIndex != MeshComponent::AllSections &&
+        const MeshAssetMap::const_iterator asset = sceneAssets.meshes.find(mesh->asset);
+        if (asset == sceneAssets.meshes.end() || (mesh->sectionIndex != MeshComponent::AllSections &&
                                       mesh->sectionIndex >= asset->second.sections.size())) { return false; }
         PosedMesh* pose = GetPose(entity, asset->second);
         if (pose && !UploadPose(*pose)) { return false; }
@@ -228,138 +136,251 @@ namespace MIKU
         return true;
     }
 
-    void World::UpdatePrimitive(PrimitiveSceneInfo& primitive, const MeshAsset& asset, const MeshComponent& mesh,
-                                const glm::mat4& localToWorld, bool visible, PosedMesh* pose) const
+    void World::CollectPrimitiveUpdate(SceneUpdateBatch& updates, SceneEntity entity, PrimitiveRegistration& previous,
+                                       const MeshAsset& asset, const MeshComponent& mesh, const glm::mat4& localToWorld,
+                                       bool visible, PosedMesh* pose)
     {
-        PrimitiveSceneProxy& proxy = primitive.proxy;
-        if (primitive.meshAsset != &asset || primitive.sectionIndex != mesh.sectionIndex)
+        const PrimitiveId id = entt::to_integral(entity);
+        if (pose && visible && !UploadPose(*pose)) { visible = false; pose = nullptr; }
+        const uint64 poseBuffer = pose && pose->geometry ? pose->geometry->id : 0;
+        const uint64 poseRevision = poseBuffer ? pose->revision : 0;
+        if (renderResourcesDirty || previous.meshAsset != &asset || !previous.mesh.HasSameRenderState(mesh) ||
+            previous.poseBuffer != poseBuffer || sceneAssets.SurfaceBindingsChanged(asset, mesh))
         {
-            if (primitive.meshAsset) { renderScene.RemovePrimitive(&proxy); }
-            primitive.registered = false;
-            primitive.meshAsset = &asset;
-            primitive.sectionIndex = mesh.sectionIndex;
+            PrimitiveSceneInfo info{id, {}};
+            BuildMeshBatches(info.proxy, asset, mesh, pose);
+            info.proxy.localToWorld = localToWorld;
+            info.proxy.visible = visible;
+            updates.addedOrChanged.push_back(std::move(info));
+            previous.mesh = mesh;
+            previous.meshAsset = &asset;
         }
-        if (pose && visible && !UploadPose(*pose)) { visible = false; }
-        BuildMeshBatches(proxy, asset, mesh, pose);
-        proxy.localToWorld = localToWorld;
-        proxy.visible = visible;
-        const bool shouldRegister = visible && !proxy.meshBatches.empty();
-        if (shouldRegister != primitive.registered)
+        else
         {
-            if (shouldRegister) { renderScene.AddPrimitive(&proxy); }
-            else { renderScene.RemovePrimitive(&proxy); }
-            primitive.registered = shouldRegister;
+            if (previous.localToWorld != localToWorld) { updates.transforms.push_back({id, localToWorld}); }
+            if (previous.visible != visible) { updates.visibility.push_back({id, visible}); }
+            if (poseBuffer && previous.poseRevision != poseRevision)
+            { updates.dynamicData.push_back({id, pose->geometry, pose->sectionBounds}); }
         }
-        primitive.lastSeenRevision = sceneRevision;
+        previous.lastSeen = collectionIndex;
+        previous.localToWorld = localToWorld;
+        previous.visible = visible;
+        previous.poseBuffer = poseBuffer;
+        previous.poseRevision = poseRevision;
     }
 
-    RenderScene& World::UpdateScene() const
+    template<class T>
+    static bool UpdateComponent(std::unique_ptr<T>& previous, const T* current)
     {
-        renderScene.SetRenderSettings(entities.GetRenderSettings());
-        const SceneRenderSettings& settings = entities.GetRenderSettings();
-        const std::map<std::string, ShaderResource>::const_iterator postProcess = shaderAssets.find(settings.postProcessShader);
-        ShaderParameterBindings parameters;
-        if (postProcess != shaderAssets.end())
+        if (!current && !previous) { return false; }
+        if (!current) { previous.reset(); return true; }
+        if (previous && *previous == *current) { return false; }
+        if (previous) { *previous = *current; }
+        else { previous = std::make_unique<T>(*current); }
+        return true;
+    }
+
+    void World::UpdateSceneNodes(bool& lightsDirty, bool& volumesDirty)
+    {
+        // Direct registry writes are legal. Compare local inputs once and propagate ancestor changes
+        // in parent-first order, independent of actor order and without recursive hierarchy walks.
+        const auto& registry = GetEntityRegistry();
+        std::vector<SceneEntity> pending;
+        for (SceneEntity entity : persistentLevel.GetActors())
         {
-            BindShaderParameters(parameters, postProcess->second, {}, settings.postProcessParameters);
-            renderScene.SetPostProcessShader(postProcess->second.program, std::move(parameters));
-        }
-        else { renderScene.SetPostProcessShader({}, {}); }
-        const std::map<std::string, ShaderResource>::const_iterator shadingMask = shaderAssets.find(settings.shadingMaskShader);
-        if (shadingMask != shaderAssets.end())
-        {
-            ShaderParameterBindings maskParameters;
-            BindShaderParameters(maskParameters, shadingMask->second, {}, settings.shadingMaskParameters);
-            renderScene.SetShadingMaskShader(shadingMask->second.program, std::move(maskParameters));
-        }
-        else { renderScene.SetShadingMaskShader({}, {}); }
-        const std::map<std::string, ShaderResource>::const_iterator lighting = shaderAssets.find(settings.lightingShader);
-        if (lighting != shaderAssets.end())
-        {
-            ShaderParameterBindings lightingParameters;
-            BindShaderParameters(lightingParameters, lighting->second, {}, settings.lightingParameters);
-            renderScene.SetLightingShader(lighting->second.program, std::move(lightingParameters));
-        }
-        else { renderScene.SetLightingShader({}, {}); }
-        ++sceneRevision;
-        std::vector<RenderLight> lights;
-        for (SceneEntity entity : entities.GetEntities())
-        {
-            const glm::mat4 localToWorld = entities.GetWorldTransform(entity);
-            const bool visible = entities.TryGet<VisibilityComponent>(entity)->visible;
-            const DirectionalLightComponent* component = entities.TryGet<DirectionalLightComponent>(entity);
-            if (visible && component)
+            for (auto next = entity; next != NullSceneEntity; next = registry.GetParent(next))
             {
-                const glm::vec3 direction = entities.GetWorldRotation(entity) * component->direction;
+                auto& node = sceneNodes[next];
+                if (node.visited == collectionIndex) { break; }
+                node.visited = collectionIndex;
+                pending.push_back(next);
+            }
+            while (!pending.empty())
+            {
+                const auto current = pending.back();
+                pending.pop_back();
+                auto& node = sceneNodes.at(current);
+                auto parent = registry.GetParent(current);
+                if (parent != NullSceneEntity && sceneNodes.at(parent).resolved != collectionIndex)
+                { parent = NullSceneEntity; } // Invalid direct hierarchy edit. Break the cycle for this sync.
+                const auto* ancestor = parent == NullSceneEntity ? nullptr : &sceneNodes.at(parent);
+                const auto& local = *registry.TryGet<TransformComponent>(current);
+                if (!node.resolved || node.parent != parent || !(node.local == local) ||
+                    (ancestor && ancestor->changed == collectionIndex))
+                {
+                    node.local = local;
+                    node.parent = parent;
+                    node.world = local.GetRelativeTransform();
+                    node.rotation = glm::quat(glm::radians(local.rotationDegrees));
+                    if (ancestor)
+                    {
+                        node.world = ancestor->world * node.world;
+                        node.rotation = ancestor->rotation * node.rotation;
+                    }
+                    node.changed = collectionIndex;
+                }
+                node.resolved = collectionIndex;
+            }
+            auto& node = sceneNodes.at(entity);
+            const bool visible = registry.TryGet<VisibilityComponent>(entity)->visible;
+            const bool changed = node.visible != visible || node.changed == collectionIndex;
+            node.visible = visible;
+            lightsDirty |= UpdateComponent(node.directional, registry.TryGet<DirectionalLightComponent>(entity));
+            lightsDirty |= UpdateComponent(node.point, registry.TryGet<PointLightComponent>(entity));
+            lightsDirty |= UpdateComponent(node.spot, registry.TryGet<SpotLightComponent>(entity));
+            lightsDirty |= changed && node.HasLight();
+            volumesDirty |= UpdateComponent(node.volume, registry.TryGet<PostProcessVolumeComponent>(entity));
+            volumesDirty |= changed && node.volume != nullptr;
+        }
+        for (auto it = sceneNodes.begin(); it != sceneNodes.end();)
+        {
+            if (it->second.visited == collectionIndex) { ++it; continue; }
+            lightsDirty |= it->second.HasLight();
+            volumesDirty |= it->second.volume != nullptr;
+            it = sceneNodes.erase(it);
+        }
+    }
+
+    void World::CollectLighting(SceneUpdateBatch& updates, const WorldEnvironmentSettings& settings)
+    {
+        const auto* lightLayout = sceneAssets.GetLightParameterLayout(settings.sceneLighting.shader);
+        auto setResponse = [lightLayout](LightSceneProxy& light, const auto& component) {
+            light.diffuseScale = component.diffuseScale;
+            light.specularScale = component.specularScale;
+            if (!lightLayout) { return; }
+            if (!ValidateLightParameters(lightLayout, component.parameters))
+            { Log::Error("Invalid light parameters"); return; }
+            light.SetParameters(*lightLayout, component.parameters);
+        };
+        std::vector<LightSceneProxy> lights;
+        for (SceneEntity entity : persistentLevel.GetActors())
+        {
+            const auto& node = sceneNodes.at(entity);
+            if (!node.visible || !node.HasLight()) { continue; }
+            const auto& localToWorld = node.world;
+            const DirectionalLightComponent* component = node.directional.get();
+            if (component)
+            {
+                const glm::vec3 direction = node.rotation * component->direction;
                 const float lengthSquared = glm::dot(direction, direction);
                 if (lengthSquared > 0.0f && std::isfinite(lengthSquared))
                 {
-                    RenderLight light{RenderLightType::Directional, {}, glm::normalize(direction), glm::max(component->color, glm::vec3(0)),
+                    LightSceneProxy light{RenderLightType::Directional, {}, glm::normalize(direction), glm::max(component->color, glm::vec3(0)),
                                       (std::max)(0.0f, component->intensity), 0, 0};
-                    light.shading = component->shading;
+                    setResponse(light, *component);
                     light.castsShadow = component->castsShadow;
+                    light.shadow = component->shadow;
+                    if (light.shadow.projection)
+                    {
+                        // The light participates in the normal actor hierarchy, including its parent transform.
+                        if (std::abs(glm::determinant(localToWorld)) <= 1e-12f) { light.shadow.projection.reset(); }
+                        else
+                        {
+                            auto& projection = *light.shadow.projection;
+                            projection.matrix *= glm::inverse(localToWorld);
+                            if (projection.referenceDirection)
+                            { projection.referenceDirection = node.rotation * *projection.referenceDirection; }
+                        }
+                    }
                     light.shadowBias = component->shadowBias;
                     lights.push_back(light);
                 }
             }
 
-            if (visible)
+            if (const PointLightComponent* point = node.point.get())
             {
-                if (const PointLightComponent* point = entities.TryGet<PointLightComponent>(entity))
+                LightSceneProxy light{RenderLightType::Point, glm::vec3(localToWorld[3]),
+                                  node.rotation * glm::vec3(0, 0, 1), point->color,
+                                  point->intensity, point->range, 0};
+                light.sourceRadius = point->sourceRadius;
+                light.sourceLength = point->sourceLength;
+                light.falloffExponent = point->falloffExponent;
+                light.inverseSquaredFalloff = point->inverseSquaredFalloff;
+                setResponse(light, *point);
+                light.castsShadow = point->castsShadow;
+                light.shadow = point->shadow;
+                lights.push_back(light);
+            }
+            if (const SpotLightComponent* spot = node.spot.get())
+            {
+                const glm::vec3 direction = node.rotation * spot->direction;
+                if (glm::dot(direction, direction) > 0)
                 {
-                    RenderLight light{RenderLightType::Point, glm::vec3(localToWorld[3]),
-                                      entities.GetWorldRotation(entity) * glm::vec3(0, 0, 1), point->color,
-                                      point->intensity, point->range, 0};
-                    light.sourceRadius = point->sourceRadius;
-                    light.sourceLength = point->sourceLength;
-                    light.falloffExponent = point->falloffExponent;
-                    light.inverseSquaredFalloff = point->inverseSquaredFalloff;
-                    light.shading = point->shading;
+                    LightSceneProxy light{RenderLightType::Spot, glm::vec3(localToWorld[3]), glm::normalize(direction),
+                                      spot->color, spot->intensity, spot->range, glm::cos(glm::radians(spot->angleDegrees))};
+                    light.innerConeCosine = glm::cos(glm::radians(spot->innerAngleDegrees));
+                    light.sourceRadius = spot->sourceRadius;
+                    light.sourceLength = spot->sourceLength;
+                    light.falloffExponent = spot->falloffExponent;
+                    light.inverseSquaredFalloff = spot->inverseSquaredFalloff;
+                    setResponse(light, *spot);
+                    light.castsShadow = spot->castsShadow;
+                    light.shadow = spot->shadow;
                     lights.push_back(light);
                 }
-                if (const SpotLightComponent* spot = entities.TryGet<SpotLightComponent>(entity))
-                {
-                    const glm::vec3 direction = entities.GetWorldRotation(entity) * spot->direction;
-                    if (glm::dot(direction, direction) > 0)
-                    {
-                        RenderLight light{RenderLightType::Spot, glm::vec3(localToWorld[3]), glm::normalize(direction),
-                                          spot->color, spot->intensity, spot->range, glm::cos(glm::radians(spot->angleDegrees))};
-                        light.innerConeCosine = glm::cos(glm::radians(spot->innerAngleDegrees));
-                        light.sourceRadius = spot->sourceRadius;
-                        light.sourceLength = spot->sourceLength;
-                        light.falloffExponent = spot->falloffExponent;
-                        light.inverseSquaredFalloff = spot->inverseSquaredFalloff;
-                        light.shading = spot->shading;
-                        lights.push_back(light);
-                    }
-                }
             }
-            const MeshComponent* mesh = entities.GetMesh(entity);
+        }
+        updates.lights = std::move(lights);
+    }
+
+    SceneUpdateBatch World::CollectSceneUpdates()
+    {
+        SceneUpdateBatch updates;
+        const auto& registry = GetEntityRegistry();
+        const auto& settings = registry.GetRenderSettings();
+        if (renderResourcesDirty || !(settings == lastEnvironment) ||
+            sceneAssets.BindingsChanged(settings.shadingMask.shader, settings.shadingMask.parameters) ||
+            sceneAssets.BindingsChanged(settings.sceneLighting.shader, settings.sceneLighting.parameters))
+        {
+            lastEnvironment = settings;
+            updates.environment = sceneAssets.ResolveEnvironment(settings);
+        }
+
+        ++collectionIndex;
+        bool lightsDirty = renderResourcesDirty || updates.environment.has_value();
+        bool volumesDirty = renderResourcesDirty;
+        UpdateSceneNodes(lightsDirty, volumesDirty);
+        if (lightsDirty) { CollectLighting(updates, settings); }
+        if (volumesDirty) { UpdatePostProcessVolumes(); }
+        for (SceneEntity entity : persistentLevel.GetActors())
+        {
+            const auto& node = sceneNodes.at(entity);
+            const auto& localToWorld = node.world;
+            const bool visible = node.visible;
+            const MeshComponent* mesh = registry.GetMesh(entity);
             if (!mesh) { continue; }
-            const MeshAssetMap::const_iterator asset = assets.find(mesh->asset);
-            if (asset == assets.end()) { continue; }
+            const MeshAssetMap::const_iterator asset = sceneAssets.meshes.find(mesh->asset);
+            if (asset == sceneAssets.meshes.end()) { continue; }
             if (mesh->sectionIndex != MeshComponent::AllSections && mesh->sectionIndex >= asset->second.sections.size()) { continue; }
-            PrimitiveSceneInfo& primitive = primitives[entity];
-            if (entities.TryGet<SkeletalMeshComponent>(entity) && !asset->second.skin) { continue; }
+            PrimitiveRegistration& primitive = primitives[entity];
+            if (registry.TryGet<SkeletalMeshComponent>(entity) && !asset->second.skin) { continue; }
             PosedMesh* pose = visible ? GetPose(entity, asset->second) : nullptr;
-            if (!pose && primitive.pose && (primitive.pose->asset != &asset->second || !entities.TryGet<SkeletalMeshComponent>(entity)))
+            if (!pose && primitive.pose && (primitive.pose->asset != &asset->second || !registry.TryGet<SkeletalMeshComponent>(entity)))
             { primitive.pose.reset(); }
-            UpdatePrimitive(primitive, asset->second, *mesh, localToWorld, visible, pose);
+            CollectPrimitiveUpdate(updates, entity, primitive, asset->second, *mesh, localToWorld, visible, pose);
         }
         for (PrimitiveMap::iterator it = primitives.begin(); it != primitives.end();)
         {
-            PrimitiveSceneInfo& primitive = it->second;
-            if (primitive.lastSeenRevision == sceneRevision)
+            PrimitiveRegistration& primitive = it->second;
+            if (primitive.lastSeen == collectionIndex)
             {
                 ++it;
             }
             else
             {
-                renderScene.RemovePrimitive(&primitive.proxy);
+                if (primitive.meshAsset) { updates.removed.push_back(entt::to_integral(it->first)); }
                 it = primitives.erase(it);
             }
         }
-        renderScene.SetLights(std::move(lights));
-        return renderScene;
+        sceneAssets.ClearChanges();
+        renderResourcesDirty = false;
+        return updates;
+    }
+
+    const Scene& World::SyncScene()
+    {
+        // Synchronous today. Both the main viewport and scene captures consume the same persistent scene.
+        scene.ApplyUpdates(CollectSceneUpdates());
+        return scene;
     }
 }

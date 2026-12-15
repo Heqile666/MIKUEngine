@@ -1,4 +1,4 @@
-﻿#pragma once
+#pragma once
 #include <cstddef>
 #include <cstdlib>
 #include "Foundation/Log/Log.h"
@@ -155,10 +155,6 @@ namespace MIKU
 		LinearArena* current = nullptr;
 		uint64 bytesPerSlot;
 	};
-	// Non-owning alias for code that records commands against the active engine frame.
-	extern LinearArena* GArena;
-	// RenderSystem selects its current slot, and restores the standalone arena with nullptr on shutdown.
-	void SetCurrentFrameArena(LinearArena* arena);
 	void* ArenaRealloc(MemoryArena* arena, void* ptr, uint64 oldSize, uint64 newSize, uint64 alignment, const char* file, uint32 line);
 
 }

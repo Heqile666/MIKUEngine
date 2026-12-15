@@ -64,7 +64,7 @@ namespace MIKU
         {
             if (name.empty() || name.find('\0') != std::string::npos) { return false; }
             const std::filesystem::path path = std::filesystem::u8path(name);
-            return path.is_absolute() || IsValidMeshAssetKey(name);
+            return path.is_absolute() || IsValidAssetKey(name);
         }
 
         bool ReadKeyframe(const Json& data, BoneKeyframe& key)
@@ -84,7 +84,7 @@ namespace MIKU
     {
         if (error) { error->clear(); }
         if (sampleRate == 0) { return Log::Error("Animation sampleRate must be positive", error); }
-        if (!skeletonAsset.empty() && (!IsValidMeshAssetKey(skeletonAsset) ||
+        if (!skeletonAsset.empty() && (!IsValidAssetKey(skeletonAsset) ||
             !AssetFileExtensions::Equals(std::filesystem::u8path(skeletonAsset).extension().u8string(), AssetFileExtensions::Skeleton)))
         { return Log::Error("Expected a Content-relative .skeleton path: " + skeletonAsset, error); }
         if (importSource && (!ValidSourcePath(importSource->motion) || !ValidSourcePath(importSource->model) ||

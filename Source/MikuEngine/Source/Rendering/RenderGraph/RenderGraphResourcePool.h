@@ -144,6 +144,9 @@ namespace MIKU
         RenderGraphPersistentTexture* AllocateTexture(const RenderBackendTextureDesc& desc, const char* name);
         RenderGraphPersistentBuffer* AllocateBuffer(const RenderBackendBufferDescription& desc, const char* name);
         void ReleaseTexture(RenderGraphPersistentTexture* texture);
+        // Imported textures can be dropped between frames. Retire after the next participating
+        // slot completes, so an outstanding upload or an editor draw cannot outlive its SRV.
+        void RetireTexture(RenderBackendTextureHandle handle);
         // Transfer an exported lease to a caller that owns and destroys the RHI texture.
         RenderBackendTextureHandle TakeTexture(RenderGraphPersistentTexture*& texture);
         void ReleaseBuffer(RenderGraphPersistentBuffer* buffer);
@@ -165,6 +168,8 @@ namespace MIKU
             size_t usedCount = 0;
         };
         std::vector<BufferUploader> bufferUploader;
+        std::vector<RenderBackendTextureHandle> pendingTextures;
+        std::vector<std::vector<RenderBackendTextureHandle>> retiredTextures;
         uint32 currentFrameIndex = 0;
         uint64 frameNumber = 0;
     };

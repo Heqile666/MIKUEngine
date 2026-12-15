@@ -1,5 +1,6 @@
 #include "LoadingOverlay.h"
 #include "WindowSystem.h"
+#include "Foundation/IO/Unicode.h"
 #include "Foundation/Log/Log.h"
 #define NOMINMAX
 #include <Windows.h>
@@ -11,15 +12,6 @@ namespace MIKU
 {
     namespace
     {
-        std::wstring Wide(const std::string& text)
-        {
-            if (text.empty()) { return {}; }
-            const int count = MultiByteToWideChar(CP_UTF8, 0, text.data(), static_cast<int>(text.size()), nullptr, 0);
-            std::wstring result(static_cast<std::size_t>(count), L'\0');
-            if (count) { MultiByteToWideChar(CP_UTF8, 0, text.data(), static_cast<int>(text.size()), result.data(), count); }
-            return result;
-        }
-
         void Fill(HDC dc, RECT area, COLORREF color)
         {
             HBRUSH brush = CreateSolidBrush(color);
@@ -67,8 +59,8 @@ namespace MIKU
             Text(dc, {left, top, right, top + Scale(24)}, L"OPENING SCENE", RGB(176, 178, 181));
             Text(dc, {left, top + Scale(30), right, top + Scale(62)}, project, RGB(233, 234, 235), true);
             Text(dc, {left, top + Scale(67), right, top + Scale(91)}, scene, RGB(176, 178, 181));
-            Text(dc, {left, top + Scale(108), right, top + Scale(133)}, Wide(status.phase), RGB(233, 234, 235));
-            Text(dc, {left, top + Scale(137), right, top + Scale(160)}, Wide(status.asset), RGB(176, 178, 181));
+            Text(dc, {left, top + Scale(108), right, top + Scale(133)}, UTF8ToUTF16(status.phase), RGB(233, 234, 235));
+            Text(dc, {left, top + Scale(137), right, top + Scale(160)}, UTF8ToUTF16(status.asset), RGB(176, 178, 181));
             RECT bar{left, top + Scale(179), right, top + Scale(183)};
             Fill(dc, bar, RGB(22, 22, 22));
             const int span = std::max(1, static_cast<int>(bar.right - bar.left)), segment = std::max(Scale(32), span / 5);
@@ -78,8 +70,8 @@ namespace MIKU
             Fill(dc, {x, bar.top, x + segment, bar.bottom}, RGB(105, 178, 241));
             char elapsed[96]{};
             std::snprintf(elapsed, sizeof(elapsed), "Elapsed %.1f s  |  This step %.1f s", status.elapsedSeconds, status.phaseSeconds);
-            Text(dc, {left, top + Scale(198), right, top + Scale(220)}, Wide(elapsed), RGB(176, 178, 181));
-            Text(dc, {left, top + Scale(223), right, top + Scale(246)}, Wide(status.counts), RGB(176, 178, 181));
+            Text(dc, {left, top + Scale(198), right, top + Scale(220)}, UTF8ToUTF16(elapsed), RGB(176, 178, 181));
+            Text(dc, {left, top + Scale(223), right, top + Scale(246)}, UTF8ToUTF16(status.counts), RGB(176, 178, 181));
             BitBlt(target, 0, 0, width, height, dc, 0, 0, SRCCOPY);
             SelectObject(dc, previous);
             DeleteObject(bitmap);
@@ -122,8 +114,8 @@ namespace MIKU
         impl->parent = reinterpret_cast<HWND>(parent.GetNativeHandle());
         impl->dpi = static_cast<int>(GetDpiForWindow(impl->parent));
         if (!impl->dpi) { impl->dpi = 96; }
-        impl->project = Wide(project);
-        impl->scene = Wide(scene);
+        impl->project = UTF8ToUTF16(project);
+        impl->scene = UTF8ToUTF16(scene);
         impl->normal = CreateFontW(-impl->Scale(14), 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
             DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY, DEFAULT_PITCH, L"Segoe UI");
         impl->heading = CreateFontW(-impl->Scale(21), 0, 0, 0, FW_SEMIBOLD, FALSE, FALSE, FALSE,

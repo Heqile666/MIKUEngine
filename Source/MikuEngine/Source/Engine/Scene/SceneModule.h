@@ -1,6 +1,7 @@
 #pragma once
 
 #include "World.h"
-#include "EntityRegistry.h"
+#include "PreviewScene.h"
+#include "Level.h"
 #include "Components.h"
-#include "SceneWorldFile.h"
+#include "MapFile.h"

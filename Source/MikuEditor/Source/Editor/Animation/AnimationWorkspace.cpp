@@ -1,7 +1,7 @@
 #include "AnimationEditor.h"
-#include "Editor/Content/AssetBrowser.h"
+#include "Editor/ContentBrowser/AssetBrowser.h"
 #include "Framework/UI/BoneDisplayName.h"
-#include "Editor/Scene/EditorSceneDocument.h"
+#include "Editor/Document/EditorSceneDocument.h"
 #include "Engine/Scene/World.h"
 #include <imgui.h>
 #include <algorithm>

@@ -8,7 +8,8 @@ struct IDxcContainerReflection;
 namespace MIKU
 {
     struct ShaderParameterLayout;
+    struct ShaderParameterUsage;
 
     bool ValidateSurfaceShaderReflection(IDxcContainerReflection& container, IDxcBlob& dxil,
-        const ShaderParameterLayout& layout, const std::filesystem::path& source, std::string* error);
+        const ShaderParameterLayout& layout, ShaderParameterUsage& usage, const std::filesystem::path& source, std::string* error);
 }

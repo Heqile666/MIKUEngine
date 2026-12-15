@@ -1,7 +1,7 @@
 #include "mikupch.h"
 #include "MikuEngine.h"
 #include "AssetSystem.h"
-#include "RenderSystem.h"
+#include "Rendering/Renderer.h"
 
 namespace MIKU
 {
@@ -32,20 +32,20 @@ namespace MIKU
     {
         AssetSystem* assets = subsystemRegistry.RegisterSubsystem<AssetSystem>();
         if (!assets || !assets->Init()) { return false; }
-        RenderSystem* renderSystem = subsystemRegistry.RegisterSubsystem<RenderSystem>();
-        if (!renderSystem) { return false; }
-        renderSystem->shaderDirectory = shaderDirectory;
-        renderSystem->pipelineCacheDirectory = pipelineCacheDirectory;
-        renderSystem->enableDebugLayer = validation != RenderValidationMode::Disabled;
-        renderSystem->enableGpuValidation = validation == RenderValidationMode::CpuAndGpu;
-        return renderSystem->Init(framesInFlight);
+        Renderer* renderer = subsystemRegistry.RegisterSubsystem<Renderer>();
+        if (!renderer) { return false; }
+        renderer->shaderDirectory = shaderDirectory;
+        renderer->pipelineCacheDirectory = pipelineCacheDirectory;
+        renderer->enableDebugLayer = validation != RenderValidationMode::Disabled;
+        renderer->enableGpuValidation = validation == RenderValidationMode::CpuAndGpu;
+        return renderer->Init(framesInFlight);
     }
-    bool MikuEngine::Tick(float deltaTimeInSeconds)
+    bool MikuEngine::BeginFrame()
     {
-        return GetSubsystem<RenderSystem>()->Tick(deltaTimeInSeconds);
+        return GetSubsystem<Renderer>()->BeginFrame();
     }
     bool MikuEngine::EndFrame()
     {
-        return GetSubsystem<RenderSystem>()->EndFrame();
+        return GetSubsystem<Renderer>()->EndFrame();
     }
 }

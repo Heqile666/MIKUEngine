@@ -1,27 +1,26 @@
 #include "mikupch.h"
 #include "Rendering/Renderer/SceneRenderer.h"
-#include "Rendering/Renderer/SceneRendering.h"
 
 namespace MIKU
 {
-    void SceneRenderer::RenderBasePass(SceneRenderContext& context) const
+    void SceneRenderer::RenderBasePass(RenderGraph& graph)
     {
-        const uint32 width = context.view.displayWidth;
-        const uint32 height = context.view.displayHeight;
-        const std::shared_ptr<const MeshDrawList> meshes = context.meshes;
-        const std::optional<ViewportEnvironment> environment = context.environment;
-        context.graph.AddPass("BasePass", RenderGraphPassFlags::Graphics, [&](RenderGraphBuilder& builder) {
+        const uint32 width = view.displayWidth;
+        const uint32 height = view.displayHeight;
+        const std::shared_ptr<const MeshDrawList> meshes = meshDraws;
+        const std::optional<ViewportEnvironment> environment = viewportEnvironment;
+        graph.AddPass("BasePass", RenderGraphPassFlags::Graphics, [&](RenderGraphBuilder& builder) {
             meshes->DeclareReads(builder);
             builder.SetRenderArea(0, 0, width, height);
-            builder.SetRenderTargetBinding(0, context.textures.color,
+            builder.SetRenderTargetBinding(0, textures.color,
                 RenderBackendRenderPassLoadOperation::Clear, RenderBackendRenderPassStoreOperation::Store);
-            builder.SetDepthStencilBinding(context.textures.depthStencil,
-                context.depthPrepass ? RenderBackendRenderPassLoadOperation::Load : RenderBackendRenderPassLoadOperation::Clear,
+            builder.SetDepthStencilBinding(textures.depthStencil,
+                depthPrepass ? RenderBackendRenderPassLoadOperation::Load : RenderBackendRenderPassLoadOperation::Clear,
                 RenderBackendRenderPassStoreOperation::Store,
-                context.textures.hasStencil ? RenderBackendRenderPassLoadOperation::Load : RenderBackendRenderPassLoadOperation::None,
-                context.textures.hasStencil ? RenderBackendRenderPassStoreOperation::Store : RenderBackendRenderPassStoreOperation::None,
-                context.textures.hasStencil ? RenderBackendDepthStencilAccessType::DepthWrite_StencilWrite :
-                context.depthPrepass && !context.textures.separateDepth ? RenderBackendDepthStencilAccessType::DepthReadOnly_StencilNoAccess
+                textures.hasStencil ? RenderBackendRenderPassLoadOperation::Load : RenderBackendRenderPassLoadOperation::None,
+                textures.hasStencil ? RenderBackendRenderPassStoreOperation::Store : RenderBackendRenderPassStoreOperation::None,
+                textures.hasStencil ? RenderBackendDepthStencilAccessType::DepthWrite_StencilWrite :
+                depthPrepass && !textures.separateDepth ? RenderBackendDepthStencilAccessType::DepthReadOnly_StencilNoAccess
                                      : RenderBackendDepthStencilAccessType::DepthWrite_StencilNoAccess);
             return [width, height, meshes, environment]
                 (RenderBackendCommandList& commands, const RenderGraphResourceRegistry& registry) {

@@ -9,6 +9,7 @@ namespace MIKU
     std::filesystem::path ChooseProjectLocation(void* owner, const std::filesystem::path& current);
     std::filesystem::path ChooseImportFile(void* owner, const std::filesystem::path& initialDirectory);
     std::filesystem::path ChooseShaderFile(void* owner, const std::filesystem::path& initialDirectory);
+    std::filesystem::path ChooseBufferFile(void* owner, const std::filesystem::path& initialDirectory);
     std::filesystem::path ChooseTextureFile(void* owner, const std::filesystem::path& initialDirectory);
     std::filesystem::path ChooseAnimationFile(void* owner, const std::filesystem::path& directory, const std::filesystem::path& suggested, bool save);
     std::filesystem::path ChooseMmdModel(void* owner, const std::filesystem::path& directory);

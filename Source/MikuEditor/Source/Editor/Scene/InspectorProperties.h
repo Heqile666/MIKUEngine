@@ -5,6 +5,7 @@
 #include <cctype>
 #include <string_view>
 #include <type_traits>
+#include <vector>
 
 namespace MIKU::Inspector
 {
@@ -55,6 +56,10 @@ namespace MIKU::Inspector
         return width >= previewWidth + hexWidth ? ImGuiColorEditFlags_DisplayHex : ImGuiColorEditFlags_NoInputs;
     }
 
+    // Actor and instance transforms share the same axis layout and defaults.
+    bool DrawTransformFields(TransformComponent& transform, const std::string& filter,
+                             const std::vector<TransformComponent*>& others = {});
+
     template<class T>
     struct InspectorGroup
     {
@@ -74,6 +79,18 @@ namespace MIKU::Inspector
                 if constexpr (std::is_same_v<T, MeshComponent>) { item = registry.GetMesh(entity); }
                 else { item = registry.TryGet<T>(entity); }
                 if (item && item->*member != value) { item->*member = value; edited = true; }
+            }
+        }
+
+        template<class S, class Owner, class V> void SetNested(S T::*section, V Owner::*member, const V& value)
+        {
+            for (const SceneEntity entity : targets)
+            {
+                if (T* item = registry.TryGet<T>(entity))
+                {
+                    (item->*section).*member = value;
+                    edited = true;
+                }
             }
         }
 

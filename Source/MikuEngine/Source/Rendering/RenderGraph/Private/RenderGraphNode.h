@@ -16,21 +16,10 @@ namespace MIKU
         RenderGraphNode(const std::string& name, RenderGraphNodeType type)
             : name(name), type(type) {}
         virtual ~RenderGraphNode() = default;
-        void NeverCull()
-        {
-            referenceCount = InfiniteReferenceCount;
-        }
-        bool IsCulled() const
-        {
-            return referenceCount == 0;
-        }
+        bool IsCulled() const { return !live; }
         const char* GetName() const
         {
             return name.c_str();
-        }
-        uint32 GetReferenceCount() const
-        {
-            return referenceCount;
         }
         const std::vector<RenderGraphNode*>& GetInputs() const
         {
@@ -41,12 +30,11 @@ namespace MIKU
             return outputs;
         }
     protected:
-        static const uint32 InfiniteReferenceCount = (uint32)-1;
         friend class RenderGraph;
         friend class RenderGraphBuilder;
         const std::string name;
         RenderGraphNodeType type;
-        uint32 referenceCount = 0;
+        bool live = true;
         std::vector<RenderGraphNode*> inputs;
         std::vector<RenderGraphNode*> outputs;
     };

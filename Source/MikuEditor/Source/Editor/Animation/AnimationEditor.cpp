@@ -1,8 +1,8 @@
 #include "AnimationEditor.h"
-#include "Editor/Content/AssetBrowser.h"
-#include "Editor/Content/AssetDragDrop.h"
-#include "Editor/Scene/EditorSceneDocument.h"
-#include "MmdMotionImport.h"
+#include "Editor/ContentBrowser/AssetBrowser.h"
+#include "Framework/UI/AssetDragDrop.h"
+#include "Editor/Document/EditorSceneDocument.h"
+#include "Editor/Content/MmdMotionImport.h"
 #include "Editor/Content/ProjectContent.h"
 #include "Framework/Platform/SceneFileDialog.h"
 #include "Engine/AssetManagement/AssetFileExtensions.h"
@@ -117,7 +117,7 @@ namespace MIKU
         Open();
         if (dirty) { return Log::Error("Save or discard the current clip edits before opening another clip.", &status); }
         if (importJob.valid()) { return Log::Error("An MMD import is already running.", &status); }
-        if (AssetFileExtensions::Equals(file.extension().u8string(), ".vmd"))
+        if (AssetFileExtensions::Equals(file.extension().u8string(), AssetFileExtensions::MmdMotion))
         {
             const SkeletalMeshComponent* mesh = world.GetEntityRegistry().TryGet<SkeletalMeshComponent>(entity);
             const fs::path motion = ResolveContentPath(document.GetContentRoot(), file, status);
@@ -158,7 +158,7 @@ namespace MIKU
 
     fs::path AnimationEditor::ModelPath(const SkeletalMeshComponent& mesh) const
     {
-        return mesh.asset.empty() ? document.GetPrimaryMesh() : document.GetContentRoot() / fs::u8path(mesh.asset);
+        return document.GetContentRoot() / fs::u8path(mesh.asset);
     }
 
     fs::path AnimationEditor::SourceDirectory(const fs::path& targetModel) const
@@ -206,7 +206,7 @@ namespace MIKU
             return;
         }
         const fs::path targetModel = ModelPath(mesh);
-        if (!IsGltf(targetModel.extension().u8string()))
+        if (!AssetFileExtensions::IsGltf(targetModel.extension().u8string()))
         { Log::Error("The MMD converter requires a .gltf or .glb skeletal mesh.", &status); return; }
         const fs::path directory = SourceDirectory(targetModel);
         const std::map<fs::path, fs::path>::const_iterator selected = sourceOverrides.find(targetModel);

@@ -1,7 +1,6 @@
 #pragma once
 
 #include "Components.h"
-#include "Rendering/Renderer/SceneRenderSettings.h"
 #include "Engine/AssetManagement/AssetKey.h"
 #include "Foundation/Log/Log.h"
 #include <glm/gtc/quaternion.hpp>
@@ -11,6 +10,12 @@
 
 namespace MIKU
 {
+    // Stored with the registry so undo, load and map replacement are atomic.
+    struct WorldSettings
+    {
+        SceneEntity activeCamera = NullSceneEntity;
+    };
+
     class EntityRegistry
     {
     public:
@@ -29,10 +34,30 @@ namespace MIKU
         std::vector<SceneEntity> CopyEntitiesTo(const std::vector<SceneEntity>& source, EntityRegistry& destination,
                                                 bool appendCopySuffix = false) const;
         bool CloneTo(EntityRegistry& destination) const;
+        // One inventory for copying and diffing persisted components. Attachment links are
+        // handled separately because duplication remaps their entity IDs.
+        template<class Visitor>
+        static void VisitComponentTypes(Visitor visit)
+        {
+            visit(static_cast<NameComponent*>(nullptr));
+            visit(static_cast<TransformComponent*>(nullptr));
+            visit(static_cast<VisibilityComponent*>(nullptr));
+            visit(static_cast<StaticMeshComponent*>(nullptr));
+            visit(static_cast<SkeletalMeshComponent*>(nullptr));
+            visit(static_cast<WorldEnvironmentComponent*>(nullptr));
+            visit(static_cast<PostProcessVolumeComponent*>(nullptr));
+            visit(static_cast<CameraComponent*>(nullptr));
+            visit(static_cast<DirectionalLightComponent*>(nullptr));
+            visit(static_cast<PointLightComponent*>(nullptr));
+            visit(static_cast<SpotLightComponent*>(nullptr));
+            visit(static_cast<FolderComponent*>(nullptr));
+        }
+        bool HasSameEntities(const EntityRegistry& other) const;
         bool IsValid(SceneEntity entity) const { return registry.valid(entity); }
         const std::vector<SceneEntity>& GetEntities() const { return entities; }
-        const SceneRenderSettings& GetRenderSettings() const { return renderSettings; }
-        SceneRenderSettings& GetRenderSettings() { return renderSettings; }
+        const WorldSettings& GetWorldSettings() const { return settings; }
+        SceneEntity GetActiveEnvironment() const;
+        const WorldEnvironmentSettings& GetRenderSettings() const;
 
         template<class T> T* TryGet(SceneEntity entity)
         {
@@ -79,12 +104,12 @@ namespace MIKU
             if (!IsValid(entity) || !registry.remove<T>(entity)) { return false; }
             if constexpr (std::is_same_v<T, CameraComponent>)
             {
-                if (activeCamera == entity) { activeCamera = NullSceneEntity; }
+                if (settings.activeCamera == entity) { settings.activeCamera = NullSceneEntity; }
             }
             return true;
         }
 
-        SceneEntity GetActiveCamera() const { return activeCamera; }
+        SceneEntity GetActiveCamera() const { return settings.activeCamera; }
         bool SetActiveCamera(SceneEntity entity);
         bool TryGetCameraPose(SceneEntity entity, SceneCameraPose& pose) const;
         bool TryGetActiveCamera(SceneCameraPose& pose) const;
@@ -102,7 +127,6 @@ namespace MIKU
         entt::registry registry;
         // Registration and display order remain stable when EnTT recycles an entity index.
         std::vector<SceneEntity> entities;
-        SceneEntity activeCamera = NullSceneEntity;
-        SceneRenderSettings renderSettings;
+        WorldSettings settings;
     };
 }

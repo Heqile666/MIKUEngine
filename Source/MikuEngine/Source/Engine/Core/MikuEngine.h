@@ -1,5 +1,5 @@
 #pragma once
-#include "Subsystem.h"
+#include "Foundation/Subsystem.h"
 #include "Foundation/FrameConfig.h"
 #include <filesystem>
 
@@ -14,8 +14,8 @@ namespace MIKU
         ~MikuEngine();
         MikuEngine(const MikuEngine&) = delete;
         MikuEngine& operator=(const MikuEngine&) = delete;
-        // Tick opens the next frame. Call EndFrame after the last submission and any Present.
-        bool Tick(float deltaTimeInSeconds);
+        // BeginFrame opens the next frame. Call EndFrame after the last submission and any Present.
+        bool BeginFrame();
         bool EndFrame();
         template<class T> T* GetSubsystem() const { return subsystemRegistry.GetSubsystem<T>(); }
     private:

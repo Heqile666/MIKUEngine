@@ -1,0 +1,98 @@
+#pragma once
+#include "Rendering/Renderer/Scene/Scene.h"
+#include "ViewPostProcess.h"
+#include <glm/glm.hpp>
+#include <vector>
+
+namespace MIKU
+{
+    class RenderTarget;
+    class SceneViewState;
+    class RenderGraphPersistentTexture;
+    enum class SceneViewMode { Lit, Unlit, Wireframe };
+    enum class SceneViewEnvironment { None, Studio, StudioWithGrid };
+    struct SceneViewDescription
+    {
+        void SetRenderTarget(const RenderTarget& target);
+        glm::vec3 cameraPosition{0.0f};
+        glm::vec3 cameraForwardVector{0.0f, 0.0f, -1.0f};
+        glm::vec3 cameraUpVector{0.0f, 1.0f, 0.0f};
+        float orthographicHeight = 0.0f;
+        SceneViewMode viewMode = SceneViewMode::Lit;
+        float verticalFOV = glm::radians(35.0f);
+        float aspectRatio = 1.0f;
+        float nearClippingPlane = 0.01f;
+        float farClippingPlane = 100.0f;
+        glm::vec2 projectionOffset{0.0f};
+        uint32 displayWidth = 0;
+        uint32 displayHeight = 0;
+        RenderGraphPersistentTexture* displayTexture = nullptr;
+        SceneViewState* viewState = nullptr;
+        SceneViewEnvironment environment = SceneViewEnvironment::None;
+    };
+
+    // Frozen by the view producer. The renderer never reads volume components or resolves project keys.
+    struct FinalPostProcessSettings : PostProcessValues
+    {
+        ShaderBindings displayTransform;
+        bool UsesHdr() const { return PostProcessValues::UsesHdr() || displayTransform.shader; }
+    };
+
+    class SceneView
+    {
+    public:
+        SceneView(const Scene& inScene, const SceneViewDescription& description, FinalPostProcessSettings settings = {});
+        bool IsValid() const { return valid; }
+        SceneViewMode GetViewMode() const { return viewMode; }
+        const glm::mat4& GetViewMatrix() const { return viewMatrix; }
+        const glm::mat4& GetProjectionMatrix() const { return projectionMatrix; }
+        const glm::mat4& GetUnjitteredProjectionMatrix() const { return unjitteredProjection; }
+        const glm::mat4& GetUnjitteredWorldToClipMatrix() const { return unjitteredWorldToClip; }
+        glm::mat4 GetForwardDepthProjectionMatrix() const;
+        const Scene* GetScene() const { return scene; }
+        const glm::mat4& GetWorldToClipMatrix() const { return worldToClipMatrix; }
+        const glm::mat3& GetWorldToViewRotation() const { return worldToViewRotation; }
+        const glm::vec3& GetCameraPosition() const { return cameraPosition; }
+        const FinalPostProcessSettings& GetPostProcessSettings() const { return postProcess; }
+        const ShaderBindings& GetPostProcessBindings() const { return postProcess.displayTransform; }
+        bool UsesHdr() const { return scene->GetEnvironment().UsesHdr() || postProcess.UsesHdr(); }
+        SceneViewState* GetViewState() const { return viewState; }
+
+        const Scene* scene;
+        uint32 displayWidth;
+        uint32 displayHeight;
+        RenderGraphPersistentTexture* displayTexture;
+        SceneViewEnvironment environment;
+    private:
+        friend class Renderer;
+        void BeginRender();
+        FinalPostProcessSettings postProcess;
+        SceneViewMode viewMode = SceneViewMode::Lit;
+        glm::mat4 viewMatrix{1.0f};
+        glm::mat4 projectionMatrix{1.0f};
+        glm::mat4 unjitteredProjection{1.0f};
+        glm::mat4 unjitteredWorldToClip{1.0f};
+        bool valid = false;
+        glm::mat4 worldToClipMatrix{1.0f};
+        glm::mat3 worldToViewRotation{1.0f};
+        glm::vec3 cameraPosition{0.0f};
+        SceneViewState* viewState = nullptr;
+    };
+
+    // Views share one scene revision. Each view renders a full target with independent history.
+    class SceneViewFamily
+    {
+    public:
+        explicit SceneViewFamily(const Scene& scene);
+        void AddView(const SceneViewDescription& options, FinalPostProcessSettings settings = {})
+        { views.emplace_back(scene, options, std::move(settings)); }
+        const std::vector<SceneView>& GetViews() const { return views; }
+        bool IsValid() const;
+
+    private:
+        friend class Renderer;
+        const Scene& scene;
+        uint64 sceneRevision;
+        std::vector<SceneView> views;
+    };
+}

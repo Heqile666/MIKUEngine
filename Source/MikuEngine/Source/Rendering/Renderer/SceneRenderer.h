@@ -1,30 +1,91 @@
 #pragma once
 
+#include "Rendering/Renderer/Scene/SceneTextures.h"
+#include "Rendering/Renderer/View/SceneView.h"
+#include "Rendering/Renderer/Raster/MeshDrawList.h"
+#include "Rendering/Renderer/View/ViewUniforms.h"
+#include "Rendering/Renderer/View/ViewportEnvironment.h"
+#include "Rendering/RenderGraph/RenderGraphModule.h"
+#include <array>
+#include <memory>
+#include <optional>
+
 namespace MIKU
 {
-    class RenderGraph;
-    class SceneView;
-    class ShaderCollection;
-    struct SceneRenderContext;
+    struct ScreenPassInputs;
+    namespace SceneShader { struct ScreenPassConstants; }
 
+    // One renderer per view. Deferred graph commands retain their own inputs.
     class SceneRenderer
     {
     public:
-        explicit SceneRenderer(ShaderCollection& shaders) : shaders(shaders) {}
-        bool Render(RenderGraph& graph, const SceneView& view) const;
-        void OnFrameSubmitted(const SceneView& view, bool submitted) const;
+        SceneRenderer(const SceneView& view, ShaderLibrary& shaders)
+            : view(view), shaders(shaders), postProcess(view.GetPostProcessSettings()) {}
+        SceneRenderer(const SceneRenderer&) = delete;
+        SceneRenderer& operator=(const SceneRenderer&) = delete;
+        bool Render(RenderGraph& graph);
+        void OnFrameSubmitted(bool submitted) const;
+
     private:
-        bool InitViews(SceneRenderContext& context) const;
-        bool PrepareShadowDepths(SceneRenderContext& context) const;
-        void RenderShadowDepths(SceneRenderContext& context) const;
-        void RenderPrePass(SceneRenderContext& context) const;
-        void RenderScreenSpaceShadows(SceneRenderContext& context) const;
-        void RenderScreenSpaceLighting(SceneRenderContext& context) const;
-        void RenderBasePass(SceneRenderContext& context) const;
-        void RenderEditorPrimitives(SceneRenderContext& context) const;
-        void RenderTranslucency(SceneRenderContext& context) const;
-        void RenderPostProcessing(SceneRenderContext& context) const;
-        void ResolveSceneColor(SceneRenderContext& context) const;
-        ShaderCollection& shaders;
+        bool InitView(RenderGraph& graph);
+        bool PrepareShadowDepths(RenderGraph& graph);
+        bool BuildMeshDrawLists(RenderGraph& graph);
+        void RenderShadowDepths(RenderGraph& graph);
+        void RenderPrePass(RenderGraph& graph);
+        void RenderScreenSpaceShadows(RenderGraph& graph);
+        void RenderScreenSpaceLighting(RenderGraph& graph);
+        void RenderBasePass(RenderGraph& graph);
+        void RenderEditorPrimitives(RenderGraph& graph);
+        void RenderTranslucency(RenderGraph& graph);
+        void RenderPostProcessing(RenderGraph& graph);
+        void ResolveSceneColor(RenderGraph& graph);
+
+        RenderGraphTextureHandle AddFarDepthOfFieldPasses(RenderGraph& graph, RenderGraphTextureHandle color);
+        RenderGraphTextureHandle AddOutlinePass(RenderGraph& graph, RenderGraphTextureHandle color);
+        RenderGraphTextureHandle AddBloomPasses(RenderGraph& graph, RenderGraphTextureHandle color);
+        RenderGraphTextureHandle AddTonemapPass(RenderGraph& graph, RenderGraphTextureHandle color, RenderGraphTextureHandle bloom);
+        RenderGraphTextureHandle AddAntiAliasingPass(RenderGraph& graph, RenderGraphTextureHandle color);
+        RenderGraphTextureHandle AddTemporalAntiAliasingPass(RenderGraph& graph, RenderGraphTextureHandle color);
+        RenderGraphTextureHandle AddBloomPyramid(RenderGraph& graph, RenderGraphTextureHandle color);
+
+        // Shared fullscreen draw helpers for the view.
+        enum class ScreenPassEntry { Main, ColorGrading };
+        bool AddScreenPass(RenderGraph& graph, const char* name, const ShaderBindings& bindings,
+            const ScenePassInputs& inputs, RenderGraphTextureHandle output, ScreenPassEntry entry = ScreenPassEntry::Main);
+
+        RenderGraphTextureHandle CreateScreenPassTarget(RenderGraph& graph, const char* name,
+            uint32 width, uint32 height, RenderBackendTextureFormat format);
+        void AddScreenPass(RenderGraph& graph, const char* name, ShaderID pixelShader,
+            const ScreenPassInputs& inputs, RenderGraphTextureHandle output,
+            uint32 width, uint32 height, SceneShader::ScreenPassConstants constants);
+        void AddScreenPassMrt(RenderGraph& graph, const char* name, ShaderID pixelShader,
+            const ScreenPassInputs& inputs, const std::array<RenderGraphTextureHandle, 2>& outputs,
+            uint32 width, uint32 height, SceneShader::ScreenPassConstants constants);
+
+        const SceneView& view;
+        ShaderLibrary& shaders;
+        SceneTextures textures;
+        const PostProcessValues& postProcess;
+        SceneShadowData shadows;
+        bool depthPrepass = false;
+        bool valid = true;
+        std::shared_ptr<const MeshDrawList> meshDraws;
+        struct ShadowDraw
+        {
+            glm::uvec4 viewport;
+            glm::mat4 worldToClip;
+            const SceneShadowProjection* projection;
+            std::shared_ptr<MeshDrawList> meshes;
+        };
+        std::vector<ShadowDraw> shadowDraws;
+        std::optional<ViewportEnvironment> viewportEnvironment;
     };
+
+    inline void SetSceneViewport(RenderBackendCommandList& commands, uint32 width, uint32 height)
+    {
+        const RenderBackendViewport viewport{static_cast<float>(width), static_cast<float>(height)};
+        const RenderBackendScissor scissor(width, height);
+        commands.SetViewports(&viewport, 1);
+        commands.SetScissors(&scissor, 1);
+    }
 }

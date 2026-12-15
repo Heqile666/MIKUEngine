@@ -1,5 +1,6 @@
 #include "mikupch.h"
 #include "ShaderAsset.h"
+#include "Engine/Project/ProjectDescriptor.h"
 #include "Engine/AssetManagement/AssetFileExtensions.h"
 #include "Engine/AssetManagement/ShaderParameterJson.h"
 #include "Engine/AssetManagement/AssetKey.h"
@@ -12,14 +13,6 @@ namespace MIKU
 {
     namespace
     {
-        bool ReadContentPath(const nlohmann::json& value, std::filesystem::path& path)
-        {
-            const std::string* key = value.get_ptr<const std::string*>();
-            if (!key || key->empty() || !IsValidMeshAssetKey(*key)) { return false; }
-            path = std::filesystem::u8path(*key);
-            return true;
-        }
-
         bool ReadShaderSource(const nlohmann::json& value, std::filesystem::path& path)
         {
             const std::string* reference = value.get_ptr<const std::string*>();
@@ -27,32 +20,6 @@ namespace MIKU
                 std::any_of(reference->begin(), reference->end(), [](unsigned char c) { return c < 32; })) { return false; }
             path = std::filesystem::u8path(*reference);
             return !path.has_root_path() && AssetFileExtensions::Equals(path.extension().u8string(), AssetFileExtensions::ShaderSource);
-        }
-
-        bool ReadCustomInputs(const nlohmann::json& values, SurfaceShaderInputs& inputs)
-        {
-            if (!values.is_array()) { return false; }
-            for (const nlohmann::json& value : values)
-            {
-                if (value == "ramp" && !inputs.ramp) { inputs.ramp = true; }
-                else if (value == "sphere" && !inputs.sphere) { inputs.sphere = true; }
-                else { return false; }
-            }
-            return true;
-        }
-
-        bool ReadLegacyTextures(const nlohmann::json& data, ShaderAsset& asset)
-        {
-            LegacyShaderTextures& legacy = asset.legacy;
-            if (data.contains("rampTexture") &&
-                (!asset.inputs.ramp || !ReadContentPath(data["rampTexture"], legacy.rampTexture))) { return false; }
-            if (!data.contains("sphereTexture") && !data.contains("sphereMode")) { return true; }
-            if (!asset.inputs.sphere || !data.contains("sphereTexture") || !data.contains("sphereMode") ||
-                !ReadContentPath(data["sphereTexture"], legacy.sphereTexture)) { return false; }
-            if (data["sphereMode"] == "add") { legacy.sphereMode = SphereMapMode::Add; }
-            else if (data["sphereMode"] == "multiply") { legacy.sphereMode = SphereMapMode::Multiply; }
-            else { return false; }
-            return true;
         }
 
         bool ReadFiniteFloat(const nlohmann::json& value, float& number)
@@ -80,15 +47,13 @@ namespace MIKU
             const std::optional<ShaderParameterType> type = ParseShaderParameterType(value["type"].get_ref<const std::string&>());
             if (!type) { error = "unknown parameter type for " + parameter.name; return false; }
             parameter.defaultValue.type = *type;
-            if (IsShaderResourceParameter(*type)) { parameter.defaultValue.texture = DefaultShaderResource(*type); }
+            if (IsShaderResourceParameter(*type)) { parameter.defaultValue.resourceKey = DefaultShaderResource(*type); }
             if (value.contains("default"))
             {
                 ShaderParameterValue parsed;
                 if (!ReadShaderParameterValue(value["default"], parsed))
                 { error = "invalid default for " + parameter.name; return false; }
-                if (IsShaderResourceParameter(*type) && parsed.type == ShaderParameterType::Texture2D)
-                { parsed.type = *type; }
-                if (parsed.type != *type || (IsShaderResourceParameter(*type) && parsed.texture != DefaultShaderResource(*type)))
+                if (parsed.type != *type || (IsShaderResourceParameter(*type) && parsed.resourceKey != DefaultShaderResource(*type)))
                 { error = "invalid default for " + parameter.name; return false; }
                 parameter.defaultValue = std::move(parsed);
             }
@@ -118,11 +83,12 @@ namespace MIKU
         if (AssetFileExtensions::Equals(file.extension().u8string(), AssetFileExtensions::ShaderSource))
         {
             ShaderAsset asset;
-            asset.program = SurfaceProgram::Custom;
-            asset.inputs = {};
             asset.source = file.filename();
             asset.entry = "PSMain";
-            if (!LoadHlslSurfaceSource(file, asset.standalone.emplace(), asset.layout, error)) { return std::nullopt; }
+            const auto project = ProjectDescriptor::FindOwner(file);
+            const auto& root = project ? project->contentDirectory : file.parent_path();
+            if (!LoadHlslSource(file, root, asset.standalone.emplace(), asset.layout, error)) { return std::nullopt; }
+            asset.target = asset.standalone->target;
             return asset;
         }
         std::ifstream input(file);
@@ -132,65 +98,24 @@ namespace MIKU
             return std::nullopt;
         };
         if (!data.is_object() || !data.contains("version") || !data["version"].is_number_integer() ||
-            (data["version"] != 1 && data["version"] != 2 && data["version"] != 3)) { return fail("expected shader version 1, 2 or 3"); }
+            data["version"] != 3) { return fail("expected a version 3 HLSL source descriptor"); }
         ShaderAsset asset;
-        if (data["version"] == 3)
+        for (nlohmann::json::const_iterator field = data.begin(); field != data.end(); ++field)
         {
-            for (nlohmann::json::const_iterator field = data.begin(); field != data.end(); ++field)
-            {
-                if (field.key() != "version" && field.key() != "source" && field.key() != "entry" && field.key() != "parameters")
-                { return fail("unknown surface shader field: " + field.key()); }
-            }
-            if (!data.contains("source") || !ReadShaderSource(data["source"], asset.source))
-            { return fail("expected a descriptor-relative .hlsl source"); }
-            if (data.contains("entry") && !data["entry"].is_string()) { return fail("expected a pixel shader entry point"); }
-            asset.entry = data.value("entry", "PSMain");
-            if (!IsShaderParameterName(asset.entry)) { return fail("invalid HLSL entry point"); }
-            if (!data.contains("parameters") || !data["parameters"].is_array()) { return fail("expected a parameters array"); }
-            for (const nlohmann::json& value : data["parameters"])
-            {
-                std::string detail;
-                if (!ReadParameter(value, asset.layout, detail)) { return fail(detail); }
-            }
-            asset.program = SurfaceProgram::Custom;
-            asset.inputs = {};
-            return asset;
+            if (field.key() != "version" && field.key() != "source" && field.key() != "entry" && field.key() != "parameters")
+            { return fail("unknown surface shader field: " + field.key()); }
         }
-        const bool legacy = data["version"] == 1;
-        if (!legacy)
+        if (!data.contains("source") || !ReadShaderSource(data["source"], asset.source))
+        { return fail("expected a descriptor-relative .hlsl source"); }
+        if (data.contains("entry") && !data["entry"].is_string()) { return fail("expected a pixel shader entry point"); }
+        asset.entry = data.value("entry", "PSMain");
+        if (!IsShaderParameterName(asset.entry)) { return fail("invalid HLSL entry point"); }
+        if (!data.contains("parameters") || !data["parameters"].is_array()) { return fail("expected a parameters array"); }
+        for (const nlohmann::json& value : data["parameters"])
         {
-            for (nlohmann::json::const_iterator field = data.begin(); field != data.end(); ++field)
-            {
-                const std::string& key = field.key();
-                if (key != "version" && key != "program" && key != "pixelShader" && key != "inputs")
-                { return fail("unknown shader program field: " + key); }
-            }
+            std::string detail;
+            if (!ReadParameter(value, asset.layout, detail)) { return fail(detail); }
         }
-        if (data.contains("program") == data.contains("pixelShader"))
-        { return fail("specify one of program or pixelShader"); }
-        if (data.contains("program"))
-        {
-            const std::string* name = data["program"].get_ptr<const std::string*>();
-            if (!name || name->empty()) { return fail("expected a built-in surface program name"); }
-            const SurfaceProgramType* type = nullptr;
-            for (const SurfaceProgramType& candidate : SurfaceProgramTypes)
-            {
-                if (candidate.key == *name) { type = &candidate; break; }
-            }
-            if (!type) { return fail("unknown surface program: " + *name); }
-            if (!legacy && data.contains("inputs")) { return fail("built-in programs already declare their inputs"); }
-            asset.program = type->program;
-            asset.inputs = type->inputs;
-        }
-        else
-        {
-            asset.program = SurfaceProgram::Custom;
-            if (!ReadContentPath(data["pixelShader"], asset.pixelShader)) { return fail("invalid pixelShader path"); }
-            asset.inputs = {legacy, legacy};
-            if (!legacy && data.contains("inputs") && !ReadCustomInputs(data["inputs"], asset.inputs))
-            { return fail("expected an array of optional inputs: ramp, sphere (each at most once)"); }
-        }
-        if (legacy && !ReadLegacyTextures(data, asset)) { return fail("invalid legacy shader texture or blend mode"); }
         return asset;
     }
 }

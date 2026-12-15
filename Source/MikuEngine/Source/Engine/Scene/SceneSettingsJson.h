@@ -1,0 +1,333 @@
+#pragma once
+#include "Engine/Scene/PostProcessSettings.h"
+#include "Rendering/Renderer/Scene/LightShadowSettings.h"
+#include "Engine/Scene/WorldEnvironmentSettings.h"
+#include <nlohmann/json.hpp>
+#include <cmath>
+#include "Engine/AssetManagement/ShaderParameterJson.h"
+
+namespace MIKU
+{
+    inline bool ReadRenderSetting(const nlohmann::json& object, const char* name, float& value, float minimum, float maximum)
+    {
+        if (!object.contains(name)) { return true; }
+        const nlohmann::json& field = object[name];
+        if (!field.is_number()) { return false; }
+        const float number = field.get<float>();
+        if (!std::isfinite(number) || number < minimum || number > maximum) { return false; }
+        value = number;
+        return true;
+    }
+
+    inline bool ReadRenderSetting(const nlohmann::json& object, const char* name, bool& value)
+    {
+        if (!object.contains(name)) { return true; }
+        if (!object[name].is_boolean()) { return false; }
+        value = object[name].get<bool>();
+        return true;
+    }
+
+    inline bool ReadRenderSetting(const nlohmann::json& object, const char* name, glm::vec3& value)
+    {
+        if (!object.contains(name)) { return true; }
+        const nlohmann::json& field = object[name];
+        if (!field.is_array() || field.size() != 3) { return false; }
+        for (std::size_t index = 0; index < 3; ++index)
+        {
+            if (!field[index].is_number()) { return false; }
+            const float number = field[index].get<float>();
+            if (!std::isfinite(number) || number < 0.0f || number > 64.0f) { return false; }
+            value[static_cast<int>(index)] = number;
+        }
+        return true;
+    }
+
+    inline bool ReadWorldEnvironmentSettings(const nlohmann::json& data, WorldEnvironmentSettings& settings)
+    {
+        if (!data.is_object()) { return false; }
+        for (auto entry = data.begin(); entry != data.end(); ++entry)
+        {
+            const std::string& key = entry.key();
+            if (key != "sceneColor" && key != "clearColor" &&
+                key != "shadingMask" && key != "sceneLighting" && key != "worldToReference") { return false; }
+        }
+        if (data.contains("sceneColor"))
+        {
+            const auto& format = data["sceneColor"];
+            if (format == "auto") { settings.sceneColor = SceneColorFormat::Automatic; }
+            else if (format == "R11G11B10F") { settings.sceneColor = SceneColorFormat::R11G11B10Float; }
+            else if (format == "RGBA16F") { settings.sceneColor = SceneColorFormat::RGBA16Float; }
+            else { return false; }
+        }
+        if (data.contains("worldToReference"))
+        {
+            const auto& matrix = data["worldToReference"];
+            if (!matrix.is_array() || matrix.size() != 16) { return false; }
+            for (int i = 0; i < 16; ++i)
+            {
+                if (!matrix[i].is_number()) { return false; }
+                const double value = matrix[i].get<double>();
+                if (!std::isfinite(value) || std::abs(value) > 1e12) { return false; }
+                settings.worldToReference[i / 4][i % 4] = value;
+            }
+            if (glm::transpose(settings.worldToReference)[3] != glm::dvec4(0, 0, 0, 1) ||
+                std::abs(glm::determinant(settings.worldToReference)) < 1e-12) { return false; }
+        }
+        const auto readPass = [&](const char* name, ScreenPassSettings& pass, std::uint32_t* downsample = nullptr) {
+            if (!data.contains(name)) { return true; }
+            const auto& input = data[name];
+            if (!input.is_object() || !input.contains("shader") || !input["shader"].is_string()) { return false; }
+            pass.shader = input["shader"].get<std::string>();
+            if (pass.shader.empty() || !IsValidShaderAssetKey(pass.shader)) { return false; }
+            for (auto it = input.begin(); it != input.end(); ++it)
+            {
+                if (it.key() == "shader") { continue; }
+                if (it.key() == "parameters")
+                {
+                    if (!ReadShaderParameters(*it, pass.parameters)) { return false; }
+                    continue;
+                }
+                if (it.key() != "downsample" || !downsample || !it->is_number_integer() || *it < 1 || *it > 8) { return false; }
+                *downsample = it->get<std::uint32_t>();
+            }
+            return true;
+        };
+        return readPass("shadingMask", settings.shadingMask) &&
+            readPass("sceneLighting", settings.sceneLighting, &settings.lightingDownsample) &&
+            ReadRenderSetting(data, "clearColor", settings.clearColor);
+    }
+
+    inline bool WriteWorldEnvironmentSettings(const WorldEnvironmentSettings& settings, nlohmann::json& data)
+    {
+        const auto& color = settings.clearColor;
+        data = {{"clearColor", {color.x, color.y, color.z}}};
+        switch (settings.sceneColor)
+        {
+        case SceneColorFormat::Automatic: break;
+        case SceneColorFormat::R11G11B10Float: data["sceneColor"] = "R11G11B10F"; break;
+        case SceneColorFormat::RGBA16Float: data["sceneColor"] = "RGBA16F"; break;
+        default: return false;
+        }
+        if (settings.worldToReference != glm::dmat4(1.0))
+        {
+            auto& matrix = data["worldToReference"];
+            for (int column = 0; column < 4; ++column)
+            { for (int row = 0; row < 4; ++row) { matrix.push_back(settings.worldToReference[column][row]); } }
+        }
+        const auto writePass = [&](const char* name, const ScreenPassSettings& pass) {
+            if (pass.shader.empty()) { return pass.parameters.empty(); }
+            auto& output = data[name];
+            output["shader"] = pass.shader;
+            return WriteShaderParameters(pass.parameters, output, "parameters");
+        };
+        if (!writePass("shadingMask", settings.shadingMask) || !writePass("sceneLighting", settings.sceneLighting)) { return false; }
+        if (!settings.sceneLighting.shader.empty()) { data["sceneLighting"]["downsample"] = settings.lightingDownsample; }
+        WorldEnvironmentSettings checked;
+        return ReadWorldEnvironmentSettings(data, checked);
+    }
+
+    inline bool ReadLightShadowSettings(const nlohmann::json& data, LightShadowSettings& settings)
+    {
+        if (!data.is_object()) { return false; }
+        if (data.contains("shadowProjection"))
+        {
+            const nlohmann::json& projection = data["shadowProjection"];
+            if (!projection.is_object() || !projection.contains("localToClip") || !projection.contains("atlasExtent") ||
+                !projection.contains("viewport")) { return false; }
+            const nlohmann::json& matrix = projection["localToClip"];
+            const nlohmann::json& extent = projection["atlasExtent"];
+            const nlohmann::json& viewport = projection["viewport"];
+            if (!matrix.is_array() || matrix.size() != 16 || !extent.is_array() || extent.size() != 2 ||
+                !viewport.is_array() || viewport.size() != 4) { return false; }
+            SceneShadowProjection value;
+            for (int index = 0; index < 16; ++index)
+            {
+                if (!matrix[index].is_number()) { return false; }
+                const float number = matrix[index].get<float>();
+                if (!std::isfinite(number)) { return false; }
+                value.matrix[index / 4][index % 4] = number;
+            }
+            if (std::abs(glm::determinant(value.matrix)) < 1e-10f) { return false; }
+            for (int index = 0; index < 2; ++index)
+            {
+                if (!extent[index].is_number_integer() || extent[index] < 1 || extent[index] > 8192) { return false; }
+                value.atlasExtent[index] = extent[index].get<std::uint32_t>();
+            }
+            for (int index = 0; index < 4; ++index)
+            {
+                if (!viewport[index].is_number_integer() || viewport[index] < 0 || viewport[index] > 8192) { return false; }
+                value.viewport[index] = viewport[index].get<std::uint32_t>();
+            }
+            if (!value.viewport.z || !value.viewport.w || value.viewport.x + value.viewport.z > value.atlasExtent.x ||
+                value.viewport.y + value.viewport.w > value.atlasExtent.y ||
+                !ReadRenderSetting(projection, "highPrecisionDepth", value.highPrecisionDepth) ||
+                !ReadRenderSetting(projection, "twoSidedCasters", value.twoSidedCasters)) { return false; }
+            if (projection.contains("filterScale"))
+            {
+                const auto& scale = projection["filterScale"];
+                if (!scale.is_array() || scale.size() != 2) { return false; }
+                for (int i = 0; i < 2; ++i)
+                {
+                    if (!scale[i].is_number() || scale[i] <= 0 || scale[i] > 16) { return false; }
+                    value.filterScale[i] = scale[i].get<float>();
+                }
+            }
+            if (projection.contains("casterDepthBias"))
+            {
+                const nlohmann::json& bias = projection["casterDepthBias"];
+                if (!bias.is_number_integer() || bias < -65535 || bias > 65535) { return false; }
+                value.casterDepthBias = bias.get<std::int32_t>();
+            }
+            if (projection.contains("referenceDirection"))
+            {
+                const nlohmann::json& direction = projection["referenceDirection"];
+                if (!direction.is_array() || direction.size() != 3) { return false; }
+                glm::vec3 reference;
+                for (int axis = 0; axis < 3; ++axis)
+                {
+                    if (!direction[axis].is_number()) { return false; }
+                    reference[axis] = direction[axis].get<float>();
+                    if (!std::isfinite(reference[axis])) { return false; }
+                }
+                if (glm::dot(reference, reference) < 1e-8f) { return false; }
+                value.referenceDirection = reference;
+            }
+            settings.projection = value;
+        }
+        if (data.contains("shadowPriority"))
+        {
+            const auto& priority = data["shadowPriority"];
+            if (!priority.is_number_integer() || priority < -32768 || priority > 32767) { return false; }
+            settings.priority = priority.get<std::int32_t>();
+        }
+        if (data.contains("shadowResolution"))
+        {
+            const nlohmann::json& size = data["shadowResolution"];
+            if (!size.is_number_integer() || size < 256 || size > 8192) { return false; }
+            settings.resolution = size.get<std::uint32_t>();
+        }
+        return ReadRenderSetting(data, "receiverBias", settings.receiverBias, 0.0f, 0.1f) &&
+            ReadRenderSetting(data, "shadowFilterRadius", settings.filterRadius, 0.f, 16.f) &&
+            ReadRenderSetting(data, "shadowStrength", settings.strength, 0.0f, 1.0f);
+    }
+
+    inline void WriteLightShadowSettings(nlohmann::json& data, const LightShadowSettings& settings)
+    {
+        if (settings.priority) { data["shadowPriority"] = settings.priority; }
+        data["shadowResolution"] = settings.resolution;
+        data["receiverBias"] = settings.receiverBias;
+        data["shadowStrength"] = settings.strength;
+        if (settings.filterRadius != LightShadowSettings{}.filterRadius) { data["shadowFilterRadius"] = settings.filterRadius; }
+        if (settings.projection)
+        {
+            const SceneShadowProjection& projection = *settings.projection;
+            nlohmann::json matrix = nlohmann::json::array();
+            for (int column = 0; column < 4; ++column)
+            { for (int row = 0; row < 4; ++row) { matrix.push_back(projection.matrix[column][row]); } }
+            data["shadowProjection"] = {{"localToClip", matrix}, {"atlasExtent", {projection.atlasExtent.x, projection.atlasExtent.y}},
+                {"viewport", {projection.viewport.x, projection.viewport.y, projection.viewport.z, projection.viewport.w}},
+                {"highPrecisionDepth", projection.highPrecisionDepth}, {"twoSidedCasters", projection.twoSidedCasters},
+                {"casterDepthBias", projection.casterDepthBias},
+                {"filterScale", {projection.filterScale.x, projection.filterScale.y}}};
+            if (projection.referenceDirection)
+            {
+                const glm::vec3& direction = *projection.referenceDirection;
+                data["shadowProjection"]["referenceDirection"] = {direction.x, direction.y, direction.z};
+            }
+        }
+    }
+
+    inline bool ReadPostProcessSettings(const nlohmann::json& data, PostProcessSettings& settings)
+    {
+        if (!data.is_object()) { return false; }
+        settings = {};
+        PostProcessSettings::VisitFields([&](const char* name, auto, auto bit) {
+            if (data.contains(name)) { settings.explicitOverrides |= bit; }
+        });
+        if (data.contains("temporalAA") && !data["temporalAA"].is_null())
+        {
+            const nlohmann::json& field = data["temporalAA"];
+            TemporalAASettings value;
+            if (!field.is_object() || !ReadRenderSetting(field, "historyWeight", value.historyWeight, 0.0f, 0.99f) ||
+                !ReadRenderSetting(field, "varianceGamma", value.varianceGamma, 0.5f, 4.0f) ||
+                !ReadRenderSetting(field, "depthThreshold", value.depthThreshold, 0.0f, 1.0f)) { return false; }
+            if (field.contains("sampleCount"))
+            {
+                const nlohmann::json& count = field["sampleCount"];
+                if (!count.is_number_integer() || count < 2 || count > 32) { return false; }
+                value.sampleCount = count.get<std::uint32_t>();
+            }
+            settings.temporalAA = value;
+        }
+        if (data.contains("farDepthOfField") && !data["farDepthOfField"].is_null())
+        {
+            const nlohmann::json& field = data["farDepthOfField"];
+            FarDepthOfFieldSettings value;
+            if (!field.is_object() || !ReadRenderSetting(field, "startDistance", value.startDistance, 0.0f, 1000000.0f) ||
+                !ReadRenderSetting(field, "endDistance", value.endDistance, 0.0f, 1000000.0f) ||
+                !ReadRenderSetting(field, "maxBlurRadius", value.maxBlurRadius, 0.0f, 128.0f) ||
+                !ReadRenderSetting(field, "temporalWeight", value.temporalWeight, 0.0f, 0.99f) ||
+                !ReadRenderSetting(field, "stabilizePackedHistory", value.stabilizePackedHistory) ||
+                value.endDistance <= value.startDistance) { return false; }
+            settings.farDepthOfField = value;
+        }
+        if (data.contains("postProcessShader"))
+        {
+            if (!data["postProcessShader"].is_string()) { return false; }
+            settings.postProcessShader = data["postProcessShader"].get<std::string>();
+            if (!settings.postProcessShader.empty() && !IsValidShaderAssetKey(settings.postProcessShader)) { return false; }
+        }
+        if (data.contains("postProcessParameters") &&
+            !ReadShaderParameters(data["postProcessParameters"], settings.postProcessParameters)) { return false; }
+        if (data.contains("bloomMipCount"))
+        {
+            const nlohmann::json& count = data["bloomMipCount"];
+            if (!count.is_number_integer() || count < 1 || count > 12) { return false; }
+            settings.bloomMipCount = count.get<std::uint32_t>();
+        }
+        return ReadRenderSetting(data, "toneMapping", settings.toneMapping) &&
+            ReadRenderSetting(data, "antiAliasing", settings.antiAliasing) &&
+            ReadRenderSetting(data, "exposure", settings.exposure, 0.01f, 32.0f) &&
+            ReadRenderSetting(data, "bloomIntensity", settings.bloomIntensity, 0.0f, 8.0f) &&
+            ReadRenderSetting(data, "bloomThreshold", settings.bloomThreshold, 0.0f, 64.0f) &&
+            ReadRenderSetting(data, "bloomKnee", settings.bloomKnee, 0.0f, 1.0f) &&
+            ReadRenderSetting(data, "bloomScatter", settings.bloomScatter, 0.0f, 1.0f) &&
+            ReadRenderSetting(data, "outlineWidth", settings.outlineWidth, 0.0f, 8.0f) &&
+            ReadRenderSetting(data, "outlineColor", settings.outlineColor) &&
+            ReadRenderSetting(data, "outlineNormalThreshold", settings.outlineNormalThreshold, 0.01f, 2.0f) &&
+            ReadRenderSetting(data, "outlineDepthThreshold", settings.outlineDepthThreshold, 0.000001f, 1.0f);
+    }
+
+    inline nlohmann::json WritePostProcessSettings(const PostProcessSettings& settings)
+    {
+        const glm::vec3& outline = settings.outlineColor;
+        nlohmann::json data = {{"toneMapping", settings.toneMapping}, {"antiAliasing", settings.antiAliasing},
+            {"exposure", settings.exposure}, {"bloomIntensity", settings.bloomIntensity}, {"bloomThreshold", settings.bloomThreshold},
+            {"bloomKnee", settings.bloomKnee}, {"bloomScatter", settings.bloomScatter}, {"bloomMipCount", settings.bloomMipCount},
+            {"outlineWidth", settings.outlineWidth}, {"outlineColor", {outline.x, outline.y, outline.z}},
+            {"outlineNormalThreshold", settings.outlineNormalThreshold}, {"outlineDepthThreshold", settings.outlineDepthThreshold}};
+        if (settings.farDepthOfField)
+        {
+            const FarDepthOfFieldSettings& field = *settings.farDepthOfField;
+            data["farDepthOfField"] = {{"startDistance", field.startDistance}, {"endDistance", field.endDistance},
+                {"maxBlurRadius", field.maxBlurRadius}, {"temporalWeight", field.temporalWeight},
+                {"stabilizePackedHistory", field.stabilizePackedHistory}};
+        }
+        if (settings.temporalAA)
+        {
+            const TemporalAASettings& temporal = *settings.temporalAA;
+            data["temporalAA"] = {{"historyWeight", temporal.historyWeight}, {"varianceGamma", temporal.varianceGamma},
+                {"depthThreshold", temporal.depthThreshold}, {"sampleCount", temporal.sampleCount}};
+        }
+        data["postProcessShader"] = settings.postProcessShader;
+        const auto mask = settings.OverrideMask();
+        PostProcessSettings::VisitFields([&](const char* name, auto, auto bit) {
+            if (!(mask & bit)) { data.erase(name); }
+            else if (!data.contains(name)) { data[name] = nullptr; } // Explicitly disabled optional effect.
+        });
+        nlohmann::json parameters;
+        if (WriteShaderParameters(settings.postProcessParameters, parameters) && parameters.contains("shaderParameters"))
+        { data["postProcessParameters"] = parameters["shaderParameters"]; }
+        return data;
+    }
+}

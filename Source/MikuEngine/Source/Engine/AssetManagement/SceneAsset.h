@@ -1,14 +1,14 @@
 #pragma once
-#include "Rendering/Material/MaterialAlphaMode.h"
-#include "Rendering/Material/SphereMapMode.h"
-#include "Rendering/Renderer/SceneVertex.h"
-#include "Rendering/Material/ShaderParameters.h"
-#include "Rendering/Material/SurfaceRenderState.h"
+#include "MeshSlot.h"
+#include "Rendering/Renderer/Mesh/SceneVertex.h"
+#include "Rendering/Shader/ShaderParameters.h"
+#include "Rendering/Shader/SurfaceState.h"
 #include <filesystem>
 #include <glm/glm.hpp>
 #include <cstddef>
 #include <cstdint>
 #include <memory>
+#include <map>
 #include <optional>
 #include <string>
 #include <vector>
@@ -17,31 +17,20 @@ namespace MIKU
 {
     struct SkeletonAsset;
 
-    struct SceneMaterial
+    // One tightly packed value per expanded corner of this section.
+    struct MeshAttribute
     {
-        std::string name;
-        std::filesystem::path baseColor;
-        bool outlineOnly = false;
-        glm::vec4 baseColorFactor{1.0f};
-        std::shared_ptr<const std::vector<std::uint8_t>> embeddedBaseColor;
-        MaterialAlphaMode alphaMode = MaterialAlphaMode::Opaque;
-        float alphaCutoff = 0.5f;
-        bool doubleSided = true;
-        // Imported material default, normalized to the owning project's Content.
-        std::string defaultShader;
-        std::filesystem::path rampTexture;
-        std::filesystem::path sphereTexture;
-        SphereMapMode sphereMode = SphereMapMode::None;
-        ShaderParameterValues shaderParameters;
-        SurfaceRenderState renderState;
+        std::uint32_t components = 0;
+        std::vector<float> values;
     };
 
     struct SceneMeshSection
     {
         unsigned int firstVertex;
         unsigned int vertexCount;
-        unsigned int material;
+        unsigned int slotIndex;
         std::string name;
+        std::map<std::string, MeshAttribute> attributes;
     };
 
     struct MeshBone
@@ -80,11 +69,8 @@ namespace MIKU
     struct SceneAsset
     {
         std::vector<SceneVertex> vertices;
-        // Optional float4 attributes, interleaved by vertex. No storage for meshes without them.
-        std::uint32_t customAttributeCount = 0;
-        std::vector<glm::vec4> customVertexAttributes;
         std::vector<SceneMeshSection> sections;
-        std::vector<SceneMaterial> materials;
+        std::vector<MeshSlot> slots;
         glm::vec3 boundsMin;
         glm::vec3 boundsMax;
 

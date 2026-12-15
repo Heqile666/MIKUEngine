@@ -1,8 +1,8 @@
 #include "MikuEditorPrivate.h"
 #include "RenderDocBreadPlugin.h"
 #include "Editor/Animation/AnimationEditor.h"
-#include "Editor/Content/AssetBrowser.h"
-#include "Editor/Scene/EditorSceneDocument.h"
+#include "Editor/ContentBrowser/AssetBrowser.h"
+#include "Editor/Document/EditorSceneDocument.h"
 #include "Editor/Workspace/EditorWorkspace.h"
 #include "Editor/Project/ProjectBrowser.h"
 #include "Framework/Platform/SceneFileDialog.h"
@@ -120,7 +120,7 @@ namespace MIKU
             const std::optional<ProjectDescriptor> project = ProjectDescriptor::Load(session.projectFile, &sceneFileStatus);
             if (!project) { break; }
             std::snprintf(projectName, sizeof(projectName), "%s", project->name.c_str());
-            const fs::path startup = project->startupScene.lexically_relative(project->contentDirectory);
+            const fs::path startup = project->editorStartupMap.lexically_relative(project->contentDirectory);
             std::snprintf(startupAsset, sizeof(startupAsset), "%s", startup.generic_u8string().c_str());
             showProjectSettings = true;
             break;
@@ -216,7 +216,7 @@ namespace MIKU
                 ImGui::TextWrapped("%s", session.projectFile.u8string().c_str());
                 ImGui::TextWrapped("Content directory: %s", document->GetContentRoot().u8string().c_str());
                 ImGui::InputText("Project name", projectName, sizeof(projectName));
-                ImGui::InputText("Startup asset (Content-relative)", startupAsset, sizeof(startupAsset));
+                ImGui::InputText("Editor startup map (Content-relative)", startupAsset, sizeof(startupAsset));
                 if (ImGui::Button("Save project settings"))
                 {
                     const fs::path relative = fs::u8path(startupAsset).lexically_normal();
@@ -231,7 +231,7 @@ namespace MIKU
                         if (data.is_object())
                         {
                             data["name"] = projectName;
-                            data["startupScene"] = relative.generic_u8string();
+                            data["editorStartupMap"] = relative.generic_u8string();
                             if (WriteTextFileAtomically(session.projectFile, data.dump(2), &sceneFileStatus))
                             { sceneFileStatus = "Project settings saved for the next launch"; }
                         }

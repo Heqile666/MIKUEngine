@@ -1,29 +1,29 @@
 #pragma once
-#include "Rendering/Material/SurfaceRenderState.h"
+#include "Rendering/Shader/SurfaceState.h"
 #include <nlohmann/json.hpp>
 
 namespace MIKU
 {
-    inline bool ReadSurfaceBlendFactor(const nlohmann::json& value, RenderBackendBlendFactor& result)
+    inline bool ReadSurfaceBlendFactor(const nlohmann::json& value, SurfaceBlendFactor& result)
     {
         const std::string* text = value.get_ptr<const std::string*>();
         if (!text) { return false; }
-        if (*text == "zero") { result = RenderBackendBlendFactor::Zero; }
-        else if (*text == "one") { result = RenderBackendBlendFactor::One; }
-        else if (*text == "srcColor") { result = RenderBackendBlendFactor::SrcColor; }
-        else if (*text == "oneMinusSrcColor") { result = RenderBackendBlendFactor::OneMinusSrcColor; }
-        else if (*text == "dstColor") { result = RenderBackendBlendFactor::DstColor; }
-        else if (*text == "oneMinusDstColor") { result = RenderBackendBlendFactor::OneMinusDstColor; }
-        else if (*text == "srcAlpha") { result = RenderBackendBlendFactor::SrcAlpha; }
-        else if (*text == "oneMinusSrcAlpha") { result = RenderBackendBlendFactor::OneMinusSrcAlpha; }
-        else if (*text == "dstAlpha") { result = RenderBackendBlendFactor::DstAlpha; }
-        else if (*text == "oneMinusDstAlpha") { result = RenderBackendBlendFactor::OneMinusDstAlpha; }
+        if (*text == "zero") { result = SurfaceBlendFactor::Zero; }
+        else if (*text == "one") { result = SurfaceBlendFactor::One; }
+        else if (*text == "srcColor") { result = SurfaceBlendFactor::SrcColor; }
+        else if (*text == "oneMinusSrcColor") { result = SurfaceBlendFactor::OneMinusSrcColor; }
+        else if (*text == "dstColor") { result = SurfaceBlendFactor::DstColor; }
+        else if (*text == "oneMinusDstColor") { result = SurfaceBlendFactor::OneMinusDstColor; }
+        else if (*text == "srcAlpha") { result = SurfaceBlendFactor::SrcAlpha; }
+        else if (*text == "oneMinusSrcAlpha") { result = SurfaceBlendFactor::OneMinusSrcAlpha; }
+        else if (*text == "dstAlpha") { result = SurfaceBlendFactor::DstAlpha; }
+        else if (*text == "oneMinusDstAlpha") { result = SurfaceBlendFactor::OneMinusDstAlpha; }
         else { return false; }
         return true;
     }
 
-    inline bool ReadSurfaceBlendEquation(const nlohmann::json& object, RenderBackendBlendFactor& source,
-                                        RenderBackendBlendFactor& destination, RenderBackendBlendOp& operation)
+    inline bool ReadSurfaceBlendEquation(const nlohmann::json& object, SurfaceBlendFactor& source,
+                                        SurfaceBlendFactor& destination, SurfaceBlendOp& operation)
     {
         if (!object.is_object()) { return false; }
         if (object.contains("source") && !ReadSurfaceBlendFactor(object["source"], source)) { return false; }
@@ -32,17 +32,17 @@ namespace MIKU
         {
             const std::string* text = object["operation"].get_ptr<const std::string*>();
             if (!text) { return false; }
-            if (*text == "add") { operation = RenderBackendBlendOp::Add; }
-            else if (*text == "subtract") { operation = RenderBackendBlendOp::Subtract; }
-            else if (*text == "reverseSubtract") { operation = RenderBackendBlendOp::ReverseSubtract; }
-            else if (*text == "min") { operation = RenderBackendBlendOp::Min; }
-            else if (*text == "max") { operation = RenderBackendBlendOp::Max; }
+            if (*text == "add") { operation = SurfaceBlendOp::Add; }
+            else if (*text == "subtract") { operation = SurfaceBlendOp::Subtract; }
+            else if (*text == "reverseSubtract") { operation = SurfaceBlendOp::ReverseSubtract; }
+            else if (*text == "min") { operation = SurfaceBlendOp::Min; }
+            else if (*text == "max") { operation = SurfaceBlendOp::Max; }
             else { return false; }
         }
         return true;
     }
 
-    inline bool ReadSurfaceBlend(const nlohmann::json& object, RenderBackendColorBlendAttachmentState& state)
+    inline bool ReadSurfaceBlend(const nlohmann::json& object, SurfaceBlend& state)
     {
         if (!object.is_object()) { return false; }
         if (object.contains("enabled"))
@@ -58,39 +58,39 @@ namespace MIKU
         {
             const nlohmann::json& mask = object["writeMask"];
             if (!mask.is_number_integer() || mask < 0 || mask > 15) { return false; }
-            state.writeMask = static_cast<RenderBackendColorComponentFlags>(mask.get<uint32>());
+            state.writeMask = mask.get<uint8>();
         }
         return true;
     }
 
-    inline bool ReadSurfaceCompare(const nlohmann::json& value, RenderBackendCompareOp& result)
+    inline bool ReadSurfaceCompare(const nlohmann::json& value, SurfaceCompareOp& result)
     {
         const std::string* text = value.get_ptr<const std::string*>();
         if (!text) { return false; }
-        if (*text == "never") { result = RenderBackendCompareOp::Never; }
-        else if (*text == "less") { result = RenderBackendCompareOp::Less; }
-        else if (*text == "lessOrEqual") { result = RenderBackendCompareOp::LessOrEqual; }
-        else if (*text == "equal") { result = RenderBackendCompareOp::Equal; }
-        else if (*text == "greater") { result = RenderBackendCompareOp::Greater; }
-        else if (*text == "greaterOrEqual") { result = RenderBackendCompareOp::GreaterOrEqual; }
-        else if (*text == "notEqual") { result = RenderBackendCompareOp::NotEqual; }
-        else if (*text == "always") { result = RenderBackendCompareOp::Always; }
+        if (*text == "never") { result = SurfaceCompareOp::Never; }
+        else if (*text == "less") { result = SurfaceCompareOp::Less; }
+        else if (*text == "lessOrEqual") { result = SurfaceCompareOp::LessOrEqual; }
+        else if (*text == "equal") { result = SurfaceCompareOp::Equal; }
+        else if (*text == "greater") { result = SurfaceCompareOp::Greater; }
+        else if (*text == "greaterOrEqual") { result = SurfaceCompareOp::GreaterOrEqual; }
+        else if (*text == "notEqual") { result = SurfaceCompareOp::NotEqual; }
+        else if (*text == "always") { result = SurfaceCompareOp::Always; }
         else { return false; }
         return true;
     }
 
-    inline bool ReadSurfaceStencilOp(const nlohmann::json& value, RenderBackendStencilOp& result)
+    inline bool ReadSurfaceStencilOp(const nlohmann::json& value, SurfaceStencilOp& result)
     {
         const std::string* text = value.get_ptr<const std::string*>();
         if (!text) { return false; }
-        if (*text == "keep") { result = RenderBackendStencilOp::Keep; }
-        else if (*text == "zero") { result = RenderBackendStencilOp::Zero; }
-        else if (*text == "replace") { result = RenderBackendStencilOp::Replace; }
-        else if (*text == "increaseClamp") { result = RenderBackendStencilOp::IncreaseAndClamp; }
-        else if (*text == "decreaseClamp") { result = RenderBackendStencilOp::DecreaseAndClamp; }
-        else if (*text == "increaseWrap") { result = RenderBackendStencilOp::IncreaseAndWrap; }
-        else if (*text == "decreaseWrap") { result = RenderBackendStencilOp::DecreaseAndWrap; }
-        else if (*text == "invert") { result = RenderBackendStencilOp::Invert; }
+        if (*text == "keep") { result = SurfaceStencilOp::Keep; }
+        else if (*text == "zero") { result = SurfaceStencilOp::Zero; }
+        else if (*text == "replace") { result = SurfaceStencilOp::Replace; }
+        else if (*text == "increaseClamp") { result = SurfaceStencilOp::IncreaseAndClamp; }
+        else if (*text == "decreaseClamp") { result = SurfaceStencilOp::DecreaseAndClamp; }
+        else if (*text == "increaseWrap") { result = SurfaceStencilOp::IncreaseAndWrap; }
+        else if (*text == "decreaseWrap") { result = SurfaceStencilOp::DecreaseAndWrap; }
+        else if (*text == "invert") { result = SurfaceStencilOp::Invert; }
         else { return false; }
         return true;
     }
@@ -104,11 +104,10 @@ namespace MIKU
         return true;
     }
 
-    inline bool ReadSurfaceDepthStencil(const nlohmann::json& object, RenderBackendDepthStencilStateDescription& state,
+    inline bool ReadSurfaceDepthStencil(const nlohmann::json& object, SurfaceDepthStencil& state,
                                        uint8& reference)
     {
-        state.depthTestEnable = true;
-        state.depthCompareFunction = RenderBackendCompareOp::GreaterOrEqual;
+        state.depthCompareFunction = SurfaceCompareOp::GreaterOrEqual;
         if (object.contains("depthCompare") && !ReadSurfaceCompare(object["depthCompare"], state.depthCompareFunction)) { return false; }
         if (object.contains("depthWrite"))
         {
@@ -123,14 +122,10 @@ namespace MIKU
             if (!ReadSurfaceByte(stencil, "reference", reference) ||
                 !ReadSurfaceByte(stencil, "readMask", state.stencilReadMask) ||
                 !ReadSurfaceByte(stencil, "writeMask", state.stencilWriteMask)) { return false; }
-            if (stencil.contains("compare") && !ReadSurfaceCompare(stencil["compare"], state.frontFaceStencilCompareFunction)) { return false; }
-            if (stencil.contains("pass") && !ReadSurfaceStencilOp(stencil["pass"], state.frontFaceStencilPassOp)) { return false; }
-            if (stencil.contains("fail") && !ReadSurfaceStencilOp(stencil["fail"], state.frontFaceStencilFailOp)) { return false; }
-            if (stencil.contains("depthFail") && !ReadSurfaceStencilOp(stencil["depthFail"], state.frontFaceStencilDepthFailOp)) { return false; }
-            state.backFaceStencilCompareFunction = state.frontFaceStencilCompareFunction;
-            state.backFaceStencilPassOp = state.frontFaceStencilPassOp;
-            state.backFaceStencilFailOp = state.frontFaceStencilFailOp;
-            state.backFaceStencilDepthFailOp = state.frontFaceStencilDepthFailOp;
+            if (stencil.contains("compare") && !ReadSurfaceCompare(stencil["compare"], state.stencilCompare)) { return false; }
+            if (stencil.contains("pass") && !ReadSurfaceStencilOp(stencil["pass"], state.stencilPass)) { return false; }
+            if (stencil.contains("fail") && !ReadSurfaceStencilOp(stencil["fail"], state.stencilFail)) { return false; }
+            if (stencil.contains("depthFail") && !ReadSurfaceStencilOp(stencil["depthFail"], state.stencilDepthFail)) { return false; }
         }
         return true;
     }
@@ -140,7 +135,7 @@ namespace MIKU
         if (!object.is_object()) { return false; }
         if (object.contains("blend"))
         {
-            RenderBackendColorBlendAttachmentState blend;
+            SurfaceBlend blend;
             if (!ReadSurfaceBlend(object["blend"], blend)) { return false; }
             result.colorBlend = blend;
         }
@@ -172,7 +167,7 @@ namespace MIKU
             }
             if (prepass.contains("depthCompare") || prepass.contains("depthWrite") || prepass.contains("stencil"))
             {
-                RenderBackendDepthStencilStateDescription state;
+                SurfaceDepthStencil state;
                 uint8 reference = result.prepassStencilReference.value_or(0);
                 if (!ReadSurfaceDepthStencil(prepass, state, reference)) { return false; }
                 result.prepassDepthStencil = state;
@@ -181,7 +176,7 @@ namespace MIKU
         }
         if (object.contains("depthCompare") || object.contains("depthWrite") || object.contains("stencil"))
         {
-            RenderBackendDepthStencilStateDescription state;
+            SurfaceDepthStencil state;
             if (!ReadSurfaceDepthStencil(object, state, result.stencilReference)) { return false; }
             result.depthStencil = state;
         }

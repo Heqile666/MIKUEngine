@@ -1,6 +1,6 @@
 #include "mikupch.h"
 #include "SurfaceShaderReflection.h"
-#include "Rendering/Material/ShaderParameters.h"
+#include "Rendering/Shader/ShaderLayout.h"
 #include <windows.h>
 #include <oaidl.h>
 #include <dxcapi.h>
@@ -11,7 +11,7 @@ namespace MIKU
 {
     namespace
     {
-        bool CheckGlobalVariables(ID3D12ShaderReflectionConstantBuffer& globals, const ShaderParameterLayout& layout,
+        bool CheckGlobalVariables(ID3D12ShaderReflectionConstantBuffer& globals, const ShaderParameterLayout& layout, ShaderParameterUsage& usage,
                                   const std::filesystem::path& source, std::string* error)
         {
             D3D12_SHADER_BUFFER_DESC buffer{};
@@ -34,14 +34,16 @@ namespace MIKU
                     return Log::Error(source.u8string() + ": unsupported global '" + field.Name +
                         "'. Declare editable float, float2, float3 or float4 parameters at the top of the main HLSL file.", error);
                 }
+                usage.Mark(*parameter);
             }
             return true;
         }
     }
 
     bool ValidateSurfaceShaderReflection(IDxcContainerReflection& container, IDxcBlob& dxil,
-        const ShaderParameterLayout& layout, const std::filesystem::path& source, std::string* error)
+        const ShaderParameterLayout& layout, ShaderParameterUsage& usage, const std::filesystem::path& source, std::string* error)
     {
+        usage.mask.assign(layout.byteSize / 4, '0');
         UINT32 part = 0;
         Microsoft::WRL::ComPtr<ID3D12ShaderReflection> reflection;
         D3D12_SHADER_DESC shader{};
@@ -59,11 +61,11 @@ namespace MIKU
             {
                 ID3D12ShaderReflectionConstantBuffer* globals = reflection->GetConstantBufferByName(binding.Name);
                 if (!globals) { return Log::Error("Missing reflected global constants in " + source.u8string(), error); }
-                if (!CheckGlobalVariables(*globals, layout, source, error)) { return false; }
+                if (!CheckGlobalVariables(*globals, layout, usage, source, error)) { return false; }
                 continue;
             }
             // MeshSurface.hlsli supplies these bindings through the shared mesh root signature.
-            if ((binding.Type == D3D_SIT_CBUFFER && name == "draw") ||
+            if ((binding.Type == D3D_SIT_CBUFFER && name == "bindings" && binding.BindPoint == 999 && binding.Space == 0) ||
                 (binding.Type == D3D_SIT_SAMPLER && binding.Space == 0 && binding.BindCount == 1 &&
                  binding.BindPoint >= 100 && binding.BindPoint <= 110)) { continue; }
             const ShaderParameter* texture = layout.Find(name);
@@ -73,7 +75,11 @@ namespace MIKU
                 if ((type == ShaderParameterType::Texture2D && binding.Type == D3D_SIT_TEXTURE && binding.Dimension == D3D_SRV_DIMENSION_TEXTURE2D) ||
                     (type == ShaderParameterType::TextureCube && binding.Type == D3D_SIT_TEXTURE && binding.Dimension == D3D_SRV_DIMENSION_TEXTURECUBE) ||
                     (type == ShaderParameterType::Texture3D && binding.Type == D3D_SIT_TEXTURE && binding.Dimension == D3D_SRV_DIMENSION_TEXTURE3D) ||
-                    (type == ShaderParameterType::ByteAddressBuffer && binding.Type == D3D_SIT_BYTEADDRESS)) { continue; }
+                    (type == ShaderParameterType::ByteAddressBuffer && binding.Type == D3D_SIT_BYTEADDRESS))
+                {
+                    usage.Mark(*texture);
+                    continue;
+                }
             }
             return Log::Error(source.u8string() + ": unsupported resource '" + name +
                 "'. Declare editable texture or buffer inputs in the main HLSL file and use the shared scene samplers.", error);

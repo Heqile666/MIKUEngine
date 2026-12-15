@@ -10,10 +10,12 @@ namespace MIKU
     {
         if (diagnostic) { diagnostic->clear(); }
         const std::string extension = path.extension().u8string();
-        if (AssetFileExtensions::Equals(extension, ".gltf") || AssetFileExtensions::Equals(extension, ".glb"))
+        if (AssetFileExtensions::IsGltf(extension))
         {
             return LoadGltfScene(path, diagnostic);
         }
-        return LoadFbxSceneManifest(path, diagnostic);
+        if (AssetFileExtensions::Equals(extension, AssetFileExtensions::Json)) { return LoadFbxSceneManifest(path, diagnostic); }
+        if (diagnostic) { *diagnostic = "Unsupported mesh asset format: " + path.u8string(); }
+        return std::nullopt;
     }
 }

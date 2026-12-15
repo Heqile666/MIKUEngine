@@ -5,13 +5,23 @@
 namespace MIKU
 {
     RenderGraphResourcePool::RenderGraphResourcePool(RenderBackend* backend, uint32 frameCount)
-        : backend(backend), bufferUploader(frameCount)
+        : backend(backend), bufferUploader(frameCount), retiredTextures(frameCount)
     {
         if (!frameCount || !backend) { MIKU_CORE_ERROR("Render graph pool requires a backend and at least one frame slot"); }
     }
 
+    void RenderGraphResourcePool::RetireTexture(RenderBackendTextureHandle handle)
+    {
+        if (handle) { pendingTextures.push_back(handle); }
+    }
+
     RenderGraphResourcePool::~RenderGraphResourcePool()
     {
+        // A standalone pool may be destroyed without another BeginFrame. Drain once on shutdown.
+        for (const auto& slot : retiredTextures)
+        { pendingTextures.insert(pendingTextures.end(), slot.begin(), slot.end()); }
+        if (!pendingTextures.empty() && backend->FlushRenderDevices())
+        { for (const auto handle : pendingTextures) { backend->DestroyCompletedTexture(handle); } }
         for (RenderGraphPersistentTexture* texture : allocatedTextures)
         {
             if (texture->IsValid())
@@ -41,6 +51,10 @@ namespace MIKU
     bool RenderGraphResourcePool::BeginFrame(uint32 frameSlot)
     {
         if (!backend || frameSlot >= bufferUploader.size()) { return Log::Error("Invalid render graph frame slot"); }
+        auto& completed = retiredTextures[frameSlot];
+        for (const auto handle : completed) { backend->DestroyCompletedTexture(handle); }
+        completed.clear();
+        completed.swap(pendingTextures);
         bufferUploader[frameSlot].usedCount = 0;
         currentFrameIndex = frameSlot;
         ++frameNumber;

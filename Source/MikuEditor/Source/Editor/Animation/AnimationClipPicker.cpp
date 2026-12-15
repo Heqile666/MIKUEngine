@@ -1,6 +1,6 @@
 #include "AnimationEditor.h"
-#include "Editor/Content/AssetBrowser.h"
-#include "Editor/Scene/EditorSceneDocument.h"
+#include "Editor/ContentBrowser/AssetBrowser.h"
+#include "Editor/Document/EditorSceneDocument.h"
 #include "Engine/Scene/World.h"
 #include "Engine/AssetManagement/SkeletonAsset.h"
 #include <imgui.h>

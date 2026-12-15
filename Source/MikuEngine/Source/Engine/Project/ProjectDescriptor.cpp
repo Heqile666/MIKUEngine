@@ -1,6 +1,6 @@
 #include "mikupch.h"
 #include "ProjectDescriptor.h"
-#include "Engine/AssetManagement/AssetFileExtensions.h"
+#include "Foundation/Log/Log.h"
 #include <nlohmann/json.hpp>
 #include <algorithm>
 #include <cctype>
@@ -21,9 +21,11 @@ namespace MIKU
             return std::nullopt;
         }
 
-        bool IsProjectFile(const fs::path& path)
+        std::string ExtensionOf(const fs::path& path)
         {
-            return AssetFileExtensions::IsProject(path.extension().u8string());
+            auto ext = path.extension().u8string();
+            std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char c) { return char(std::tolower(c)); });
+            return ext;
         }
 
         bool ReadRelativePath(const nlohmann::json& data, const char* key, fs::path& path)
@@ -39,10 +41,10 @@ namespace MIKU
             std::error_code ec;
             for (fs::directory_iterator it(directory, ec), end; !ec && it != end; it.increment(ec))
             {
-                if (!IsProjectFile(it->path())) { continue; }
+                if (!ProjectDescriptor::IsProjectFile(it->path())) { continue; }
                 // During migration both names can exist beside one another. Opening the
                 // legacy descriptor explicitly still loads exactly that file.
-                if (AssetFileExtensions::PreferredForDisplay(it->path()) != it->path()) { continue; }
+                if (ProjectDescriptor::PreferredPath(it->path()) != it->path()) { continue; }
                 if (it->is_regular_file(ec)) { candidates.push_back(it->path()); }
                 if (ec) { break; }
             }
@@ -50,12 +52,28 @@ namespace MIKU
         }
     }
 
+    bool ProjectDescriptor::IsProjectFile(const fs::path& path)
+    {
+        const auto ext = ExtensionOf(path);
+        return ext == Extension || ext == LegacyExtension;
+    }
+
+    fs::path ProjectDescriptor::PreferredPath(const fs::path& path)
+    {
+        if (ExtensionOf(path) != LegacyExtension) { return path; }
+        auto modern = path;
+        modern.replace_extension(Extension);
+        std::error_code ec;
+        return fs::is_regular_file(modern, ec) ? modern : path;
+    }
+
     std::optional<ProjectDescriptor> ProjectDescriptor::Load(const fs::path& descriptorFile, std::string* error)
     {
         if (error) { error->clear(); }
         std::error_code ec;
-        const fs::path file = AssetFileExtensions::ResolveForRead(fs::absolute(descriptorFile, ec).lexically_normal());
+        fs::path file = fs::absolute(descriptorFile, ec).lexically_normal();
         if (ec) { return Failure("Cannot resolve project path: " + ec.message(), error); }
+        if (ExtensionOf(file) == LegacyExtension && !fs::exists(file, ec) && !ec) { file = PreferredPath(file); }
         if (!IsProjectFile(file)) { return Failure("Expected a .project file: " + file.u8string(), error); }
         std::ifstream input(file);
         if (!input) { return Failure("Cannot open project file: " + file.u8string(), error); }
@@ -71,18 +89,21 @@ namespace MIKU
         fs::path content, startup;
         if (!ReadRelativePath(data, "contentDirectory", content))
         { return Failure(prefix + "contentDirectory must be a nonempty relative path", error); }
-        if (!ReadRelativePath(data, "startupScene", startup))
-        { return Failure(prefix + "startupScene must be a nonempty relative path", error); }
+        if (!ReadRelativePath(data, "editorStartupMap", startup))
+        { return Failure(prefix + "editorStartupMap must be a nonempty relative path", error); }
         ProjectDescriptor result;
         result.name = name->get<std::string>();
         result.descriptorPath = file;
         result.rootDirectory = file.parent_path();
         result.contentDirectory = (result.rootDirectory / content).lexically_normal();
-        result.startupScene = AssetFileExtensions::ResolveForRead((result.contentDirectory / startup).lexically_normal());
+        result.editorStartupMap = (result.contentDirectory / startup).lexically_normal();
+        const auto relative = result.editorStartupMap.lexically_relative(result.contentDirectory);
+        if (relative.empty() || *relative.begin() == "..")
+        { return Failure(prefix + "editorStartupMap must be inside Content", error); }
         if (!fs::is_directory(result.contentDirectory, ec))
         { return Failure("Project content directory is unavailable: " + result.contentDirectory.u8string(), error); }
-        if (!fs::is_regular_file(result.startupScene, ec))
-        { return Failure("Project startup scene is unavailable: " + result.startupScene.u8string(), error); }
+        if (!fs::is_regular_file(result.editorStartupMap, ec))
+        { return Failure("Project startup map is unavailable: " + result.editorStartupMap.u8string(), error); }
         return result;
     }
 

@@ -5,7 +5,7 @@
 
 namespace MIKU
 {
-    class SceneRenderTarget;
+    class RenderTarget;
     struct MeshThumbnailGeometry;
 
     // Scene images are borrowed from the view. Created images belong to the caller
@@ -14,7 +14,7 @@ namespace MIKU
     {
     public:
         virtual ~EditorImages() = default;
-        virtual ImTextureRef GetSceneImage(const SceneRenderTarget& target) const = 0;
+        virtual ImTextureRef GetSceneImage(const RenderTarget& target) const = 0;
         virtual ImTextureRef CreateImage(const unsigned char* rgba, int width, int height) = 0;
         virtual ImTextureRef CreateMeshThumbnail(const MeshThumbnailGeometry& geometry, std::uint32_t size) = 0;
         virtual void ReleaseImage(ImTextureRef image) = 0;

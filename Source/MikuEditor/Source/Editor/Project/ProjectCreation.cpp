@@ -1,7 +1,7 @@
 #include "ProjectCreation.h"
 #include "Engine/AssetManagement/AssetFileExtensions.h"
 #include "Engine/Scene/EntityRegistry.h"
-#include "Engine/Scene/SceneWorldFile.h"
+#include "Engine/Scene/MapFile.h"
 #include "Foundation/IO/TextFile.h"
 #include "Foundation/Log/Log.h"
 #include <Windows.h>
@@ -34,7 +34,7 @@ namespace MIKU
         if (!location.is_absolute() || !fs::is_directory(location, ec))
         { error = "Choose an existing folder for the project location."; return false; }
         fs::path filename = name;
-        filename += AssetFileExtensions::Project;
+        filename += ProjectDescriptor::Extension;
         descriptor = (location / name / filename).lexically_normal();
         if (fs::exists(descriptor.parent_path(), ec) || ec)
         { error = "The project folder already exists or is unavailable. Choose another name or location."; return false; }
@@ -52,16 +52,6 @@ namespace MIKU
             if (it->is_directory(ec)) { fs::create_directory(target, ec); }
             else if (!ec)
             {
-                // Older editor builds copied templates into the same output directory.
-                if (AssetFileExtensions::Equals(target.extension().u8string(), AssetFileExtensions::LegacyShader))
-                {
-                    fs::path canonical = it->path();
-                    canonical.replace_extension(AssetFileExtensions::Shader);
-                    if (fs::exists(canonical, ec) && !ec) { continue; }
-                    canonical.replace_extension(AssetFileExtensions::ShaderSource);
-                    if (AssetFileExtensions::IsShaderAssetFile(canonical)) { continue; }
-                    target.replace_extension(AssetFileExtensions::Shader);
-                }
                 if (!ec) { fs::copy_file(it->path(), target, ec); }
             }
             if (ec) { break; }
@@ -91,7 +81,7 @@ namespace MIKU
         if (!fs::create_directory(staging, ec))
         { Log::Error("Cannot create a temporary project folder: " + staging.u8string() + " " + ec.message(), error); return std::nullopt; }
         const fs::path descriptorName = descriptorFile.filename();
-        const fs::path sceneKey = "Scenes/Untitled.scene";
+        const fs::path sceneKey = "Scenes/Untitled.map";
         const fs::path content = staging / "Content";
         const fs::path scene = content / sceneKey;
         fs::create_directories(scene.parent_path(), ec);
@@ -102,8 +92,8 @@ namespace MIKU
         {
             EntityRegistry empty;
             const nlohmann::json descriptor{{"version", 1}, {"name", name.u8string()}, {"contentDirectory", "Content"},
-                                            {"startupScene", sceneKey.generic_u8string()}};
-            ready = SaveSceneWorld(scene, empty, {}, error) &&
+                                            {"editorStartupMap", sceneKey.generic_u8string()}};
+            ready = SaveMap(scene, empty, error) &&
                     WriteTextFileAtomically(staging / descriptorName, descriptor.dump(2), error);
         }
         if (ready && MoveFileExW(staging.c_str(), destination.c_str(), MOVEFILE_WRITE_THROUGH))

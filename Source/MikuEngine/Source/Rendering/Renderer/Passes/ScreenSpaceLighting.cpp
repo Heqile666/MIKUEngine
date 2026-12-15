@@ -1,18 +1,49 @@
 #include "mikupch.h"
 #include "ScreenPass.h"
+#include "Shared/SceneDrawData.h"
 #include "Rendering/Renderer/SceneRenderer.h"
-#include "Rendering/Renderer/SceneRendering.h"
 
 namespace MIKU
 {
-    void SceneRenderer::RenderScreenSpaceLighting(SceneRenderContext& context) const
+    static void BindOcclusionCapsules(RenderGraph& graph, const Scene& scene, ScenePassInputs& inputs)
     {
-        if (!context.textures.lighting) { return; }
-        const RenderScene& scene = *context.view.GetRenderScene();
-        const uint32 scale = context.settings.lightingDownsample;
-        const glm::uvec2 extent{(std::max)(context.view.displayWidth / scale, 1u), (std::max)(context.view.displayHeight / scale, 1u)};
-        const AuthoredScreenPassInputs inputs{{}, {}, context.textures.depth, context.textures.normals, {}, context.shadows.depth, {}, extent};
-        if (!AddScreenPass(context, "LightAccumulation", scene.GetLightingShader(), scene.GetLightingParameters(), inputs, context.textures.lighting))
-        { context.valid = false; }
+        std::vector<SceneShader::SceneOcclusionCapsule> capsules;
+        for (const auto* primitive : scene.GetPrimitives())
+        {
+            if (!primitive->visible || !primitive->castsShadow || primitive->occlusionCapsules.empty() ||
+                primitive->meshBatches.empty()) { continue; }
+            for (size_t i = 0; i < primitive->InstanceCount(); ++i)
+            {
+                const auto world = primitive->InstanceToWorld(i);
+                const float scale = (std::max)({glm::length(glm::vec3(world[0])), glm::length(glm::vec3(world[1])),
+                                                glm::length(glm::vec3(world[2]))});
+                if (!(scale > 0.f)) { continue; }
+                for (const auto& shape : primitive->occlusionCapsules)
+                {
+                    if (!shape.IsValid() || shape.strength == 0.f) { continue; }
+                    capsules.push_back({glm::vec3(world * glm::vec4(shape.start, 1.f)), shape.radius * scale,
+                                        glm::vec3(world * glm::vec4(shape.end, 1.f)), shape.range, shape.strength});
+                }
+            }
+        }
+        if (capsules.empty()) { return; }
+        inputs.occlusionCapsuleCount = static_cast<uint32>(capsules.size());
+        const auto desc = RenderBackendBufferDescription::Create(sizeof(SceneShader::SceneOcclusionCapsule),
+            inputs.occlusionCapsuleCount, RenderBackendBufferCreateFlags::StructuredBuffer | RenderBackendBufferCreateFlags::ShaderResource);
+        inputs.occlusionCapsules = graph.CreateBuffer(desc, "OcclusionCapsules");
+        graph.UploadBufferDeferred(inputs.occlusionCapsules, capsules.data(), desc.size, RenderGraphSourceDataLifetimeHint::OnlyValidNow);
+    }
+
+    void SceneRenderer::RenderScreenSpaceLighting(RenderGraph& graph)
+    {
+        if (!textures.lighting) { return; }
+        const Scene& scene = *view.GetScene();
+        ScenePassInputs inputs{};
+        inputs.depth = textures.depth;
+        inputs.normals = textures.normals;
+        inputs.shadowDepth = shadows.depth;
+        BindOcclusionCapsules(graph, scene, inputs);
+        if (!AddScreenPass(graph, "LightAccumulation", scene.GetEnvironment().lighting, inputs, textures.lighting))
+        { valid = false; }
     }
 }

@@ -2,7 +2,7 @@
 #include "AnimationPreviewMode.h"
 #include "Engine/Animation/AnimationClip.h"
 #include "Engine/Animation/AnimationFrameGrid.h"
-#include "MmdMotionImport.h"
+#include "Editor/Content/MmdMotionImport.h"
 #include "Engine/Scene/EntityRegistry.h"
 #include <imgui.h>
 #include <filesystem>

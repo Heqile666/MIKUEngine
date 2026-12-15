@@ -33,6 +33,8 @@ project "MikuEditor"
 
     links {
         "MikuEngine",
+        "MikuRendering",
+        "MikuFoundation",
         "imgui",
         "%{Lib.GLFW}",
         "gdi32",

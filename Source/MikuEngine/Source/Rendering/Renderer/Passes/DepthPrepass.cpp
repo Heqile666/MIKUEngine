@@ -1,39 +1,39 @@
 #include "mikupch.h"
 #include "Rendering/Renderer/SceneRenderer.h"
-#include "Rendering/Renderer/SceneRendering.h"
 
 namespace MIKU
 {
-    void SceneRenderer::RenderPrePass(SceneRenderContext& context) const
+    void SceneRenderer::RenderPrePass(RenderGraph& graph)
     {
-        if (!context.depthPrepass) { return; }
-        const uint32 width = context.view.displayWidth;
-        const uint32 height = context.view.displayHeight;
-        const std::shared_ptr<const MeshDrawList> meshes = context.meshes;
-        context.graph.AddPass("DepthPrepass", RenderGraphPassFlags::Graphics, [&](RenderGraphBuilder& builder) {
+        if (!depthPrepass) { return; }
+        const uint32 width = view.displayWidth;
+        const uint32 height = view.displayHeight;
+        const std::shared_ptr<const MeshDrawList> meshes = meshDraws;
+        graph.AddPass("DepthPrepass", RenderGraphPassFlags::Graphics, [&](RenderGraphBuilder& builder) {
             meshes->DeclareDepthReads(builder);
             builder.SetRenderArea(0, 0, width, height);
-            builder.SetRenderTargetBinding(0, context.textures.normals,
+            builder.SetRenderTargetBinding(0, textures.normals,
                 RenderBackendRenderPassLoadOperation::Clear, RenderBackendRenderPassStoreOperation::Store);
-            builder.SetDepthStencilBinding(context.textures.depthStencil,
+            builder.SetDepthStencilBinding(textures.depthStencil,
                 RenderBackendRenderPassLoadOperation::Clear, RenderBackendRenderPassStoreOperation::Store,
-                context.textures.hasStencil ? RenderBackendRenderPassLoadOperation::Clear : RenderBackendRenderPassLoadOperation::None,
-                context.textures.hasStencil ? RenderBackendRenderPassStoreOperation::Store : RenderBackendRenderPassStoreOperation::None,
-                context.textures.hasStencil ? RenderBackendDepthStencilAccessType::DepthWrite_StencilWrite : RenderBackendDepthStencilAccessType::DepthWrite_StencilNoAccess);
+                textures.hasStencil ? RenderBackendRenderPassLoadOperation::Clear : RenderBackendRenderPassLoadOperation::None,
+                textures.hasStencil ? RenderBackendRenderPassStoreOperation::Store : RenderBackendRenderPassStoreOperation::None,
+                textures.hasStencil ? RenderBackendDepthStencilAccessType::DepthWrite_StencilWrite : RenderBackendDepthStencilAccessType::DepthWrite_StencilNoAccess);
             return [width, height, meshes](RenderBackendCommandList& commands, const RenderGraphResourceRegistry& registry) {
                 SetSceneViewport(commands, width, height);
-                meshes->DrawDepthNormals(commands, registry);
+                meshes->DrawDepth(commands, registry);
             };
         });
-        if (context.textures.separateDepth)
+        if (textures.separateDepth)
         {
-            const SceneTextures textures = context.textures;
-            context.graph.AddPass("SceneDepthResolve", RenderGraphPassFlags::Copy, [=](RenderGraphBuilder& builder) {
-                builder.ReadTexture(textures.depthStencil, RenderBackendResourceState::CopySrc);
-                builder.WriteTexture(textures.depth, RenderBackendResourceState::CopyDst);
-                return [=](RenderBackendCommandList& commands, const RenderGraphResourceRegistry& registry) {
-                    commands.CopyTexture2D(registry.GetRenderBackendTextureHandle(textures.depthStencil), {0, 0}, 0,
-                        registry.GetRenderBackendTextureHandle(textures.depth), {0, 0}, 0, {width, height});
+            const auto source = textures.depthStencil;
+            const auto target = textures.depth;
+            graph.AddPass("SceneDepthResolve", RenderGraphPassFlags::Copy, [=](RenderGraphBuilder& builder) {
+                builder.ReadTexture(source, RenderBackendResourceState::CopySrc);
+                builder.WriteTexture(target, RenderBackendResourceState::CopyDst);
+                return [source, target, width, height](RenderBackendCommandList& commands, const RenderGraphResourceRegistry& registry) {
+                    commands.CopyTexture2D(registry.GetRenderBackendTextureHandle(source), {0, 0}, 0,
+                        registry.GetRenderBackendTextureHandle(target), {0, 0}, 0, {width, height});
                 };
             });
         }

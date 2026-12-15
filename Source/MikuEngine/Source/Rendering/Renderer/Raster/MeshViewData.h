@@ -1,0 +1,65 @@
+#pragma once
+#include "Rendering/Renderer/Mesh/MeshBatch.h"
+#include "MeshDrawCommand.h"
+#include "Rendering/RenderGraph/RenderGraphParameters.h"
+#include <map>
+
+namespace MIKU
+{
+    class RenderGraph;
+    class SceneView;
+    class ShaderLibrary;
+    struct SceneTextures;
+    struct SceneShadowData;
+    struct PrimitiveSceneProxy;
+
+    // Within a pass, each surface resolves to exactly one program entry. Offsets are
+    // local to this pass so a depth-only entry never imports a color-only texture.
+    struct MeshPassBindings
+    {
+        RenderGraphParameters block;
+        std::map<uint64, uint32> offsets;
+
+        bool Bind(RenderGraph& graph, const SurfaceBinding& surface, MeshDrawCommand* draw, uint32 instances);
+    };
+
+    // Per-view lifetime. All shadow faces and the camera reference the same instance, mesh input
+    // and draw buffers. A run is keyed by its original first instance, even after culling.
+    struct MeshViewData
+    {
+        const SceneView& view;
+        const ShaderLibrary& shaders;
+        const SceneTextures& textures;
+        const SceneShadowData& shadows;
+        bool depthPrepass;
+
+        struct Instance
+        {
+            glm::mat4 world;
+            bool mirrored;
+        };
+        struct Section
+        {
+            const PrimitiveSceneProxy* primitive;
+            const MeshBatch* batch;
+            uint32 instanceBase, boundsBase;
+            uint32 inputOffset = UINT32_MAX;
+        };
+        struct Bounds
+        {
+            glm::vec3 center, extent;
+            uint32 record = UINT32_MAX;
+        };
+        std::vector<Instance> instances;
+        std::vector<Section> sections;
+        std::vector<Bounds> bounds;
+        std::vector<uint32> transformIndices, meshInputBindings;
+        RenderGraphParameters transforms, records, meshInputs;
+        MeshPassBindings shadowBindings;
+        RenderGraphBufferHandle shadowPass;
+
+        bool Gather();
+        bool GetRecord(RenderGraph& graph, Section& section, uint32 first, uint32& index);
+        RenderGraphBufferHandle Upload(RenderGraph& graph);
+    };
+}

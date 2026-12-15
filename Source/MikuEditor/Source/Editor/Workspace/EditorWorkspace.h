@@ -20,7 +20,6 @@ namespace MIKU
         std::uint64_t frameDrawCalls = 0;
         std::uint64_t viewportDrawCalls = 0;
         std::string sceneName;
-        std::filesystem::path primaryMesh;
         WorkspacePanels panels;
         EditorShortcuts shortcuts;
         const std::vector<std::filesystem::path>* recentScenes = nullptr;

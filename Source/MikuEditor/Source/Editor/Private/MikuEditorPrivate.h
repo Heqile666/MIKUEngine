@@ -2,13 +2,13 @@
 #include "Framework/Diagnostics/FrameTimings.h"
 #include "Editor/MikuEditor.h"
 #include "Foundation/FundamentalTypes.h"
-#include "Rendering/Renderer/SceneRenderTarget.h"
-#include "Framework/Viewport/EditorCamera.h"
+#include "Rendering/Renderer/Resources/RenderTarget.h"
+#include "Editor/Viewport/EditorViewport.h"
 #include "Editor/Viewport/ViewportTools.h"
 #include "Editor/Workspace/EditorSession.h"
 #include "Framework/Diagnostics/OutputLog.h"
 #include "Editor/Workspace/WorkspacePanels.h"
-#include "Editor/Scene/EditorSceneHistory.h"
+#include "Editor/Document/EditorSceneHistory.h"
 #include <filesystem>
 #include <chrono>
 #include <memory>
@@ -21,6 +21,7 @@ namespace MIKU
     class ProjectBrowser;
     struct ProjectDescriptor;
     class MikuEngine;
+    class Renderer;
     class World;
     class EditorSceneDocument;
     class EditorPresentation;
@@ -48,7 +49,7 @@ namespace MIKU
         FrameResult TickFrame(bool capture);
         bool InitializeWindow(const WindowCreateInfo& info, uint32 framesInFlight, bool withUi);
         bool ChooseStartupProject(ProjectBrowser& browser, std::optional<ProjectDescriptor>& selected);
-        bool LoadStartupScene(const std::string& projectName);
+        bool LoadStartupMap(const std::string& projectName);
         void ApplySceneFileAction(SceneFileAction action);
         void RequestSceneChange(SceneFileAction action, const std::filesystem::path& path = {});
         bool ExecuteSceneChange(SceneFileAction action, const std::filesystem::path& path);
@@ -91,6 +92,7 @@ namespace MIKU
         bool RenderView(bool acceptCameraInput, float viewportHeight, bool studio = false, glm::mat3* rotation = nullptr);
         bool glfwInitialized = false;
         MikuEngine* engine = nullptr;
+        Renderer* renderer = nullptr;
         std::unique_ptr<Window> window;
         std::unique_ptr<World> world;
         std::unique_ptr<EditorSceneDocument> document;
@@ -106,8 +108,8 @@ namespace MIKU
         uint64 lastViewportDrawCalls = 0;
         bool draggingViewport = false;
         bool showGroundGrid = true;
-        SceneRenderTarget displayTexture;
-        EditorCamera editorCamera;
+        RenderTarget displayTexture;
+        EditorViewport viewport;
         glm::vec3 boundsMin{}, boundsMax{};
         std::filesystem::path scenePath;
         std::string sceneFileStatus;

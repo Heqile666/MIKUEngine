@@ -4,19 +4,11 @@
 
 namespace MIKU
 {
-    static LinearArena standaloneArena("Standalone", DefaultFrameArenaBytes);
-    LinearArena* GArena = &standaloneArena;
-
     FrameArenaPool::FrameArenaPool(uint32 frameCount, uint64 bytesPerSlot)
         : arenas(frameCount), bytesPerSlot(bytesPerSlot)
     {
         if (!frameCount || !bytesPerSlot) { MIKU_CORE_ERROR("Frame arena count and size must be positive"); return; }
         BeginFrame(0);
-    }
-
-    void SetCurrentFrameArena(LinearArena* arena)
-    {
-        GArena = arena ? arena : &standaloneArena;
     }
 
     LinearArena* FrameArenaPool::BeginFrame(uint32 frameSlot)

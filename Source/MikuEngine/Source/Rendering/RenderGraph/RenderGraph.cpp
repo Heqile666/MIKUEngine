@@ -1,5 +1,7 @@
 #include "mikupch.h"
 #include "RenderGraph.h"
+#include <algorithm>
+#include <unordered_map>
 #include "Private/RenderGraphPass.h"
 #include "Private/RenderGraphResources.h"
 
@@ -31,7 +33,6 @@ namespace MIKU
     {
         pass->executeCallback = std::move(execute);
         passes.push_back(pass);
-        nodes.push_back(pass);
     }
 
     std::string RenderGraph::Graphviz() const
@@ -62,7 +63,6 @@ namespace MIKU
         RenderGraphTexture* texture = AllocObject<RenderGraphTexture>(name, desc);
         if (!texture) { return RenderGraphTextureHandle::Null; }
         textures.push_back(texture);
-        nodes.push_back(texture);
         return handle;
     }
 
@@ -73,7 +73,6 @@ namespace MIKU
         RenderGraphBuffer* buffer = AllocObject<RenderGraphBuffer>(name, desc);
         if (!buffer) { return RenderGraphBufferHandle::Null; }
         buffers.push_back(buffer);
-        nodes.push_back(buffer);
         return handle;
     }
 
@@ -113,6 +112,8 @@ namespace MIKU
             {
                 packedBytes += bufferUploadJobs[end++].size;
             }
+            if (destination->IsCulled()) { first = end; continue; }
+            uploadBytes += packedBytes;
             RenderGraphStagingBuffer* staging = resourcePool->AllocateStagingBuffer(packedBytes);
             if (!staging) { return false; }
             void* mapped = nullptr;
@@ -148,32 +149,75 @@ namespace MIKU
         return commandList.IsValid();
     }
 
-    //RenderGraphTextureSRVHandle RenderGraph::CreateSRV(RenderGraphTextureHandle texture, const RenderGraphTextureSRVDesc& desc)
-    //{
-    //    uint32 index = (uint32)textureSRVs.size();
-    //    RenderGraphTextureSRVHandle handle = RenderGraphTextureSRVHandle(index, 0);
-    //    RenderGraphTextureSRV* srv = AllocObject<RenderGraphTextureSRV>(texture, desc);
-    //    textureSRVs.push_back(srv);
-    //    return handle;
-    //}
-    //
-    //RenderGraphTextureUAVHandle RenderGraph::CreateUAV(RenderGraphTextureHandle texture, uint32 mipLevel)
-    //{
-    //    uint32 index = (uint32)textureUAVs.size();
-    //    RenderGraphTextureUAVHandle handle = RenderGraphTextureUAVHandle(index, 0);
-    //    RenderGraphTextureUAV* uav = AllocObject<RenderGraphTextureUAV>(texture, mipLevel);
-    //    textureUAVs.push_back(uav);
-    //    return handle;
-    //}
-    //
-    //RenderGraphBufferUAVHandle RenderGraph::CreateUAV(RenderGraphBufferHandle buffer)
-    //{
-    //    uint32 index = (uint32)bufferUAVs.size();
-    //    RenderGraphBufferUAVHandle handle = RenderGraphBufferUAVHandle(index, 0);
-    //    RenderGraphBufferUAV* uav = AllocObject<RenderGraphBufferUAV>(buffer);
-    //    bufferUAVs.push_back(uav);
-    //    return handle;
-    //}
+    RenderGraphBufferHandle RenderGraph::CreateParameterBuffer(RenderGraphParameters data, const char* name, uint32 stride)
+    {
+        const uint64 bytes = data.words.size() * sizeof(uint32);
+        if (!bytes || bytes > UINT32_MAX || (stride && (stride % 4 || bytes % stride)))
+        { valid = Log::Error(std::string("Invalid parameter block: ") + name); return {}; }
+        std::sort(data.bindings.begin(), data.bindings.end(),
+            [](const auto& a, const auto& b) { return a.byteOffset < b.byteOffset; });
+        uint32 previousOffset = UINT32_MAX;
+        for (const auto& binding : data.bindings)
+        {
+            if (binding.byteOffset % 4 || binding.byteOffset >= bytes || binding.byteOffset == previousOffset ||
+                bool(binding.buffer) == bool(binding.texture) ||
+                (binding.buffer && binding.access == RenderGraphParameters::Access::ReadOnlyDepth))
+            { valid = Log::Error(std::string("Invalid binding in ") + name); return {}; }
+            previousOffset = binding.byteOffset;
+            const bool write = binding.access == RenderGraphParameters::Access::UAV;
+            if (binding.texture)
+            {
+                if (!Validate(binding.texture)) { return {}; }
+                const auto& desc = GetTextureDesc(binding.texture);
+                const auto flag = write ? RenderBackendTextureCreateFlags::UnorderedAccess : RenderBackendTextureCreateFlags::ShaderResource;
+                if (!EnumClassHasFlags(desc.flags, flag) || ((write || binding.mip != UINT32_MAX) && binding.mip >= desc.mipLevelCount))
+                { valid = Log::Error(std::string("Invalid texture use in ") + name); return {}; }
+            }
+            else
+            {
+                if (!Validate(binding.buffer)) { return {}; }
+                const auto flag = write ? RenderBackendBufferCreateFlags::UnorderedAccess : RenderBackendBufferCreateFlags::ShaderResource;
+                if (!EnumClassHasFlags(GetBufferDesc(binding.buffer).flags, flag))
+                { valid = Log::Error(std::string("Invalid buffer use in ") + name); return {}; }
+            }
+        }
+        auto flags = RenderBackendBufferCreateFlags::ShaderResource;
+        if (stride) { flags = flags | RenderBackendBufferCreateFlags::StructuredBuffer; }
+        else { stride = sizeof(uint32); }
+        const auto buffer = CreateBuffer(RenderBackendBufferDescription::Create(stride, uint32(bytes / stride), flags), name);
+        if (buffer) { buffers[buffer.GetIndex()]->parameters = std::make_unique<RenderGraphParameters>(std::move(data)); }
+        return buffer;
+    }
+
+    bool RenderGraph::ResolveParameterBuffers()
+    {
+        const RenderGraphResourceRegistry registry(this, nullptr);
+        for (auto* buffer : buffers)
+        {
+            if (!buffer->live || !buffer->parameters) { continue; }
+            auto& parameters = *buffer->parameters;
+            for (const auto& binding : parameters.bindings)
+            {
+                const bool write = binding.access == RenderGraphParameters::Access::UAV;
+                int32 index = -1;
+                if (binding.texture)
+                {
+                    index = write ? registry.GetTextureUAVBindlessResourceDescriptorIndex(binding.texture, binding.mip) :
+                        binding.mip == UINT32_MAX ? registry.GetTextureSRVBindlessResourceDescriptorIndex(binding.texture) :
+                                                   registry.GetTextureSRVBindlessResourceDescriptorIndex(binding.texture, binding.mip);
+                }
+                else
+                {
+                    index = write ? registry.GetBufferUAVBindlessResourceDescriptorIndex(binding.buffer) :
+                                    registry.GetBufferSRVBindlessResourceDescriptorIndex(binding.buffer);
+                }
+                if (index < 0) { return Log::Error("Unavailable descriptor in " + buffer->name); }
+                parameters.words[binding.byteOffset / sizeof(uint32)] = static_cast<uint32>(index);
+            }
+            bufferUploadJobs.push_back({buffer, parameters.words.data(), buffer->GetDesc().size, 0});
+        }
+        return true;
+    }
 
     RenderGraphTextureHandle RenderGraph::FindExternalTexture(RenderBackendTextureHandle renderBackendTexture)
     {
@@ -228,7 +272,6 @@ namespace MIKU
         texture->SetInternalTexture(externalTexture, initialState);
         texture->finalState = finalState;
 
-        nodes.push_back(texture);
         textures.push_back(texture);
         importedTextures.emplace(renderBackendTextureHandle.ToUnit64(), handle);
 
@@ -266,7 +309,6 @@ namespace MIKU
         buffer->SetInternalBuffer(externalBuffer, externalBuffer->state);
         buffer->finalState = state;
 
-        nodes.push_back(buffer);
         buffers.push_back(buffer);
         importedBuffers.emplace(renderBackendBufferHandle.ToUnit64(), handle);
 
@@ -279,7 +321,6 @@ namespace MIKU
         {
             RenderGraphTexture* texture = textures[handle.GetIndex()];
             texture->exported = true;
-            texture->NeverCull();
 
             assert(!texture->IsImported());
 
@@ -298,7 +339,6 @@ namespace MIKU
         {
             RenderGraphBuffer* buffer = buffers[handle.GetIndex()];
             buffer->exported = true;
-            buffer->NeverCull();
 
             assert(!buffer->IsImported());
 
@@ -323,35 +363,63 @@ namespace MIKU
 
     bool RenderGraph::Compile()
     {
-        if (passes.empty())
+        // The most recent writer is the version visible at this point in submission order.
+        // Load and in-place operations consume the old version before publishing a new one.
+        std::unordered_map<RenderGraphNode*, RenderGraphPass*> version;
+        for (auto* texture : textures)
         {
-            return false;
+            texture->live = texture->IsImported() || texture->IsExported();
+            if (texture->IsImported()) { version.emplace(texture, nullptr); }
         }
-
-        // Push nodes with a 0 reference count on a stack.
-        std::vector<RenderGraphNode*> nodesToCull;
-        for (RenderGraphNode* node : nodes)
+        for (auto* buffer : buffers)
         {
-            if (node->GetReferenceCount() == 0)
+            buffer->live = buffer->IsImported() || buffer->IsExported();
+            if (buffer->IsImported() || buffer->parameters) { version.emplace(buffer, nullptr); }
+        }
+        for (const auto& upload : bufferUploadJobs) { version.emplace(upload.buffer, nullptr); }
+
+        std::vector<std::vector<RenderGraphPass*>> producers(passes.size());
+        for (size_t i = 0; i < passes.size(); ++i)
+        {
+            auto* pass = passes[i];
+            pass->live = EnumClassHasFlags(pass->flags, RenderGraphPassFlags::NeverGetCulled);
+            for (auto* input : pass->inputs)
             {
-                nodesToCull.push_back(node);
+                const auto prior = version.find(input);
+                if (prior == version.end())
+                { return valid = Log::Error("Read before write in " + pass->name + ": " + input->name); }
+                if (prior->second) { producers[i].push_back(prior->second); }
             }
-        }
-
-        while (!nodesToCull.empty())
-        {
-            RenderGraphNode* node = nodesToCull.back();
-            nodesToCull.pop_back();
-            for (RenderGraphNode* input : node->inputs)
+            for (auto* output : pass->outputs)
             {
-                input->referenceCount--;
-                if (input->GetReferenceCount() == 0)
-                {
-                    nodesToCull.push_back(input);
-                }
+                auto* resource = static_cast<RenderGraphResource*>(output);
+                if (resource->IsImported()) { pass->live = true; }
+                version[output] = pass;
             }
+            for (const auto& target : pass->renderTargetBindings)
+            {
+                if (target.texture && target.storeOperation != RenderBackendRenderPassStoreOperation::Store)
+                { version.erase(textures[target.texture.GetIndex()]); }
+            }
+            const auto& ds = pass->depthStencilBinding;
+            if (ds.texture && ds.depthStoreOperation != RenderBackendRenderPassStoreOperation::Store &&
+                ds.stencilStoreOperation != RenderBackendRenderPassStoreOperation::Store)
+            { version.erase(textures[ds.texture.GetIndex()]); }
+        }
+        for (const auto& [node, writer] : version)
+        {
+            if (writer && static_cast<RenderGraphResource*>(node)->IsExported()) { writer->live = true; }
         }
 
+        culledPassCount = 0;
+        for (size_t i = passes.size(); i-- > 0;)
+        {
+            auto* pass = passes[i];
+            if (!pass->live) { ++culledPassCount; continue; }
+            for (auto* dependency : producers[i]) { dependency->live = true; }
+            for (auto* input : pass->inputs) { input->live = true; }
+            for (auto* output : pass->outputs) { output->live = true; }
+        }
         return true;
     }
 
@@ -380,7 +448,6 @@ namespace MIKU
             std::destroy_at(buffer);
         }
 
-        nodes.clear();
         passes.clear();
         textures.clear();
         buffers.clear();
@@ -389,6 +456,8 @@ namespace MIKU
         exportedTextures.clear();
         exportedBuffers.clear();
         bufferUploadJobs.clear();
+        culledPassCount = 0;
+        uploadBytes = 0;
         blackboard.Clear();
         valid = arena && resourcePool && resourcePool->IsValid();
     }
@@ -399,14 +468,11 @@ namespace MIKU
 
         if (!valid || !commandList.IsValid()) { return false; }
 
-        //if (!Compile())
-        //{
-        //    return;
-        //}
+        if (!Compile()) { return false; }
 
         for (RenderGraphTexture* texture : textures)
         {
-            if (/* !texture->IsCulled() && */!texture->IsImported() && !texture->HasInternalTexture())
+            if (!texture->IsCulled() && !texture->IsImported() && !texture->HasInternalTexture())
             {
                 RenderGraphPersistentTexture* newTexture = resourcePool->AllocateTexture(texture->GetDesc(), texture->GetName());
                 if (!newTexture) { valid = false; return false; }
@@ -418,7 +484,7 @@ namespace MIKU
 
         for (RenderGraphBuffer* buffer : buffers)
         {
-            if (/* !buffer->IsCulled() && */!buffer->IsImported() && !buffer->HasInternalBuffer())
+            if (!buffer->IsCulled() && !buffer->IsImported() && !buffer->HasInternalBuffer())
             {
                 RenderGraphPersistentBuffer* newBuffer = resourcePool->AllocateBuffer(buffer->GetDesc(), buffer->GetName());
                 if (!newBuffer) { valid = false; return false; }
@@ -429,14 +495,11 @@ namespace MIKU
             }
         }
 
-        if (!ExecuteBufferUploadJobs(commandList)) { valid = false; return false; }
+        if (!ResolveParameterBuffers() || !ExecuteBufferUploadJobs(commandList)) { valid = false; return false; }
 
         for (RenderGraphPass* pass : passes)
         {
-            //if (pass->IsCulled())
-            //{
-            //    continue;
-            //}
+            if (pass->IsCulled()) { continue; }
 
             RenderGraphPassFlags passFlags = pass->GetFlags();
             pass->barriers.clear();
@@ -583,7 +646,7 @@ namespace MIKU
 
         for (RenderGraphTexture* texture : textures)
         {
-            if (texture->intermediateState != texture->finalState)
+            if (!texture->IsCulled() && texture->intermediateState != texture->finalState)
             {
                 std::array<RenderBackendBarrier, 1> barriers =
                 {
@@ -602,7 +665,7 @@ namespace MIKU
 
         for (RenderGraphBuffer* buffer : buffers)
         {
-            if (buffer->intermediateState != buffer->finalState)
+            if (!buffer->IsCulled() && buffer->intermediateState != buffer->finalState)
             {
                 RenderBackendBarrier barrier(buffer->GetRenderBackendBufferHandle(),
                     RenderBackendBufferSubresourceRange::Whole, buffer->intermediateState, buffer->finalState);
@@ -612,8 +675,8 @@ namespace MIKU
         }
 
         if (!commandList.IsValid()) { valid = false; return false; }
-        for (RenderGraphTexture* texture : textures) { texture->internalTexture->state = texture->intermediateState; }
-        for (RenderGraphBuffer* buffer : buffers) { buffer->internalBuffer->state = buffer->intermediateState; }
+        for (RenderGraphTexture* texture : textures) { if (texture->live) { texture->internalTexture->state = texture->intermediateState; } }
+        for (RenderGraphBuffer* buffer : buffers) { if (buffer->live) { buffer->internalBuffer->state = buffer->intermediateState; } }
 
         for (RenderGraphExportedTexture& textureToExport : exportedTextures)
         {

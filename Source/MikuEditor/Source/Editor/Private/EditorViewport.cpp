@@ -1,13 +1,12 @@
 #include "MikuEditorPrivate.h"
-#include "Editor/Content/AssetDragDrop.h"
-#include "Engine/Core/MikuEngine.h"
-#include "Engine/Core/RenderSystem.h"
+#include "Framework/UI/AssetDragDrop.h"
+#include "Rendering/Renderer.h"
 #include "Engine/Scene/World.h"
 #include "Foundation/Log/Log.h"
 #include "Foundation/Mathematics/MathUtility.h"
 #include "Framework/Presentation/EditorPresentation.h"
-#include "Rendering/Renderer/SceneView.h"
-#include "Editor/Scene/EditorSceneDocument.h"
+#include "Rendering/Renderer/View/SceneView.h"
+#include "Editor/Document/EditorSceneDocument.h"
 #include "Editor/Scene/ScenePanels.h"
 #include "Framework/UI/EditorImages.h"
 #include "Framework/UI/EditorTheme.h"
@@ -20,9 +19,32 @@
 
 namespace MIKU
 {
+    std::optional<SceneView> EditorViewport::Draw(Renderer& renderer, const World& world, const RenderTarget& target,
+                                                  const SceneCameraPose* sceneCamera, SceneViewMode mode, SceneViewEnvironment environment,
+                                                  bool useHistory, uint64* drawCalls) const
+    {
+        SceneViewDescription desc{};
+        desc.cameraPosition = sceneCamera ? sceneCamera->position : camera.position;
+        desc.cameraForwardVector = sceneCamera ? sceneCamera->forward : camera.forward;
+        desc.cameraUpVector = sceneCamera ? sceneCamera->up : camera.up;
+        desc.verticalFOV = sceneCamera ? glm::radians(sceneCamera->verticalFovDegrees) : camera.verticalFOV;
+        desc.nearClippingPlane = sceneCamera ? sceneCamera->nearClip : camera.nearClippingPlane;
+        desc.farClippingPlane = sceneCamera ? sceneCamera->farClip : camera.farClippingPlane;
+        desc.projectionOffset = sceneCamera ? sceneCamera->projectionOffset : camera.projectionOffset;
+        desc.orthographicHeight = sceneCamera ? 0.f : camera.OrthographicHeight();
+        desc.viewMode = mode;
+        desc.environment = environment;
+        desc.SetRenderTarget(target);
+        desc.aspectRatio = float(desc.displayWidth) / desc.displayHeight;
+        if (!useHistory) { desc.viewState = nullptr; }
+        auto family = world.BuildViewFamily({desc});
+        if (!renderer.RenderViewFamily(family, drawCalls)) { return std::nullopt; }
+        return family.GetViews().front();
+    }
+
     bool MikuEditor::Impl::EnsureDisplaySize(uint32 width, uint32 height)
     {
-        return engine->GetSubsystem<RenderSystem>()->ResizeSceneTarget(displayTexture, width, height, "EditorDisplay") ||
+        return renderer->ResizeSceneTarget(displayTexture, width, height, "EditorDisplay") ||
                Log::Error("Cannot allocate the viewport texture");
     }
 
@@ -70,7 +92,7 @@ namespace MIKU
         if (visible)
         {
             const glm::vec3 focus = (boundsMin + boundsMax) * 0.5f;
-            viewportTools.DrawToolbar(editorCamera, *scenePanels, world->GetEntityRegistry(), focus, showGroundGrid,
+            viewportTools.DrawToolbar(viewport.camera, *scenePanels, world->GetEntityRegistry(), focus, showGroundGrid,
                                       session.shortcuts.Get(EditorShortcut::GameView));
             const ImVec2 available = ImGui::GetContentRegionAvail();
             const ImVec2 scale = GetWindowFramebufferScale();
@@ -117,7 +139,7 @@ namespace MIKU
                     {
                         NotifySceneEdited();
                     }
-                    if (!droppedModel.empty() && IsValidMeshAssetKey(droppedModel))
+                    if (!droppedModel.empty() && IsValidAssetKey(droppedModel))
                     {
                         const glm::vec3 at = viewportTools.Placement(*world, ImGui::GetMousePos(),focus);
                         const SceneEntity added = document->AddModel(std::filesystem::u8path(droppedModel),at);
@@ -136,13 +158,11 @@ namespace MIKU
     {
         const uint32 width = displayTexture.GetWidth();
         const uint32 height = displayTexture.GetHeight();
-        SceneViewDescription desc{};
-        desc.scene = &world->UpdateScene();
         if (cameraFramePending)
         {
-            const ViewportProjection mode = editorCamera.projection;
-            if (!editorCamera.FrameBounds(boundsMin,boundsMax,width,height)) { return false; }
-            editorCamera.SetProjection(mode);
+            const ViewportProjection mode = viewport.camera.projection;
+            if (!viewport.camera.FrameBounds(boundsMin,boundsMax,width,height)) { return false; }
+            viewport.camera.SetProjection(mode);
             cameraFramePending = false;
         }
         SceneCameraPose camera{};
@@ -150,48 +170,24 @@ namespace MIKU
         const SceneEntity selectedCamera = scenePanels ? scenePanels->GetViewportCamera() : registry.GetActiveCamera();
         bool useSceneCamera = registry.TryGetCameraPose(selectedCamera,camera);
         const glm::vec3 focus = (boundsMin+boundsMax)*0.5f;
-        if (presentation->HasUi() && editorCamera.NavigateViewport(acceptCameraInput, viewportHeight, useSceneCamera ? &camera : nullptr, focus) &&
+        if (presentation->HasUi() && viewport.camera.NavigateViewport(acceptCameraInput, viewportHeight, useSceneCamera ? &camera : nullptr, focus) &&
             useSceneCamera && scenePanels)
         {
             scenePanels->SetViewportCamera(NullSceneEntity);
             useSceneCamera = false;
         }
-        if (useSceneCamera)
-        {
-            desc.cameraPosition = camera.position;
-            desc.cameraForwardVector = camera.forward;
-            desc.cameraUpVector = camera.up;
-            desc.verticalFOV = glm::radians(camera.verticalFovDegrees);
-            desc.nearClippingPlane = camera.nearClip;
-            desc.farClippingPlane = camera.farClip;
-            desc.projectionOffset = camera.projectionOffset;
-        }
-        else
-        {
-            desc.cameraPosition = editorCamera.position;
-            desc.cameraForwardVector = editorCamera.forward;
-            desc.cameraUpVector = editorCamera.up;
-            desc.verticalFOV = editorCamera.verticalFOV;
-            desc.nearClippingPlane = editorCamera.nearClippingPlane;
-            desc.farClippingPlane = editorCamera.farClippingPlane;
-            desc.projectionOffset = editorCamera.projectionOffset;
-            desc.orthographicHeight = editorCamera.OrthographicHeight();
-        }
-        desc.viewMode = studio ? viewportTools.viewMode : SceneViewMode::Lit;
-        desc.aspectRatio = float(width) / height;
-        desc.SetRenderTarget(displayTexture);
-        if (studio)
-        {
-            desc.environment = showGroundGrid && !viewportTools.gameView ? SceneViewEnvironment::StudioWithGrid : SceneViewEnvironment::Studio;
-        }
-        SceneView view(desc);
-        uint64 drawCalls = 0;
-        if (!engine->GetSubsystem<RenderSystem>()->RenderSceneView(view, drawCalls)) { return false; }
-        if (studio) { lastViewportDrawCalls = drawCalls; }
+        const SceneViewEnvironment environment = !studio ? SceneViewEnvironment::None :
+            showGroundGrid && !viewportTools.gameView ? SceneViewEnvironment::StudioWithGrid : SceneViewEnvironment::Studio;
+        const SceneViewMode mode = studio ? viewportTools.viewMode : SceneViewMode::Lit;
+        const bool useHistory = studio || !presentation->HasUi();
+        const auto view = viewport.Draw(*renderer, *world, displayTexture,
+                                        useSceneCamera ? &camera : nullptr, mode, environment, useHistory,
+                                        studio ? &lastViewportDrawCalls : nullptr);
+        if (!view) { return false; }
         if (rotation)
         {
-            *rotation = view.GetWorldToViewRotation();
-            viewportTools.SetView(view.GetViewMatrix(), view.GetForwardDepthProjectionMatrix(), viewportImageMin, viewportImageSize);
+            *rotation = view->GetWorldToViewRotation();
+            viewportTools.SetView(view->GetViewMatrix(), view->GetForwardDepthProjectionMatrix(), viewportImageMin, viewportImageSize);
         }
         return true;
     }

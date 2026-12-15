@@ -1,6 +1,7 @@
 #pragma once
 #include "Engine/Scene/EntityRegistry.h"
-#include "Rendering/Material/ShaderParameters.h"
+#include "Rendering/Shader/ShaderLayout.h"
+#include "Rendering/Shader/Shader.h"
 #include "Framework/UI/TextureThumbnail.h"
 #include <functional>
 #include <string>
@@ -39,14 +40,15 @@ namespace MIKU
         std::string asset;
         std::vector<SceneEntity> targets;
         bool chooseFile = false;
-        std::string materialSlot;
+        std::string slotName;
         std::vector<std::pair<std::string, std::uint32_t>> modelBindings;
+        ShaderTarget domain = ShaderTarget::Surface;
         bool MatchesTargets(const EntityRegistry& registry) const;
     };
 
-    using ShaderLayoutLookup = std::function<const ShaderParameterLayout*(const std::string&)>;
+    using ShaderLayoutLookup = std::function<const ShaderLayout*(const std::string&)>;
 
-    struct TexturePickerState
+    struct AssetPickerState
     {
         std::string filter;
         std::vector<std::filesystem::path> matches;
@@ -56,9 +58,12 @@ namespace MIKU
 
     struct InspectorAssetSelection
     {
-        std::filesystem::path model, shader, primaryModel;
+        std::filesystem::path model, shader;
         std::function<const std::vector<std::filesystem::path>&()> listModels, listShaders;
         AssetReveal open;
+        std::function<const std::vector<std::filesystem::path>&(ShaderTarget)> listPassShaders;
+        std::function<std::filesystem::path(ShaderTarget)> selectedPassShader;
+        std::function<const std::vector<std::filesystem::path>&()> listBuffers;
     };
 
     struct InspectorAssets
@@ -67,8 +72,9 @@ namespace MIKU
         const TextureThumbnailLookup& thumbnails;
         const AssetReveal& reveal;
         const TextureBrowserActions& textures;
-        TexturePickerState& picker;
+        AssetPickerState& picker;
         const InspectorAssetSelection& selection;
+        const ShaderParameterLayout* lightLayout = nullptr;
     };
 
     struct ShaderParameterEdit
@@ -76,14 +82,14 @@ namespace MIKU
         std::vector<SceneEntity> targets;
         std::string slot, shader, name;
         std::optional<ShaderParameterValue> value; // An empty value restores inheritance.
-        bool chooseTexture = false;
+        bool chooseResource = false;
+        ShaderTarget domain = ShaderTarget::Surface;
     };
 
-    struct MaterialSlotTextureEdit
+    struct SlotTextureEdit
     {
         std::vector<SceneEntity> targets;
         std::string slot;
-        MeshTextureChannel channel = MeshTextureChannel::BaseColor;
         std::optional<std::string> texture;
         bool chooseFile = false;
     };
@@ -95,7 +101,8 @@ namespace MIKU
                   const TextureBrowserActions& textures = {}, const InspectorAssetSelection& assets = {});
         bool Draw(EntityRegistry& registry, const std::vector<PanelMeshOption>& models, const ShaderLayoutLookup& layouts = {},
                   const TextureThumbnailLookup& thumbnails = {}, const AssetReveal& reveal = {},
-                  const TextureBrowserActions& textures = {}, const InspectorAssetSelection& assets = {});
+                  const TextureBrowserActions& textures = {}, const InspectorAssetSelection& assets = {},
+                  const ShaderParameterLayout* lightLayout = nullptr);
         void SelectEntity(SceneEntity entity);
         void SetSelection(const std::vector<SceneEntity>& entities);
         void AddToSelection(SceneEntity entity);
@@ -112,7 +119,7 @@ namespace MIKU
         std::string TakeAnimationDrop() { return std::exchange(animationDrop, {}); }
         ShaderAssignment TakeShaderAssignment() { return std::exchange(pendingShader, {}); }
         ShaderParameterEdit TakeShaderParameterEdit() { return std::exchange(pendingParameter, {}); }
-        MaterialSlotTextureEdit TakeMaterialSlotTextureEdit() { return std::exchange(pendingTexture, {}); }
+        SlotTextureEdit TakeSlotTextureEdit() { return std::exchange(pendingTexture, {}); }
         std::vector<SceneEntity> GetSelectedMeshes(const EntityRegistry& registry) const;
         bool HideUnselected(EntityRegistry& registry) const;
         bool ShowAll(EntityRegistry& registry) const;
@@ -122,8 +129,8 @@ namespace MIKU
         void SetViewportCamera(SceneEntity entity) { viewportCamera = entity; }
         void RenameSelection();
     private:
-        enum class DetailsCategory { All, Transform, Mesh, Materials, Camera, Light };
-        void DrawDetailsCategories(const EntityRegistry& registry, SceneEntity entity);
+        enum class DetailsCategory { All, Transform, Mesh, Shaders, Instances, Camera, Light, Environment, PostProcess };
+        void DrawDetailsCategories(const EntityRegistry& registry, SceneEntity entity, bool singleSelection);
         bool DrawHierarchy(EntityRegistry& registry, const AssetReveal& reveal);
         bool DrawInspector(EntityRegistry& registry, const std::vector<PanelMeshOption>& models, const InspectorAssets& assets);
         void SelectRange(const std::vector<SceneEntity>& visible, SceneEntity target, bool additive);
@@ -141,12 +148,12 @@ namespace MIKU
         std::string animationDrop;
         ShaderAssignment pendingShader;
         ShaderParameterEdit pendingParameter;
-        MaterialSlotTextureEdit pendingTexture;
-        TexturePickerState texturePicker;
+        SlotTextureEdit pendingTexture;
+        AssetPickerState assetPicker;
         SceneEntity locked = NullSceneEntity;
         EntityRegistry clipboard;
         std::vector<SceneEntity> clipboardParents;
         std::variant<std::monostate, TransformComponent, CameraComponent, StaticMeshComponent, SkeletalMeshComponent, DirectionalLightComponent,
-                     PointLightComponent, SpotLightComponent> propertyClipboard;
+                     PointLightComponent, SpotLightComponent, WorldEnvironmentComponent, PostProcessVolumeComponent> propertyClipboard;
     };
 }

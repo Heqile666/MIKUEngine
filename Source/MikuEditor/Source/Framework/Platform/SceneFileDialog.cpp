@@ -1,5 +1,6 @@
 #include "SceneFileDialog.h"
 #include "Engine/AssetManagement/AssetFileExtensions.h"
+#include "Engine/Project/ProjectDescriptor.h"
 #include "Foundation/Log/Log.h"
 #include <Windows.h>
 #include <commdlg.h>
@@ -10,6 +11,7 @@
 #include <algorithm>
 #include <array>
 #include <utility>
+#include <vector>
 
 // Consumers of the editor static library also receive the dialog import library.
 #pragma comment(lib, "Comdlg32.lib")
@@ -59,18 +61,31 @@ namespace MIKU
         return true;
     }
 
+    namespace Formats = AssetFileExtensions;
+    using Extensions = std::vector<const char*>;
+
     static std::filesystem::path ChooseFile(void* owner, const std::filesystem::path& directory,
-                                            const std::wstring& name, const wchar_t* title, const wchar_t* filter,
-                                            const wchar_t* extension, bool save)
+                                            const std::wstring& name, const wchar_t* title, const wchar_t* label,
+                                            const Extensions& extensions, bool save)
     {
         std::array<wchar_t, 32768> selected{};
         if (name.size() < selected.size()) { std::copy(name.begin(), name.end(), selected.begin()); }
+        // Win32 expects label, NUL, semicolon-separated patterns, NUL, NUL.
+        std::wstring patterns;
+        for (const char* suffix : extensions)
+        {
+            if (!patterns.empty()) { patterns += L';'; }
+            patterns += L'*';
+            patterns += std::filesystem::u8path(suffix).wstring();
+        }
+        const auto filter = std::wstring(label) + L" (" + patterns + L")" + L'\0' + patterns + L'\0';
+        const auto extension = std::filesystem::u8path(extensions.front() + 1).wstring();
         OPENFILENAMEW dialog{};
         dialog.lStructSize = sizeof(dialog);
         dialog.hwndOwner = static_cast<HWND>(owner);
         dialog.lpstrTitle = title;
-        dialog.lpstrFilter = filter;
-        dialog.lpstrDefExt = extension;
+        dialog.lpstrFilter = filter.c_str();
+        dialog.lpstrDefExt = save || extensions.size() == 1 ? extension.c_str() : nullptr;
         dialog.lpstrFile = selected.data();
         dialog.nMaxFile = static_cast<DWORD>(selected.size());
         dialog.lpstrInitialDir = directory.empty() ? nullptr : directory.c_str();
@@ -86,51 +101,59 @@ namespace MIKU
                                           const std::filesystem::path& currentFile, bool saveAs)
     {
         std::filesystem::path suggestion = currentFile.empty() ? L"Untitled" : currentFile.filename();
-        suggestion.replace_extension(AssetFileExtensions::Scene);
+        suggestion.replace_extension(AssetFileExtensions::Map);
         return ChooseFile(owner, currentFile.empty() ? contentRoot : currentFile.parent_path(),
                           saveAs ? suggestion.wstring() : L"", saveAs ? L"Save Scene As" : L"Open Scene",
-                          saveAs ? L"Scene (*.scene)\0*.scene\0" : L"Scenes (*.scene;*.mikuscene)\0*.scene;*.mikuscene\0", L"scene", saveAs);
+                          L"Map", {Formats::Map}, saveAs);
     }
 
     std::filesystem::path ChooseProjectFile(void* owner, const std::filesystem::path& initialDirectory)
     {
         return ChooseFile(owner, initialDirectory, L"", L"Open Project",
-            L"Projects (*.project;*.mikuproject)\0*.project;*.mikuproject\0", L"project", false);
+            L"Projects", {ProjectDescriptor::Extension, ProjectDescriptor::LegacyExtension}, false);
     }
 
     std::filesystem::path ChooseImportFile(void* owner, const std::filesystem::path& initialDirectory)
     {
-        return ChooseFile(owner, initialDirectory, L"", L"Import Asset",
-            L"Project assets\0*.gltf;*.glb;*.json;*.png;*.jpeg;*.jpg;*.tga;*.hlsl;*.shader;*.mikushader;*.skeleton;*.anim;*.vmd\0", nullptr, false);
+        Extensions formats(std::begin(Formats::MeshExtensions), std::end(Formats::MeshExtensions));
+        formats.insert(formats.end(), std::begin(Formats::TextureExtensions), std::end(Formats::TextureExtensions));
+        formats.insert(formats.end(), {Formats::ShaderSource, Formats::Shader, Formats::Skeleton, Formats::Animation,
+                                       Formats::MmdMotion, Formats::Buffer});
+        return ChooseFile(owner, initialDirectory, L"", L"Import Asset", L"Project assets", formats, false);
     }
 
     std::filesystem::path ChooseShaderFile(void* owner, const std::filesystem::path& initialDirectory)
     {
         return ChooseFile(owner, initialDirectory, L"", L"Choose Project Shader",
-            L"Surface shaders (*.hlsl;*.shader;*.mikushader)\0*.hlsl;*.shader;*.mikushader\0", L"hlsl", false);
+            L"Shaders", {Formats::ShaderSource, Formats::Shader}, false);
     }
 
     std::filesystem::path ChooseAnimationFile(void* owner, const std::filesystem::path& directory,
                                               const std::filesystem::path& suggested, bool save)
     {
         return ChooseFile(owner, directory, suggested.filename().wstring(), save ? L"Save Animation Clip" : L"Open Animation Clip",
-            L"Animation clips (*.anim)\0*.anim\0", L"anim", save);
+            L"Animation clips", {Formats::Animation}, save);
     }
 
     std::filesystem::path ChooseMmdModel(void* owner, const std::filesystem::path& directory)
     {
-        return ChooseFile(owner, directory, L"", L"Select the Source PMX Model", L"MMD models (*.pmx)\0*.pmx\0", L"pmx", false);
+        return ChooseFile(owner, directory, L"", L"Select the Source PMX Model", L"MMD models", {Formats::MmdModel}, false);
     }
 
     std::filesystem::path ChooseMmdMotion(void* owner, const std::filesystem::path& directory)
     {
-        return ChooseFile(owner, directory, L"", L"Select MMD Motion", L"MMD motions (*.vmd)\0*.vmd\0", L"vmd", false);
+        return ChooseFile(owner, directory, L"", L"Select MMD Motion", L"MMD motions", {Formats::MmdMotion}, false);
+    }
+
+    std::filesystem::path ChooseBufferFile(void* owner, const std::filesystem::path& initialDirectory)
+    {
+        return ChooseFile(owner, initialDirectory, L"", L"Choose Shader Buffer", L"Buffers", {Formats::Buffer}, false);
     }
 
     std::filesystem::path ChooseTextureFile(void* owner, const std::filesystem::path& initialDirectory)
     {
         return ChooseFile(owner, initialDirectory, L"", L"Choose Project Texture",
-            L"Textures (*.png;*.jpg;*.jpeg;*.tga)\0*.png;*.jpg;*.jpeg;*.tga\0", nullptr, false);
+            L"Textures", Extensions(std::begin(Formats::TextureExtensions), std::end(Formats::TextureExtensions)), false);
     }
 
     std::filesystem::path ChooseProjectLocation(void* owner, const std::filesystem::path& current)

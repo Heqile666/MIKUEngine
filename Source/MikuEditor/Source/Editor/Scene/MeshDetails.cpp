@@ -1,8 +1,7 @@
 #include "MeshDetails.h"
 #include "ShaderParameterDetails.h"
 #include "TextureProperty.h"
-#include "Editor/Content/AssetDragDrop.h"
-#include "Editor/Content/AssetFileKind.h"
+#include "Framework/UI/AssetDragDrop.h"
 #include "Framework/UI/BoneDisplayName.h"
 #include "Framework/UI/EditorIcons.h"
 #include "Framework/UI/EditorTheme.h"
@@ -41,43 +40,27 @@ namespace MIKU::Inspector
         return meshes;
     }
 
+    const MeshAssetInfo* FindModelInfo(const std::vector<PanelMeshOption>& models, const MeshComponent& mesh)
+    {
+        for (const PanelMeshOption& model : models)
+        {
+            if (model.key == mesh.asset) { return &model.info; }
+        }
+        return nullptr;
+    }
+
     namespace
     {
-        const MeshAssetInfo* FindModelInfo(const std::vector<PanelMeshOption>& models, const MeshComponent& mesh,
-                                          const InspectorAssets& assets)
+        const MeshSlotOverrides& SlotOverride(const MeshComponent& mesh, const std::string& slot)
         {
-            for (const PanelMeshOption& model : models)
-            {
-                if (model.key == mesh.asset) { return &model.info; }
-            }
-            if (mesh.asset.empty() && !assets.selection.primaryModel.empty())
-            {
-                const std::string primary = assets.selection.primaryModel.generic_u8string();
-                for (const PanelMeshOption& model : models)
-                {
-                    if (model.key == primary) { return &model.info; }
-                }
-            }
-            return nullptr;
+            static const MeshSlotOverrides defaults;
+            const auto* overrides = mesh.FindSlotOverride(slot);
+            return overrides ? *overrides : defaults;
         }
 
-        const MeshMaterialOverride& SlotOverride(const MeshComponent& mesh, const std::string& slot)
-        {
-            static const MeshMaterialOverride defaults;
-            const std::map<std::string, MeshMaterialOverride>::const_iterator found = mesh.materialOverrides.find(slot);
-            return found == mesh.materialOverrides.end() ? defaults : found->second;
-        }
-
-        const std::string& InheritedSlotShader(const MeshComponent& mesh, const MeshAssetInfo& info, std::size_t index)
-        {
-            if (mesh.shaderAsset.empty() && index < info.defaultShaders.size()) { return info.defaultShaders[index]; }
-            return mesh.shaderAsset;
-        }
-
-        std::string_view SlotShaderOrigin(const MeshComponent& mesh, const MeshMaterialOverride& slot, const std::string& effectiveShader)
+        std::string_view SlotShaderOrigin(const MeshSlotOverrides& slot, const std::string& effectiveShader)
         {
             if (!slot.shaderAsset.empty()) { return "Overridden on this slot"; }
-            if (!mesh.shaderAsset.empty()) { return "Overridden on the mesh component"; }
             return effectiveShader.empty() ? "Built into the engine" : "Assigned on the mesh asset";
         }
 
@@ -86,7 +69,7 @@ namespace MIKU::Inspector
             const ImGuiStyle& style = ImGui::GetStyle();
             const float font = ImGui::GetFontSize();
             ImGui::PushStyleColor(ImGuiCol_Header, style.Colors[ImGuiCol_ChildBg]);
-            const bool open = ImGui::TreeNodeEx("##MaterialSlot", ImGuiTreeNodeFlags_Framed |
+            const bool open = ImGui::TreeNodeEx("##MeshSlot", ImGuiTreeNodeFlags_Framed |
                 ImGuiTreeNodeFlags_NoTreePushOnOpen | ImGuiTreeNodeFlags_SpanAvailWidth, "");
             ImGui::PopStyleColor();
             if (!ImGui::IsItemVisible()) { return open; }
@@ -113,60 +96,17 @@ namespace MIKU::Inspector
             return open;
         }
 
-        bool DrawShaderPicker(const std::string& shader, const std::string& inherited, bool mixed,
-                              const char* resetLabel, ShaderAssignment& request)
-        {
-            const std::string display = mixed ? "Multiple values" : shader.empty() ? inherited :
-                GetShaderDisplayName(std::filesystem::u8path(shader));
-            bool changed = false;
-            if (ImGui::BeginCombo("##Shader", display.c_str()))
-            {
-                if (ImGui::Selectable("Choose shader...")) { request.chooseFile = true; changed = true; }
-                ImGui::BeginDisabled(!mixed && shader.empty());
-                if (ImGui::Selectable(resetLabel)) { changed = true; }
-                ImGui::EndDisabled();
-                ImGui::EndCombo();
-            }
-            request.asset = AcceptShaderDrop();
-            ImGui::SetItemTooltip("%s\nDrop a shader from the Content Browser", mixed || shader.empty() ? display.c_str() : shader.c_str());
-            return changed || !request.asset.empty();
-        }
-
         void QueueShader(MeshGroup& group, const std::vector<SceneEntity>& targets, const std::string& slot,
                          ShaderAssignment& request, ShaderAssignment& pending)
         {
             request.targets = targets;
-            request.materialSlot = slot;
+            request.slotName = slot;
             for (const SceneEntity entity : targets)
             {
                 const MeshComponent& mesh = *group.registry.GetMesh(entity);
                 request.modelBindings.emplace_back(mesh.asset, mesh.sectionIndex);
             }
             pending = std::move(request);
-        }
-
-        void DrawModelShaderOverride(MeshGroup& group, const InspectorAssets& assets,
-                                     ShaderAssignment& pendingShader, ShaderParameterEdit& pendingParameter)
-        {
-            const MeshComponent& mesh = group.primary;
-            const std::vector<SceneEntity> targets = MeshEntities(group.registry, group.targets);
-            const bool mixed = std::any_of(targets.begin(), targets.end(), [&](SceneEntity entity)
-            { return group.registry.GetMesh(entity)->shaderAsset != mesh.shaderAsset; });
-            const std::string current = mixed ? "Multiple values" : GetShaderDisplayName(std::filesystem::u8path(mesh.shaderAsset));
-            if (!group.filter.empty() && !group.matchesSection) { ImGui::SetNextItemOpen(true); }
-            const bool expanded = ImGui::TreeNodeEx("##ModelShaderOverride",
-                ImGuiTreeNodeFlags_SpanAvailWidth | ImGuiTreeNodeFlags_NoTreePushOnOpen, "Model-wide shader override%s%s",
-                current.empty() ? "" : "  ·  ", current.c_str());
-            ShaderAssignment request;
-            request.asset = AcceptShaderDrop();
-            ImGui::SetItemTooltip("Sets the surface shader for slots that have no individual override.");
-            if (!request.asset.empty()) { QueueShader(group, targets, {}, request, pendingShader); }
-            if (!expanded || !BeginProperties("Model shader override")) { return; }
-            Property("Surface shader");
-            if (DrawShaderPicker(mesh.shaderAsset, "Use each slot's default", mixed, "Restore per-slot defaults", request))
-            { QueueShader(group, targets, {}, request, pendingShader); }
-            if (!mixed) { DrawShaderParameters(assets, mesh.shaderAsset, {}, {}, group.registry, targets, mesh, pendingParameter); }
-            ImGui::EndTable();
         }
 
         void DrawModel(MeshGroup& group, const std::vector<PanelMeshOption>& models, const InspectorAssets& assets,
@@ -176,10 +116,9 @@ namespace MIKU::Inspector
             const bool mixed = std::any_of(targets.begin(), targets.end(), [&](SceneEntity entity) {
                 return group.registry.GetMesh(entity)->asset != group.primary.asset;
             });
-            const std::filesystem::path file = mixed ? std::filesystem::path{} : group.primary.asset.empty() ?
-                assets.selection.primaryModel : std::filesystem::u8path(group.primary.asset);
+            const auto file = mixed ? std::filesystem::path{} : std::filesystem::u8path(group.primary.asset);
             const std::string key = file.generic_u8string();
-            const std::string display = mixed ? "Multiple values" : file.empty() ? "Startup model" : file.filename().u8string();
+            const std::string display = mixed ? "Multiple values" : file.empty() ? "Unassigned" : file.filename().u8string();
             Property("Model", "The mesh asset used by this component");
             const float font = ImGui::GetFontSize(), width = ImGui::GetContentRegionAvail().x;
             const float side = std::clamp(width, 1.f, font * 3.5f);
@@ -222,7 +161,8 @@ namespace MIKU::Inspector
                 bool found = false;
                 const auto drawOption = [&](const std::string& option)
                 {
-                    const char* label = option.empty() ? "Startup model" : option.c_str();
+                    if (option.empty()) { return; }
+                    const char* label = option.c_str();
                     if (!Matches(label, assets.picker.filter)) { return; }
                     found = true;
                     if (ImGui::Selectable(label, !mixed && option == key)) { pending = {option, targets}; }
@@ -256,26 +196,17 @@ namespace MIKU::Inspector
 
         template<class T>
         void SetSlotProperty(MeshGroup& group, const std::vector<SceneEntity>& targets, const std::string& slot,
-                             T MeshMaterialOverride::*property, const T& value)
+                             T MeshSlotOverrides::*property, const T& value)
         {
             for (const SceneEntity entity : targets)
             {
                 MeshComponent& mesh = *group.registry.GetMesh(entity);
                 if (SlotOverride(mesh, slot).*property == value) { continue; }
-                MeshMaterialOverride& entry = mesh.materialOverrides[slot];
+                MeshSlotOverrides& entry = mesh.slotOverrides[slot];
                 entry.*property = value;
-                if (entry.IsDefault()) { mesh.materialOverrides.erase(slot); }
+                if (entry.IsDefault()) { mesh.slotOverrides.erase(slot); }
                 group.edited = true;
             }
-        }
-
-        bool UsesSlot(const MeshComponent& mesh, const MeshAssetInfo& info, std::size_t slot)
-        {
-            if (mesh.sectionIndex != MeshComponent::AllSections)
-            {
-                return mesh.sectionIndex < info.sectionMaterialSlots.size() && info.sectionMaterialSlots[mesh.sectionIndex] == slot;
-            }
-            return std::find(info.sectionMaterialSlots.begin(), info.sectionMaterialSlots.end(), slot) != info.sectionMaterialSlots.end();
         }
 
         std::vector<SceneEntity> SlotTargets(const MeshGroup& group, const MeshAssetInfo& info, std::size_t index)
@@ -284,15 +215,14 @@ namespace MIKU::Inspector
             for (const SceneEntity entity : group.targets)
             {
                 const MeshComponent* mesh = group.registry.GetMesh(entity);
-                if (mesh && mesh->asset == group.primary.asset && UsesSlot(*mesh, info, index)) { targets.push_back(entity); }
+                if (mesh && mesh->asset == group.primary.asset && info.UsesSlot(*mesh, index)) { targets.push_back(entity); }
             }
             return targets;
         }
 
-        const std::string* FindTextureOverride(const MeshMaterialOverride& material, MeshTextureChannel channel)
+        const std::string* FindTextureOverride(const MeshSlotOverrides& overrides)
         {
-            const std::map<MeshTextureChannel, std::string>::const_iterator entry = material.textures.find(channel);
-            return entry == material.textures.end() ? nullptr : &entry->second;
+            return overrides.baseColorTexture ? &*overrides.baseColorTexture : nullptr;
         }
 
         TextureThumbnailSource ResolveModelTexture(const TextureThumbnailSource& imported, const std::string* overridePath)
@@ -300,17 +230,17 @@ namespace MIKU::Inspector
             return overridePath ? TextureThumbnailSource{std::filesystem::u8path(*overridePath)} : imported;
         }
 
-        void DrawModelTexture(const char* label, MeshTextureChannel channel, const TextureThumbnailSource& imported,
+        void DrawModelTexture(const char* label, const TextureThumbnailSource& imported,
                               const MeshGroup& group, const std::vector<SceneEntity>& targets, const std::string& slot,
-                              const InspectorAssets& assets, MaterialSlotTextureEdit& pending)
+                              const InspectorAssets& assets, SlotTextureEdit& pending)
         {
-            const std::string* primary = FindTextureOverride(SlotOverride(group.primary, slot), channel);
+            const std::string* primary = FindTextureOverride(SlotOverride(group.primary, slot));
             const TextureThumbnailSource source = ResolveModelTexture(imported, primary);
             bool mixed = false, mixedOrigin = false, hasOverride = false;
             for (const SceneEntity entity : targets)
             {
                 const MeshComponent& mesh = *group.registry.GetMesh(entity);
-                const std::string* overridePath = FindTextureOverride(SlotOverride(mesh, slot), channel);
+                const std::string* overridePath = FindTextureOverride(SlotOverride(mesh, slot));
                 const TextureThumbnailSource effective = ResolveModelTexture(imported, overridePath);
                 mixed |= effective.file != source.file || effective.embedded != source.embedded;
                 mixedOrigin |= (overridePath == nullptr) != (primary == nullptr);
@@ -318,11 +248,10 @@ namespace MIKU::Inspector
             }
 
             const bool noImage = source.file.empty() && !source.embedded;
-            const bool white = channel == MeshTextureChannel::BaseColor;
             const std::filesystem::path target = mixed ? std::filesystem::path{} :
                 source.embedded ? std::filesystem::u8path(group.primary.asset) : source.file;
             const std::string name = mixed ? "Multiple values" : source.embedded ? "Embedded image" :
-                noImage ? (white ? "White" : "None") : source.file.filename().u8string();
+                noImage ? "White" : source.file.filename().u8string();
             std::string subtitle = mixedOrigin ? "Mixed sources" : !primary ? "Model default" :
                 primary->empty() ? "Cleared" : "Slot override";
             if (!mixed && !target.empty())
@@ -330,87 +259,133 @@ namespace MIKU::Inspector
                 const std::string folder = source.embedded ? target.filename().u8string() : target.parent_path().filename().u8string();
                 if (!folder.empty()) { subtitle = folder + "  ·  " + subtitle; }
             }
-            const char* tooltip = channel == MeshTextureChannel::ToonRamp ? "Used by shaders that sample a toon ramp." :
-                channel == MeshTextureChannel::SphereMap ? "Used by shaders that sample a sphere map. New maps use Multiply unless the model specifies Add." : nullptr;
-            Property(label, tooltip);
-            const TextureReference reference{source, target, name, subtitle, mixed, noImage && !white};
+            Property(label);
+            const TextureReference reference{source, target, name, subtitle, mixed, false};
             const TexturePropertyEdit edit = DrawTextureProperty(label, reference, assets, hasOverride, "Clear texture");
             if (edit.action == TextureEditAction::None) { return; }
-            pending = {targets, slot, channel, edit.texture, edit.action == TextureEditAction::ChooseFile};
+            pending = {targets, slot, edit.texture, edit.action == TextureEditAction::ChooseFile};
             if (edit.action == TextureEditAction::Reset) { pending.texture.reset(); }
         }
 
-        void DrawModelTextures(const MeshSlotTextures& textures, const MeshGroup& group,
+        void DrawModelTextures(const MeshSlot& textures, const MeshGroup& group,
                                const std::vector<SceneEntity>& targets, const std::string& slot,
-                               const InspectorAssets& assets, MaterialSlotTextureEdit& pending)
+                               const InspectorAssets& assets, SlotTextureEdit& pending)
         {
             const bool expanded = SlotSection("##ModelTexturesGroup", "Model textures");
-            ImGui::SetItemTooltip("Override a texture for this material slot. Reset restores the imported image.");
+            ImGui::SetItemTooltip("Override a texture for this mesh slot. Reset restores the imported image.");
             if (!expanded || !BeginProperties("Model textures")) { return; }
-            DrawModelTexture("Base color", MeshTextureChannel::BaseColor, {textures.baseColor, textures.embeddedBaseColor},
+            DrawModelTexture("Base color", {textures.baseColor, textures.embeddedBaseColor},
                              group, targets, slot, assets, pending);
-            DrawModelTexture("Toon ramp", MeshTextureChannel::ToonRamp, {textures.ramp}, group, targets, slot, assets, pending);
-            const char* sphere = textures.sphereMode == SphereMapMode::Add ? "Sphere map (add)" :
-                textures.sphereMode == SphereMapMode::Multiply ? "Sphere map (multiply)" : "Sphere map";
-            DrawModelTexture(sphere, MeshTextureChannel::SphereMap, {textures.sphere}, group, targets, slot, assets, pending);
             ImGui::EndTable();
         }
 
-        void DrawSlotProperties(MeshGroup& group, const MeshAssetInfo& info, std::size_t index, bool expanded,
-                                const std::vector<SceneEntity>& targets, ShaderAssignment& pending,
-                                const InspectorAssets& assets, ShaderParameterEdit& pendingParameter, MaterialSlotTextureEdit& pendingTexture)
+        void DrawOcclusionCapsules(MeshGroup& group)
         {
-            const std::string& slot = info.materialSlots[index];
-            const MeshMaterialOverride& primary = SlotOverride(group.primary, slot);
-            const std::string& effectiveShader = primary.shaderAsset.empty() ? InheritedSlotShader(group.primary, info, index) : primary.shaderAsset;
-            const std::string_view origin = SlotShaderOrigin(group.primary, primary, effectiveShader);
+            auto& shapes = group.primary.occlusionCapsules;
+            if (group.targets.size() != 1 || group.primary.isSky || !group.Shows("Occlusion capsules")) { return; }
+            if (!group.filter.empty()) { ImGui::SetNextItemOpen(true); }
+            const bool open = ImGui::TreeNodeEx("##OcclusionCapsules", ImGuiTreeNodeFlags_SpanAvailWidth,
+                                                "Occlusion capsules (%zu)", shapes.size());
+            ImGui::SetItemTooltip("Local shapes for indirect shadows. Each mesh instance supplies its own transform.");
+            if (!open) { return; }
+            if (!group.primary.castsShadow) { ImGui::TextDisabled("Enable Cast shadows to use these shapes."); }
+            for (size_t i = 0; i < shapes.size(); ++i)
+            {
+                auto& shape = shapes[i];
+                ImGui::PushID(static_cast<int>(i));
+                ImGui::AlignTextToFramePadding();
+                ImGui::Text("Capsule %zu", i + 1);
+                ImGui::SameLine();
+                const bool remove = ImGui::SmallButton("Remove");
+                if (BeginProperties("Capsule properties"))
+                {
+                    Property("Start", "First sphere center in mesh space.");
+                    group.edited |= ImGui::DragFloat3("##Start", &shape.start.x, .005f);
+                    Property("End", "Last sphere center in mesh space.");
+                    group.edited |= ImGui::DragFloat3("##End", &shape.end.x, .005f);
+                    Property("Radius");
+                    group.edited |= ImGui::DragFloat("##Radius", &shape.radius, .002f, .001f, FLT_MAX, "%.3f", ImGuiSliderFlags_AlwaysClamp);
+                    Property("Range", "Falloff distance in multiples of the full capsule length.");
+                    group.edited |= ImGui::DragFloat("##Range", &shape.range, .01f, .01f, FLT_MAX, "%.2f", ImGuiSliderFlags_AlwaysClamp);
+                    Property("Strength");
+                    group.edited |= ImGui::DragFloat("##Strength", &shape.strength, .01f, 0.f, FLT_MAX, "%.2f", ImGuiSliderFlags_AlwaysClamp);
+                    ImGui::EndTable();
+                }
+                ImGui::PopID();
+                if (remove) { shapes.erase(shapes.begin() + i); group.edited = true; break; }
+            }
+            if (ImGui::SmallButton("Add capsule")) { shapes.emplace_back(); group.edited = true; }
+            ImGui::TreePop();
+        }
+
+        void DrawSlotProperties(MeshGroup& group, const MeshSlot& defaults, bool expanded,
+                                const std::vector<SceneEntity>& targets, ShaderAssignment& pending,
+                                const InspectorAssets& assets, ShaderParameterEdit& pendingParameter, SlotTextureEdit& pendingTexture)
+        {
+            const std::string& slot = defaults.name;
+            const MeshSlotOverrides& primary = SlotOverride(group.primary, slot);
+            const auto& effectiveShader = ResolveSurfaceShader(defaults, &primary);
+            const std::string_view origin = SlotShaderOrigin(primary, effectiveShader);
             glm::vec4 tint = primary.tint;
             bool mixedShader = false, mixedVisible = false, mixedTint = false;
             bool mixedOrigin = false, hasShaderOverride = false;
             for (const SceneEntity entity : targets)
             {
                 const MeshComponent& mesh = *group.registry.GetMesh(entity);
-                const MeshMaterialOverride& entry = SlotOverride(mesh, slot);
-                const std::string& shader = entry.shaderAsset.empty() ? InheritedSlotShader(mesh, info, index) : entry.shaderAsset;
+                const MeshSlotOverrides& entry = SlotOverride(mesh, slot);
+                const auto& shader = ResolveSurfaceShader(defaults, &entry);
                 mixedShader |= shader != effectiveShader;
-                mixedOrigin |= SlotShaderOrigin(mesh, entry, shader) != origin;
+                mixedOrigin |= SlotShaderOrigin(entry, shader) != origin;
                 hasShaderOverride |= !entry.shaderAsset.empty();
                 mixedVisible |= entry.visible != primary.visible;
                 mixedTint |= entry.tint != tint;
             }
             if (targets.size() < group.targets.size()) { ImGui::TextDisabled("Applies to %zu of %zu selected", targets.size(), group.targets.size()); }
             if (!BeginProperties("Slot properties")) { return; }
+            if (expanded)
+            {
+                Property("Pass state");
+                if (mixedShader) { ImGui::TextDisabled("Multiple shaders"); }
+                else
+                {
+                    const auto* layout = assets.layouts && !effectiveShader.empty() ? assets.layouts(effectiveShader) : nullptr;
+                    const auto state = ResolveSurfaceState(defaults.renderState, layout);
+                    const char* mode = state.alphaMode == SurfaceBlendMode::Blend ? "Translucent" :
+                        state.alphaMode == SurfaceBlendMode::Mask ? "Masked" : "Opaque";
+                    ImGui::TextWrapped("%s / %s%s", mode, state.doubleSided ? "Two-sided" : "One-sided",
+                        state.depthStencil || state.colorBlend || state.prepassDepthStencil ? " / Custom state" : "");
+                    ImGui::SetItemTooltip("%s", layout && layout->blendMode ? "Pass selected by the shader" : "Pass inherited from the mesh slot");
+                }
+            }
             Property("Shader");
             ShaderAssignment request;
-            if (DrawSlotShaderReference(assets, effectiveShader, mixedOrigin ? "Multiple sources" : origin,
+            if (DrawShaderReference(assets, effectiveShader, mixedOrigin ? "Multiple sources" : origin,
                                         mixedShader, hasShaderOverride, request))
             { QueueShader(group, targets, slot, request, pending); }
             if (!expanded) { ImGui::EndTable(); return; }
             Property("Visible");
             bool visible = SlotOverride(group.primary, slot).visible;
             if (mixedVisible) { ImGui::PushItemFlag(ImGuiItemFlags_MixedValue, true); }
-            if (ImGui::Checkbox("##Visible", &visible)) { SetSlotProperty(group, targets, slot, &MeshMaterialOverride::visible, visible); }
+            if (ImGui::Checkbox("##Visible", &visible)) { SetSlotProperty(group, targets, slot, &MeshSlotOverrides::visible, visible); }
             if (mixedVisible) { ImGui::PopItemFlag(); }
             ImGui::EndTable();
             if (SlotSection("##SurfaceParametersGroup", "Surface parameters") && BeginProperties("Slot surface parameters"))
             {
                 Property("Base color tint");
                 ImGui::PushItemFlag(ImGuiItemFlags_MixedValue, mixedTint);
-                if (ImGui::ColorEdit4("##Tint", &tint.x, ColorFieldLayout(4))) { SetSlotProperty(group, targets, slot, &MeshMaterialOverride::tint, tint); }
+                if (ImGui::ColorEdit4("##Tint", &tint.x, ColorFieldLayout(4))) { SetSlotProperty(group, targets, slot, &MeshSlotOverrides::tint, tint); }
                 ImGui::PopItemFlag();
                 ImGui::SetItemTooltip("Multiplies the imported base color and model tint when the shader uses SampleSurface.");
                 if (!mixedShader)
                 {
-                    static const ShaderParameterValues empty;
-                    DrawShaderParameters(assets, effectiveShader, slot, index < info.slotParameters.size() ? info.slotParameters[index] : empty,
-                        group.registry, targets, group.primary, pendingParameter);
+                    DrawShaderParameters(assets, effectiveShader, slot, defaults.shaderParameters,
+                                         group.registry, targets, group.primary, pendingParameter);
                 }
                 ImGui::EndTable();
             }
-            static const MeshSlotTextures emptyTextures;
-            DrawModelTextures(index < info.slotTextures.size() ? info.slotTextures[index] : emptyTextures,
-                              group, targets, slot, assets, pendingTexture);
+            DrawModelTextures(defaults, group, targets, slot, assets, pendingTexture);
         }
+
         void DrawBonePose(MeshGroup& group, const MeshAssetInfo& info, std::string& selectedBone)
         {
             if (info.boneNames.empty() || group.targets.empty()) { return; }
@@ -475,14 +450,14 @@ namespace MIKU::Inspector
         }
     }
 
-    void DrawMeshDetails(MeshGroup& group, const std::vector<PanelMeshOption>& models,
-                         MeshAssignment& pendingModel, ShaderAssignment& pendingShader, std::string& selectedBone,
-                         const InspectorAssets& assets, ShaderParameterEdit& pendingParameter)
+    bool DrawMeshDetails(MeshGroup& group, const std::vector<PanelMeshOption>& models,
+                         MeshAssignment& pendingModel, std::string& selectedBone, const InspectorAssets& assets)
     {
-        if (!BeginProperties("Mesh properties")) { return; }
+        if (!BeginProperties("Mesh properties")) { return false; }
+        bool openInstances = false;
         if (group.Shows("Model")) { DrawModel(group, models, assets, pendingModel); }
         const MeshComponent& mesh = group.primary;
-        const MeshAssetInfo* info = FindModelInfo(models, mesh, assets);
+        const MeshAssetInfo* info = FindModelInfo(models, mesh);
         if (mesh.sectionIndex != MeshComponent::AllSections && group.Shows("Source section"))
         {
             Property("Source section");
@@ -490,47 +465,66 @@ namespace MIKU::Inspector
                 std::to_string(mesh.sectionIndex);
             ImGui::TextUnformatted(label.c_str());
         }
-        if (group.Shows("Material tint") || group.Shows("Mesh tint"))
+        if (group.Shows("Cast shadows") && !mesh.isSky)
+        {
+            Property("Cast shadows", "Include this mesh in the shadow maps of lights that cast shadows.");
+            bool castsShadow = mesh.castsShadow;
+            if (ImGui::Checkbox("##MeshShadows", &castsShadow)) { group.Set(&MeshComponent::castsShadow, castsShadow); }
+        }
+        if (group.Shows("Mesh tint"))
         {
             Property("Mesh tint");
-            glm::vec4 tint = mesh.materialTint;
-            if (ImGui::ColorEdit4("##Tint", &tint.x, ColorFieldLayout(4))) { group.Set(&MeshComponent::materialTint, tint); }
+            glm::vec4 tint = mesh.meshTint;
+            if (ImGui::ColorEdit4("##Tint", &tint.x, ColorFieldLayout(4))) { group.Set(&MeshComponent::meshTint, tint); }
             if (ImGui::BeginPopupContextItem("Tint actions"))
             {
-                if (ImGui::MenuItem("Reset tint")) { group.Set(&MeshComponent::materialTint, glm::vec4(1.f)); }
+                if (ImGui::MenuItem("Reset tint")) { group.Set(&MeshComponent::meshTint, glm::vec4(1.f)); }
                 ImGui::EndPopup();
             }
         }
+        const bool searchingInstances = !group.filter.empty() && Matches("Instances", group.filter);
+        if (group.targets.size() == 1 && group.Shows("Instances") && (!mesh.instances.empty() || searchingInstances))
+        {
+            Property("Instances", "Copies share the same mesh, shader bindings and skeletal pose.");
+            const size_t count = mesh.InstanceCount();
+            const std::string label = "Edit " + std::to_string(count) + (count == 1 ? " instance" : " instances");
+            openInstances = ImGui::SmallButton((label + "###EditInstances").c_str());
+            if (count > 1 && std::all_of(mesh.instances.begin() + 1, mesh.instances.end(), [&](const MeshInstance& item)
+                { return item.transform == mesh.instances.front().transform; }))
+            { ImGui::TextWrapped("All %zu share the same transform.", count); }
+        }
         ImGui::EndTable();
+        DrawOcclusionCapsules(group);
+        DrawMeshInputs(group, info, assets);
         if (info && (group.Shows("Bone pose") || group.Shows("Rotation"))) { DrawBonePose(group, *info, selectedBone); }
-        if (group.Shows("Model-wide shader override")) { DrawModelShaderOverride(group, assets, pendingShader, pendingParameter); }
+        return openInstances;
     }
 
-    void DrawMeshMaterials(MeshGroup& group, const std::vector<PanelMeshOption>& models, const InspectorAssets& assets,
-                           ShaderAssignment& pendingShader, ShaderParameterEdit& pendingParameter, MaterialSlotTextureEdit& pendingTexture)
+    void DrawMeshSlots(MeshGroup& group, const std::vector<PanelMeshOption>& models, const InspectorAssets& assets,
+                           ShaderAssignment& pendingShader, ShaderParameterEdit& pendingParameter, SlotTextureEdit& pendingTexture)
     {
         const MeshComponent& mesh = group.primary;
-        const MeshAssetInfo* info = FindModelInfo(models, mesh, assets);
-        if (!info || info->materialSlots.empty()) { return; }
-        const bool showAllSlots = group.Shows("Material slots") || group.Shows("Shader") || group.Shows("Visible") ||
-            group.Shows("Material tint") || group.Shows("Surface parameters") || group.Shows("Model textures") ||
-            group.Shows("Base color tint") || group.Shows("Toon ramp") || group.Shows("Sphere map");
-        if (!showAllSlots && std::none_of(info->materialSlots.begin(), info->materialSlots.end(),
-            [&](const std::string& slot) { return Matches(slot.c_str(), group.filter); })) { return; }
+        const MeshAssetInfo* info = FindModelInfo(models, mesh);
+        if (!info || info->slots.empty()) { return; }
+        const bool showAllSlots = group.Shows("Mesh slots") || group.Shows("Shader") || group.Shows("Visible") ||
+            group.Shows("Slot tint") || group.Shows("Surface parameters") || group.Shows("Model textures") ||
+            group.Shows("Base color tint");
+        if (!showAllSlots && std::none_of(info->slots.begin(), info->slots.end(),
+            [&](const MeshSlot& slot) { return Matches(slot.name.c_str(), group.filter); })) { return; }
         ImGui::PushFont(GetEditorHeadingFont(), 0.f);
         ImGui::PushStyleColor(ImGuiCol_Header, ImGui::GetStyleColorVec4(ImGuiCol_TableHeaderBg));
-        const bool showSlots = ImGui::TreeNodeEx("Material slots", ImGuiTreeNodeFlags_CollapsingHeader |
-                                                 ImGuiTreeNodeFlags_DefaultOpen, "Materials");
+        const bool showSlots = ImGui::TreeNodeEx("Mesh slots", ImGuiTreeNodeFlags_CollapsingHeader |
+                                                 ImGuiTreeNodeFlags_DefaultOpen, "Surface Shaders");
         ImGui::PopStyleColor();
         ImGui::PopFont();
-        ImGui::SetItemTooltip("A slot override takes priority over the model-wide override and the imported surface shader.");
+        ImGui::SetItemTooltip("Choose a shader for each slot. Reset to Default restores the model's shader for that slot.");
         if (!showSlots) { return; }
         const float indent = ImGui::GetStyle().IndentSpacing * .65f;
         ImGui::Indent(indent);
-        for (std::size_t index = 0; index < info->materialSlots.size(); ++index)
+        for (std::size_t index = 0; index < info->slots.size(); ++index)
         {
-            if (!UsesSlot(mesh, *info, index)) { continue; }
-            const std::string& slot = info->materialSlots[index];
+            if (!info->UsesSlot(mesh, index)) { continue; }
+            const std::string& slot = info->slots[index].name;
             if (!showAllSlots && !Matches(slot.c_str(), group.filter)) { continue; }
             ImGui::PushID(slot.data(), slot.data() + slot.size());
             const bool open = DrawSlotHeading(slot);
@@ -545,7 +539,7 @@ namespace MIKU::Inspector
             }
             const ImVec2 guide = ImGui::GetCursorScreenPos();
             ImGui::Indent(indent);
-            DrawSlotProperties(group, *info, index, open, targets, pendingShader, assets, pendingParameter, pendingTexture);
+            DrawSlotProperties(group, info->slots[index], open, targets, pendingShader, assets, pendingParameter, pendingTexture);
             ImGui::Unindent(indent);
             if (open) { ImGui::GetWindowDrawList()->AddLine(guide, {guide.x, ImGui::GetCursorScreenPos().y}, ImGui::GetColorU32(ImGuiCol_Separator)); }
             ImGui::PopID();

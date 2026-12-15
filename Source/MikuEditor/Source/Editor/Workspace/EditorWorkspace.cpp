@@ -243,6 +243,10 @@ namespace MIKU
             if (const SceneEntity e = add("Directional light", "Directional Light"); e != NullSceneEntity) { registry.Add<DirectionalLightComponent>(e); }
             if (const SceneEntity e = add("Point light", "Point Light"); e != NullSceneEntity) { registry.Add<PointLightComponent>(e); }
             if (const SceneEntity e = add("Spot light", "Spot Light"); e != NullSceneEntity) { registry.Add<SpotLightComponent>(e); }
+            if (const SceneEntity e = add("World Environment", "World Environment"); e != NullSceneEntity)
+            { registry.Add<WorldEnvironmentComponent>(e); }
+            if (const SceneEntity e = add("Post Process Volume", "Post Process Volume"); e != NullSceneEntity)
+            { registry.Add<PostProcessVolumeComponent>(e); }
             if (ImGui::BeginMenu("Basic shapes"))
             {
                 if (ImGui::MenuItem("Cube")) { actions.shape = PlaceShape::Cube; }
@@ -263,7 +267,7 @@ namespace MIKU
         {
             const MeshComponent* mesh = registry.GetMesh(panels.GetSelectedEntity());
             if (!mesh) { return {}; }
-            return mesh->asset.empty() ? document.primaryMesh : std::filesystem::u8path(mesh->asset);
+            return std::filesystem::u8path(mesh->asset);
         }
 
         void DrawMainMenu(EntityRegistry& registry, ScenePanels& panels, const std::string& project,

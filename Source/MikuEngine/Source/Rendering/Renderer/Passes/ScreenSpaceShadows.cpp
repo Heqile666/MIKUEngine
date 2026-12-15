@@ -1,16 +1,19 @@
 #include "mikupch.h"
 #include "ScreenPass.h"
 #include "Rendering/Renderer/SceneRenderer.h"
-#include "Rendering/Renderer/SceneRendering.h"
 
 namespace MIKU
 {
-    void SceneRenderer::RenderScreenSpaceShadows(SceneRenderContext& context) const
+    void SceneRenderer::RenderScreenSpaceShadows(RenderGraph& graph)
     {
-        if (!context.textures.shadingMask) { return; }
-        const RenderScene& scene = *context.view.GetRenderScene();
-        const AuthoredScreenPassInputs inputs{{}, {}, context.textures.depth, context.textures.normals, {}, context.shadows.depth, context.textures.lighting};
-        if (!AddScreenPass(context, "ScreenSpaceShadows", scene.GetShadingMaskShader(), scene.GetShadingMaskParameters(), inputs, context.textures.shadingMask))
-        { context.valid = false; }
+        if (!textures.shadingMask) { return; }
+        const Scene& scene = *view.GetScene();
+        ScenePassInputs inputs{};
+        inputs.depth = textures.depth;
+        inputs.normals = textures.normals;
+        inputs.shadowDepth = shadows.depth;
+        inputs.lighting = textures.lighting;
+        if (!AddScreenPass(graph, "ScreenSpaceShadows", scene.GetEnvironment().shadingMask, inputs, textures.shadingMask))
+        { valid = false; }
     }
 }

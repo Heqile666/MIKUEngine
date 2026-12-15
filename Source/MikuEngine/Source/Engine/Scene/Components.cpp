@@ -6,7 +6,7 @@
 
 namespace MIKU
 {
-    glm::mat4 TransformComponent::LocalToWorld() const
+    glm::mat4 TransformComponent::GetRelativeTransform() const
     {
         const glm::mat4 rotation = glm::mat4_cast(glm::quat(glm::radians(rotationDegrees)));
         return glm::scale(glm::translate(glm::mat4(1.0f), position) * rotation, scale);

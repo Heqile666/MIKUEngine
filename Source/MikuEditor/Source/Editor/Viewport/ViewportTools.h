@@ -1,7 +1,7 @@
 #pragma once
 #include "Framework/Viewport/EditorCamera.h"
 #include "Engine/Scene/EntityRegistry.h"
-#include "Rendering/Renderer/SceneView.h"
+#include "Rendering/Renderer/View/SceneView.h"
 #include <imgui.h>
 #include <array>
 #include <optional>

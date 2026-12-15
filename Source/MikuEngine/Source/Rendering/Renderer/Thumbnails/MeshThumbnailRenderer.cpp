@@ -1,9 +1,10 @@
 #include "mikupch.h"
+#include "Rendering/Renderer/View/SceneDepth.h"
 #include "MeshThumbnailRenderer.h"
 #include "Foundation/Log/Log.h"
 #include "Rendering/RenderGraph/RenderGraphModule.h"
-#include "Rendering/Renderer/SceneView.h"
-#include "Rendering/Renderer/ShaderCollection.h"
+#include "Rendering/Renderer/View/SceneView.h"
+#include "Rendering/Shader/ShaderLibrary.h"
 #include <glm/ext/matrix_clip_space.hpp>
 #include <glm/ext/matrix_transform.hpp>
 #include <glm/gtc/round.hpp>
@@ -64,7 +65,7 @@ namespace MIKU
         }
     }
 
-    bool AddMeshThumbnailPass(RenderGraph& graph, ShaderCollection& shaders, const MeshThumbnailGeometry& geometry,
+    bool AddMeshThumbnailPass(RenderGraph& graph, ShaderLibrary& shaders, const MeshThumbnailGeometry& geometry,
                               uint32 size, RenderGraphPersistentTexture*& output)
     {
         if (!size || geometry.vertices.empty() || geometry.vertices.size() % 3 ||
@@ -89,7 +90,7 @@ namespace MIKU
             RenderBackendTextureFormat::R8G8B8A8Unorm, RenderBackendTextureClearValue(.105f, .122f, .147f, 1.f),
             RenderBackendResourceState::ShaderResource);
         RenderBackendTextureDesc depthDesc = RenderBackendTextureDesc::CreateTexture2D(size, size, 1,
-            RenderBackendTextureFormat::D32Float, RenderBackendTextureClearValue::CreateDepthValue(SceneView::FarDepth),
+            RenderBackendTextureFormat::D32Float, RenderBackendTextureClearValue::CreateDepthValue(SceneDepth::Far),
             RenderBackendResourceState::ShaderResource);
         depthDesc.flags = RenderBackendTextureCreateFlags::DepthStencil | RenderBackendTextureCreateFlags::ShaderResource;
         const RenderGraphTextureHandle color = graph.CreateTexture(colorDesc, "Mesh thumbnail");
@@ -113,7 +114,7 @@ namespace MIKU
                 RenderBackendGraphicsPipelineStateDescription pipeline{};
                 pipeline.depthStencilState.depthTestEnable = true;
                 pipeline.depthStencilState.depthWriteEnable = true;
-                pipeline.depthStencilState.depthCompareFunction = SceneView::DepthTest;
+                pipeline.depthStencilState.depthCompareFunction = SceneDepth::Test;
                 RenderBackendPushConstantValues constants{};
                 std::memcpy(constants.data, &view, sizeof(view));
                 commands.Draw(vertexShader, pixelShader, pipeline, constants, count, 1, 0, 0, RenderBackendPrimitiveTopology::TriangleList);

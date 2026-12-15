@@ -1,5 +1,5 @@
 #include "TextureProperty.h"
-#include "Editor/Content/AssetDragDrop.h"
+#include "Framework/UI/AssetDragDrop.h"
 #include "Framework/UI/EditorIcons.h"
 #include "InspectorProperties.h"
 #include <misc/cpp/imgui_stdlib.h>

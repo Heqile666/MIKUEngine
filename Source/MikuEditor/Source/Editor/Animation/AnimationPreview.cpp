@@ -2,18 +2,16 @@
 #include "Framework/UI/EditorTheme.h"
 #include "Framework/UI/EditorImages.h"
 #include "Framework/Viewport/SkeletonOverlay.h"
-#include "Engine/Core/RenderSystem.h"
+#include "Rendering/Renderer.h"
 #include "Engine/Scene/World.h"
-#include "Rendering/Renderer/SceneView.h"
+#include "Rendering/Renderer/View/SceneView.h"
 #include <cmath>
 
 namespace MIKU
 {
-    AnimationPreview::AnimationPreview(World& world, RenderSystem& system, EditorImages& images)
-        : world(world), system(system), images(images)
-    {
-        scene.AddPrimitive(&proxy);
-    }
+    AnimationPreview::AnimationPreview(World& world, Renderer& renderer, EditorImages& images)
+        : world(world), renderer(renderer), images(images)
+    {}
 
     void AnimationPreview::Draw(SceneEntity entity, ImVec2 size, AnimationPreviewMode mode, const std::string& selectedBone)
     {
@@ -30,7 +28,7 @@ namespace MIKU
         const uint32 height = static_cast<uint32>((std::max)(1L, std::lround(size.y * scale.y)));
         const bool resize = display.GetWidth() != width || display.GetHeight() != height;
         if (resize && (!display.IsValid() || !ImGui::IsMouseDown(ImGuiMouseButton_Left)) &&
-            !system.ResizeSceneTarget(display, width, height, "AnimationPreview"))
+            !renderer.ResizeSceneTarget(display, width, height, "AnimationPreview"))
         {
             ImGui::GetWindowDrawList()->AddText(topLeft, ImGui::GetColorU32(ImGuiCol_TextDisabled), "Preview texture unavailable");
             return;
@@ -71,10 +69,7 @@ namespace MIKU
             framed = NullSceneEntity;
             return true;
         }
-        if (requestedMode == AnimationPreviewMode::BonesOnly) { proxy.meshBatches.clear(); }
-        else { world.BuildMeshPreviewProxy(entity, proxy); }
         SceneViewDescription view;
-        view.scene = &scene;
         view.cameraPosition = camera.position;
         view.cameraForwardVector = camera.forward;
         view.cameraUpVector = camera.up;
@@ -85,7 +80,9 @@ namespace MIKU
         view.aspectRatio = static_cast<float>(display.GetWidth()) / display.GetHeight();
         view.SetRenderTarget(display);
         view.environment = SceneViewEnvironment::Studio;
-        const SceneView cameraView(view);
+        const auto mesh = requestedMode == AnimationPreviewMode::BonesOnly ? NullSceneEntity : entity;
+        auto family = scene.BuildView(world, mesh, view);
+        const SceneView& cameraView = family.GetViews().front();
         if (overlay)
         {
             overlay->PushClipRect(clipMin, clipMax);
@@ -94,6 +91,6 @@ namespace MIKU
             overlay->PopClipRect();
             overlay = nullptr;
         }
-        return system.RenderSceneView(cameraView);
+        return renderer.RenderViewFamily(family);
     }
 }

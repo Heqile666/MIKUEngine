@@ -1,120 +1,98 @@
 #include "mikupch.h"
 #include "ScreenPass.h"
-#include "Rendering/Renderer/SceneRendering.h"
-#include "Rendering/Renderer/ShaderCollection.h"
-#include "SceneDrawData.h"
-#include <cstring>
+#include "Rendering/Renderer/Resources/RenderResources.h"
 
 namespace MIKU
 {
-    bool AddScreenPass(SceneRenderContext& context, const char* name, RenderBackendShaderHandle pixelShader,
-        const ShaderParameterBindings& bindings, const AuthoredScreenPassInputs& inputs, RenderGraphTextureHandle output)
-    {
-        const RenderBackendShaderHandle vertexShader = context.shaders.GetOrLoadShader(ShaderID::ScreenSurfaceVS);
-        if (!pixelShader || !vertexShader || !output) { return Log::Error("Missing screen-pass shader or output"); }
-
-        std::vector<uint32> words;
-        std::vector<RenderGraphTextureHandle> textures;
-        std::vector<RenderGraphBufferHandle> buffers;
-        uint32 byteOffset = 0;
-        if (!AppendShaderParameters(context.graph, bindings, words, textures, buffers, byteOffset)) { return false; }
-        RenderGraphBufferHandle parameters;
-        if (!words.empty())
-        {
-            const RenderBackendBufferDescription description = RenderBackendBufferDescription::Create(
-                sizeof(uint32), static_cast<uint32>(words.size()), RenderBackendBufferCreateFlags::ShaderResource);
-            parameters = context.graph.CreateBuffer(description, "ScreenShaderParameters");
-            context.graph.UploadBufferDeferred(parameters, words.data(), description.size, RenderGraphSourceDataLifetimeHint::OnlyValidNow);
-        }
-        const RenderGraphBufferHandle view = context.meshes->GetViewUniforms();
-        const RenderGraphBufferHandle lights = context.meshes->GetLightBuffer();
-        const uint32 lightCount = context.meshes->GetLightCount();
-        const uint32 width = inputs.outputExtent.x ? inputs.outputExtent.x : context.view.displayWidth;
-        const uint32 height = inputs.outputExtent.y ? inputs.outputExtent.y : context.view.displayHeight;
-        context.graph.AddPass(name, RenderGraphPassFlags::Graphics, [=](RenderGraphBuilder& builder) {
-            const RenderGraphTextureHandle sceneInputs[] = {inputs.color, inputs.bloom, inputs.depth, inputs.normals, inputs.shadingMask, inputs.shadowDepth, inputs.lighting};
-            for (RenderGraphTextureHandle texture : sceneInputs)
-            { if (texture) { builder.ReadTexture(texture, RenderBackendResourceState::ShaderResource); } }
-            for (RenderGraphTextureHandle texture : textures) { builder.ReadTexture(texture, RenderBackendResourceState::ShaderResource); }
-            for (RenderGraphBufferHandle buffer : buffers) { builder.ReadBuffer(buffer, RenderBackendResourceState::ShaderResource); }
-            if (parameters) { builder.ReadBuffer(parameters, RenderBackendResourceState::ShaderResource); }
-            builder.ReadBuffer(view, RenderBackendResourceState::ShaderResource);
-            if (lights) { builder.ReadBuffer(lights, RenderBackendResourceState::ShaderResource); }
-            builder.SetRenderArea(0, 0, width, height);
-            builder.SetRenderTargetBinding(0, output, RenderBackendRenderPassLoadOperation::Discard, RenderBackendRenderPassStoreOperation::Store);
-            return [=](RenderBackendCommandList& commands, const RenderGraphResourceRegistry& registry) {
-                SetSceneViewport(commands, width, height);
-                SceneShader::DrawConstants data{};
-                data.viewBufferIndex = registry.GetBufferSRVBindlessResourceDescriptorIndex(view);
-                data.lightCount = lightCount;
-                data.lightsBufferIndex = lights ? registry.GetBufferSRVBindlessResourceDescriptorIndex(lights) : UINT32_MAX;
-                const auto descriptor = [&](RenderGraphTextureHandle texture) -> uint32 {
-                    return texture ? registry.GetTextureSRVBindlessResourceDescriptorIndex(texture) : UINT32_MAX;
-                };
-                data.sceneColorTextureIndex = descriptor(inputs.color);
-                data.sceneBloomTextureIndex = descriptor(inputs.bloom);
-                data.sceneDepthTextureIndex = descriptor(inputs.depth);
-                data.sceneNormalTextureIndex = descriptor(inputs.normals);
-                data.sceneShadingMaskTextureIndex = descriptor(inputs.shadingMask);
-                data.shadowTextureIndex = descriptor(inputs.shadowDepth);
-                data.sceneLightingTextureIndex = descriptor(inputs.lighting);
-                if (parameters) { data.surfaceParametersIndex = registry.GetBufferSRVBindlessResourceDescriptorIndex(parameters); }
-                RenderBackendPushConstantValues constants{};
-                std::memcpy(constants.data, &data, sizeof(data));
-                commands.Draw(vertexShader, pixelShader, {}, constants, 3, 1, 0, 0, RenderBackendPrimitiveTopology::TriangleList);
-            };
-        });
-        return context.graph.IsValid();
-    }
-
-    RenderGraphTextureHandle CreateScreenPassTarget(SceneRenderContext& context, const char* name,
-        uint32 width, uint32 height, RenderBackendTextureFormat format)
-    {
-        return context.graph.CreateTexture(RenderBackendTextureDesc::CreateTexture2D(width, height, 1, format), name);
-    }
-
     template<size_t OutputCount>
-    static void AddBuiltinScreenPass(SceneRenderContext& context, const char* name, ShaderID shader,
-        const std::array<RenderGraphTextureHandle, 4>& inputs, const std::array<RenderGraphTextureHandle, OutputCount>& outputs,
-        uint32 width, uint32 height, SceneShader::ScreenPassConstants settings)
+    static void SubmitScreenPass(RenderGraph& graph, const char* name, const ShaderArguments& arguments,
+        RenderBackendShaderHandle vertex, RenderBackendShaderHandle pixel,
+        const std::array<RenderGraphTextureHandle, OutputCount>& outputs, uint32 width, uint32 height)
     {
-        const RenderBackendShaderHandle vertex = context.shaders.GetOrLoadShader(ShaderID::ScreenVS);
-        const RenderBackendShaderHandle pixel = context.shaders.GetOrLoadShader(shader);
-        if (!vertex || !pixel) { context.valid = Log::Error("Missing built-in screen-pass shader"); return; }
-        context.graph.AddPass(name, RenderGraphPassFlags::Graphics, [=](RenderGraphBuilder& builder) {
-            for (RenderGraphTextureHandle texture : inputs)
-            { if (texture) { builder.ReadTexture(texture, RenderBackendResourceState::ShaderResource); } }
+        graph.AddPass(name, RenderGraphPassFlags::Graphics, [=](RenderGraphBuilder& builder) {
+            arguments.Declare(builder);
             builder.SetRenderArea(0, 0, width, height);
             for (uint32 index = 0; index < OutputCount; ++index)
             { builder.SetRenderTargetBinding(index, outputs[index], RenderBackendRenderPassLoadOperation::Discard, RenderBackendRenderPassStoreOperation::Store); }
             return [=](RenderBackendCommandList& commands, const RenderGraphResourceRegistry& registry) {
                 SetSceneViewport(commands, width, height);
-                SceneShader::ScreenPassConstants data = settings;
-                const auto descriptor = [&](RenderGraphTextureHandle texture) -> uint32 {
-                    return texture ? registry.GetTextureSRVBindlessResourceDescriptorIndex(texture) : UINT32_MAX;
-                };
-                data.colorIndex = descriptor(inputs[0]);
-                data.depthIndex = descriptor(inputs[1]);
-                data.normalIndex = descriptor(inputs[2]);
-                data.bloomIndex = descriptor(inputs[3]);
-                RenderBackendPushConstantValues constants{};
-                std::memcpy(constants.data, &data, sizeof(data));
-                commands.Draw(vertex, pixel, {}, constants, 3, 1, 0, 0, RenderBackendPrimitiveTopology::TriangleList);
+                commands.Draw(vertex, pixel, {}, arguments.Resolve(registry), 3, 1, 0, 0, RenderBackendPrimitiveTopology::TriangleList);
             };
         });
     }
 
-    void AddScreenPass(SceneRenderContext& context, const char* name, ShaderID shader,
-        const std::array<RenderGraphTextureHandle, 4>& inputs, RenderGraphTextureHandle output,
-        uint32 width, uint32 height, SceneShader::ScreenPassConstants settings)
+    bool SceneRenderer::AddScreenPass(RenderGraph& graph, const char* name, const ShaderBindings& bindings,
+        const ScenePassInputs& inputs, RenderGraphTextureHandle output, ScreenPassEntry passEntry)
     {
-        AddBuiltinScreenPass(context, name, shader, inputs, std::array<RenderGraphTextureHandle, 1>{output}, width, height, settings);
+        if (!bindings.shader || !output) { return Log::Error("Missing screen-pass shader or output"); }
+        const auto& entry = passEntry == ScreenPassEntry::Main ? bindings.shader->primary : bindings.shader->colorGrading;
+        const auto vertexShader = shaders.GetOrLoadShader(ShaderID::ScreenSurfaceVS);
+        if (!entry || !entry->GetHandle() || !vertexShader) { return Log::Error("Missing screen-pass entry"); }
+
+        ShaderArguments args;
+        RenderGraphParameters block;
+        uint32 offset = 0;
+        if (!AppendShaderParameters(graph, bindings, block, offset, &entry->GetUsage())) { return false; }
+        if (!block.words.empty()) { args.parameters = graph.CreateParameterBuffer(std::move(block), "ScreenParameters"); }
+        args.view = meshDraws->GetViewUniforms();
+        ScenePassInputs scene = inputs;
+        scene.lightParameters = meshDraws->GetLightParameters();
+        scene.lights = meshDraws->GetLightBuffer();
+        scene.lightCount = meshDraws->GetLightCount();
+        args.pass = scene.Build(graph);
+        const auto& desc = graph.GetTextureDesc(output);
+        SubmitScreenPass<1>(graph, name, args, vertexShader, entry->GetHandle(), {output}, desc.width, desc.height);
+        return graph.IsValid();
     }
 
-    void AddScreenPassMrt(SceneRenderContext& context, const char* name, ShaderID shader,
-        const std::array<RenderGraphTextureHandle, 4>& inputs, const std::array<RenderGraphTextureHandle, 2>& outputs,
+    RenderGraphTextureHandle SceneRenderer::CreateScreenPassTarget(RenderGraph& graph, const char* name,
+        uint32 width, uint32 height, RenderBackendTextureFormat format)
+    {
+        return graph.CreateTexture(RenderBackendTextureDesc::CreateTexture2D(width, height, 1, format), name);
+    }
+
+    template<size_t OutputCount>
+    static bool AddBuiltinScreenPass(RenderGraph& graph, ShaderLibrary& shaders, const char* name, ShaderID shader,
+        const ScreenPassInputs& inputs, const std::array<RenderGraphTextureHandle, OutputCount>& outputs,
         uint32 width, uint32 height, SceneShader::ScreenPassConstants settings)
     {
-        AddBuiltinScreenPass(context, name, shader, inputs, outputs, width, height, settings);
+        const RenderBackendShaderHandle vertex = shaders.GetOrLoadShader(ShaderID::ScreenVS);
+        const RenderBackendShaderHandle pixel = shaders.GetOrLoadShader(shader);
+        if (!vertex || !pixel) { return Log::Error("Missing built-in screen-pass shader"); }
+        using Data = SceneShader::ScreenPassConstants;
+        RenderGraphParameters block;
+        block.Append(settings);
+        auto input = [&](uint32 offset, RenderGraphTextureHandle texture) {
+            if (texture) { block.Bind(offset, texture); }
+            else { block.words[offset / 4] = UINT32_MAX; }
+        };
+        input(offsetof(Data, colorIndex), inputs.color);
+        input(offsetof(Data, depthIndex), inputs.depth);
+        input(offsetof(Data, normalIndex), inputs.normal);
+        input(offsetof(Data, bloomIndex), inputs.bloom);
+        input(offsetof(Data, cocIndex), inputs.coc);
+        input(offsetof(Data, historyColorIndex), inputs.historyColor);
+        input(offsetof(Data, historyCocIndex), inputs.historyCoc);
+        input(offsetof(Data, realIndex), inputs.real);
+        input(offsetof(Data, imaginaryIndex), inputs.imaginary);
+        input(offsetof(Data, blurredIndex), inputs.blurred);
+        ShaderArguments args;
+        args.pass = graph.CreateParameterBuffer(std::move(block), name, sizeof(Data));
+        SubmitScreenPass(graph, name, args, vertex, pixel, outputs, width, height);
+        return graph.IsValid();
+    }
+
+    void SceneRenderer::AddScreenPass(RenderGraph& graph, const char* name, ShaderID shader,
+        const ScreenPassInputs& inputs, RenderGraphTextureHandle output,
+        uint32 width, uint32 height, SceneShader::ScreenPassConstants settings)
+    {
+        if (!AddBuiltinScreenPass(graph, shaders, name, shader, inputs, std::array<RenderGraphTextureHandle, 1>{output}, width, height, settings)) { valid = false; }
+    }
+
+    void SceneRenderer::AddScreenPassMrt(RenderGraph& graph, const char* name, ShaderID shader,
+        const ScreenPassInputs& inputs, const std::array<RenderGraphTextureHandle, 2>& outputs,
+        uint32 width, uint32 height, SceneShader::ScreenPassConstants settings)
+    {
+        if (!AddBuiltinScreenPass(graph, shaders, name, shader, inputs, outputs, width, height, settings)) { valid = false; }
     }
 }

@@ -1,6 +1,6 @@
 #include "Engine/AssetManagement/AssetFileExtensions.h"
 #include "EditorSession.h"
-#include "Editor/Scene/EditorSceneDocument.h"
+#include "Editor/Document/EditorSceneDocument.h"
 #include "Foundation/IO/TextFile.h"
 #include "Foundation/Log/Log.h"
 #include <Windows.h>
@@ -9,6 +9,7 @@
 #include <atomic>
 #include <cstdlib>
 #include <fstream>
+#include <memory>
 
 namespace MIKU
 {
@@ -56,7 +57,7 @@ namespace MIKU
                     if (!item.is_string() || recentScenes.size() >= 12) { continue; }
                     const fs::path key = fs::u8path(item.get<std::string>()).lexically_normal();
                     if (key.empty() || key.has_root_path() || *key.begin() == "..") { continue; }
-                    const fs::path file = AssetFileExtensions::ResolveForRead(content / key);
+                    const fs::path file = content / key;
                     if (fs::is_regular_file(file, ec)) { recentScenes.push_back(file.lexically_relative(content)); }
                 }
             }
@@ -77,10 +78,10 @@ namespace MIKU
             if (probe != INVALID_HANDLE_VALUE) { CloseHandle(probe); }
             for (fs::recursive_directory_iterator entry(folder, ec), finish; !ec && entry != finish; entry.increment(ec))
             {
-                if (!AssetFileExtensions::IsScene(entry->path().extension().u8string()) || !entry->is_regular_file(ec)) { continue; }
+                if (!AssetFileExtensions::IsMap(entry->path().extension().u8string()) || !entry->is_regular_file(ec)) { continue; }
                 const fs::path relative = entry->path().lexically_relative(folder / "Named");
                 fs::path original;
-                if (!relative.empty() && *relative.begin() != "..") { original = AssetFileExtensions::ResolveForRead(content / relative); }
+                if (!relative.empty() && *relative.begin() != "..") { original = content / relative; }
                 const std::optional<FILETIME> backupTime = GetFileWriteTime(entry->path());
                 const std::optional<FILETIME> originalTime = GetFileWriteTime(original);
                 if (backupTime && originalTime && CompareFileTime(&*originalTime, &*backupTime) >= 0) { continue; }
@@ -103,10 +104,13 @@ namespace MIKU
     void EditorSession::LoadPreferences()
     {
         if (!preferencesFile.empty()) { return; }
-        const wchar_t* local = _wgetenv(L"LOCALAPPDATA");
-        if (local)
+        wchar_t* directory = nullptr;
+        std::size_t length = 0;
+        if (_wdupenv_s(&directory, &length, L"LOCALAPPDATA") != 0) { return; }
+        const std::unique_ptr<wchar_t, decltype(&std::free)> local(directory, std::free);
+        if (local && *local.get())
         {
-            preferencesFile = fs::path(local) / "MIKUEngine/Editor/settings.json";
+            preferencesFile = fs::path(local.get()) / "MIKUEngine/Editor/settings.json";
             std::ifstream input(preferencesFile);
             if (input)
             {
@@ -197,7 +201,7 @@ namespace MIKU
         if (!lease || !autosave || backedUpRevision == revision || now < nextSave) { return; }
         nextSave = now + std::chrono::seconds(autosaveSeconds);
         const fs::path relative = document.GetPath().lexically_relative(document.GetContentRoot());
-        const fs::path target = relative.empty() || *relative.begin() == ".." ? sessionDirectory / "Untitled.scene" : sessionDirectory / "Named" / relative;
+        const fs::path target = relative.empty() || *relative.begin() == ".." ? sessionDirectory / "Untitled.map" : sessionDirectory / "Named" / relative;
         std::error_code ec;
         fs::create_directories(target.parent_path(), ec);
         if (ec || !document.WriteRecoveryCopy(target)) { Log::Error("Autosave failed for " + target.u8string()); return; }

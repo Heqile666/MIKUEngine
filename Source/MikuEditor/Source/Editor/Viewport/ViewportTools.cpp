@@ -3,8 +3,8 @@
 #endif
 #include "ViewportTools.h"
 #include "Framework/Viewport/EditorCamera.h"
-#include "Editor/Content/AssetDragDrop.h"
-#include "Editor/Scene/EditorSceneDocument.h"
+#include "Framework/UI/AssetDragDrop.h"
+#include "Editor/Document/EditorSceneDocument.h"
 #include "Editor/Scene/ScenePanels.h"
 #include "Framework/UI/EditorIcons.h"
 #include "Engine/Scene/World.h"
@@ -86,13 +86,13 @@ namespace MIKU
             return false;
         }
         bool changed = false;
-        if (!document.AssignMaterialSlotShader(std::filesystem::u8path(asset), {hit.entity}, hit.materialSlot, &changed))
+        if (!document.AssignSlotShader(std::filesystem::u8path(asset), {hit.entity}, hit.slotName, &changed))
         {
             status = document.GetLastError();
             return false;
         }
         status = (changed ? "Assigned " : "Already assigned ") + asset + " to " +
-                 world.GetEntityRegistry().TryGet<NameComponent>(hit.entity)->name + " / " + hit.materialSlot;
+                 world.GetEntityRegistry().TryGet<NameComponent>(hit.entity)->name + " / " + hit.slotName;
         return changed;
     }
 
@@ -154,7 +154,13 @@ namespace MIKU
         const glm::mat4 model = registry.GetWorldTransform(entity);
         glm::vec3 minimum, maximum;
         constexpr ImU32 outline = IM_COL32(255, 194, 89, 230);
-        if (!world.GetEntityMeshBounds(entity, minimum, maximum))
+        const auto* volume = registry.TryGet<PostProcessVolumeComponent>(entity);
+        if (volume && !volume->unbound)
+        {
+            maximum = volume->halfExtent;
+            minimum = -maximum;
+        }
+        else if (!world.GetEntityMeshBounds(entity, minimum, maximum))
         {
             ImVec2 at;
             if (!Project(glm::vec3(model[3]), at))
@@ -391,6 +397,10 @@ namespace MIKU
             {
                 icon = EditorIcons::Icon::Light;
             }
+            else if (entities.TryGet<PostProcessVolumeComponent>(entity))
+            {
+                icon = EditorIcons::Icon::Cube;
+            }
             else if (entities.TryGet<FolderComponent>(entity))
             {
                 icon = EditorIcons::Icon::Folder;
@@ -419,7 +429,7 @@ namespace MIKU
             {
                 ImVec2 low, high;
                 Bounds(world, hit.entity, low, high, draw);
-                ImGui::SetTooltip("%s / %s", entities.TryGet<NameComponent>(hit.entity)->name.c_str(), hit.materialSlot.c_str());
+                ImGui::SetTooltip("%s / %s", entities.TryGet<NameComponent>(hit.entity)->name.c_str(), hit.slotName.c_str());
             }
         }
         const bool changed = Gizmo(world, panels.GetSelection(), hovered && !selecting);

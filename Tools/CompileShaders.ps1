@@ -22,7 +22,8 @@ if ($EditorBytecodeDirectory) {
     foreach ($library in @('dxcompiler.dll', 'dxil.dll')) {
         Copy-Item -LiteralPath (Join-Path (Split-Path $CompilerPath) $library) -Destination $libraryDirectory -Force
     }
-    foreach ($include in Get-ChildItem -LiteralPath $shaderDirectory -Recurse -File) {
+    $headerRoots = @((Join-Path $shaderDirectory 'Public'), (Join-Path $shaderDirectory 'Shared'))
+    foreach ($include in Get-ChildItem -LiteralPath $headerRoots -Recurse -File) {
         if ($include.Extension -notin @('.hlsli', '.h')) { continue }
         $relative = $include.FullName.Substring($shaderDirectory.Length + 1)
         $destination = Join-Path $includeDirectory $relative
@@ -31,7 +32,7 @@ if ($EditorBytecodeDirectory) {
     }
 }
 
-$registry = Join-Path $PSScriptRoot '../Source/MikuEngine/Source/Rendering/Renderer/BuiltinShaders.inc'
+$registry = Join-Path $PSScriptRoot '../Source/MikuEngine/Source/Rendering/Shader/BuiltinShaders.inc'
 $declaration = '^MIKU_BUILTIN_SHADER\(\s*(?<id>\w+)\s*,\s*(?<stage>\w+)\s*,\s*"(?<source>[^"]+\.hlsl)"\s*,\s*(?<entry>\w+)\s*\)$'
 $profiles = @{ Vertex = 'vs_6_6'; Pixel = 'ps_6_6' }
 foreach ($line in Get-Content -LiteralPath $registry) {
@@ -42,7 +43,7 @@ foreach ($line in Get-Content -LiteralPath $registry) {
     if (!$profile) { Write-Error "Unknown built-in shader stage in $line" }
     $source = Join-Path $shaderDirectory $Matches.source
     $output = Join-Path $OutputDirectory ($Matches.id + '.dxil')
-    & $CompilerPath -T $profile -E $Matches.entry -HV 2021 -WX -O3 -Fo $output $source
+    & $CompilerPath -T $profile -E $Matches.entry -HV 2021 -I $shaderDirectory -WX -O3 -Fo $output $source
     if ($LASTEXITCODE -ne 0) { Write-Error "Cannot compile $line" }
     if ($EditorBytecodeDirectory) { Copy-Item -LiteralPath $output -Destination $EditorBytecodeDirectory -Force }
 }

@@ -16,169 +16,87 @@ namespace MIKU
         return renderGraph->CreateBuffer(desc, name);
     }
 
-    RenderGraphTextureHandle RenderGraphBuilder::ReadTexture(RenderGraphTextureHandle handle, RenderBackendResourceState initialState)
+    // Track a single state per physical resource. A load or in-place operation explicitly
+    // reads the previous version; declaring an independent SRV and writer is a hazard.
+    RenderGraphTextureHandle RenderGraphBuilder::UseTexture(RenderGraphTextureHandle handle, Access access,
+        RenderBackendResourceState state, RenderBackendResourceState finalState)
     {
-        if (!renderGraph->Validate(handle)) { return RenderGraphTextureHandle::Null; }
-        pass->textureStates.push_back(RenderGraphPass::TextureState{
-            renderGraph->textures[handle.GetIndex()],
-            initialState,
-            initialState,
-        });
-        pass->inputs.push_back(renderGraph->textures[handle.GetIndex()]);
-        renderGraph->textures[handle.GetIndex()]->referenceCount++;
-        return handle;
-    }
-
-    RenderGraphTextureHandle RenderGraphBuilder::WriteTexture(RenderGraphTextureHandle handle, RenderBackendResourceState initialState)
-    {
-        if (!renderGraph->Validate(handle)) { return RenderGraphTextureHandle::Null; }
-        pass->textureStates.push_back(RenderGraphPass::TextureState{
-            renderGraph->textures[handle.GetIndex()],
-            initialState,
-            initialState,
-        });
-        pass->outputs.push_back(renderGraph->textures[handle.GetIndex()]);
-        pass->referenceCount++;
-        return handle;
-    }
-
-    RenderGraphTextureHandle RenderGraphBuilder::WriteTexture(RenderGraphTextureHandle handle, RenderBackendResourceState initialState, RenderBackendResourceState finalState)
-    {
-        if (!renderGraph->Validate(handle)) { return RenderGraphTextureHandle::Null; }
-        pass->textureStates.push_back(RenderGraphPass::TextureState{
-           renderGraph->textures[handle.GetIndex()],
-           initialState,
-           finalState,
-        });
-        pass->outputs.push_back(renderGraph->textures[handle.GetIndex()]);
-        pass->referenceCount++;
-        return handle;
-    }
-
-    RenderGraphTextureHandle RenderGraphBuilder::ReadWriteTexture(RenderGraphTextureHandle handle, RenderBackendResourceState initialState)
-    {
-        if (!renderGraph->Validate(handle)) { return RenderGraphTextureHandle::Null; }
-        pass->textureStates.push_back(RenderGraphPass::TextureState{
-            renderGraph->textures[handle.GetIndex()],
-            initialState,
-            initialState,
-        });
-        pass->inputs.push_back(renderGraph->textures[handle.GetIndex()]);
-        pass->outputs.push_back(renderGraph->textures[handle.GetIndex()]);
-        pass->referenceCount++;
-        return handle;
-    }
-
-    RenderGraphBufferHandle RenderGraphBuilder::ReadBuffer(RenderGraphBufferHandle handle, RenderBackendResourceState initialState)
-    {
-        if (!renderGraph->Validate(handle)) { return RenderGraphBufferHandle::Null; }
-        pass->bufferStates.push_back(RenderGraphPass::BufferState{
-            renderGraph->buffers[handle.GetIndex()],
-            initialState,
-        });
-        pass->inputs.push_back(renderGraph->buffers[handle.GetIndex()]);
-        pass->referenceCount++;
-        return handle;
-    }
-
-    RenderGraphBufferHandle RenderGraphBuilder::WriteBuffer(RenderGraphBufferHandle handle, RenderBackendResourceState initialState)
-    {
-        if (!renderGraph->Validate(handle)) { return RenderGraphBufferHandle::Null; }
-        pass->bufferStates.push_back(RenderGraphPass::BufferState{
-            renderGraph->buffers[handle.GetIndex()],
-            initialState,
-        });
-        pass->outputs.push_back(renderGraph->buffers[handle.GetIndex()]);
-        pass->referenceCount++;
-        return handle;
-    }
-
-    RenderGraphBufferHandle RenderGraphBuilder::ReadWriteBuffer(RenderGraphBufferHandle handle, RenderBackendResourceState initialState)
-    {
-        if (!renderGraph->Validate(handle)) { return RenderGraphBufferHandle::Null; }
-        ReadBuffer(handle, initialState);
-        pass->outputs.push_back(renderGraph->buffers[handle.GetIndex()]);
-        return handle;
-    }
-
-    void RenderGraphBuilder::SetBindlessResourceSRV(uint32 slot, RenderBackendBufferHandle buffer)
-    {
-        pass->BindUntrackedResource(slot, renderGraph->renderBackend->GetBufferSRVBindlessResourceDescriptorIndex(buffer));
-    }
-
-    void RenderGraphBuilder::SetBindlessResourceUAV(uint32 slot, RenderBackendBufferHandle buffer)
-    {
-        pass->BindUntrackedResource(slot, renderGraph->renderBackend->GetBufferUAVBindlessResourceDescriptorIndex(buffer));
-    }
-
-    void RenderGraphBuilder::SetBindlessResourceSRV(uint32 slot, RenderGraphBufferHandle buffer)
-    {
-        if (!renderGraph->Validate(buffer)) { return; }
-        pass->bufferStates.push_back(RenderGraphPass::BufferState{
-            renderGraph->buffers[buffer.GetIndex()],
-            RenderBackendResourceState::ShaderResource });
-        pass->inputs.push_back(renderGraph->buffers[buffer.GetIndex()]);
-        pass->referenceCount++;
-
-        pass->BindBufferSRV(slot, buffer);
-    }
-
-    void RenderGraphBuilder::SetBindlessResourceUAV(uint32 slot, RenderGraphBufferHandle buffer)
-    {
-        if (!renderGraph->Validate(buffer)) { return; }
-        pass->bufferStates.push_back(RenderGraphPass::BufferState{
-            renderGraph->buffers[buffer.GetIndex()],
-            RenderBackendResourceState::UnorderedAccess });
-        pass->outputs.push_back(renderGraph->buffers[buffer.GetIndex()]);
-        pass->referenceCount++;
-
-        pass->BindBufferUAV(slot, buffer);
-    }
-
-    void RenderGraphBuilder::SetBindlessResourceSRV(uint32 slot, RenderGraphTextureHandle texture)
-    {
-        if (texture && renderGraph->Validate(texture))
+        if (!renderGraph->Validate(handle)) { return {}; }
+        auto* texture = renderGraph->textures[handle.GetIndex()];
+        for (const auto& previous : pass->textureStates)
         {
-            pass->textureStates.push_back(RenderGraphPass::TextureState{
-            renderGraph->textures[texture.GetIndex()],
-            RenderBackendResourceState::ShaderResource,
-            RenderBackendResourceState::ShaderResource });
-            pass->inputs.push_back(renderGraph->textures[texture.GetIndex()]);
-            renderGraph->textures[texture.GetIndex()]->referenceCount++;
-
-            pass->BindTextureSRV(slot, texture);
+            if (previous.texture != texture) { continue; }
+            if (access == Access::Read && previous.initialState == state && previous.finalState == finalState &&
+                std::find(pass->outputs.begin(), pass->outputs.end(), texture) == pass->outputs.end()) { return handle; }
+            renderGraph->valid = Log::Error("Conflicting texture access in " + pass->name + ": " + texture->name);
+            return {};
         }
+        pass->textureStates.push_back({texture, state, finalState});
+        if (access != Access::Write) { pass->inputs.push_back(texture); }
+        if (access != Access::Read) { pass->outputs.push_back(texture); }
+        return handle;
     }
 
-    void RenderGraphBuilder::SetBindlessResourceUAV(uint32 slot, RenderGraphTextureHandle texture, uint32 mipLevel)
+    RenderGraphBufferHandle RenderGraphBuilder::UseBuffer(RenderGraphBufferHandle handle, Access access,
+        RenderBackendResourceState state)
     {
-        if (texture && renderGraph->Validate(texture))
+        if (!renderGraph->Validate(handle)) { return {}; }
+        auto* buffer = renderGraph->buffers[handle.GetIndex()];
+        for (const auto& previous : pass->bufferStates)
         {
-            pass->textureStates.push_back(RenderGraphPass::TextureState{
-            renderGraph->textures[texture.GetIndex()],
-            RenderBackendResourceState::UnorderedAccess,
-            RenderBackendResourceState::UnorderedAccess });
-            pass->outputs.push_back(renderGraph->textures[texture.GetIndex()]);
-            pass->referenceCount++;
-
-            pass->BindTextureUAV(slot, texture, mipLevel);
+            if (previous.buffer != buffer) { continue; }
+            if (access == Access::Read && previous.state == state &&
+                std::find(pass->outputs.begin(), pass->outputs.end(), buffer) == pass->outputs.end()) { return handle; }
+            renderGraph->valid = Log::Error("Conflicting buffer access in " + pass->name + ": " + buffer->name);
+            return {};
         }
+        pass->bufferStates.push_back({buffer, state});
+        if (access != Access::Write) { pass->inputs.push_back(buffer); }
+        if (access != Access::Read) { pass->outputs.push_back(buffer); }
+        if (buffer->parameters)
+        {
+            if (access != Access::Read)
+            { renderGraph->valid = Log::Error("Cannot write parameter buffer " + buffer->name); return {}; }
+            for (const auto& binding : buffer->parameters->bindings)
+            {
+                if (binding.access == RenderGraphParameters::Access::ReadOnlyDepth)
+                { ReadTexture(binding.texture, RenderBackendResourceState::DepthStencilReadOnly); }
+                else if (binding.access == RenderGraphParameters::Access::SRV)
+                {
+                    if (binding.texture) { ReadTexture(binding.texture, RenderBackendResourceState::ShaderResource); }
+                    else { ReadBuffer(binding.buffer, RenderBackendResourceState::ShaderResource); }
+                }
+                else
+                {
+                    if (binding.texture) { WriteTexture(binding.texture, RenderBackendResourceState::UnorderedAccess); }
+                    else { WriteBuffer(binding.buffer, RenderBackendResourceState::UnorderedAccess); }
+                }
+            }
+        }
+        return handle;
     }
 
-    void RenderGraphBuilder::SetShaderConstantValue(uint32 slot, int32 value)
-    {
-        pass->BindScalar(slot, value);
-    }
+    RenderGraphTextureHandle RenderGraphBuilder::ReadTexture(RenderGraphTextureHandle handle, RenderBackendResourceState state)
+    { return UseTexture(handle, Access::Read, state, state); }
 
-    void RenderGraphBuilder::SetShaderConstantValue(uint32 slot, uint32 value)
-    {
-        pass->BindScalar(slot, value);
-    }
+    RenderGraphTextureHandle RenderGraphBuilder::WriteTexture(RenderGraphTextureHandle handle, RenderBackendResourceState state)
+    { return UseTexture(handle, Access::Write, state, state); }
 
-    void RenderGraphBuilder::SetShaderConstantValue(uint32 slot, float value)
-    {
-        pass->BindScalar(slot, value);
-    }
+    RenderGraphTextureHandle RenderGraphBuilder::WriteTexture(RenderGraphTextureHandle handle, RenderBackendResourceState state,
+        RenderBackendResourceState finalState)
+    { return UseTexture(handle, Access::Write, state, finalState); }
+
+    RenderGraphTextureHandle RenderGraphBuilder::ReadWriteTexture(RenderGraphTextureHandle handle, RenderBackendResourceState state)
+    { return UseTexture(handle, Access::ReadWrite, state, state); }
+
+    RenderGraphBufferHandle RenderGraphBuilder::ReadBuffer(RenderGraphBufferHandle handle, RenderBackendResourceState state)
+    { return UseBuffer(handle, Access::Read, state); }
+
+    RenderGraphBufferHandle RenderGraphBuilder::WriteBuffer(RenderGraphBufferHandle handle, RenderBackendResourceState state)
+    { return UseBuffer(handle, Access::Write, state); }
+
+    RenderGraphBufferHandle RenderGraphBuilder::ReadWriteBuffer(RenderGraphBufferHandle handle, RenderBackendResourceState state)
+    { return UseBuffer(handle, Access::ReadWrite, state); }
 
     void RenderGraphBuilder::SetRenderTargetBinding(
         uint32 slot,
@@ -188,8 +106,13 @@ namespace MIKU
         uint32 mipLevel)
     {
         if (!renderGraph->Validate(handle)) { return; }
+        if (slot >= RenderBackendMaxRenderTargetCount || mipLevel >= renderGraph->GetTextureDesc(handle).mipLevelCount ||
+            pass->renderTargetBindings[slot].texture)
+        { renderGraph->valid = Log::Error("Invalid color attachment in " + pass->name); return; }
         pass->SetRenderTargetBinding(slot, handle, mipLevel, loadOperation, storeOperation);
-        WriteTexture(handle, RenderBackendResourceState::RenderTarget);
+        const auto state = RenderBackendResourceState::RenderTarget;
+        UseTexture(handle, loadOperation == RenderBackendRenderPassLoadOperation::Load ? Access::ReadWrite : Access::Write,
+                   state, state);
     }
 
     void RenderGraphBuilder::SetDepthStencilBinding(
@@ -203,18 +126,14 @@ namespace MIKU
         if (!renderGraph->Validate(handle)) { return; }
         pass->SetDepthStencilBinding(handle, depthLoadOperation, depthStoreOperation, stencilLoadOperation, stencilStoreOperation, depthStencilAccessType);
 
-        if (depthStencilAccessType == RenderBackendDepthStencilAccessType::DepthReadOnly_StencilNoAccess ||
-            depthStencilAccessType == RenderBackendDepthStencilAccessType::DepthReadOnly_StencilWrite ||
-            depthStencilAccessType == RenderBackendDepthStencilAccessType::DepthReadOnly_StencilReadOnly)
-        {
-            ReadTexture(handle, RenderBackendResourceState::DepthStencilReadOnly);
-        }
-        else if (depthStencilAccessType == RenderBackendDepthStencilAccessType::DepthWrite_StencilNoAccess ||
-            depthStencilAccessType == RenderBackendDepthStencilAccessType::DepthWrite_StencilReadOnly ||
-            depthStencilAccessType == RenderBackendDepthStencilAccessType::DepthWrite_StencilWrite)
-        {
-            WriteTexture(handle, RenderBackendResourceState::DepthStencil);
-        }
+        using DepthAccess = RenderBackendDepthStencilAccessType;
+        using LoadOp = RenderBackendRenderPassLoadOperation;
+        const bool readOnly = depthStencilAccessType == DepthAccess::DepthReadOnly_StencilNoAccess ||
+                              depthStencilAccessType == DepthAccess::DepthReadOnly_StencilReadOnly;
+        if (readOnly) { ReadTexture(handle, RenderBackendResourceState::DepthStencilReadOnly); }
+        else if (depthLoadOperation == LoadOp::Load || stencilLoadOperation == LoadOp::Load)
+        { ReadWriteTexture(handle, RenderBackendResourceState::DepthStencil); }
+        else { WriteTexture(handle, RenderBackendResourceState::DepthStencil); }
     }
 
     void RenderGraphBuilder::SetRenderArea(int32 x, int32 y, uint32 width, uint32 height)

@@ -1,20 +1,19 @@
 #include "mikupch.h"
 #include "Rendering/Renderer/SceneRenderer.h"
-#include "Rendering/Renderer/SceneRendering.h"
 
 namespace MIKU
 {
-    void SceneRenderer::RenderEditorPrimitives(SceneRenderContext& context) const
+    void SceneRenderer::RenderEditorPrimitives(RenderGraph& graph)
     {
-        if (context.view.environment != SceneViewEnvironment::StudioWithGrid) { return; }
-        const ViewportEnvironment environment = *context.environment;
-        const uint32 width = context.view.displayWidth;
-        const uint32 height = context.view.displayHeight;
-        context.graph.AddPass("EditorPrimitives", RenderGraphPassFlags::Graphics, [&](RenderGraphBuilder& builder) {
+        if (view.environment != SceneViewEnvironment::StudioWithGrid) { return; }
+        const ViewportEnvironment environment = *viewportEnvironment;
+        const uint32 width = view.displayWidth;
+        const uint32 height = view.displayHeight;
+        graph.AddPass("EditorPrimitives", RenderGraphPassFlags::Graphics, [&](RenderGraphBuilder& builder) {
             builder.SetRenderArea(0, 0, width, height);
-            builder.SetRenderTargetBinding(0, context.textures.color,
+            builder.SetRenderTargetBinding(0, textures.color,
                 RenderBackendRenderPassLoadOperation::Load, RenderBackendRenderPassStoreOperation::Store);
-            builder.SetDepthStencilBinding(context.textures.depthStencil,
+            builder.SetDepthStencilBinding(textures.depthStencil,
                 RenderBackendRenderPassLoadOperation::Load, RenderBackendRenderPassStoreOperation::Store,
                 RenderBackendRenderPassLoadOperation::None, RenderBackendRenderPassStoreOperation::None,
                 RenderBackendDepthStencilAccessType::DepthReadOnly_StencilNoAccess);

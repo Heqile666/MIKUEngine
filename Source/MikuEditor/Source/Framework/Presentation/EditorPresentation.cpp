@@ -1,20 +1,20 @@
 #include "EditorPresentation.h"
 #include "ImGuiRenderer.h"
 #include "Framework/Platform/WindowSystem.h"
-#include "Engine/Core/RenderSystem.h"
+#include "Rendering/Renderer.h"
 #include "Foundation/Log/Log.h"
 #include "Rendering/RenderBackend/RenderBackendInterface.h"
-#include "Rendering/Renderer/SceneRenderTarget.h"
+#include "Rendering/Renderer/Resources/RenderTarget.h"
 #include <stb_image_write.h>
 #include <cstdio>
 
 namespace MIKU
 {
-    EditorPresentation::EditorPresentation(Window& window, RenderSystem& renderer, RenderBackend& backend)
+    EditorPresentation::EditorPresentation(Window& window, Renderer& renderer, RenderBackend& backend)
         : window(window), renderer(renderer), backend(backend) {}
 
-    std::unique_ptr<EditorPresentation> EditorPresentation::Open(Window& window, RenderSystem& renderer,
-                                                               uint32 framesInFlight, bool withUi)
+    std::unique_ptr<EditorPresentation> EditorPresentation::Open(Window& window, Renderer& renderer,
+                                                               uint32 framesInFlight, bool withUi, bool profile)
     {
         RenderBackend* backend = renderer.GetRenderBackend();
         if (!backend) { Log::Error("Initialize the renderer before opening a presentation window"); return nullptr; }
@@ -27,6 +27,7 @@ namespace MIKU
         desc.format = RenderBackendTextureFormat::R8G8B8A8Unorm;
         output->swapChain = backend->CreateSwapChain(&desc);
         if (!output->swapChain) { Log::Error("Cannot create the editor swap chain"); return nullptr; }
+        if (profile) { renderer.EnableViewTiming(ImGuiRenderer::GraphicsTimestampFrequency(*backend, desc.format)); }
         output->width = desc.width;
         output->height = desc.height;
         if (withUi)
@@ -76,7 +77,7 @@ namespace MIKU
         return ui && ui->Render(backBuffer);
     }
 
-    bool EditorPresentation::CopyScene(const SceneRenderTarget& scene)
+    bool EditorPresentation::CopyScene(const RenderTarget& scene)
     {
         return backBuffer && renderer.CopyDisplayToSwapChain(scene, swapChain);
     }
@@ -89,7 +90,7 @@ namespace MIKU
         return true;
     }
 
-    bool EditorPresentation::CaptureScene(const SceneRenderTarget& scene, const std::filesystem::path& path) const
+    bool EditorPresentation::CaptureScene(const RenderTarget& scene, const std::filesystem::path& path) const
     {
         return scene.IsValid() && WriteCapture(scene.GetHandle(), RenderBackendResourceState::ShaderResource,
                                                scene.GetWidth(), scene.GetHeight(), path);
