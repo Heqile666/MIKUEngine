@@ -3,17 +3,23 @@ import json
 import numpy as np
 
 
-def append_vertex_uv(export, event, varying, mesh, binary, primitive_index):
+def read_vertex_varying(export, event, varying, components):
     folder = export / 'Meshes' / ('EID_{}'.format(event))
     bundle = json.loads((folder / 'bundle.json').read_text(encoding='utf-8-sig'))['mesh']
-    attribute = next(value for value in bundle['postVSLayout'] if value['name'] == varying)
-    if attribute['type'] != 'VarType.Float' or attribute['componentBytes'] != 4 or attribute['components'] != 2:
-        raise ValueError('Primary texture coordinates must be a float2 varying')
+    attribute = next((value for value in bundle['postVSLayout'] if value['name'] == varying), None)
+    if (not attribute or attribute['type'] != 'VarType.Float' or attribute['componentBytes'] != 4
+            or attribute['components'] != components):
+        raise ValueError(f'Event {event} requires float{components} varying {varying}')
     raw = (folder / 'postvs_vertices.bin').read_bytes()
-    values = np.ndarray((len(raw) // bundle['postVSStride'], 2), dtype='<f4', buffer=raw,
+    values = np.ndarray((len(raw) // bundle['postVSStride'], components), dtype='<f4', buffer=raw,
                         offset=attribute['offset'], strides=(bundle['postVSStride'], 4))[bundle['sourceVertexIndices']].copy()
     if not np.isfinite(values).all():
-        raise ValueError('Non-finite primary texture coordinates')
+        raise ValueError(f'Non-finite varying {varying} in event {event}')
+    return values
+
+
+def append_vertex_uv(export, event, varying, mesh, binary, primitive_index):
+    values = read_vertex_varying(export, event, varying, 2)
     binary.extend(b'\0' * (-len(binary) % 4))
     view = len(mesh['bufferViews'])
     mesh['bufferViews'].append({'buffer': 0, 'byteOffset': len(binary), 'byteLength': values.nbytes, 'target': 34962})

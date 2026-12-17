@@ -1,29 +1,27 @@
-# MIKUEngine RHI：从 D3D12 到场景渲染
+# MIKUEngine 的 RHI 与场景渲染
 
-原分析基于 2026-10-29 的工作树。源码定位和上层调用关系已按 2026-12-02 的工作树更新。本文依据实际调用链解释实现，没有重新编译或运行 GPU 测试。
+本文按引擎源码的实际调用链介绍图形后端、渲染图与场景绘制。资源和命令对象的复用细节见 [D3D12Device 复用机制](D3D12ReuseWalkthrough.md)。
 
 ## 1. 先建立整体模型
 
-当前项目把 RHI 命名为 **RenderBackend**。它把“创建 GPU 对象”和“执行 GPU 操作”封装为引擎接口；RenderGraph 在它上面管理 Pass 的资源使用；Renderer 再决定具体画什么。
+项目中的 RHI 接口位于 [Rendering/RenderBackend](../Source/MikuEngine/Source/Rendering/RenderBackend/)。上层分工如下。
 
-这套架构的核心是三次信息转换：
+1. `World` 同步场景代理，`SceneViewFamily` 组织相机和输出目标。`Renderer` 对每个视图创建 `SceneRenderer`，后者根据视图设置选择 Pass。
+2. `RenderGraph` 检查读写依赖，剔除无用 Pass，分配资源并插入屏障。Pass 回调录制引擎命令。
+3. `RenderBackend` 提供 GPU 资源创建和提交接口。`D3D12RenderBackend` 把命令包翻译成 D3D12 调用并提交队列。
 
-1. **场景数据变成渲染需求**：Renderer 把网格、材质、相机组织成 BasePass 和输出复制 Pass。
-2. **渲染需求变成有顺序的操作**：RenderGraph 分配实际资源，根据使用状态插入屏障，调用 Pass 回调录制 RHI 命令。
-3. **引擎操作变成原生 API 调用**：D3D12 后端解析命令包，录制原生命令列表并提交队列。
-
-以下箭头表示调用或数据传递；阅读封装时从底部往上看，追踪一帧时从顶部往下看。
+下图的箭头表示调用或数据传递。
 
 ```mermaid
 flowchart TB
-    S["Scene / RenderScene / SceneView<br/>网格、资源、相机、目标"] --> R["SceneRenderer<br/>确定 Pass 与绘制参数"]
-    E["MikuEditor<br/>准备视图、截图、Present"] --> RS["RenderSystem<br/>渲染视图、提供无界面复制"]
+    S["World → Scene / SceneViewFamily<br/>网格、资源、相机、目标"] --> R["SceneRenderer<br/>确定 Pass 与绘制参数"]
+    E["MikuEditor / EditorPresentation<br/>准备视图、截图、Present"] --> RS["Renderer<br/>提交视图、复制离屏图像"]
     RS --> R
     R --> G["RenderGraph<br/>资源状态与 Pass 执行"]
     G --> P["ResourcePool / Registry<br/>资源复用与句柄解析"]
     G --> C["RenderBackendCommandList<br/>CPU 命令包"]
     P --> I["RenderBackend<br/>资源创建与提交接口"]
-    C -->|"由 RenderSystem 调用 SubmitCommandLists"| I
+    C -->|"由 Renderer 调用 SubmitCommandLists"| I
     RS --> I
     E -->|"PresentSwapChain"| I
     E --> U["ImGuiRenderer<br/>绘制 UI 和场景视口"]
@@ -32,7 +30,7 @@ flowchart TB
     B --> D["D3D12Device<br/>资源、描述符、PSO<br/>队列与复用池"]
     B --> X["CommandListContext<br/>命令包翻译与录制状态"]
     X --> D
-    D --> M["D3D12MA<br/>资源内存分配"]
+    D --> M["ThirdParty/D3D12MemoryAllocator<br/>D3D12MA 显存分配"]
     D --> A["D3D12 / DXGI<br/>Resource、Heap、PSO<br/>CommandList、Fence<br/>SwapChain"]
     X --> A
     M --> A
@@ -41,7 +39,7 @@ flowchart TB
 
 **资源创建路线与命令执行路线并不相同。** `CreateTexture()` 会立即进入后端创建对象；`commands.Draw()` 只写 CPU 数据，要到 `SubmitCommandLists()` 才调用 D3D12 的绘制接口。
 
-当前工厂只接受 Direct3D12；枚举中的 Vulkan 不代表已有 Vulkan 实现。源码：[后端工厂](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderBackend/RenderBackend.cpp:10)、[渲染入口](D:/MIKUEngine/Source/MikuEngine/Source/Engine/Core/RenderSystem.cpp:95)。
+当前工厂仅实现 Direct3D12。渲染器在 `Init()` 中指定后端并创建一个设备。见 [后端工厂](../Source/MikuEngine/Source/Rendering/RenderBackend/RenderBackend.cpp#L10) 和 [渲染入口](../Source/MikuEngine/Source/Rendering/Renderer/Renderer.cpp#L99)。
 
 ## 2. 最底层：Device 把 API 对象组织成可管理的系统
 
@@ -61,7 +59,7 @@ flowchart TB
 
 设备数组与 `deviceMask` 提供了扩展位置，但 `CreateRenderDevices()` 明确只允许一个设备，资源操作主要访问 `devices[0]`。
 
-源码：[设备容器](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/Direct3D12RenderBackendPrivate.h:466)、[单设备限制](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/Direct3D12RenderBackend.cpp:302)、[能力要求](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/D3D12Device.cpp:35)。
+源码：[设备容器](../Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/Direct3D12RenderBackendPrivate.h#L479)、[单设备限制](../Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/Direct3D12RenderBackend.cpp#L291)、[能力要求](../Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/D3D12Device.cpp#L62)。
 
 ## 3. 资源与内存：为什么需要 D3D12Buffer、D3D12Texture 和 D3D12MA
 
@@ -92,9 +90,9 @@ RenderBackendBufferDescription
 
 纹理上传不能假设 GPU copy 使用的行距就是 `width * bytesPerPixel`。项目通过 `GetCopyableFootprints1()` 得到复制所需的偏移和对齐行距，再逐行写上传 Buffer；这里得到的是**复制布局**，不是 DEFAULT 纹理内部的物理平铺布局。
 
-当前纹理初始化走 `CreateTexture(desc, data)` 内的上传路线，并同步等待；独立的 `UploadTexture()` 仍为空。初始化上传只处理第一个子资源，不能从描述类型支持 mip/array 推导出上传实现已覆盖全部 mip/array。
+纹理初始化通过 `CreateTexture(desc, data)` 上传。代码为每个数组层和 mip 计算源数据跨度及复制布局，逐个写入上传缓冲并录制复制，随后同步等待。独立的 `UploadTexture()` 接口仍为空。见 [子资源循环](../Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/Direct3D12RenderBackendPrivate.h#L1431)。
 
-源码：[Buffer 包装](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/Direct3D12RenderBackendPrivate.h:153)、[Buffer 创建](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/Direct3D12RenderBackendPrivate.h:883)、[纹理创建与复制布局](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/Direct3D12RenderBackendPrivate.h:1274)、[上传提交](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/Direct3D12RenderBackendPrivate.h:2188)。
+源码：[Buffer 包装](../Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/Direct3D12RenderBackendPrivate.h#L163)、[Buffer 创建](../Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/Direct3D12RenderBackendPrivate.h#L884)、[纹理创建与复制布局](../Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/Direct3D12RenderBackendPrivate.h#L1275)、[上传提交](../Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/Direct3D12RenderBackendPrivate.h#L2138)。
 
 ## 4. 资源、视图、描述符：三个不同的概念
 
@@ -106,10 +104,10 @@ RenderBackendBufferDescription
 | UAV | Shader 读写访问 | 计算结果或可写纹理，主场景路线暂未使用 |
 | CBV | Shader 读取常量 Buffer | 后端提供创建能力，当前 Draw 小参数走 root constants |
 | RTV | 输出合并阶段写颜色 | BasePass 写 SceneColor |
-| DSV | 深度/模板测试和读写 | BasePass 写 SceneDepth |
+| DSV | 深度和模板测试 | BasePass 按视图配置读取深度预处理结果或写入深度 |
 | Sampler | 定义过滤、寻址等采样行为 | `s103` 的线性 Wrap 采样器 |
 
-同一份纹理数据可以被不同视图解释。例如 SceneDepth 的底层资源使用 `R32_TYPELESS`，深度视图为 `D32_FLOAT`，采样视图为 `R32_FLOAT`；这样既能写深度，也能在后续 Pass 读取深度，而不必复制出另一张纹理。
+同一份纹理数据可以被不同视图解释。例如同时申请深度和 Shader 读取用途的 `D32_FLOAT` 纹理会用 `R32_TYPELESS` 创建资源，深度视图使用 `D32_FLOAT`，采样视图使用 `R32_FLOAT`。[SceneTextures](../Source/MikuEngine/Source/Rendering/Renderer/View/SceneTextures.cpp#L37) 根据是否需要模板与独立深度纹理选择实际配置。
 
 后端有两类描述符存储：
 
@@ -120,7 +118,7 @@ RenderBackendBufferDescription
 
 这种组织把“创建视图”和“让 Shader 找到视图”分开，也保留了某些原生 API 所需的 CPU descriptor。代价是需要同时管理 CPU 槽与可见 heap 索引，且不能在 GPU 仍引用旧 descriptor 时复用槽位。
 
-源码：[描述符分配器](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/Direct3D12RenderBackendPrivate.h:496)、[Buffer SRV 与描述符复制](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/Direct3D12RenderBackendPrivate.h:1037)、[深度资源格式处理](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/Direct3D12RenderBackendPrivate.h:1293)。
+源码：[描述符分配器](../Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/Direct3D12RenderBackendPrivate.h#L509)、[Buffer SRV 与描述符复制](../Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/Direct3D12RenderBackendPrivate.h#L1060)、[深度资源格式处理](../Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/Direct3D12RenderBackendPrivate.h#L1294)。
 
 ## 5. 公共 RHI：描述、句柄、接口各解决什么
 
@@ -151,7 +149,7 @@ Buffer 与 Texture 使用不同的 `RenderBackendHandle<T>` 类型；普通参�
 
 `TextureViewHandle` / `BufferViewHandle` 仍是 opaque 指针，是这套整数句柄方案的例外。`deviceMask` 也不应与 D3D12 的原生 NodeMask 直接等同。
 
-源码：[公共句柄](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderBackend/RenderBackendHandles.h:8)、[句柄分配和回收](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/Direct3D12RenderBackendPrivate.h:434)、[内部映射](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/Direct3D12RenderBackendPrivate.h:641)。
+源码：[公共句柄](../Source/MikuEngine/Source/Rendering/RenderBackend/RenderBackendHandles.h#L8)、[句柄分配和回收](../Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/Direct3D12RenderBackendPrivate.h#L447)、[内部映射](../Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/Direct3D12RenderBackendPrivate.h#L656)。
 
 ## 6. Bindless：把“选择资源”变成小整数参数
 
@@ -166,28 +164,24 @@ flowchart TB
     M --> R["D3D12Texture / D3D12Buffer"]
     R --> O["ID3D12Resource<br/>实际数据"]
     R --> V["SRV 视图的 bindless index"]
-    V --> C["Draw 的 root constants"]
-    C --> S["Shader 读取 index"]
+    V --> C["DrawData 中的材质索引"]
+    C --> S["ShaderRoot 定位记录，Shader 读取 index"]
     S --> DH["ResourceDescriptorHeap 中的 SRV"]
     DH -->|"解释并访问"| O
 ```
 
-每次 Draw 读取材质纹理的过程如下。
+对网格材质，`MeshViewData` 把贴图导入图中，在 `DrawData::baseColorIndex` 的偏移处登记资源。图执行时，[ResolveParameterBuffers](../Source/MikuEngine/Source/Rendering/RenderGraph/RenderGraph.cpp#L192) 将其解析为真实 SRV 下标并写入上传记录。`MeshDrawCommand` 调用 `ShaderArguments::Resolve()`，把 `ShaderRoot` 复制到 `RenderBackendPushConstantValues`。
 
-1. Registry 将该 Section 的纹理图句柄解析为后端 SRV descriptor index。
-2. Renderer 将这个下标写入 `DrawConstants::baseColorIndex`，将常量结构复制进 `RenderBackendPushConstantValues`，再录制 Draw。
-3. 命令翻译时，`SetGraphicsRoot32BitConstants()` 写入 root parameter 0。HLSL 的 `ResourceDescriptorHeap[draw.baseColorIndex]` 选择这个共享 SRV，`Sample()` 使用对应纹理。
+[ShaderRoot](../Source/MikuEngine/Shaders/Shared/ShaderRoot.h#L14) 由 C++ 与 HLSL 共用，网格绘制使用前八个 DWORD。
 
-`DrawConstants` 的 C++ 和 HLSL 定义来自同一份文件。变换矩阵放在每帧的 StructuredBuffer，常量用下标选择当前网格的变换。
+| DWORD | 字段 | 用途 |
+| --- | --- | --- |
+| 0、1 | `viewBuffer`、`viewIndex` | 当前视图参数与记录下标 |
+| 2、3 | `passBuffer`、`passIndex` | 当前 Pass 数据与记录下标 |
+| 4、5 | `drawBuffer`、`drawIndex` | `DrawData` 缓冲和记录下标 |
+| 6、7 | `materialBuffer`、`materialOffset` | 材质参数缓冲与字节偏移 |
 
-| 常量 DWORD | 含义 |
-| --- | --- |
-| 0、1、2 | 顶点 SRV、BaseColor SRV、Section 顶点起点 |
-| 3、4 | 变换缓冲 SRV、当前变换下标 |
-| 5–7、8、9–11 | 光源方向、强度与颜色 |
-| 12–15、16、17 | 材质 BaseColor 因子、透明度裁剪阈值、混合模式标记 |
-
-[共享常量定义](D:/MIKUEngine/Source/MikuEngine/Shaders/SceneDrawData.h:19)、[Renderer 填写](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/Renderer/RasterizationRenderer/MeshDrawCommand.cpp)、[Shader 选择材质纹理](D:/MIKUEngine/Source/MikuEngine/Shaders/Scene.hlsl:36)
+HLSL 根据 `bindings.drawBuffer` 和 `bindings.drawIndex` 取得绘制记录，再用 `ResourceDescriptorHeap[draw.baseColorIndex]` 选择颜色纹理。变换矩阵也放在独立缓冲中，绘制记录保存其描述符下标和变换下标。见 [共享常量定义](../Source/MikuEngine/Shaders/Shared/SceneDrawData.h#L45)、[填写绘制记录](../Source/MikuEngine/Source/Rendering/Renderer/Mesh/MeshViewData.cpp#L103) 和 [读取材质纹理](../Source/MikuEngine/Shaders/MeshSurface.hlsli#L48)。
 
 后端统一 Root Signature 的 root parameter 0 映射到 `b999`，容量为 32 DWORD，即 128 字节；每次 Draw 当前都设置完整的 128 字节。`b999` 是 Shader 绑定位置，不表示创建了 999 个常量 Buffer。
 
@@ -195,19 +189,19 @@ Root Signature 同时开启资源与采样器 heap 的直接索引标志，并�
 
 这样设计可以让不同 Draw 共享全局资源 heap，通过很小的参数块选择不同材质资源，减少逐 Draw 组装资源表的工作。代价是依赖 SM 6.6 等能力、需要严格维护 descriptor 生命周期，而且 CPU 与 HLSL 必须共同遵守参数布局。
 
-当前没有反射机制自动校验上述 slot。若将 `draw.baseColorIndex` 写成 RHI handle index，Shader 就会访问错误的 descriptor；图的读写声明正确也救不了这个绑定错误。
+项目通过 `static_assert` 检查共享根常量的大小和字段偏移。资源类型与下标仍须保持对应关系，错误地写入 RHI handle index 会让 Shader 选错描述符。
 
-源码：[常量结构](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderBackend/RenderBackendTypes.h:1509)、[Root Signature](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/D3D12Device.cpp:472)、[实际参数填写](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/Renderer/RasterizationRenderer/MeshDrawCommand.cpp)、[Shader 读取](D:/MIKUEngine/Source/MikuEngine/Shaders/Scene.hlsl:36)。
+源码：[常量结构](../Source/MikuEngine/Source/Rendering/RenderBackend/RenderBackendTypes.h#L1512)、[Root Signature](../Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/D3D12Device.cpp#L431)、[填写根常量](../Source/MikuEngine/Source/Rendering/Renderer/Resources/ShaderArguments.cpp#L43)、[读取绘制记录](../Source/MikuEngine/Shaders/MeshSurface.hlsli#L8)。
 
 ## 7. Shader、PSO、RenderPass：分别封装代码、规则和目标
 
-### 7.1 ShaderCollection 管身份，D3D12Shader 管字节码
+### 7.1 内置和项目 Shader 的加载入口
 
-构建脚本用 DXC 将 `Scene.hlsl` 编译为 VS/PS 的 SM 6.6 DXIL 文件；`ShaderCollection` 按 `ShaderID` 加载文件，并调用 RHI 创建 Shader handle。
+[内置 Shader 清单](../Source/MikuEngine/Source/Rendering/Shader/BuiltinShaders.inc#L2) 记录 ID、阶段、源文件与入口点。例如 `SceneVS` 来自 `BasePass/Scene.hlsl`，`ScenePS` 来自 `BasePass/Lit.hlsl`。`Tools/Shaders/CompileShaders.ps1` 读取清单并调用 DXC 生成 DXIL，`ShaderLibrary::GetOrLoadShader()` 按 ID 加载需要的字节码。
 
-`CreateD3D12Shader()` 复制字节码、保存 `D3D12_SHADER_BYTECODE` 并计算 hash。它没有调用某个独立的 `ID3D12VertexShader` 创建接口；字节码之后作为 PSO 输入。
+项目中的 `.shader` 文件描述 HLSL 源码、入口和参数。资产层通过 `ShaderAssetCompiler` 准备程序，渲染器的 [RenderResources::CreateShader](../Source/MikuEngine/Source/Rendering/Renderer/Resources/RenderResources.cpp#L17) 调用 `ShaderLibrary` 加载编译结果。
 
-分开这两层后，Renderer 可以通过 `ShaderID::SceneVS` 取得着色器，不需要知道文件读取细节；D3D12 后端也不需要知道某个 Shader 是 BasePass 还是后处理。
+`CreateD3D12Shader()` 复制字节码、保存 `D3D12_SHADER_BYTECODE` 并计算哈希。创建 PSO 时，后端再读取这些字节码。
 
 ### 7.2 PSO 将相互约束的绘制规则组合起来
 
@@ -217,9 +211,9 @@ Graphics PSO 的创建需要 Shader、混合、光栅化、深度模板、拓扑
 
 缓存命中就复用 `ID3D12PipelineState`；未命中才创建并放入设备的 map。Context 还保存当前 PSO，连续 Draw 使用相同 PSO 时避免重复 `SetPipelineState()`。
 
-这让上层写法简单，但首次遇到某个组合可能在录制阶段支付 PSO 创建成本。当前缓存是进程内缓存，未实现磁盘 Pipeline Library、预热或 hash 冲突后的完整描述比较。
+进程内缓存以哈希作为键，命中时没有再做完整描述比较。常规图形管线还可以使用 [D3D12PipelineCache](../Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/D3D12PipelineCache.cpp#L100) 保存驱动生成的 `.pso` 数据。若驱动拒绝缓存，后端会清空 `CachedPSO` 并重试。
 
-当前 Graphics PSO 使用空 Input Layout；Scene Shader 根据 `SV_VertexID` 从 StructuredBuffer 主动读取顶点。因此这条路线没有传统的 Vertex Buffer + Input Layout 属性绑定，Section 起点通过常量 `firstVertex` 传入。
+常规图形 PSO 使用空 Input Layout。顶点 Shader 依据 `SV_VertexID` 从 StructuredBuffer 读取顶点，`DrawData::firstVertex` 指定 Section 的起点。
 
 ### 7.3 RenderPass 封装附件与内容保留规则
 
@@ -231,7 +225,7 @@ Graphics PSO 的创建需要 Shader、混合、光栅化、深度模板、拓扑
 
 PSO 决定“怎样测试与写入”，RenderPass 决定“写到哪里、是否保留原内容”，Barrier 决定“前后访问如何有序”。例如开启深度写入、绑定 DSV、把资源切到深度写状态，分别属于这三类工作。
 
-源码：[Shader 加载](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/Renderer/ShaderCollection.cpp:18)、[DXC 构建](D:/MIKUEngine/Tools/CompileShaders.ps1:11)、[Shader 字节码](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/Direct3D12RenderBackendPrivate.h:2129)、[PSO 缓存](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/Direct3D12RenderBackendPrivate.h:2228)、[RenderPass 翻译](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/D3D12Commands.cpp:532)。
+源码：[Shader 加载](../Source/MikuEngine/Source/Rendering/Shader/ShaderLibrary.cpp#L99)、[DXC 构建](../Tools/Shaders/CompileShaders.ps1#L36)、[Shader 字节码](../Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/Direct3D12RenderBackendPrivate.h#L2075)、[PSO 缓存](../Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/Direct3D12RenderBackendPrivate.h#L2178)、[RenderPass 翻译](../Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/D3D12Commands.cpp#L540)。
 
 ## 8. 命令封装：CPU 命令包为什么不是原生命令列表
 
@@ -245,8 +239,8 @@ PSO 决定“怎样测试与写入”，RenderPass 决定“写到哪里、是�
 
 ```mermaid
 sequenceDiagram
-    participant S as RenderSystem
-    participant R as Renderer
+    participant S as Renderer
+    participant R as SceneRenderer
     participant G as RenderGraph
     participant C as CPU命令列表
     participant B as D3D12后端
@@ -256,6 +250,7 @@ sequenceDiagram
     G->>G: 立即运行 setup，保存 execute 回调
     R-->>S: 建图完成
     S->>G: Execute(commands)
+    G->>G: Compile 检查依赖并剔除无用 Pass
     G->>G: 分配资源，计算当前 Pass 的屏障
     G->>C: Barriers / BeginRenderPass
     G->>C: execute 回调录制 Draw
@@ -277,7 +272,7 @@ Arena 用来降低大量短命对象逐个分配/释放的成本。Graph 对含 
 
 CPU 命令参数至少要活到后端翻译完成；被命令引用的 GPU 资源至少要活到 GPU 使用完成。这是两个不同的有效期。
 
-源码：[命令分配](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderBackend/RenderBackendCommandList.h:29)、[Draw 参数快照](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderBackend/RenderBackendCommandList.cpp:221)、[命令解释](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/D3D12Commands.cpp:42)、[原生 Draw](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/D3D12Commands.cpp:737)。
+源码：[命令分配](../Source/MikuEngine/Source/Rendering/RenderBackend/RenderBackendCommandList.h#L28)、[Draw 参数快照](../Source/MikuEngine/Source/Rendering/RenderBackend/RenderBackendCommandList.cpp#L239)、[命令解释](../Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/D3D12Commands.cpp#L41)、[原生 Draw](../Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/D3D12Commands.cpp#L749)。
 
 ## 9. 队列、Fence 与屏障：不要把三种同步混在一起
 
@@ -308,11 +303,11 @@ D3D12 允许用另一个可用 allocator 提前 Reset 命令列表。这里选�
 
 Editor 在场景渲染、后缓冲绘制或复制、Present 完成提交后调用 `MikuEngine::EndFrame()`。帧调度器把 Direct 队列的新 Signal 值记在当前槽。同一帧可以包含多个提交批次，帧尾值覆盖此前排入队列的工作。DXGI 在创建交换链使用的 Direct 队列上呈现；`PresentSwapChain()` 自身不再为下一帧执行额外的 CPU Fence 等待。[DXGI 交换链的队列顺序](https://learn.microsoft.com/en-us/windows/win32/direct3d12/swap-chains)
 
-下次 `Tick()` 轮到哪个槽，只检查该槽上次的完成值。首次使用或已完成的槽可直接复用。若未完成，只等到其目标值，随后重置该槽的 Arena、开放该槽的 staging 并回收已完成的原生提交对象。默认 3 个槽，Editor 可用 `--frames-in-flight N` 调整；交换链后缓冲数量独立配置。
+下一次 `BeginFrame()` 只检查当前槽上次的完成值。首次使用或已完成的槽可直接复用。若未完成，调度器只等到该槽的目标值，再释放保留的资源版本。`Renderer` 随后重置对应 Arena 和 staging，并调用后端 `Tick()` 回收已完成的原生提交对象。默认使用 3 个槽，编辑器支持 `--frames-in-flight N`，交换链后缓冲数量独立配置。
 
 初始化上传、同步读回、交换链重建和显式资源销毁仍可调用 `WaitIdle()`。它沿 Direct、Compute、Copy 各自的时间线发出并等待标记。普通帧使用 Direct 队列的完成值。
 
-源码见 [队列提交](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/D3D12Commands.cpp:921)、[原生命令回收](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/D3D12Commands.cpp:991)、[取得帧槽](D:/MIKUEngine/Source/MikuEngine/Source/Engine/Core/RenderSystem.cpp:16) 和 [提交帧尾标记](D:/MIKUEngine/Source/MikuEngine/Source/Engine/Core/RenderSystem.cpp:26)。
+源码见 [队列提交](../Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/D3D12Commands.cpp#L935)、[原生命令回收](../Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/D3D12Commands.cpp#L1020)、[取得帧槽](../Source/MikuEngine/Source/Rendering/Renderer/FrameScheduler.cpp#L12) 和 [提交帧尾标记](../Source/MikuEngine/Source/Rendering/Renderer/FrameScheduler.cpp#L24)。
 
 ## 10. RenderGraph：把资源使用规则从各个 Pass 中集中出来
 
@@ -323,7 +318,7 @@ Editor 在场景渲染、后缓冲绘制或复制、Present 完成提交后调�
 | 模块 | 保存或执行什么 | 为什么要存在 |
 | --- | --- | --- |
 | `RenderGraph` | 当前图的 Pass、逻辑资源、上传与导出任务；执行和清理 | 只有统筹者能看到跨 Pass 使用顺序 |
-| `RenderGraphNode / DAG` | Pass/Resource 的输入输出关系与引用计数 | 把资源依赖表达为显式关系，为剔除等分析提供数据 |
+| `RenderGraphNode` | Pass 与资源节点的存活标记 | 编译阶段沿生产者关系确定哪些操作需要执行 |
 | `RenderGraphPass` | 资源状态、附件、常量绑定及 execute 回调 | 把一个渲染阶段的声明和实现收在一起 |
 | `RenderGraphBuilder` | setup 时登记读写、附件、状态 | 在执行具体命令前先获得资源使用需求 |
 | `RenderGraphResourceRegistry` | 执行时将图句柄解析成 RHI handle 或 descriptor index | setup 时资源可能尚未分配，解析必须延后 |
@@ -332,9 +327,9 @@ Editor 在场景渲染、后缓冲绘制或复制、Present 完成提交后调�
 | `RenderGraphBlackboard` | 以 C++ 类型为键保存图内共享数据 | 让拆开的 Pass 函数交换一组句柄，避免不断扩展函数参数 |
 | `RenderGraphHandles` | 图内带类型的资源标识 | 让 Builder 使用逻辑身份，不依赖资源分配时机 |
 
-`Common.h`、`Config.h`、`Module.h` 属于类型约定、常量和聚合头文件；例如 `RenderBackendModule.h` 只是统一 include 入口，不是负责运行时调度的模块对象。
+`RenderGraphModule.h` 和 `RenderBackendModule.h` 提供聚合头文件。`RenderBackendConfig.h` 定义后端配置常量，例如根常量区的字节数。
 
-Blackboard 只保存 CPU 数据，不能自动建立 GPU 依赖。即使从 Blackboard 取到了纹理句柄，Pass 仍须通过 Builder 声明 `ReadTexture()` 或 `WriteTexture()`。当前简单场景 Renderer 使用局部变量和 lambda 捕获，尚未使用 Blackboard 组织 Pass 数据。
+Blackboard 只保存 CPU 数据。即使从 Blackboard 取得纹理句柄，Pass 仍须通过 Builder 声明 `ReadTexture()` 或 `WriteTexture()`。场景渲染的视图目标由 `SceneTextures` 保存，Pass 还会捕获执行时需要的数据。
 
 ### 10.2 为什么 AddPass 分为 setup 和 execute
 
@@ -346,7 +341,7 @@ Blackboard 只保存 CPU 数据，不能自动建立 GPU 依赖。即使从 Blac
 
 **Renderer 声明用途，Graph 决定转换，后端翻译成 API。**
 
-例如 BasePass 声明 SceneColor 是 RenderTarget，OutputToDisplay 声明同一资源是 CopySrc。Graph 比较资源的 `intermediateState` 和新 Pass 的要求，录制 `RenderTarget -> CopySrc` 屏障。
+例如非 HDR 视图中，BasePass 将颜色纹理用作 RenderTarget。当后续 [SceneResolve](../Source/MikuEngine/Source/Rendering/Renderer/Passes/SceneResolvePass.cpp#L12) 采样颜色时，Graph 比较当前状态和所需状态，按需录制 `RenderTarget → ShaderResource` 屏障。`SceneResolve` 是一次全屏绘制，最终写入导入的显示纹理。
 
 后端再把这对状态转换为 `SyncBefore/After`、`AccessBefore/After`、`LayoutBefore/After`，最终调用 `ID3D12GraphicsCommandList7::Barrier()`。纹理有 layout 转换，Buffer barrier 没有纹理 layout。
 
@@ -354,15 +349,15 @@ Graph 还会给连续的 UAV 使用插入 `UnorderedAccess -> UnorderedAccess` �
 
 当前 Graph 以整个资源为单位跟踪状态，发出 `All` / `Whole` 范围；RHI 类型虽然可以表达子资源范围，图并未实现精细的逐 mip 状态分析。后端的同步范围大量使用 `SYNC_ALL`，实现简单但可能限制本可重叠的 GPU 工作。
 
-**当前 `Execute()` 注释掉了 `Compile()` 与 Pass 剔除分支，直接遍历添加顺序。** 因此不能依赖它自动拓扑排序、删除无用 Pass、跨队列调度或按生命区间做资源别名；写 Pass 时仍须按正确依赖顺序添加。
+[Compile](../Source/MikuEngine/Source/Rendering/RenderGraph/RenderGraph.cpp#L364) 按添加顺序记录各资源的生产者，检查先读后写错误。写入导入资源、产生最终导出值或具有 `NeverGetCulled` 标记的 Pass 会被保留。反向遍历再标记这些 Pass 的依赖。`Execute()` 跳过被剔除的节点，仍按原始顺序执行保留的 Pass。
 
-源码：[AddPass 两阶段](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderGraph/RenderGraph.h:207)、[Builder 声明](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderGraph/RenderGraphBuilder.cpp:17)、[Graph 执行与屏障](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderGraph/RenderGraph.cpp:369)、[原生屏障翻译](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/D3D12Commands.cpp:250)、[Blackboard](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderGraph/RenderGraphBlackboard.h:32)。
+源码：[AddPass 两阶段](../Source/MikuEngine/Source/Rendering/RenderGraph/RenderGraph.h#L204)、[Builder 声明](../Source/MikuEngine/Source/Rendering/RenderGraph/RenderGraphBuilder.cpp#L21)、[Graph 执行与屏障](../Source/MikuEngine/Source/Rendering/RenderGraph/RenderGraph.cpp#L465)、[原生屏障翻译](../Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/D3D12Commands.cpp#L258)、[Blackboard](../Source/MikuEngine/Source/Rendering/RenderGraph/RenderGraphBlackboard.h#L34)。
 
 ## 11. 资源池与持久资源：图结束为什么不等于释放显存
 
 `graph.CreateTexture()` 首先创建逻辑节点；到 `Execute()` 时才向资源池借实际 Texture。池寻找描述相等、已归还且满足当前复用条件的对象，找不到才调用 RHI 创建。
 
-图清理时，未导入且尚由图持有的资源会归还池；`ReleaseTexture()` / `ReleaseBuffer()` 这里只把租用标记改为空闲，并不立即销毁原生资源。池析构才统一调用 RHI 销毁。
+图清理时，尚由图持有的非导入资源会归还池。`ReleaseTexture()` 记录帧槽和帧号，`ReleaseBuffer()` 为 CPU 可访问的缓冲记录复用限制。[BeginFrame](../Source/MikuEngine/Source/Rendering/RenderGraph/RenderGraphResourcePool.cpp#L51) 在帧槽完成后解除限制，并回收已确认完成且闲置帧数超过槽位总数的纹理。
 
 池保存资源上次执行后的状态；重新借出时从这个状态继续，而不是把已用过的资源假装成 Undefined。否则可能错误地丢弃需要保留的数据，或给屏障提供错误的起始状态。
 
@@ -372,16 +367,16 @@ Graph 还会给连续的 UAV 使用插入 `UnorderedAccess -> UnorderedAccess` �
 
 ```mermaid
 flowchart TB
-    A["World::Load"] --> U["SceneGpuResources::UploadVertices"]
+    A["RenderResources::UploadGeometry"] --> U["ResourceUpload::WriteVertices"]
     U --> B["graph.CreateBuffer<br/>建立逻辑节点"]
     B --> C["UploadBufferDeferred<br/>登记上传数据"]
     C --> D["ExportBufferDeferred<br/>登记导出目标"]
     D --> E["graph.Execute<br/>借出实际 Buffer，录制上传与屏障"]
-    E --> F["导出同一资源<br/>SceneGpuResources 保持租用<br/>图清除持有指针"]
+    E --> F["导出同一资源<br/>ResourceUpload 保持租用<br/>图清除持有指针"]
     F --> G["后续每帧 ImportExternalBuffer<br/>获得当前图的新 handle"]
     G --> H["BasePass 读取"]
     H --> G
-    F --> I["SceneGpuResources 析构时归还池"]
+    F --> I["ResourceUpload 析构时归还池"]
     I --> J["允许兼容请求再次借用"]
 ```
 
@@ -389,45 +384,50 @@ flowchart TB
 
 导入则把已有实际资源注册为当前图的逻辑节点，让图跟踪此次使用；它不接管外部资源的销毁责任。不要跨图保存旧 `RenderGraphHandle`；应保存持久对象，在新图中重新导入。
 
-导入纹理时必须给出真实初态和约定终态，默认均为 ShaderResource；Graph 无法从原生资源对象自动查询当前访问状态。当前 Buffer 导入约定通常为 ShaderResource，Readback Buffer 为 CopyDst，因此图外使用资源后也必须遵守交接状态。
+导入纹理时必须说明实际初态和约定终态。默认重载使用持久对象记录的初态，终态为 ShaderResource。使用其他图外访问方式时，调用方须维护正确的状态交接。
 
 ### 11.2 Persistent 名称不等于所有权
 
 | 当前资源 | 实际管理方式 | 使用者如何释放 |
 | --- | --- | --- |
-| SceneVertices | Graph 创建、Pool 分配、导出给 SceneGpuResources | SceneGpuResources 析构时归还 Pool，Pool 最终销毁底层资源 |
-| BaseColor | DecodedImage 解码 RGBA，SceneGpuResources 调用 RHI 创建并持有包装对象 | SceneGpuResources 析构时调用 RHI 销毁纹理，再释放包装对象 |
-| SceneColor / SceneDepth | 每帧图借用 Pool 资源 | Graph 清理时归还，后续 Direct 队列上的图可复用 |
-| EditorDisplay | Editor 长期向 Pool 借用 | resize 或退出时归还 Pool |
+| SceneVertices | `ResourceUpload` 在图中创建并导出顶点缓冲 | `ResourceUpload` 析构时归还池 |
+| BaseColor | `RenderResources` 缓存纹理版本，通过 `ResourceUpload` 创建后端纹理 | `ResourceUpload` 析构时调用 `RetireTexture()`，池在安全的帧槽回收 |
+| SceneColor / SceneDepthStencil | 每个视图的图借用池资源 | 图清理时归还，后续 Direct 队列上的图可复用 |
+| EditorDisplay | `RenderTarget` 向池借用 RGBA8 纹理并管理视图历史 | 调整尺寸或退出时通过 `Reset()` 归还 |
 | SwapChain back buffer | DXGI 提供，后端包装成 Texture handle | 跟随交换链 resize / 销毁处理 |
 
 `RenderGraphPersistentTexture` 自身并没有自动销毁 RHI Texture 的析构逻辑。判断所有权要看对象由谁登记、谁调用 Release/Destroy，不能只看类名或指针类型。
 
 图清理后，纯 GPU 临时资源可以在同一 Direct 队列上按提交顺序继续使用，下一次图以保存的状态录制屏障。CPU 可访问的池资源还记录释放槽，待槽位完成后才允许再次借出。上传 staging 独属于各帧槽，CPU 只重用已完成槽中的内存。
 
-源码：[分配与归还](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderGraph/RenderGraphResourcePool.cpp:74)、[保持导出租用](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderGraph/RenderGraphResourcePool.cpp:146)、[导出交接](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderGraph/RenderGraph.cpp:585)、[场景加载](D:/MIKUEngine/Source/MikuEngine/Source/Engine/Scene/World.cpp)、[纹理解码](D:/MIKUEngine/Source/MikuEngine/Source/Engine/AssetManagement/ImageDecoder.cpp:14)、[材质纹理上传](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/Renderer/SceneGpuResources.cpp:20)、[顶点上传](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/Renderer/SceneGpuResources.cpp:40)、[GPU 资源释放](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/Renderer/SceneGpuResources.cpp:12)。
+源码：[分配与归还](../Source/MikuEngine/Source/Rendering/RenderGraph/RenderGraphResourcePool.cpp#L97)、[纹理归还](../Source/MikuEngine/Source/Rendering/RenderGraph/RenderGraphResourcePool.cpp#L167)、[导出交接](../Source/MikuEngine/Source/Rendering/RenderGraph/RenderGraph.cpp#L681)、[网格准备](../Source/MikuEngine/Source/Engine/AssetManagement/MeshAssetLoader.cpp)、[纹理加载](../Source/MikuEngine/Source/Engine/AssetManagement/TextureAssetLoader.cpp)、[材质纹理上传](../Source/MikuEngine/Source/Rendering/Renderer/Resources/ResourceUpload.cpp#L32)、[顶点上传](../Source/MikuEngine/Source/Rendering/Renderer/Resources/ResourceUpload.cpp#L91)、[GPU 资源释放](../Source/MikuEngine/Source/Rendering/Renderer/Resources/ResourceUpload.cpp#L11)。
 
-## 12. 最上层：Scene、Renderer、RenderSystem、Editor 为什么分开
+## 12. World、Scene、Renderer 与编辑器的分工
 
-| 模块 | 当前职责 | 分开的收益 |
-| --- | --- | --- |
-| `Scene` | 持有 SceneWorld 和 GPU 资源，从实体的层级、变换、网格和方向光组件同步供 Renderer 读取的数据 | 同一场景可从不同视图渲染 |
-| `SceneGpuResources` | 上传并持有该场景的 GPU 纹理和顶点 Buffer，析构时等待 GPU 并释放 | 渲染资源的创建和清理由同一个对象管理 |
-| `RenderScene` | 保存供渲染遍历的 PrimitiveSceneProxy 指针 | Renderer 面向渲染数据，不必参与资产加载和场景生命周期 |
-| `SceneView` | 一次视图的相机矩阵、尺寸、输出目标与 RenderScene | 同一场景与具体观察方式分离，可传入不同视图 |
-| `SceneRenderer` | 将当前视图组织成 Pass 和 Draw | 渲染算法与设备初始化、窗口呈现分离 |
-| `ShaderCollection` | 维护 ShaderID 到 Shader handle 的映射 | Renderer 不需要处理 DXIL 文件读取 |
-| `RenderSystem` | 拥有 Backend、ShaderCollection、Pool，提交渲染图和图外显示复制 | 共享设施有统一的初始化与退出顺序 |
-| `MikuEngine` | 组织子系统，向 RenderSystem 转交帧开始和帧结束 | 帧级回收条件不散落在各个 Pass 中 |
-| `MikuEditor` | 管理窗口、相机取景、编辑器视口与交换链，按需截图并 Present | Renderer 可输出离屏纹理，无需直接依赖窗口 |
+| 模块 | 当前职责 |
+| --- | --- |
+| `Engine/World` | 管理 Level、Actor 和注册表，校验关卡资产引用。`World.cpp` 同步场景并构建视图，`WorldPostProcess.cpp` 按相机位置混合后处理设置 |
+| `Engine/SceneManagement.cpp` | 收集组件和资产变化，构建网格批次与灯光代理，生成 `SceneUpdateBatch` |
+| `Engine/AssetManagement` | 每个世界的 `AssetManager` 分别注册网格、纹理和 Shader，记录资产变更 |
+| `Engine/Animation` | 绑定和采样动画，计算实例姿势、变形顶点与包围盒 |
+| `Engine/Materials` | `MaterialBindings` 解析网格材质、环境和后处理引用，生成渲染器使用的绑定数据 |
+| `Renderer/Resources` | `ShaderBindings` 按布局绑定参数，`RenderResources` 复用 GPU 资源版本，`ResourceUpload` 管理上传与释放 |
+| `Renderer/Scene` | `Scene` 保存可跨视图共享的图元、灯光、环境与相应的资源引用 |
+| `Renderer/View` | `SceneView` 描述单次观察，`SceneViewFamily` 组织多个视图，`SceneViewState` 保存历史 |
+| `Renderer/Mesh` | 收集网格及当前视图数据，构建绘制列表与命令 |
+| `Renderer/Passes` | `SceneRenderer` 调度具体绘制阶段，后处理链位于 `Passes/PostProcess` |
+| `Rendering/Shader` | `ShaderLibrary` 管理内置 Shader 和项目编译结果的加载 |
+| `Renderer` | 管理后端、Shader 库、资源池和帧调度，为每个视图建图并提交 |
+| `MikuEngine` | 初始化子系统并通过 `BeginFrame()` 和 `EndFrame()` 驱动渲染器 |
+| `MikuEditor` | 管理窗口、相机和编辑器视口，通过 `EditorPresentation` 截图与呈现 |
 
-当前 `RenderScene` 是借用指针的集合，没有独立的渲染线程快照；Scene 必须保证被引用对象仍有效。`SceneView` 也是一次渲染调用的数据，不应被异步任务无限期保存。
+[Scene::ApplyUpdates](../Source/MikuEngine/Source/Rendering/Renderer/Scene/Scene.h#L57) 接收场景变化。渲染每个视图时，`Renderer` 将场景和后处理使用的资源版本交给 `FrameScheduler` 保留，直到对应帧槽完成。
 
-Renderer 将场景渲染到独立的 RGBA8 EditorDisplay。开启编辑器界面时，视口通过 ImGui Image 采样 EditorDisplay 已有的 SRV，随面板一起绘制到窗口后缓冲。无界面模式下，`RenderSystem::CopyDisplayToSwapChain()` 录制全屏复制与前后屏障，并返回当前后缓冲句柄。
+编辑器通过 [EditorViewport::Draw](../Source/MikuEditor/Source/Editor/Viewport/EditorViewport.cpp#L7) 构造视图。开启界面时，ImGui 采样 RGBA8 显示纹理并合成窗口后缓冲。无界面模式下，`Renderer::CopyDisplayToSwapChain()` 录制图外复制和前后屏障。
 
 交换链将 DXGI 的后缓冲包装为 RHI Texture 句柄。窗口尺寸变化时，后端等待已提交工作完成并释放旧后缓冲引用，调用 `ResizeBuffers()`、取得新资源并重建 RTV。视口的场景输出尺寸由 Editor 管理。
 
-源码：[RenderScene](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/Renderer/RenderScene.h:30)、[SceneView](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/Renderer/SceneView.h:8)、[RenderSystem](D:/MIKUEngine/Source/MikuEngine/Source/Engine/Core/RenderSystem.cpp:40)、[交换链调整尺寸](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/D3D12SwapChain.cpp:168)、[Editor 呈现](D:/MIKUEngine/Source/MikuEditor/Source/Framework/Presentation/EditorPresentation.cpp)。
+源码：[Scene](../Source/MikuEngine/Source/Rendering/Renderer/Scene/Scene.h#L50)、[SceneView](../Source/MikuEngine/Source/Rendering/Renderer/View/SceneView.h#L41)、[Renderer](../Source/MikuEngine/Source/Rendering/Renderer/Renderer.cpp#L237)、[交换链调整尺寸](../Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/D3D12SwapChain.cpp#L168)、[Editor 呈现](../Source/MikuEditor/Source/Framework/Presentation/EditorPresentation.cpp#L85)。
 
 ## 13. 用现有 BasePass 串起一整帧
 
@@ -435,13 +435,14 @@ Renderer 将场景渲染到独立的 RGBA8 EditorDisplay。开启编辑器界面
 
 ```mermaid
 flowchart TB
-    V["持久顶点 Buffer<br/>ShaderResource"] --> B["BasePass<br/>逐 Section Draw"]
-    T["持久 BaseColor<br/>ShaderResource"] --> B
-    B --> C["SceneColor<br/>RGBA8"]
-    B --> Z["SceneDepth<br/>D32"]
-    C --> O["OutputToDisplay<br/>CopyTexture2D"]
+    V["持久顶点与表面数据"] --> B["BasePass<br/>按绘制列表提交"]
+    T["阴影、深度和屏幕空间效果（按需）"] --> B
+    B --> C["场景颜色与深度模板"]
+    C --> A["编辑器图元与半透明（按需）"]
+    A --> H["HDR 后处理（按需）"]
+    H --> O["SceneResolve<br/>全屏绘制"]
     O --> D["EditorDisplay"]
-D -->|"开启 UI，采样已有 SRV"| U["ImGui 场景视口和面板"]
+    D -->|"开启 UI，采样已有 SRV"| U["ImGui 场景视口和面板"]
     D -->|"关闭 UI"| E["CopyDisplayToSwapChain"]
     U --> BB["SwapChain back buffer"]
     E --> BB
@@ -449,31 +450,31 @@ D -->|"开启 UI，采样已有 SRV"| U["ImGui 场景视口和面板"]
 
 ```
 
-当前每帧有两个场景图内 Pass。图执行完成后，Editor 选择视口合成或无界面显示复制。单个 BasePass 内包含多次 Draw，每个 Section 提供自己的顶点范围和材质纹理。
+`SceneRenderer::Render()` 为每个视图组织多个阶段，实际 Pass 数取决于视图、场景设置和图编译结果。[BasePass](../Source/MikuEngine/Source/Rendering/Renderer/Passes/BasePass.cpp#L12) 声明颜色与深度附件，提交不透明网格和天空。HDR 路径由 [后处理链](../Source/MikuEngine/Source/Rendering/Renderer/Passes/PostProcess/PostProcessing.cpp#L12) 依次处理景深、描边、时域抗锯齿和 Bloom，再选择自定义后处理或色调映射，最后执行按需启用的 FXAA。
 
 ### 13.2 CPU 的实际执行顺序
 
-1. `MikuEngine::Tick()` 取得当前帧槽，必要时等待该槽上次完成，重置它的 Arena 和 staging，并回收已完成的原生命令列表、allocator。
-2. Editor 处理尺寸变化，准备 EditorDisplay，并构造 SceneView。
-3. `RenderSystem::RenderSceneView()` 创建本次 CPU command list 与 RenderGraph。
-4. Renderer 导入持久顶点/材质资源，创建逻辑 SceneColor/SceneDepth，添加两个 Pass。
-5. `graph.Execute()` 取得实际资源，插入屏障，录制 RenderPass、Draw 和复制命令。
+1. `MikuEngine::BeginFrame()` 驱动帧槽回收。编辑器更新 World 和呈现目标。
+2. `EditorViewport::Draw()` 根据相机、输出目标和视图选项构建 `SceneViewFamily`。
+3. `Renderer::ExecuteViewFamily()` 逐个视图创建 `RenderGraph` 和 `SceneRenderer`，并保留帧内使用的资源版本。
+4. `SceneRenderer` 设置视图纹理、构建网格绘制列表并向图添加各阶段的 Pass。
+5. `Renderer::SubmitGraph()` 调用 `graph.Execute()`，完成依赖检查、剔除、资源分配、参数解析、屏障和命令录制。
 6. `SubmitCommandLists()` 绑定 heap 与 Root Signature，翻译命令，查找或创建 PSO，录制原生 Draw，再提交 Direct queue。
 7. Graph 析构清理逻辑对象，并归还未导出的池资源；已提交 GPU 工作可以仍在执行。
-8. 开启 UI 时，`ImGuiRenderer` 借用 EditorDisplay 的 SRV，在同一 Direct 队列清除当前后缓冲，绘制包含场景视口、工具栏和面板的界面，随后恢复 Present。无界面时由 `RenderSystem::CopyDisplayToSwapChain()` 将场景复制到后缓冲。
+8. 开启 UI 时，`ImGuiRenderer` 采样 EditorDisplay，在 Direct 队列上绘制视口和面板。无界面时由 `Renderer::CopyDisplayToSwapChain()` 将场景复制到后缓冲。
 9. `--capture` 保存场景图像，`--capture-ui` 保存 UI 绘制后的后缓冲。Editor 调用 `PresentSwapChain()` 后，用 `MikuEngine::EndFrame()` 标记本帧的完成值。
 
 ### 13.3 每张纹理的状态变化
 
 | 资源 | 进入本次图时 | 图内使用 | 离开图时 | 离开图后的使用 |
 | --- | --- | --- | --- | --- |
-| SceneColor | 新建时 Undefined；池复用时使用保存状态 | RenderTarget → CopySrc | ShaderResource | 无 |
-| SceneDepth | 新建时 Undefined；池复用时使用保存状态 | DepthStencil | ShaderResource | 无 |
-| BaseColor | ShaderResource | ShaderResource | ShaderResource | 无 |
-| EditorDisplay | ShaderResource | CopyDst | ShaderResource | UI 视口采样 ShaderResource，显示复制时 CopySrc → ShaderResource |
+| SceneColor | 新建时使用描述中的初态，池复用时沿用保存状态 | RenderTarget → ShaderResource | ShaderResource | 归还资源池 |
+| SceneDepthStencil | 由视图配置决定深度格式 | 深度预处理、BasePass、后续深度读取 | ShaderResource | 归还资源池 |
+| BaseColor | ShaderResource | ShaderResource | ShaderResource | 当前材质资源版本继续持有 |
+| EditorDisplay | ShaderResource | SceneResolve 绑定为 RenderTarget | ShaderResource | UI 采样，或图外复制时 CopySrc → ShaderResource |
 | Back buffer | 图外取得 | 无 | 无 | UI 合成时 Present → RenderTarget → Present，显示复制时 Present → CopyDst → Present |
 
-SceneDepth 本帧没有下游采样，仍被保留和转回 ShaderResource，说明当前执行器使用较统一的收尾策略，尚未根据后续使用情况消除这些工作。
+视图可根据材质深度和模板需求创建单独的 `SceneDepth`。屏幕空间效果和后处理按需读取深度，具体资源见 `SceneTextures::Initialize()`。
 
 顶点数据在这条渲染路线中是 StructuredBuffer SRV，所以 Builder 声明 `ShaderResource`；它虽然“存的是顶点”，却没有通过传统 IA vertex-buffer 读取方式使用。
 
@@ -493,7 +494,7 @@ nativeList->RSSetScissorRects(...);
 nativeList->SetPipelineState(cachedOrNewPSO); // when the active PSO changes
 nativeList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 nativeList->SetGraphicsRoot32BitConstants(0, 32, constants.data, 0);
-nativeList->DrawInstanced(vertexCount, 1, 0, 0);
+nativeList->DrawInstanced(vertexCount, instanceCount, 0, 0);
 
 nativeList->EndRenderPass();
 // Further barriers and copies follow before Close and queue submission.
@@ -501,11 +502,11 @@ nativeList->EndRenderPass();
 
 这个调用序列解释了各层存在的必要性：Renderer 给出 Section 和材质；Graph 保证访问状态；RHI 命令保存绘制意图；Context 补齐原生状态；Queue 才将工作交给 GPU。
 
-源码：[两个实际 Pass](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/Renderer/SceneRenderer.cpp)、[Draw 准备](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/D3D12Commands.cpp:696)、[图外复制](D:/MIKUEngine/Source/MikuEngine/Source/Engine/Core/RenderSystem.cpp)、[编辑器调用](D:/MIKUEngine/Source/MikuEditor/Source/Framework/Presentation/EditorPresentation.cpp)。
+源码：[视图 Pass 顺序](../Source/MikuEngine/Source/Rendering/Renderer/SceneRenderer.cpp#L32)、[Draw 准备](../Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/D3D12Commands.cpp#L708)、[图外复制](../Source/MikuEngine/Source/Rendering/Renderer/Renderer.cpp#L292)、[编辑器调用](../Source/MikuEditor/Source/Editor/EditorApplication.cpp#L469)。
 
-编辑器面板通过 EditorImages 获取可显示的场景图像或缩略图。`ImGuiRenderer.cpp` 负责把句柄适配给 ImGui 的 DX12 后端。初始化时，它从 `D3D12GraphicsInterop` 借用引擎的设备、Direct 队列和可见描述符堆。显示纹理时，互操作层通过 RHI 查询该纹理的默认 SRV 下标，再换算成 ImGui 需要的 GPU 描述符地址。替换的预览纹理保留到最后一次使用它的 UI 提交完成。[ImGui 适配器](../Source/MikuEditor/Source/Framework/Presentation/ImGuiRenderer.cpp) · [DX12 原生互操作](../Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/D3D12GraphicsInterop.cpp)
+编辑器面板通过 EditorImages 获取可显示的场景图像或缩略图。`ImGuiRenderer.cpp` 负责把句柄适配给 ImGui 的 DX12 后端。初始化时，它从 `D3D12GraphicsInterop` 借用引擎的设备、Direct 队列和可见描述符堆。显示纹理时，互操作层通过 RHI 查询该纹理的默认 SRV 下标，再换算成 ImGui 需要的 GPU 描述符地址。替换的预览纹理保留到最后一次使用它的 UI 提交完成。[ImGui 适配器](../Source/MikuEditor/Source/Framework/Presentation/ImGuiRenderer.cpp#L21) · [DX12 原生互操作](../Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/D3D12GraphicsInterop.cpp#L14)
 
-场景与缩略图由引擎用 `RenderBackendCommandList` 录制并提交。项目资源的扫描、导入和引用查询属于编辑器。扫描 Shader 的包含文件只需要 Shader 工具目录，可在图形设备初始化之前执行。[引擎命令提交](../Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/D3D12Commands.cpp) · [项目资源操作](../Source/MikuEditor/Source/Editor/Content/ProjectContent.cpp)
+场景与缩略图由引擎用 `RenderBackendCommandList` 录制并提交。项目资源的扫描、导入和引用查询属于编辑器。扫描 Shader 的包含文件只需要 Shader 工具目录，可在图形设备初始化之前执行。[引擎命令提交](../Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/D3D12Commands.cpp#L935) · [项目资源操作](../Source/MikuEditor/Source/Editor/AssetTools/ProjectContent.cpp#L224)
 
 ## 14. 配套模块与当前实现边界
 
@@ -517,42 +518,39 @@ nativeList->EndRenderPass();
 
 `RenderBackendGPUProfiler` 的设计是为一个区域写入两个 GPU timestamp，再 resolve 到 readback Buffer，延后由 CPU 计算差值。它测的是 GPU 时间，不能用 CPU 侧 `Draw()` 的耗时代替。
 
-当前 RenderSystem 给 Graph 传入空 profiler；该 profiler 的实现还使用固定 `timestampPeriod`，并未完成可靠的设备频率换算与初始化/清理管理，因此不能把它视为已经接入的可信计时系统。
+`Renderer::ExecuteViewFamily()` 给 Graph 传入空的区域 profiler。视图级计时另走 [Renderer::SubmitGraph](../Source/MikuEngine/Source/Rendering/Renderer/Renderer.cpp#L265) 中的时间戳查询路径，启用后会按帧槽记录并回读数据。
 
 `RenderBackend::GetNativeDevice()` 保留给已有的原生集成，返回指针的生命周期由后端管理。当前编辑器适配器和 DX12 调试测试使用带有明确类型的 `D3D12GraphicsInterop`。超采样回调是另一处原生扩展，调用方负责遵守其资源状态约定。
 
-源码：[格式描述](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderBackend/RenderBackendTextureFormat.h:1)、[状态转换](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/Direct3D12RenderBackendUtility.h:797)、[Profiler](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderBackend/RenderBackendGPUProfiler.cpp:20)、[原生扩展回调](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/D3D12Commands.cpp:842)。
+源码：[格式描述](../Source/MikuEngine/Source/Rendering/RenderBackend/RenderBackendTextureFormat.h#L8)、[状态转换](../Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/Direct3D12RenderBackendUtility.h#L793)、[Profiler](../Source/MikuEngine/Source/Rendering/RenderBackend/RenderBackendGPUProfiler.cpp#L19)、[原生扩展回调](../Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/D3D12Commands.cpp#L856)。
 
-### 14.2 不要把不完整实现解释为设计优点
+### 14.2 当前实现的限制
 
 | 源码事实 | 理解架构时应得出的结论 |
 | --- | --- |
 | 工厂仅创建 DX12，设备创建仅允许 1 个设备 | API 抽象存在，但当前不是多后端、多 GPU 引擎 |
 | 普通提交固定 Direct，Graph 按添加顺序执行 | 队列枚举、DAG、async 字段不等于已实现调度器 |
-| 资源池保留空闲资源直到退出，没有闲置驱逐 | resize 后旧尺寸资源可能继续占用内存 |
+| 资源池按完成槽回收闲置纹理 | 调整尺寸后，旧纹理可能继续占用显存若干帧 |
 | `UploadTexture()`、`DestroySampler()`、`DestroyTimingQueryHeap()` 为空 | 接口声明不能证明对应资源操作完整可用 |
 | 分离式 `SetComputePipelineState()`、`SetComputePipelineConstants()`、`Dispatch(x,y,z)` 为空 | 应区分这些占位接口和已录制命令的 `Dispatch(shader, constants, x,y,z)` 重载 |
 | Mesh Dispatch 命令编译函数返回成功，但未调用实际派发 | 有命令结构与 PSO 分支仍不足以证明 Mesh Shader 路线可用 |
-| DXR 创建接口与命令编译分派被注释 | 保留光追类型或报告硬件支持，不代表引擎可以发起光追 |
-| RHI Handle 的 `operator!=` 使用 `&&`，但 `operator==` 两字段均比较 | 同 deviceMask、不同 index 会出现比较不一致，这是实现问题 |
+| DXR 后端已实现加速结构、管线和 [DispatchRays](../Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/D3D12RayTracing.cpp#L364) | 常规视图渲染仍按 `SceneRenderer::Render()` 的 Pass 顺序执行 |
+| RHI Handle 以 index 与 deviceMask 共同判断相等，释放后没有代次校验 | 跨帧使用资源时必须保留有效的所有权 |
 | Global Barrier 分支为空；普通索引缓冲访问的屏障映射也不完整 | 当前 StructuredBuffer 绘制路线不能证明全部 RHI 同步用法都正确 |
 | `D3D12_CHECK` 目前只记录失败日志 | 不能假定失败必然抛出异常、回滚或阻止后续访问 |
 
 这些边界应与封装思路分开判断：设备资源集中管理、命令数据化和图内声明式资源使用有明确作用，但完整工程还需要补齐错误传播、能力检查和生命周期保障。
 
-源码：[空操作接口](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/D3D12Resources.cpp:136)、[Compute 占位重载](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderBackend/RenderBackendCommandList.cpp:124)、[Mesh 派发占位](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/D3D12Commands.cpp:801)、[句柄比较](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderBackend/RenderBackendHandles.h:16)、[错误处理](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/Direct3D12RenderBackendUtility.h:11)。
+源码：[纹理上传占位接口](../Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/D3D12Resources.cpp#L144)、[Compute 占位重载](../Source/MikuEngine/Source/Rendering/RenderBackend/RenderBackendCommandList.cpp#L135)、[Mesh 派发占位](../Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/D3D12Commands.cpp#L815)、[句柄比较](../Source/MikuEngine/Source/Rendering/RenderBackend/RenderBackendHandles.h#L16)、[错误处理](../Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/Direct3D12RenderBackendUtility.h#L11)。
 
-## 15. 用一个扩展例子检验是否掌握
+## 15. 给场景添加一个屏幕空间效果
 
-假设要在 BasePass 后增加读取 SceneColor、写入新纹理的颜色处理 Pass，正确的改动分布如下；这是基于现有接口的扩展思路，不是当前已实现功能。
+以读取场景颜色并写入新颜色纹理的效果为例，可沿现有 [ScreenPass](../Source/MikuEngine/Source/Rendering/Renderer/Passes/ScreenPass.cpp) 和后处理流程组织代码。
 
-1. **Shader 层**：编写计算 Shader，约定输入 SRV index、输出 UAV index 和尺寸对应的常量位置；编译并加入 ShaderCollection 的加载映射。
-2. **Renderer 层**：声明一张含 ShaderResource/UAV 用途的输出纹理，在 BasePass 后、OutputToDisplay 前添加处理 Pass。
-3. **Builder 阶段**：将 SceneColor 声明为 ShaderResource，将新纹理声明为 UnorderedAccess；声明必须与 Shader 的实际访问一致。
-4. **execute 阶段**：通过 Registry 获取两个 descriptor index，填充常量，并调用带 Shader 和常量参数的 `Dispatch` 重载。
-5. **输出阶段**：让 OutputToDisplay 读取处理后的纹理作为 CopySrc；Graph 会根据声明插入前后的状态转换。
-
-这项功能通常不需要修改 D3D12 资源分配器或命令解释器，因为已有资源类型和 Dispatch 能表达它。若要让它与图形工作跨队列并行，则必须增加队列调度与 Fence 依赖，不能只把 Pass flag 改成 AsyncCompute。
+1. 在 `Shaders/PostProcess/` 编写 HLSL，并在 `Rendering/Shader/BuiltinShaders.inc` 登记所用入口。
+2. 在 `Renderer/Passes/PostProcess/` 创建输出纹理，用 `AddScreenPass()` 声明输入与目标。
+3. 在 `PostProcessing.cpp` 中把上一个效果的输出传给该 Pass，再把新纹理传到下一阶段。效果关闭时继续使用此前的输入。
+4. 由 `SceneResolve` 将最终颜色绘制到视图的显示目标。图编译器依据这些资源关系保留实际参与输出的 Pass。
 
 判断自己是否理解，可以用下面六个问题检查数据流：
 

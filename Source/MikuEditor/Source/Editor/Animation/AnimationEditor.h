@@ -2,8 +2,8 @@
 #include "AnimationPreviewMode.h"
 #include "Engine/Animation/AnimationClip.h"
 #include "Engine/Animation/AnimationFrameGrid.h"
-#include "Editor/Content/MmdMotionImport.h"
-#include "Engine/Scene/EntityRegistry.h"
+#include "Editor/Import/MmdMotionImport.h"
+#include "Engine/World/EntityRegistry.h"
 #include <imgui.h>
 #include <filesystem>
 #include <functional>
@@ -29,6 +29,7 @@ namespace MIKU
         bool Draw(SceneEntity selection, const PreviewDrawer& drawPreview = {});
         bool Assign(SceneEntity entity, const std::filesystem::path& file);
         bool IsDirty() const { return dirty; }
+        SceneEntity GetUnsavedTarget() const { return dirty ? target : NullSceneEntity; }
         const std::string& GetClipKey() const { return clipKey; }
         bool Save();
         void ResetDocument();

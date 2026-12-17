@@ -27,7 +27,9 @@ runtimeLibrary("MikuRendering", "Rendering")
     files { "Source/Rendering/Shader/BuiltinShaders.inc", "Shaders/**.hlsl", "Shaders/**.hlsli", "Shaders/**.h" }
     filter "files:Shaders/**"
         buildaction "None"
-    filter "files:Source/Rendering/RenderBackend/Direct3D12RenderBackend/D3D12MemoryAllocator/**.cpp"
+    filter {}
+    files { thirdpartypath("D3D12MemoryAllocator/D3D12MemAlloc.cpp"), thirdpartypath("D3D12MemoryAllocator/D3D12MemAlloc.h") }
+    filter "files:**/D3D12MemAlloc.cpp"
         flags { "NoPCH" }
     filter {}
 
@@ -42,5 +44,5 @@ runtimeLibrary("MikuEngine", "Engine")
         flags { "NoPCH" }
     filter { "configurations:Debug", "files:Source/Engine/Animation/MeshSkinning.cpp" }
         optimize "Speed"
-        flags { "NoRuntimeChecks" }
+        flags { "NoRuntimeChecks", "NoPCH" }
     filter {}

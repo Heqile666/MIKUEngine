@@ -65,12 +65,10 @@ def emit(export, event, project, program_name, matrix, output, tools, recipe):
     table = reflection.split("; Resource Bindings:", 1)[1].split("; ViewId state:", 1)[0]
     active = set(re.findall(r"^; (\w+)\s+(?:sampler|texture)\s+", table, re.M))
     source = source_file.read_text(encoding="utf-8")
-    content = project.parent / "Content"
+    content = project.parent / read_json(project)["contentDirectory"]
     folder = content / recipe["shaderDirectory"]
     folder.mkdir(parents=True, exist_ok=True)
     asset_folder = content / recipe["assetDirectory"]
-    data_folder = asset_folder / "SourceData"
-    data_folder.mkdir(parents=True, exist_ok=True)
     pipeline = bindings["pipeline"]["stages"]["ShaderStage.Pixel"]
     resources = pipeline["readOnly"] + pipeline["readWrite"]
     parameters, declarations, aliases, receipt = {}, [], [], []
@@ -92,6 +90,8 @@ def emit(export, event, project, program_name, matrix, output, tools, recipe):
             receipt.append({"binding": int(register), "space": int(space), "source": identity, "sceneInput": label})
             return ""
         parameter = ("Data" if kind == "ByteAddressBuffer" else "Texture") + "Binding" + space + "_" + register
+        data_folder = asset_folder / ("Buffers" if kind == "ByteAddressBuffer" else "Textures")
+        data_folder.mkdir(parents=True, exist_ok=True)
         if kind == "ByteAddressBuffer":
             dependency = next(entry for entry in bindings["bufferDependencies"]
                               if entry["resource"] == identity and entry["stage"] == "ShaderStage.Pixel")
@@ -111,7 +111,7 @@ def emit(export, event, project, program_name, matrix, output, tools, recipe):
             filename = "texture_" + identity.split("::")[-1] + ".dds"
             shutil.copy2(export / texture["dds"], data_folder / filename)
         declarations.append(kind + " " + parameter + ";")
-        parameters[parameter] = "SourceData/" + filename
+        parameters[parameter] = data_folder.name + "/" + filename
         aliases.append("#define {} {}".format(name, parameter))
         receipt.append({"binding": int(register), "space": int(space), "source": identity, "parameter": parameter, "asset": parameters[parameter]})
         return ""
@@ -168,7 +168,7 @@ def emit(export, event, project, program_name, matrix, output, tools, recipe):
         else:
             channel = len(custom)
             custom.append("_output" + location)
-            value = "input.custom[{}]{}".format(channel, "." + "xyzw"[:components] if components < 4 else "")
+            value = "input.custom{}{}".format(channel, "." + "xyzw"[:components] if components < 4 else "")
         initialization = initialization.replace("stage_input." + name + ";", value + ";")
     if len(custom) > 8:
         raise ValueError("Mesh shader exceeds the supported optional attribute channels")
@@ -206,6 +206,17 @@ def emit(export, event, project, program_name, matrix, output, tools, recipe):
         for name in removed:
             parameters.pop(name, None)
         receipt = [binding for binding in receipt if binding.get('parameter') not in removed]
+    domain = recipe.get("domain", "Surface")
+    header = ["// @domain " + domain]
+    if domain == "ScreenPass":
+        header.append("// @pass " + recipe["pass"])
+    if recipe.get("lightParameters"):
+        header.append("// @lightParameters " + recipe["lightParameters"])
+    # Expose the channels after view substitution. A captured varying can be
+    # replaced entirely by a live camera transform and need no vertex stream.
+    for index in sorted(set(re.findall(r"\binput\.custom(\d+)\b", source)), key=int):
+        header.extend(['// @vertexAttribute("CUSTOM' + index + '")', 'float4 custom' + index + ';'])
+    program = "\n".join(header) + "\n" + program
     source = fold(source)
     (generated / (program_name + ".hlsli")).write_text(source, encoding="utf-8")
     (folder / (program_name + ".hlsl")).write_text(program, encoding="utf-8")

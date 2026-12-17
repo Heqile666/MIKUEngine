@@ -2,7 +2,8 @@
 
 #include "Direct3D12RenderBackendCommon.h"
 #include "Direct3D12RenderBackendDefinitions.h"
-#include "Foundation/Misc/Misc.h"
+#include "Foundation/Hash/CRC.h"
+#include "Foundation/Text/Unicode.h"
 #include "D3D12PipelineCache.h"
 
 #include <deque>
@@ -32,7 +33,7 @@
 #include <d3dx12_property_format_table.h>
 #include <d3dx12_check_feature_support.h>
 
-#include "D3D12MemoryAllocator/D3D12MemAlloc.h"
+#include <D3D12MemoryAllocator/D3D12MemAlloc.h>
 #include "Direct3D12RenderBackendUtility.h"
 namespace MIKU
 {
@@ -2200,7 +2201,7 @@ namespace MIKU
 			uint32 meshShaderHash = meshShader ? meshShader->hash : 0;
 
 			uint64 values[] = { uint64(vertexShaderHash), uint64(pixelShaderHash), uint64(amplificationShaderHash), uint64(meshShaderHash), uint64(topology), pipelineStateDescHash };
-			uint32 psoHash = CRC32(values, ArraySize(values) * sizeof(UINT64));
+			uint32 psoHash = CRC32(values, sizeof(values));
 
 			uint64 pipelineStateHash = (uint64(psoHash) << 32) | uint64(renderPassHash);
 

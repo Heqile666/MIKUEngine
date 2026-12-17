@@ -1,7 +1,7 @@
 #pragma once
 #include "RenderBackendTextureFormat.h"
 #include <Foundation/FundamentalTypes.h>
-#include <Foundation/Foundation.h>
+#include <Foundation/Mathematics/Geometry.h>
 #include <Foundation/EnumClass.h>
 #include "Rendering/RenderBackend/RenderBackendHandles.h"
 #include <Rendering/RenderBackend/RenderBackendConfig.h>

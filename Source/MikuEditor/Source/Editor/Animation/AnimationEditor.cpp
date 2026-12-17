@@ -2,11 +2,11 @@
 #include "Editor/ContentBrowser/AssetBrowser.h"
 #include "Framework/UI/AssetDragDrop.h"
 #include "Editor/Document/EditorSceneDocument.h"
-#include "Editor/Content/MmdMotionImport.h"
-#include "Editor/Content/ProjectContent.h"
-#include "Framework/Platform/SceneFileDialog.h"
+#include "Editor/Import/MmdMotionImport.h"
+#include "Editor/AssetTools/ProjectContent.h"
+#include "Framework/Platform/FileDialogs.h"
 #include "Engine/AssetManagement/AssetFileExtensions.h"
-#include "Engine/Scene/World.h"
+#include "Engine/World/World.h"
 #include <imgui.h>
 #include <algorithm>
 #include <chrono>
@@ -134,7 +134,7 @@ namespace MIKU
     {
         if (!dirty) { return true; }
         if (!world.SaveAnimationClip(document.GetContentRoot() / fs::u8path(clipKey), meshKey, clipKey, clip, &status)) { return false; }
-        const MeshAssetInfo* info = world.FindMeshAsset(meshKey);
+        const MeshAssetInfo* info = world.GetAssetManager().FindMeshAsset(meshKey);
         if (clip.skeletonAsset.empty() && info) { clip.skeletonAsset = info->skeletonAsset; }
         dirty = false;
         if (!assetPreviewPlayback) { ClearPreview(); }
@@ -375,7 +375,7 @@ namespace MIKU
             if (switched) { ImGui::TextWrapped("Save or discard these edits to switch to the selected character."); }
             ImGui::Separator();
         }
-        const MeshAssetInfo* info = mesh ? world.FindMeshAsset(mesh->asset) : nullptr;
+        const MeshAssetInfo* info = mesh ? world.GetAssetManager().FindMeshAsset(mesh->asset) : nullptr;
         if ((!switched || !dirty) && mesh && info && target == selection)
         {
             if (loaded && bone.empty() && !clip.tracks.empty()) { bone = clip.tracks.front().bone; }

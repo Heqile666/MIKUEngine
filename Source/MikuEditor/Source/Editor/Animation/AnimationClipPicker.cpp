@@ -1,7 +1,7 @@
 #include "AnimationEditor.h"
 #include "Editor/ContentBrowser/AssetBrowser.h"
 #include "Editor/Document/EditorSceneDocument.h"
-#include "Engine/Scene/World.h"
+#include "Engine/World/World.h"
 #include "Engine/AssetManagement/SkeletonAsset.h"
 #include <imgui.h>
 #include <misc/cpp/imgui_stdlib.h>
@@ -17,7 +17,7 @@ namespace MIKU
         {
             const SkeletalMeshComponent* mesh = registry.TryGet<SkeletalMeshComponent>(entity);
             if (!mesh) { continue; }
-            const MeshAssetInfo* info = world.FindMeshAsset(mesh->asset);
+            const MeshAssetInfo* info = world.GetAssetManager().FindMeshAsset(mesh->asset);
             if (!info || info->boneNames.empty()) { continue; }
             if (requested && !world.IsAnimationCompatible(mesh->asset, *requested)) { continue; }
             const bool hasClip = requested ? mesh->animationClip == requestedKey : !mesh->animationClip.empty();
@@ -43,7 +43,7 @@ namespace MIKU
             if (registry.TryGet<SkeletalMeshComponent>(selection)) { chosenCharacter = selection; }
         }
         const SkeletalMeshComponent* mesh = registry.TryGet<SkeletalMeshComponent>(chosenCharacter);
-        const MeshAssetInfo* info = mesh ? world.FindMeshAsset(mesh->asset) : nullptr;
+        const MeshAssetInfo* info = mesh ? world.GetAssetManager().FindMeshAsset(mesh->asset) : nullptr;
         if (!info || info->boneNames.empty()) { chosenCharacter = FindCharacter(selection); }
         return chosenCharacter;
     }
@@ -101,7 +101,7 @@ namespace MIKU
             for (SceneEntity entity : registry.GetEntities())
             {
                 const SkeletalMeshComponent* mesh = registry.TryGet<SkeletalMeshComponent>(entity);
-                const MeshAssetInfo* info = mesh ? world.FindMeshAsset(mesh->asset) : nullptr;
+                const MeshAssetInfo* info = mesh ? world.GetAssetManager().FindMeshAsset(mesh->asset) : nullptr;
                 if (!info || info->boneNames.empty()) { continue; }
                 const NameComponent* label = registry.TryGet<NameComponent>(entity);
                 std::string reason;

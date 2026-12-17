@@ -19,6 +19,9 @@ namespace MIKU
         std::filesystem::path contentDirectory;
         std::filesystem::path editorStartupMap;
 
+        // Explicit maps, content lookup and settings only need a valid descriptor and content root.
+        static std::optional<ProjectDescriptor> ReadMetadata(const std::filesystem::path& descriptorFile, std::string* error = nullptr);
+        // Starting a project without a map override also requires the configured startup map.
         static std::optional<ProjectDescriptor> Load(const std::filesystem::path& descriptorFile, std::string* error = nullptr);
         static std::optional<ProjectDescriptor> FindOwner(const std::filesystem::path& contentFile, std::string* error = nullptr);
         // Inspect the directory itself and each direct project under its Projects directory.

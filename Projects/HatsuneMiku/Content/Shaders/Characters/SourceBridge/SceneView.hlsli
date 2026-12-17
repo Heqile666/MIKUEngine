@@ -17,15 +17,15 @@ float3 SourceRelativeWorldPosition(float3 world)
     return mul((float3x3)SOURCE_ABSOLUTE_FROM_PROJECT, world - GetViewUniforms().cameraPosition.xyz);
 }
 
-float3 SourceReferenceWorldPosition(float3 reference)
+float3 SourceReferenceWorldPosition(VertexOutput input, float3 reference)
 {
     float3 local = mul(PROJECT_FROM_SOURCE_REFERENCE, float4(reference, 1)).xyz;
-    return mul(GetDrawTransform().localToWorld, float4(local, 1)).xyz;
+    return mul(GetDrawTransform(input).localToWorld, float4(local, 1)).xyz;
 }
 
-float3 SourceRelativeReferencePosition(float3 reference)
+float3 SourceRelativeReferencePosition(VertexOutput input, float3 reference)
 {
-    return SourceRelativeWorldPosition(SourceReferenceWorldPosition(reference));
+    return SourceRelativeWorldPosition(SourceReferenceWorldPosition(input, reference));
 }
 
 float4x4 SourceWorldToView()
@@ -114,7 +114,7 @@ float4 SourcePrimaryShadowRect(uint slot)
 float4 SourceShadowAtlasSize()
 {
     if (!GetViewUniforms().hasShadows) { return 1; }
-    Texture2D<float> atlas = ResourceDescriptorHeap[draw.shadowTextureIndex];
+    Texture2D<float> atlas = ResourceDescriptorHeap[scenePass.shadowTextureIndex];
     uint width, height;
     atlas.GetDimensions(width, height);
     return float4(1.0 / width, 1.0 / height, width, height);

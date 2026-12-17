@@ -1,5 +1,5 @@
 #pragma once
-#include "Engine/Scene/EntityRegistry.h"
+#include "Engine/World/EntityRegistry.h"
 #include <deque>
 #include <functional>
 #include <memory>

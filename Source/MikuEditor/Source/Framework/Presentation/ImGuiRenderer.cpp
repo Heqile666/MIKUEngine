@@ -1,6 +1,6 @@
 #include "ImGuiRenderer.h"
 #include "Framework/UI/EditorTheme.h"
-#include "Rendering/Renderer.h"
+#include "Rendering/Renderer/Renderer.h"
 #include "Rendering/Renderer/Resources/RenderTarget.h"
 #include "Rendering/RenderBackend/Interop/D3D12GraphicsInterop.h"
 #include <imgui.h>

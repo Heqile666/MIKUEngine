@@ -3,7 +3,7 @@
 #include "ResourceUpload.h"
 #include "Rendering/Shader/ShaderLibrary.h"
 #include "Foundation/Memory/Memory.h"
-#include "Foundation/IO/Sha256.h"
+#include "Foundation/Hash/Sha256.h"
 #include <atomic>
 
 namespace MIKU
@@ -68,12 +68,17 @@ namespace MIKU
         return mesh;
     }
 
-    bool RenderResources::UpdateGeometry(const GeometryRef& mesh,
-        const std::vector<SceneVertex>& vertices, const std::vector<MeshVertexRange>& ranges)
+    bool RenderResources::UpdateDynamicGeometry(GeometryRef& version, const std::vector<SceneVertex>& vertices,
+                                                const std::vector<MeshVertexRange>& ranges)
     {
+        if (!version)
+        {
+            version = UploadGeometry(vertices, true);
+            return bool(version);
+        }
         LinearArena scratch("Geometry update", DefaultFrameArenaBytes);
-        return mesh && vertices.size() <= UINT32_MAX / sizeof(SceneVertex) &&
-            mesh->storage->UpdateVertices(frameArena ? *frameArena : scratch, vertices.data(),
+        return vertices.size() <= UINT32_MAX / sizeof(SceneVertex) &&
+            version->storage->UpdateVertices(frameArena ? *frameArena : scratch, vertices.data(),
                 sizeof(SceneVertex), static_cast<uint32>(vertices.size()), ranges, frameArena != nullptr);
     }
 

@@ -403,10 +403,10 @@ float4 EvaluateSourceSurface(VertexOutput input, bool frontFace)
     gl_FragCoord = input.position;
     gl_FragCoord.y = GetViewUniforms().viewportSize.y - gl_FragCoord.y;
     gl_FragCoord.w = 1.0 / gl_FragCoord.w;
-    _4 = input.custom[0];
-    _5 = input.custom[1];
-    _6 = input.custom[2].xyz;
-    _7 = input.custom[3].xyz;
+    _4 = input.custom0;
+    _5 = input.custom1;
+    _6 = input.custom2.xyz;
+    _7 = input.custom3.xyz;
     frag_main();
     return _8;
 }

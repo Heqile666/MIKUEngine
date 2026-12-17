@@ -22,8 +22,32 @@ def transform(position=(0, 0, 0), rotation=(0, 0, 0), scale=(1, 1, 1)):
     return {"position": list(position), "rotationDegrees": list(rotation), "scale": list(scale)}
 
 
-def entity(name, **components):
-    return {"name": name, "visible": True, "transform": transform(), **components}
+def actor(name, **components):
+    return {"name": name, "visible": True, "components": {"transform": transform(), **components}}
+
+
+def build_map(base_actors, recipe, project_root, capture_hash):
+    actors = list(base_actors)
+    actors.extend(recipe.get("additionalActors", []))
+    if recipe.get('lightingRig'):
+        rig_file = (project_root / recipe['lightingRig']).resolve()
+        if not rig_file.is_relative_to(project_root.resolve()):
+            raise ValueError('Lighting rig must stay inside the project')
+        rig = read_json(rig_file)
+        if rig['sourceCaptureSha256'] != capture_hash or not rig['localLights']:
+            raise ValueError('Expected the local lights from this capture')
+        # Keep camera and parent indices stable when replacing the illustrative fill.
+        actors[2] = rig['localLights'][0]
+        actors.extend(rig['localLights'][1:])
+        if rig.get('physicalLight'):
+            actors.append(rig['physicalLight'])
+    settings = recipe.get("postProcessSettings")
+    if settings:
+        actors.append(actor("Post Process Volume", postProcessVolume={
+            "enabled": True, "unbound": True, "settings": settings}))
+    if recipe.get("worldEnvironment"):
+        actors.append(actor("Studio environment", worldEnvironment=recipe["worldEnvironment"]))
+    return {"version": 4, "persistentLevel": {"worldSettings": {"activeCamera": 3}, "actors": actors}}
 
 
 def prepare(export, project, recipe_path):
@@ -115,7 +139,8 @@ def prepare(export, project, recipe_path):
     frame_constants = next(value for value in bindings["constants"]["ShaderStage.Vertex"] if value["set"] == 0 and value["binding"] == 15)
     frame_values = {value["name"]: value.get("value") for value in read_json(export / frame_constants["decodedPath"])}
     projection_offset = (-2.0 * np.array(frame_values["_child9"])[2:4]).tolist()
-    if recipe["renderSettings"].get("antiAliasing") and "temporalAA" in recipe["renderSettings"]:
+    post_process = recipe.get("postProcessSettings", {})
+    if post_process.get("antiAliasing") and post_process.get("temporalAA"):
         # Temporal sampling generates the camera jitter for each frame at runtime.
         projection_offset = [0.0, 0.0]
     near_clip = float(projection[3, 2] / (1.0 + projection[2, 2]))
@@ -142,31 +167,18 @@ def prepare(export, project, recipe_path):
     light = recipe["keyLight"]
     direction = basis @ np.array(light["direction"])
     height = float(maximum[1] - minimum[1])
-    entities = [
-        entity(display_name, meshRenderer={"asset": (folder / (asset_name + ".gltf")).relative_to(content).as_posix()}),
-        entity(recipe.get('keyLightName', 'Portrait key'), directionalLight={**light, "direction": direction.tolist()}),
-        entity("Soft fill", directionalLight={"direction": [-0.65, 0.35, 0.75], "color": [0.68, 0.76, 1], "intensity": 0.12}),
-        entity("Capture view", transform=transform(offset.tolist()), camera={"nearClip": near_clip, "farClip": far_clip,
+    actors = [
+        actor(display_name, staticMesh={"asset": (folder / (asset_name + ".gltf")).relative_to(content).as_posix()}),
+        actor(recipe.get('keyLightName', 'Portrait key'), directionalLight={**light, "direction": direction.tolist()}),
+        actor("Soft fill", directionalLight={"direction": [-0.65, 0.35, 0.75], "color": [0.68, 0.76, 1], "intensity": 0.12}),
+        actor("Capture view", transform=transform(offset.tolist()), camera={"nearClip": near_clip, "farClip": far_clip,
             "verticalFovDegrees": captured_fov, "projectionOffset": projection_offset}),
-        entity("Full body", transform=transform((0, height * 0.52, height * 2.8)), camera={"nearClip": 0.01, "farClip": 100, "verticalFovDegrees": 25}),
+        actor("Full body", transform=transform((0, height * 0.52, height * 2.8)), camera={"nearClip": 0.01, "farClip": 100, "verticalFovDegrees": 25}),
     ]
-    entities.extend(recipe.get("additionalEntities", []))
-    if recipe.get('lightingRig'):
-        rig_file = (project.parent / recipe['lightingRig']).resolve()
-        if not rig_file.is_relative_to(project.parent.resolve()):
-            raise ValueError('Lighting rig must stay inside the project')
-        rig = read_json(rig_file)
-        if rig['sourceCaptureSha256'] != manifest['captureSha256'] or not rig['localLights']:
-            raise ValueError('Expected the local lights from this capture')
-        # Keep camera and parent indices stable when replacing the illustrative fill.
-        entities[2] = rig['localLights'][0]
-        entities.extend(rig['localLights'][1:])
-        if rig.get('physicalLight'):
-            entities.append(rig['physicalLight'])
-    scene_path = (content / recipe["sceneFile"]).resolve()
-    if not scene_path.is_relative_to(content.resolve()):
-        raise ValueError("Scene file must stay inside project Content")
-    write_json(scene_path, {"version": 2, "activeCamera": 3, "entities": entities, "renderSettings": recipe["renderSettings"]})
+    map_path = (content / recipe["mapFile"]).resolve()
+    if map_path.suffix.lower() != ".map" or not map_path.is_relative_to(content.resolve()):
+        raise ValueError("Expected a .map file inside project Content")
+    write_json(map_path, build_map(actors, recipe, project.parent, manifest["captureSha256"]))
     receipt = {"sourceCaptureSha256": manifest["captureSha256"], "frame": manifest["frame"], "materials": receipts,
         "textures": list(imported_textures.values()), "basis": matrix.tolist(),
         "sourceLighting": light,
@@ -175,9 +187,9 @@ def prepare(export, project, recipe_path):
                         "Temporal history is generated by this renderer, not imported from the capture."]}
     write_json(recipe_path.parent / "ImportRecord.json", receipt)
     notice = (export / "SOURCE-NOTICE.md").read_text(encoding="utf-8").rsplit("\n\n", 1)[0]
-    notice += "\n\n本目录为导入当前编辑器的本地研究副本，不属于引擎源码许可下的游戏资产包。导入配方与资源映射保存在项目的 `SourceAssets/" + asset_name + "/`，完整原始导出仍保留在 `Build/Exports/`。\n"
+    notice += "\n\n本目录为导入当前编辑器的本地研究副本，不属于引擎源码许可下的游戏资产包。导入配方与资源映射保存在项目的 `" + recipe_path.parent.relative_to(project.parent).as_posix() + "/`，完整原始导出仍保留在 `Build/Exports/`。\n"
     (folder / "MODEL-NOTICE.md").write_text(notice, encoding="utf-8")
-    print(json.dumps({"scene": str(scene_path), "textures": len(imported_textures),
+    print(json.dumps({"map": str(map_path), "textures": len(imported_textures),
                       "materials": len(receipts), "height": height, "captureCamera": offset.tolist()}))
 
 

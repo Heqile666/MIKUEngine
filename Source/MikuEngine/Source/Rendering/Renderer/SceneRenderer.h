@@ -1,10 +1,10 @@
 #pragma once
 
-#include "Rendering/Renderer/Scene/SceneTextures.h"
+#include "Rendering/Renderer/View/SceneTextures.h"
 #include "Rendering/Renderer/View/SceneView.h"
-#include "Rendering/Renderer/Raster/MeshDrawList.h"
+#include "Rendering/Renderer/Mesh/MeshDrawList.h"
 #include "Rendering/Renderer/View/ViewUniforms.h"
-#include "Rendering/Renderer/View/ViewportEnvironment.h"
+#include "Rendering/Renderer/Passes/ViewportEnvironment.h"
 #include "Rendering/RenderGraph/RenderGraphModule.h"
 #include <array>
 #include <memory>

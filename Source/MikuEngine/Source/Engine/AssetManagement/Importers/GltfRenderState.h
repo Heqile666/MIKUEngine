@@ -1,5 +1,5 @@
 #pragma once
-#include "Rendering/Shader/SurfaceState.h"
+#include "Rendering/SurfaceState.h"
 #include <nlohmann/json.hpp>
 
 namespace MIKU

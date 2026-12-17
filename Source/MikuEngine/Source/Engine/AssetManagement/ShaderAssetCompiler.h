@@ -1,6 +1,6 @@
 #pragma once
 #include <cstdint>
-#include "Rendering/ShaderCompiler/ShaderCompilerModule.h"
+#include "Rendering/ShaderCompiler/ShaderCompiler.h"
 #include "Engine/AssetManagement/ShaderAsset.h"
 
 namespace MIKU

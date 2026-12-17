@@ -259,7 +259,7 @@
         "mikuShader": "../../Shaders/Environments/StudioEffects/StudioFog.hlsl",
         "mikuSurface": {
           "parameters": {
-            "TextureBinding1_2": "SourceData/texture_71527.dds"
+            "TextureBinding1_2": "Textures/texture_71527.dds"
           }
         },
         "mikuRenderState": {
@@ -290,7 +290,7 @@
         "mikuShader": "../../Shaders/Environments/StudioEffects/StudioGrid.hlsl",
         "mikuSurface": {
           "parameters": {
-            "TextureBinding1_2": "SourceData/texture_71547.dds"
+            "TextureBinding1_2": "Textures/texture_71547.dds"
           }
         },
         "mikuRenderState": {

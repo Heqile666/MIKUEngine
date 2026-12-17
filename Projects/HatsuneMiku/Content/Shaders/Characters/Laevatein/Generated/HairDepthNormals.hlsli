@@ -312,8 +312,8 @@ float4 DepthNormals_EvaluateSourceSurface(VertexOutput input, bool frontFace)
 
     DepthNormals_gl_FrontFacing = frontFace;
     DepthNormals__3 = input.uv;
-    DepthNormals__4 = input.custom[0].xyz;
-    DepthNormals__5 = input.custom[1];
+    DepthNormals__4 = input.custom0.xyz;
+    DepthNormals__5 = input.custom1;
     DepthNormals__6 = 0;
     DepthNormals__7 = 0;
     DepthNormals__8 = 0u;

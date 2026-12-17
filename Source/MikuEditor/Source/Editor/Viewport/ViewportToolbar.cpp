@@ -1,6 +1,7 @@
 #include "ViewportTools.h"
 #include "Framework/UI/EditorIcons.h"
 #include "Editor/Scene/ScenePanels.h"
+#include <imgui_internal.h>
 #include <algorithm>
 #include <cstdio>
 
@@ -9,22 +10,43 @@ namespace MIKU
     namespace
     {
         using EditorIcons::Icon;
+        constexpr ImGuiKeyChord ToggleRealtime = ImGuiMod_Ctrl | ImGuiKey_R;
+        constexpr ImGuiKeyChord ToggleImmersive = ImGuiKey_F11;
+        constexpr ImGuiKeyChord ToggleLocal = ImGuiMod_Ctrl | ImGuiKey_GraveAccent;
 
         struct TransformCommand
         {
             TransformTool tool;
             Icon icon;
             const char* label;
-            const char* key;
+            ImGuiKey key;
             const char* hint;
         };
         constexpr TransformCommand TransformCommands[] = {
-            {TransformTool::Move, Icon::Move, "Move", "W", "Move (W)"},
-            {TransformTool::Rotate, Icon::Rotate, "Rotate", "E", "Rotate (E)"},
-            {TransformTool::Scale, Icon::Scale, "Scale", "R", "Scale (R)"}
+            {TransformTool::Select, Icon::Focus, "Select", ImGuiKey_Q, "Select (Q)"},
+            {TransformTool::Move, Icon::Move, "Move", ImGuiKey_W, "Move (W). Hold V to snap to a vertex. Drag the pivot with MMB."},
+            {TransformTool::Rotate, Icon::Rotate, "Rotate", ImGuiKey_E, "Rotate (E)"},
+            {TransformTool::Scale, Icon::Scale, "Scale", ImGuiKey_R, "Scale (R)"}
         };
-        constexpr const char* ProjectionNames[] = {"Perspective", "Front", "Top", "Right"};
-        constexpr const char* ShadingNames[] = {"Lit", "Unlit", "Wireframe"};
+        struct ViewCommand
+        {
+            const char* label;
+            ImGuiKeyChord key;
+        };
+        constexpr ViewCommand Projections[] = {
+            {"Perspective", ImGuiMod_Alt | ImGuiKey_G},
+            {"Front", ImGuiMod_Alt | ImGuiKey_H},
+            {"Top", ImGuiMod_Alt | ImGuiKey_J},
+            {"Right", ImGuiMod_Alt | ImGuiMod_Shift | ImGuiKey_K},
+            {"Back", ImGuiMod_Alt | ImGuiMod_Shift | ImGuiKey_H},
+            {"Bottom", ImGuiMod_Alt | ImGuiMod_Shift | ImGuiKey_J},
+            {"Left", ImGuiMod_Alt | ImGuiKey_K}
+        };
+        constexpr ViewCommand Shading[] = {
+            {"Lit", ImGuiMod_Alt | ImGuiKey_4},
+            {"Unlit", ImGuiMod_Alt | ImGuiKey_3},
+            {"Wireframe", ImGuiMod_Alt | ImGuiKey_2}
+        };
 
         bool ToggleButton(const char* id, Icon icon, bool active, const char* hint)
         {
@@ -41,12 +63,77 @@ namespace MIKU
         if (ImGui::Selectable("Editor camera", active == NullSceneEntity)) { panels.SetViewportCamera(NullSceneEntity); }
         for (const SceneEntity entity : registry.GetEntities())
         {
-            if (!registry.TryGet<CameraComponent>(entity)) { continue; }
+            if (!registry.TryGet<CameraComponent>(entity) || !registry.IsLevelVisible(registry.GetLevelId(entity))) { continue; }
             ImGui::PushID(static_cast<int>(entity));
             if (ImGui::Selectable(registry.TryGet<NameComponent>(entity)->name.c_str(), entity == active))
             { panels.SetViewportCamera(entity); }
             ImGui::PopID();
         }
+    }
+
+    void ViewportTools::SetProjection(ViewportProjection mode, EditorCamera& camera, ScenePanels& panels,
+                                      const EntityRegistry& registry, glm::vec3 focus)
+    {
+        SceneCameraPose pose;
+        if (registry.TryGetCameraPose(panels.GetViewportCamera(), pose)) { camera.Adopt(pose, focus); }
+        panels.SetViewportCamera(NullSceneEntity);
+        camera.SetProjection(mode);
+    }
+
+    void ViewportTools::StoreBookmark(size_t index, const EditorCamera& camera, const ScenePanels& panels,
+                                      const EntityRegistry& registry, glm::vec3 focus)
+    {
+        bookmarks[index] = camera;
+        SceneCameraPose pose;
+        if (registry.TryGetCameraPose(panels.GetViewportCamera(), pose)) { bookmarks[index]->Adopt(pose, focus); }
+    }
+
+    void ViewportTools::RecallBookmark(size_t index, EditorCamera& camera, ScenePanels& panels) const
+    {
+        if (!bookmarks[index]) { return; }
+        panels.SetViewportCamera(NullSceneEntity);
+        const float speed = camera.speed;
+        const float sensitivity = camera.sensitivity;
+        camera = *bookmarks[index];
+        camera.speed = speed;
+        camera.sensitivity = sensitivity;
+    }
+
+    void ViewportTools::HandleShortcuts(EditorCamera& camera, ScenePanels& panels,
+                                        const EntityRegistry& registry, glm::vec3 focus)
+    {
+        if (ImGui::GetIO().WantTextInput || ImGui::IsAnyMouseDown() || dragging || movingPivot ||
+            selectionMode != SelectionMode::None) { return; }
+        if (ImGui::IsKeyChordPressed(ToggleRealtime)) { realtime = !realtime; }
+        if (ImGui::IsKeyChordPressed(ToggleImmersive)) { immersive = !immersive; }
+        for (int i = 0; i < IM_ARRAYSIZE(Projections); ++i)
+        {
+            if (ImGui::IsKeyChordPressed(Projections[i].key))
+            {
+                SetProjection(static_cast<ViewportProjection>(i), camera, panels, registry, focus);
+            }
+        }
+        for (int i = 0; i < IM_ARRAYSIZE(Shading); ++i)
+        {
+            if (ImGui::IsKeyChordPressed(Shading[i].key)) { viewMode = static_cast<SceneViewMode>(i); }
+        }
+        for (size_t index = 0; index < bookmarks.size(); ++index)
+        {
+            const ImGuiKey key = static_cast<ImGuiKey>(ImGuiKey_0 + index);
+            if (ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | key)) { StoreBookmark(index, camera, panels, registry, focus); }
+            if (ImGui::IsKeyChordPressed(key)) { RecallBookmark(index, camera, panels); }
+        }
+        if (gameView) { return; }
+        for (const TransformCommand& command : TransformCommands)
+        {
+            if (ImGui::IsKeyChordPressed(command.key)) { tool = command.tool; }
+        }
+        if (ImGui::IsKeyChordPressed(ImGuiKey_Space))
+        {
+            tool = tool == TransformTool::Move ? TransformTool::Rotate :
+                   tool == TransformTool::Rotate ? TransformTool::Scale : TransformTool::Move;
+        }
+        if (ImGui::IsKeyChordPressed(ToggleLocal)) { local = !local; }
     }
 
     void ViewportTools::DrawSnapItems()
@@ -65,26 +152,23 @@ namespace MIKU
     {
         for (const TransformCommand& command : TransformCommands)
         {
-            if (ImGui::MenuItem(command.label, command.key, tool == command.tool)) { tool = command.tool; }
+            if (ImGui::MenuItem(command.label, ImGui::GetKeyName(command.key), tool == command.tool)) { tool = command.tool; }
         }
         ImGui::Separator();
-        ImGui::MenuItem("Local axes", nullptr, &local);
+        ImGui::MenuItem("Local axes", ImGui::GetKeyChordName(ToggleLocal), &local);
         if (ImGui::BeginMenu("Snapping")) { DrawSnapItems(); ImGui::EndMenu(); }
     }
 
     void ViewportTools::DrawCameraItems(EditorCamera& camera, ScenePanels& panels, const EntityRegistry& registry, glm::vec3 focus)
     {
         ImGui::SeparatorText("Projection");
-        for (int i = 0; i < IM_ARRAYSIZE(ProjectionNames); ++i)
+        for (int i = 0; i < IM_ARRAYSIZE(Projections); ++i)
         {
             const ViewportProjection projectionMode = static_cast<ViewportProjection>(i);
             const bool selected = camera.projection == projectionMode && panels.GetViewportCamera() == NullSceneEntity;
-            if (ImGui::MenuItem(ProjectionNames[i], nullptr, selected))
+            if (ImGui::MenuItem(Projections[i].label, ImGui::GetKeyChordName(Projections[i].key), selected))
             {
-                SceneCameraPose pose;
-                if (registry.TryGetCameraPose(panels.GetViewportCamera(), pose)) { camera.Adopt(pose, focus); }
-                panels.SetViewportCamera(NullSceneEntity);
-                camera.SetProjection(projectionMode);
+                SetProjection(projectionMode, camera, panels, registry, focus);
             }
         }
         ImGui::SeparatorText("Camera");
@@ -93,23 +177,23 @@ namespace MIKU
         ImGui::SetNextItemWidth(ImGui::GetFontSize() * 6.f);
         ImGui::DragFloat("Fly speed", &camera.speed, .1f, EditorCamera::MinFlySpeed, EditorCamera::MaxFlySpeed, "%.2f", ImGuiSliderFlags_AlwaysClamp);
         ImGui::SetItemTooltip("Hold the right mouse button and scroll in a perspective viewport to adjust fly speed.");
+        ImGui::SetNextItemWidth(ImGui::GetFontSize() * 6.f);
+        ImGui::DragFloat("Mouse sensitivity", &camera.sensitivity, .01f, .01f, 2.f, "%.2f", ImGuiSliderFlags_AlwaysClamp);
         if (ImGui::BeginMenu("Bookmarks"))
         {
+            ImGui::TextDisabled("Ctrl + 0-9 to store, 0-9 to recall");
             for (size_t index = 0; index < bookmarks.size(); ++index)
             {
                 ImGui::PushID(static_cast<int>(index));
-                const std::string label = "Bookmark " + std::to_string(index + 1);
+                const std::string label = "Bookmark " + std::to_string(index);
                 if (ImGui::MenuItem(label.c_str(), nullptr, false, bookmarks[index].has_value()))
                 {
-                    panels.SetViewportCamera(NullSceneEntity);
-                    camera = *bookmarks[index];
+                    RecallBookmark(index, camera, panels);
                 }
                 ImGui::SameLine();
                 if (ImGui::SmallButton("Store"))
                 {
-                    bookmarks[index] = camera;
-                    SceneCameraPose pose;
-                    if (registry.TryGetCameraPose(panels.GetViewportCamera(), pose)) { bookmarks[index]->Adopt(pose, focus); }
+                    StoreBookmark(index, camera, panels, registry, focus);
                 }
                 ImGui::PopID();
             }
@@ -119,16 +203,18 @@ namespace MIKU
 
     void ViewportTools::DrawShadingItems()
     {
-        for (int i = 0; i < IM_ARRAYSIZE(ShadingNames); ++i)
+        for (int i = 0; i < IM_ARRAYSIZE(Shading); ++i)
         {
             const SceneViewMode mode = static_cast<SceneViewMode>(i);
-            if (ImGui::MenuItem(ShadingNames[i], nullptr, viewMode == mode)) { viewMode = mode; }
+            if (ImGui::MenuItem(Shading[i].label, ImGui::GetKeyChordName(Shading[i].key), viewMode == mode)) { viewMode = mode; }
         }
     }
 
     void ViewportTools::DrawShowItems(bool& grid, ImGuiKeyChord gameViewShortcut)
     {
         ImGui::MenuItem("Game View", ImGui::GetKeyChordName(gameViewShortcut), &gameView);
+        ImGui::MenuItem("Realtime", ImGui::GetKeyChordName(ToggleRealtime), &realtime);
+        ImGui::MenuItem("Immersive Mode", ImGui::GetKeyChordName(ToggleImmersive), &immersive);
         ImGui::MenuItem("Ground grid", nullptr, &grid, !gameView);
     }
 
@@ -151,11 +237,11 @@ namespace MIKU
         ImGui::PopStyleVar();
         if (!visible) { ImGui::EndChild(); return; }
 
-        const char* shading = ShadingNames[static_cast<int>(viewMode)];
+        const char* shading = Shading[static_cast<int>(viewMode)].label;
         const NameComponent* sceneCamera = registry.TryGet<NameComponent>(panels.GetViewportCamera());
-        const char* cameraLabel = sceneCamera ? sceneCamera->name.c_str() : ProjectionNames[static_cast<int>(camera.projection)];
+        const char* cameraLabel = sceneCamera ? sceneCamera->name.c_str() : Projections[static_cast<int>(camera.projection)].label;
         char increment[24];
-        const float step = tool == TransformTool::Move ? moveStep : tool == TransformTool::Rotate ? rotateStep : scaleStep;
+        const float step = tool == TransformTool::Rotate ? rotateStep : tool == TransformTool::Scale ? scaleStep : moveStep;
         std::snprintf(increment, sizeof(increment), tool == TransformTool::Rotate ? "%g°" : "%g", step);
 
         const float gap = style.ItemInnerSpacing.x;
@@ -166,7 +252,7 @@ namespace MIKU
         const float cameraWidth = std::min(ImGui::CalcTextSize(cameraLabel).x + comboPadding, font * 11.f);
         const float shadingWidth = ImGui::CalcTextSize(shading).x + comboPadding;
         const float rightWidth = cameraWidth + shadingWidth + iconWidth + gap * 2.f;
-        const float leftWidth = iconWidth * 5.f + snapWidth + gap * 3.f + groupGap * 2.f;
+        const float leftWidth = iconWidth * 6.f + snapWidth + gap * 4.f + groupGap * 2.f;
         const float width = ImGui::GetContentRegionAvail().x;
         const float right = ImGui::GetCursorPosX() + width;
 

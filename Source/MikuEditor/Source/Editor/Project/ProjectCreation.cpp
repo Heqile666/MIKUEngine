@@ -1,7 +1,7 @@
 #include "ProjectCreation.h"
 #include "Engine/AssetManagement/AssetFileExtensions.h"
-#include "Engine/Scene/EntityRegistry.h"
-#include "Engine/Scene/MapFile.h"
+#include "Engine/World/EntityRegistry.h"
+#include "Engine/Serialization/MapFile.h"
 #include "Foundation/IO/TextFile.h"
 #include "Foundation/Log/Log.h"
 #include <Windows.h>

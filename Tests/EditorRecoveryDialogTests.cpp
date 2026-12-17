@@ -1,5 +1,5 @@
 #include "Engine/Project/ProjectDescriptor.h"
-#include "Engine/Scene/SceneWorldFile.h"
+#include "Engine/Serialization/MapFile.h"
 #include "Editor/MikuEditorModule.h"
 #include <imgui_internal.h>
 #include <Windows.h>
@@ -54,7 +54,7 @@ namespace
     bool ContainsRestoredEntity(const fs::path& file)
     {
         EntityRegistry entities;
-        Require(LoadSceneWorld(file, entities), "read saved scene");
+        Require(LoadMap(file, entities), "read saved scene");
         for (const SceneEntity entity : entities.GetEntities())
         {
             const NameComponent* name = entities.TryGet<NameComponent>(entity);
@@ -96,7 +96,7 @@ namespace
         }
         Press(editor, *dialog, button);
         Require(!dialog->Active && !ImGui::GetTopMostPopupModal(), "dismiss modal");
-        Require(!ContainsRestoredEntity(project.startupScene), "protect original until explicit save");
+        Require(!ContainsRestoredEntity(project.editorStartupMap), "protect original until explicit save");
         if (restore)
         {
             Require(fs::is_regular_file(backup), "keep backup until explicit save");
@@ -106,14 +106,14 @@ namespace
             Press(editor, unsaved, "Cancel");
             Require(!unsaved.Active && fs::is_regular_file(backup), "cancel keeps the pending edits");
             RequestNewScene(editor);
-            HANDLE locked = CreateFileW(project.startupScene.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING, 0, nullptr);
+            HANDLE locked = CreateFileW(project.editorStartupMap.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING, 0, nullptr);
             Require(locked != INVALID_HANDLE_VALUE, "lock test scene");
             Press(editor, unsaved, "Save");
             CloseHandle(locked);
-            Require(unsaved.Active && !ContainsRestoredEntity(project.startupScene), "failed save keeps the dialog and edits");
+            Require(unsaved.Active && !ContainsRestoredEntity(project.editorStartupMap), "failed save keeps the dialog and edits");
             Press(editor, unsaved, "Save");
             Require(!unsaved.Active, "successful retry dismisses the dialog");
-            Require(ContainsRestoredEntity(project.startupScene) && !fs::exists(backup), "save restored scene and release backup");
+            Require(ContainsRestoredEntity(project.editorStartupMap) && !fs::exists(backup), "save restored scene and release backup");
         }
         else
         {
@@ -133,7 +133,7 @@ void CheckRecoveryDialog(const std::filesystem::path& outputDirectory, const std
     Require(!fs::exists(output) && fs::create_directories(output), "create fresh evidence directory");
     Require(_wputenv_s(L"LOCALAPPDATA", (output / "Preferences").c_str()) == 0, "isolate editor preferences");
     const fs::path contentKey = source->contentDirectory.lexically_relative(source->rootDirectory);
-    const fs::path sceneKey = source->startupScene.lexically_relative(source->contentDirectory);
+    const fs::path sceneKey = source->editorStartupMap.lexically_relative(source->contentDirectory);
     Require(!contentKey.empty() && *contentKey.begin() != ".." && !sceneKey.empty() && *sceneKey.begin() != "..", "portable project");
     const fs::path projectRoot = output / "Project";
     fs::create_directories((projectRoot / contentKey).parent_path());
@@ -145,15 +145,15 @@ void CheckRecoveryDialog(const std::filesystem::path& outputDirectory, const std
     const fs::path backup = projectRoot / "Saved/Autosaves/Interrupted/Named" / sceneKey;
     fs::create_directories(backup.parent_path());
     EntityRegistry entities;
-    Require(LoadSceneWorld(isolated->startupScene, entities) && !ContainsRestoredEntity(isolated->startupScene), "seed recovery scene");
+    Require(LoadMap(isolated->editorStartupMap, entities) && !ContainsRestoredEntity(isolated->editorStartupMap), "seed recovery scene");
     entities.CreateEntity(restoredEntity);
-    Require(SaveSceneWorld(backup, entities), "write autosave copy");
-    fs::last_write_time(isolated->startupScene, fs::last_write_time(backup) - std::chrono::minutes(1));
+    Require(SaveMap(backup, entities), "write autosave copy");
+    fs::last_write_time(isolated->editorStartupMap, fs::last_write_time(backup) - std::chrono::minutes(1));
     RunRecoveryAction(*isolated, backup, "Later###Later", output / "SceneRecovery.png");
     RunRecoveryAction(*isolated, backup, "Restore scene###RestoreBackup", output / "UnsavedScene.png");
-    fs::copy_file(source->startupScene, isolated->startupScene, fs::copy_options::overwrite_existing);
-    Require(SaveSceneWorld(backup, entities), "write separate discard fixture");
-    fs::last_write_time(isolated->startupScene, fs::last_write_time(backup) - std::chrono::minutes(1));
+    fs::copy_file(source->editorStartupMap, isolated->editorStartupMap, fs::copy_options::overwrite_existing);
+    Require(SaveMap(backup, entities), "write separate discard fixture");
+    fs::last_write_time(isolated->editorStartupMap, fs::last_write_time(backup) - std::chrono::minutes(1));
     RunRecoveryAction(*isolated, backup, "Discard copy###DiscardBackup");
     std::puts("Recovery dialog passed: Later, restart, Restore and Save, failed Discard and retry.");
     std::fflush(stdout);

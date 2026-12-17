@@ -119,7 +119,7 @@ def extract_lights(source, basis):
     world_position = re.search(r"float3 \w+ = \w+ \+ (\w+_m11)\.xyz;", source)
     origin_literal = re.search(r"static const float4 " + world_position[1] + r" = (.*?);", source)
     origin = float_words(origin_literal[1])[:3]
-    entities = []
+    actors = []
     models = ["default", "fill", "toon", "rim", "flat"]
     for index, record in enumerate(records):
         kind = record[0, 3]
@@ -135,9 +135,12 @@ def extract_lights(source, basis):
         model = struct.unpack('<I', struct.pack('<f', record[3, 3]))[0]
         if model >= len(models):
             raise ValueError("Unsupported source light response")
-        component["shading"] = {"model": models[model], "diffuseScale": float(record[3, 2]),
-            "specularScale": float(record[3, 1]), "threshold": float(record[4, 0]), "albedoBlend": float(record[4, 1]),
-            "materialMask": bool(record[4, 2]), "normalInfluence": float(record[4, 3])}
+        component["castsShadow"] = False
+        component["diffuseScale"] = float(record[3, 2])
+        component["specularScale"] = float(record[3, 1])
+        component["parameters"] = {"model": model, "threshold": float(record[4, 0]),
+            "albedoBlend": float(record[4, 1]), "materialMask": int(bool(record[4, 2])),
+            "normalInfluence": float(record[4, 3])}
         spot = kind == 0
         rotation = [0, 0, 0]
         if spot or record[2, 2] > 0:
@@ -158,12 +161,12 @@ def extract_lights(source, basis):
             # Preserve it in the ordinary entity transform used by World::UpdateScene.
             rotation = [math.degrees(math.asin(float(np.clip(-direction[1], -1, 1)))),
                         math.degrees(math.atan2(float(direction[0]), float(direction[2]))), 0]
-        entities.append({"name": "{} {:02d}".format("Portrait spot" if spot else "Portrait point", index + 1), "visible": True,
-            "transform": {"position": list(position), "rotationDegrees": rotation, "scale": [1, 1, 1]},
-            "spotLight" if spot else "pointLight": component})
+        actors.append({"name": "{} {:02d}".format("Portrait spot" if spot else "Portrait point", index + 1), "visible": True,
+            "components": {"transform": {"position": list(position), "rotationDegrees": rotation, "scale": [1, 1, 1]},
+                           "spotLight" if spot else "pointLight": component}})
     world_from_project = np.linalg.inv(basis)
     world_from_project[:3, 3] += origin
-    return entities, world_from_project
+    return actors, world_from_project
 
 
 def extract_directional_lights(source, basis):
@@ -194,22 +197,31 @@ def extract_directional_lights(source, basis):
     sun_direction /= magnitude
     return {'direction': artist_direction.tolist(), 'color': artist[:3].tolist(), 'intensity': float(artist[3])}, {
         'name': 'Environment sun', 'visible': True,
-        'transform': {'position': [0, 0, 0], 'rotationDegrees': [0, 0, 0], 'scale': [1, 1, 1]},
-        'directionalLight': {'direction': sun_direction.tolist(), 'color': color.tolist(), 'intensity': float(intensity),
-                             'castsShadow': False, 'shading': {'diffuseScale': float(physical[3][3] / intensity)}}}
+        'components': {
+            'transform': {'position': [0, 0, 0], 'rotationDegrees': [0, 0, 0], 'scale': [1, 1, 1]},
+            'directionalLight': {'direction': sun_direction.tolist(), 'color': color.tolist(), 'intensity': float(intensity),
+                                 'castsShadow': False, 'diffuseScale': float(physical[3][3] / intensity)}}}
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("project", type=Path)
-    parser.add_argument("--scene", required=True, type=Path)
+    parser.add_argument("--map", required=True, type=Path)
     parser.add_argument("--record", required=True, type=Path)
     parser.add_argument("--source", required=True, type=Path)
     parser.add_argument("--backup", required=True, type=Path)
     args = parser.parse_args()
-    content = args.project.resolve().parent / "Content"
-    scene_file = content / args.scene
-    scene = read_json(scene_file)
+    content = args.project.resolve().parent / read_json(args.project)["contentDirectory"]
+    map_file = (content / args.map).resolve()
+    if not map_file.is_relative_to(content) or map_file.suffix.lower() != ".map":
+        raise ValueError("Expected a .map file in project Content")
+    document = read_json(map_file)
+    if document.get("version") != 4:
+        raise ValueError("Expected a version 4 map")
+    actors = document["persistentLevel"]["actors"]
+    # Keep camera indices and parent links stable by replacing the illustrative fill in place.
+    fill = next(index for index, actor in enumerate(actors) if actor["name"] == "Soft fill")
+    key = next(actor["components"]["directionalLight"] for actor in actors if "directionalLight" in actor["components"])
     source = args.source.read_text(encoding='utf-8')
     basis = np.array(read_json(args.record)["basis"])
     lights, transform = extract_lights(source, basis)
@@ -232,7 +244,7 @@ def main():
         if not include:
             raise ValueError("Missing live scene bridge for " + str(wrapper))
         light_include = include.replace('SceneInputs.hlsli', 'SceneLights.hlsli')
-        text = matrix + text.replace(include, include + '\n' + light_include)
+        text = text.replace(include, matrix + include + '\n' + light_include)
         changes.append((wrapper, text, generated, updated))
         converted.append({"shader": wrapper.relative_to(content).as_posix(), "localLights": has_lights, "removedParameters": removed})
     # Validate every source before making any project changes.
@@ -245,9 +257,9 @@ def main():
         wrapper.write_text(text, encoding='utf-8')
     removed_by_shader = {item['shader']: item['removedParameters'] for item in converted}
     for model in content.rglob('*.gltf'):
-        document = read_json(model)
+        mesh = read_json(model)
         changed = False
-        for material in document.get('materials', []):
+        for material in mesh.get('materials', []):
             extras = material.get('extras', {})
             key = (model.parent / extras.get('mikuShader', '')).resolve().relative_to(content).as_posix()
             parameters = extras.get('mikuSurface', {}).get('parameters', {})
@@ -259,23 +271,27 @@ def main():
             backup = args.backup / model.relative_to(content)
             backup.parent.mkdir(parents=True, exist_ok=True)
             backup.write_bytes(model.read_bytes())
-            model.write_text(json.dumps(document, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
-    (args.backup / 'scene.json').write_bytes(scene_file.read_bytes())
-    # Replace the former illustrative fill light without renumbering cameras or parent references.
-    fill = next(index for index, entity in enumerate(scene['entities']) if entity.get('name') == 'Soft fill')
-    scene['entities'][fill] = lights[0]
-    scene['entities'].extend(lights[1:])
-    key = next(entity['directionalLight'] for entity in scene['entities'] if 'directionalLight' in entity)
+            model.write_text(json.dumps(mesh, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+    (args.backup / map_file.name).write_bytes(map_file.read_bytes())
+    actors[fill] = lights[0]
+    actors.extend(lights[1:])
     direction = basis[:3, :3] @ np.array(artist['direction'])
     direction /= np.linalg.norm(direction)
     key.update({**artist, 'direction': direction.tolist()})
-    scene['entities'].append(physical)
-    if 'shadowProjection' in scene.get('renderSettings', {}):
-        scene['renderSettings']['shadowProjection']['referenceDirection'] = direction.tolist()
-    for field in ('postProcess', 'shadingMask', 'lighting'):
-        for name in removed_by_shader.get(scene.get('renderSettings', {}).get(field + 'Shader', ''), []):
-            scene['renderSettings'].get(field + 'Parameters', {}).pop(name, None)
-    scene_file.write_text(json.dumps(scene, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+    actors.append(physical)
+    if 'shadowProjection' in key:
+        key['shadowProjection']['referenceDirection'] = direction.tolist()
+    for actor in actors:
+        components = actor['components']
+        settings = components.get('postProcessVolume', {}).get('settings', {})
+        environment = components.get('worldEnvironment', {})
+        for name in removed_by_shader.get(settings.get('postProcessShader'), []):
+            settings.get('postProcessParameters', {}).pop(name, None)
+        for pass_name in ('shadingMask', 'sceneLighting'):
+            program = environment.get(pass_name, {})
+            for name in removed_by_shader.get(program.get('shader'), []):
+                program.get('parameters', {}).pop(name, None)
+    map_file.write_text(json.dumps(document, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     report = {"shaders": converted, "localLights": lights, "sourceWorldFromProject": transform.tolist(),
               "mainLight": artist, "physicalLight": physical, "directionalLightSlots": {"character": 0, "physical": 1}}
     (args.backup / 'report.json').write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding='utf-8')

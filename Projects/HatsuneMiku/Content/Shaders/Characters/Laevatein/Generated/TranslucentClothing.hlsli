@@ -1909,12 +1909,12 @@ float4 EvaluateSourceSurface(VertexOutput input, bool frontFace)
     gl_FrontFacing = frontFace;
     _3 = input.uv;
     _4 = SourceRelativeWorldPosition(input.worldPosition);
-    _5 = input.custom[0].xyz;
-    _6 = input.custom[1];
+    _5 = input.custom0.xyz;
+    _6 = input.custom1;
     _7 = mul(SourceRelativeToClip(false), float4(_4, 1)).xyw;
     _8 = mul(SourceRelativeToClip(false), float4(_4, 1)).xyw;
-    _9 = input.custom[4].xyz;
-    _10 = input.custom[5].xyz;
+    _9 = input.custom4.xyz;
+    _10 = input.custom5.xyz;
     _12 = 0u;
     frag_main();
     return _14;

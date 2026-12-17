@@ -70,9 +70,16 @@ IncludeDir["spdlog"] = thirdpartypath("spdlog/include")   -- spdlog 头目录
 IncludeDir["DX12"]   = thirdpartypath("DX12/include/directx") -- DirectX-Headers
 
 -- ---------- 预编译库文件（.lib）集中管理 ----------
--- 与 IncludeDir 同理，但值是要链接的 .lib 完整路径；各工程用 "%{Lib.GLFW}" 引用
-Lib = {}
-Lib["GLFW"] = GLFWDir .. "/lib-vc2022/glfw3.lib" -- 选 /MD(动态运行时)版本，匹配下方 staticruntime "Off"
+-- The packaged static GLFW uses /MD. Keep its release CRT out of /MDd binaries.
+function linkGLFW()
+    filter "configurations:Debug"
+        defines { "GLFW_DLL" }
+    filter { "configurations:Debug", "kind:not StaticLib" }
+        links { GLFWDir .. "/lib-vc2022/glfw3dll.lib" }
+    filter "configurations:not Debug"
+        links { GLFWDir .. "/lib-vc2022/glfw3.lib" }
+    filter {}
+end
 
 -- ============================================================
 workspace "MIKUEngine"
@@ -84,7 +91,7 @@ workspace "MIKUEngine"
     targetdir(path.join(builddir, "Bin/%{cfg.buildcfg}"))
     objdir(path.join(builddir, "Intermediate/%{cfg.buildcfg}/%{prj.name}"))
     flags { "MultiProcessorCompile" }
-    staticruntime "Off" -- 使用动态 CRT(/MD)，与 GLFW 预编译库保持一致
+    staticruntime "Off" -- Debug 使用 /MDd，Release 和 Dist 使用 /MD
 
 filter "system:windows"
     systemversion "latest"
@@ -97,6 +104,8 @@ filter "kind:StaticLib"
     symbolspath "%{cfg.objdir}/%{prj.name}.pdb"
 
 filter { "action:vs*", "kind:ConsoleApp or WindowedApp" }
+    -- DXC resolves the UTF-8 include paths emitted by ShaderTranslation.cpp.
+    files { "Tools/Build/WindowsUtf8.manifest" }
     -- Agility SDK exports are read from the executable. No client links an import library for it.
     linkoptions { "/NOIMPLIB", "/NOEXP" }
 

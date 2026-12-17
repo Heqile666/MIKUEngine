@@ -1,7 +1,6 @@
 #include "Foundation/Mathematics/MathUtility.h"
 #include "EditorCamera.h"
-#include "Engine/Scene/EntityRegistry.h"
-#include <glm/gtc/quaternion.hpp>
+#include "Engine/World/EntityRegistry.h"
 #include <imgui.h>
 #include <algorithm>
 #include <cmath>
@@ -18,33 +17,74 @@ namespace MIKU
         return true;
     }
 
+    namespace
+    {
+        enum class Gesture { None, Walk, Fly, Orbit, Pan, WorldPan, Zoom };
+
+        Gesture CameraGesture(bool perspective)
+        {
+            const ImGuiIO& io = ImGui::GetIO();
+            if (io.WantTextInput || io.KeyCtrl || io.KeySuper) { return Gesture::None; }
+            const bool left = ImGui::IsMouseDown(ImGuiMouseButton_Left);
+            const bool right = ImGui::IsMouseDown(ImGuiMouseButton_Right);
+            if (left && right) { return perspective ? Gesture::WorldPan : Gesture::Zoom; }
+            if (ImGui::IsMouseDown(ImGuiMouseButton_Middle)) { return Gesture::Pan; }
+            if (right) { return io.KeyAlt ? Gesture::Zoom : perspective ? Gesture::Fly : Gesture::Pan; }
+            if (left && perspective)
+            {
+                if (io.KeyAlt) { return Gesture::Orbit; }
+                if (!io.KeyShift && ImGui::IsMouseDragging(ImGuiMouseButton_Left)) { return Gesture::Walk; }
+            }
+            return Gesture::None;
+        }
+
+        float Axis(ImGuiKey positive, ImGuiKey negative)
+        {
+            return float(ImGui::IsKeyDown(positive)) - float(ImGui::IsKeyDown(negative));
+        }
+
+        float FlyAxis(ImGuiKey positive, ImGuiKey negative, ImGuiKey padPositive, ImGuiKey padNegative,
+                      ImGuiKey otherPositive, ImGuiKey otherNegative)
+        {
+            return float(ImGui::IsKeyDown(positive) || ImGui::IsKeyDown(padPositive) || ImGui::IsKeyDown(otherPositive)) -
+                   float(ImGui::IsKeyDown(negative) || ImGui::IsKeyDown(padNegative) || ImGui::IsKeyDown(otherNegative));
+        }
+
+        constexpr glm::vec3 WorldUp(0, 1, 0);
+    }
+
     bool EditorCamera::FrameBounds(const glm::vec3& minimum, const glm::vec3& maximum, uint32_t width, uint32_t height)
     {
-        if (!width || !height)
+        if (!width || !height || glm::any(glm::lessThan(maximum, minimum)))
         {
-            return Log::Error("Cannot frame a zero-sized view");
+            return Log::Error("Cannot frame invalid bounds or a zero-sized view");
         }
-        const glm::vec3 center = (minimum + maximum) * 0.5f;
-        const glm::vec3 extent = (maximum - minimum) * 0.5f;
-        const float distance =
-            Math::Max(extent.y, extent.x / (float(width) / height)) / std::tan(verticalFOV * 0.5f) * 1.15f + extent.z;
-        if (!std::isfinite(distance) || distance <= 0.0f)
-        {
-            return Log::Error("Cannot frame invalid bounds");
-        }
-        position = center + glm::vec3(0, extent.y * 0.05f, distance);
-        forward = center - position;
-        up = {0, 1, 0};
-        pivot = center;
-        orbitDistance = glm::length(forward);
-        farClippingPlane = distance + 100.0f;
-        projectionOffset = glm::vec2(0.0f);
+        const glm::vec3 extent = (maximum - minimum) * .5f;
+        const glm::vec3 right = glm::normalize(glm::cross(forward, up));
+        const glm::vec3 screenUp = glm::normalize(glm::cross(right, forward));
+        const float halfWidth = glm::dot(extent, glm::abs(right));
+        const float halfHeight = glm::dot(extent, glm::abs(screenUp));
+        const float halfDepth = glm::dot(extent, glm::abs(glm::normalize(forward)));
+        const float radius = std::max({.05f, halfHeight, halfWidth * float(height) / float(width)}) * 1.15f;
+        const float distance = std::max(nearClippingPlane * 2.f, radius / std::tan(verticalFOV * .5f)) + halfDepth;
+        if (!std::isfinite(distance)) { return Log::Error("Cannot frame invalid bounds"); }
+        pivot = (minimum + maximum) * .5f;
+        orbitDistance = distance;
+        orthoHeight = radius * 2.f;
+        forward = glm::normalize(forward);
+        position = pivot - forward * orbitDistance;
+        farClippingPlane = distance + halfDepth + 100.f;
+        projectionOffset = glm::vec2(0.f);
         return true;
     }
 
     void EditorCamera::ResetNavigation()
     {
-        projection = ViewportProjection::Perspective;
+        const float flySpeed = speed;
+        const float mouseSensitivity = sensitivity;
+        *this = EditorCamera{};
+        speed = flySpeed;
+        sensitivity = mouseSensitivity;
     }
 
     void EditorCamera::Adopt(const SceneCameraPose& pose, glm::vec3 focus)
@@ -53,6 +93,7 @@ namespace MIKU
         position = pose.position;
         forward = glm::normalize(pose.forward);
         up = pose.up;
+        savedFOV = 0.f;
         verticalFOV = glm::radians(pose.verticalFovDegrees);
         nearClippingPlane = pose.nearClip;
         farClippingPlane = pose.farClip;
@@ -63,66 +104,125 @@ namespace MIKU
 
     void EditorCamera::SetProjection(ViewportProjection mode)
     {
-        projection = mode;
-        if (mode == ViewportProjection::Perspective)
+        if (projection == mode) { return; }
+        if (projection == ViewportProjection::Perspective)
         {
-            return;
+            perspectiveForward = forward;
+            perspectiveUp = up;
+            orthoHeight = 2.f * orbitDistance * std::tan(verticalFOV * .5f);
         }
-        forward = mode == ViewportProjection::Top     ? glm::vec3(0, -1, 0)
-                  : mode == ViewportProjection::Right ? glm::vec3(-1, 0, 0)
-                                                      : glm::vec3(0, 0, -1);
-        up = mode == ViewportProjection::Top ? glm::vec3(0, 0, -1) : glm::vec3(0, 1, 0);
+        projection = mode;
+        up = WorldUp;
+        switch (mode)
+        {
+        case ViewportProjection::Perspective: forward = perspectiveForward; up = perspectiveUp; break;
+        case ViewportProjection::Front: forward = {0, 0, -1}; break;
+        case ViewportProjection::Back: forward = {0, 0, 1}; break;
+        case ViewportProjection::Right: forward = {-1, 0, 0}; break;
+        case ViewportProjection::Left: forward = {1, 0, 0}; break;
+        case ViewportProjection::Top: forward = {0, -1, 0}; up = {0, 0, -1}; break;
+        case ViewportProjection::Bottom: forward = {0, 1, 0}; up = {0, 0, 1}; break;
+        }
         position = pivot - forward * orbitDistance;
     }
 
     float EditorCamera::OrthographicHeight() const
     {
-        return projection == ViewportProjection::Perspective ? 0.0f : 2.0f * orbitDistance * std::tan(verticalFOV * 0.5f);
+        return projection == ViewportProjection::Perspective ? 0.f : orthoHeight;
     }
 
-    bool EditorCamera::NavigateViewport(bool acceptInput, float viewportHeight, const SceneCameraPose* sceneCamera, glm::vec3 focus)
+    bool EditorCamera::WantsNavigation(bool perspective)
     {
-        if (!acceptInput || viewportHeight <= 0.0f)
+        return CameraGesture(perspective) != Gesture::None;
+    }
+
+    bool EditorCamera::NavigateViewport(bool acceptInput, float viewportHeight, const SceneCameraPose* sceneCamera,
+                                        glm::vec3 focus, glm::vec2 cursorOffset)
+    {
+        const bool perspective = sceneCamera || projection == ViewportProjection::Perspective;
+        const Gesture gesture = acceptInput && viewportHeight > 0.f ? CameraGesture(perspective) : Gesture::None;
+        const bool flying = gesture == Gesture::Fly;
+        if (!flying && savedFOV > 0.f)
         {
-            return false;
+            verticalFOV = savedFOV;
+            savedFOV = 0.f;
         }
+        if (!acceptInput || viewportHeight <= 0.f) { return false; }
         const ImGuiIO& io = ImGui::GetIO();
-        const bool flying = ImGui::IsMouseDown(ImGuiMouseButton_Right) && (sceneCamera || projection == ViewportProjection::Perspective);
-        const bool mouseMoved = io.MouseDelta.x != 0.f || io.MouseDelta.y != 0.f;
-        const bool looking = flying && mouseMoved && ImGui::IsMouseDragging(ImGuiMouseButton_Right);
-        const bool panning = mouseMoved && ImGui::IsMouseDragging(ImGuiMouseButton_Middle);
-        const bool dollying = !flying && io.MouseWheel != 0.f;
-        const glm::vec3 keys = flying ? glm::vec3(
-            float(ImGui::IsKeyDown(ImGuiKey_D)) - float(ImGui::IsKeyDown(ImGuiKey_A)),
-            float(ImGui::IsKeyDown(ImGuiKey_E)) - float(ImGui::IsKeyDown(ImGuiKey_Q)),
-            float(ImGui::IsKeyDown(ImGuiKey_W)) - float(ImGui::IsKeyDown(ImGuiKey_S))) : glm::vec3(0.f);
-        if (flying && io.MouseWheel != 0.f)
+        const float wheel = io.WantTextInput || io.KeyCtrl || io.KeySuper ? 0.f : io.MouseWheel;
+        const glm::vec2 mouse(io.MouseDelta.x, io.MouseDelta.y);
+        const bool dragging = gesture != Gesture::None && mouse != glm::vec2(0.f) &&
+                              (ImGui::IsMouseDragging(ImGuiMouseButton_Right) ||
+                               ImGui::IsMouseDragging(ImGuiMouseButton_Middle) ||
+                               ImGui::IsMouseDragging(ImGuiMouseButton_Left));
+        glm::vec3 keys(0.f);
+        float lift = 0.f, zoom = 0.f;
+        if (flying)
         {
-            constexpr float flySpeedPerNotch = 1.25f;
-            speed = std::clamp(speed * std::pow(flySpeedPerNotch, io.MouseWheel), MinFlySpeed, MaxFlySpeed);
+            if (wheel != 0.f) { speed = std::clamp(speed * std::pow(1.25f, wheel), MinFlySpeed, MaxFlySpeed); }
+            keys.x = FlyAxis(ImGuiKey_D, ImGuiKey_A, ImGuiKey_Keypad6, ImGuiKey_Keypad4, ImGuiKey_RightArrow, ImGuiKey_LeftArrow);
+            keys.y = FlyAxis(ImGuiKey_E, ImGuiKey_Q, ImGuiKey_Keypad9, ImGuiKey_Keypad7, ImGuiKey_PageUp, ImGuiKey_PageDown);
+            keys.z = FlyAxis(ImGuiKey_W, ImGuiKey_S, ImGuiKey_Keypad8, ImGuiKey_Keypad2, ImGuiKey_UpArrow, ImGuiKey_DownArrow);
+            lift = Axis(ImGuiKey_R, ImGuiKey_F);
+            zoom = Axis(ImGuiKey_Z, ImGuiKey_C) + Axis(ImGuiKey_Keypad1, ImGuiKey_Keypad3);
         }
-        if (!looking && !panning && !dollying && keys == glm::vec3(0.f)) { return false; }
+        if (!dragging && (flying || wheel == 0.f) && keys == glm::vec3(0.f) && lift == 0.f && zoom == 0.f) { return false; }
         if (sceneCamera) { Adopt(*sceneCamera, focus); }
-        forward = glm::normalize(forward);
-        if (looking)
+        if (zoom != 0.f)
         {
-            const float yaw = std::atan2(forward.x, -forward.z) + glm::radians(io.MouseDelta.x * 0.3f);
-            const float pitch = glm::clamp(std::asin(glm::clamp(forward.y, -1.0f, 1.0f)) - glm::radians(io.MouseDelta.y * 0.3f),
-                                          glm::radians(-89.0f), glm::radians(89.0f));
+            if (savedFOV == 0.f) { savedFOV = verticalFOV; }
+            verticalFOV = glm::clamp(verticalFOV + glm::radians(60.f) * io.DeltaTime * zoom,
+                                      glm::radians(5.f), glm::radians(150.f));
+        }
+        if (dragging && (flying || gesture == Gesture::Walk || gesture == Gesture::Orbit))
+        {
+            const float yaw = std::atan2(forward.x, -forward.z) + glm::radians(mouse.x * sensitivity);
+            const float dy = gesture == Gesture::Walk ? 0.f : glm::radians(mouse.y * sensitivity);
+            const float pitch = glm::clamp(std::asin(glm::clamp(forward.y, -1.f, 1.f)) - dy,
+                                           glm::radians(-89.f), glm::radians(89.f));
             forward = {std::sin(yaw) * std::cos(pitch), std::sin(pitch), -std::cos(yaw) * std::cos(pitch)};
-            up = {0, 1, 0};
+            up = WorldUp;
+            // Free look rotates the camera in place. Only Alt + LMB orbits the focus point.
+            if (gesture == Gesture::Orbit) { position = pivot - forward * orbitDistance; }
         }
         const glm::vec3 right = glm::normalize(glm::cross(forward, up));
-        glm::vec3 movement = (keys.x * right + keys.y * up + keys.z * forward) * speed * io.DeltaTime * (io.KeyShift ? 4.0f : 1.0f);
-        if (dollying) { orbitDistance = glm::clamp(orbitDistance * std::pow(0.85f, io.MouseWheel), 0.001f, 1.0e6f); }
-        if (panning)
+        const glm::vec3 screenUp = glm::cross(right, forward);
+        const glm::vec3 travel = keys.x * right + keys.y * WorldUp + keys.z * forward + lift * screenUp;
+        position += travel * (speed * io.DeltaTime * (io.KeyShift ? 4.f : 1.f));
+        const float step = (perspective ? 2.f * orbitDistance * std::tan(verticalFOV * .5f) : orthoHeight) / viewportHeight;
+        if (dragging)
         {
-            const float step = 2.0f * orbitDistance * std::tan(verticalFOV * 0.5f) / viewportHeight;
-            movement += (-right * io.MouseDelta.x + glm::cross(right, forward) * io.MouseDelta.y) * step;
+            if (gesture == Gesture::Walk) { position -= glm::cross(WorldUp, right) * (mouse.y * step); }
+            if (gesture == Gesture::WorldPan) { position += (right * mouse.x - WorldUp * mouse.y) * step; }
+            if (gesture == Gesture::Pan)
+            {
+                const float sign = perspective ? 1.f : -1.f;
+                position += (right * mouse.x - screenUp * mouse.y) * (sign * step);
+            }
         }
-        pivot += movement;
-        position = pivot - forward * orbitDistance;
-        farClippingPlane = Math::Max(farClippingPlane, orbitDistance + 100.0f);
+        const float dragZoom = dragging && gesture == Gesture::Zoom ? (mouse.x - mouse.y) * .04f : 0.f;
+        const float dolly = dragZoom + (flying ? 0.f : wheel);
+        if (dolly != 0.f)
+        {
+            if (!perspective)
+            {
+                const float newHeight = glm::clamp(orthoHeight * std::pow(.85f, dolly), .001f, 1.e6f);
+                if (wheel != 0.f)
+                {
+                    position += (right * cursorOffset.x - screenUp * cursorOffset.y) * ((orthoHeight - newHeight) / viewportHeight);
+                }
+                orthoHeight = newHeight;
+            }
+            else if (io.KeyAlt)
+            {
+                const float distance = glm::clamp(orbitDistance * std::pow(.85f, dolly), nearClippingPlane * 2.f, 1.e6f);
+                position += forward * (orbitDistance - distance);
+                orbitDistance = distance;
+            }
+            else { position += forward * (speed * .5f * dolly); }
+        }
+        pivot = position + forward * orbitDistance;
+        farClippingPlane = Math::Max(farClippingPlane, orbitDistance + 100.f);
         return true;
     }
 } // namespace MIKU

@@ -15,7 +15,7 @@
 git lfs install
 git lfs pull
 git lfs fsck
-.\Build\Bin\Dist\MikuEditorLauncher.exe --project Projects/HatsuneMiku/HatsuneMiku.project --scene Scenes/Laevatein.scene
+.\Build\Bin\Dist\MikuEditorLauncher.exe --project Projects/HatsuneMiku/HatsuneMiku.project --map Scenes/Laevatein.map
 ```
 
 使用匹配的 RenderDocBread v1.46.145 离线回放。当前游戏人物是固定帧姿势导入的静态网格，归档不代表完整骨架、动画或原始游戏工程。[完整流程](../../../Docs/GraphicsCapture.md) · [角色渲染实现](../../../Docs/CharacterRendering.md)。

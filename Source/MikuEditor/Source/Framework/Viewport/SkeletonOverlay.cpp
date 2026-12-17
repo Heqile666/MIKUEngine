@@ -1,7 +1,7 @@
 #include "SkeletonOverlay.h"
 #include "EditorCamera.h"
 #include "Framework/UI/BoneDisplayName.h"
-#include "Engine/Scene/World.h"
+#include "Engine/World/World.h"
 #include <algorithm>
 
 namespace MIKU

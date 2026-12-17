@@ -1,6 +1,6 @@
 #include "Foundation/Mathematics/MathUtility.h"
 #include "AssetBrowser.h"
-#include "MeshThumbnailLoader.h"
+#include "Editor/Thumbnails/MeshThumbnailLoader.h"
 #include "Engine/AssetManagement/AssetFileExtensions.h"
 #include "Framework/UI/AssetDragDrop.h"
 #include "Editor/Workspace/WorkspacePanels.h"
@@ -10,8 +10,8 @@
 #include "Foundation/Log/Log.h"
 #include "Framework/UI/EditorTheme.h"
 #include "Framework/UI/EditorImages.h"
-#include "Rendering/Renderer.h"
-#include "Editor/Content/ProjectContent.h"
+#include "Rendering/Renderer/Renderer.h"
+#include "Editor/AssetTools/ProjectContent.h"
 #include <algorithm>
 #include <chrono>
 #include <cmath>
@@ -165,6 +165,7 @@ namespace MIKU
     {
         if (!SelectEntry(asset, false)) { return false; }
         if (selectedKind == AssetFileKind::Animation) { animationToOpen = selection; }
+        else if (selectedKind == AssetFileKind::Map) { sceneToOpen = selection; }
         else if (selectedKind != AssetFileKind::Folder) { preview.Open(selection, selectedKind); }
         return true;
     }
@@ -434,7 +435,8 @@ namespace MIKU
     void AssetBrowser::HandleEntryClick(const Entry& entry, bool pressed, fs::path& requested)
     {
         const bool doubleClick = selection == entry.path && ImGui::IsItemHovered() && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left);
-        const bool openFromKeyboard = ImGui::IsItemFocused() && ImGui::IsKeyPressed(ImGuiKey_Enter, false);
+        const bool openFromKeyboard = ImGui::IsItemFocused() &&
+            (ImGui::IsKeyPressed(ImGuiKey_Enter, false) || ImGui::IsKeyPressed(ImGuiKey_KeypadEnter, false));
         if (doubleClick || openFromKeyboard || (pressed && entry.kind == AssetFileKind::Folder)) { requested = entry.path; }
         else if (pressed)
         {

@@ -34,3 +34,6 @@ project "imgui"
     }
     includedirs { "%{IncludeDir.ImGui}", "imgui/backends", "%{IncludeDir.GLFW}" }
     defines { "GLFW_INCLUDE_NONE" }
+    filter "configurations:Debug"
+        defines { "GLFW_DLL" }
+    filter {}

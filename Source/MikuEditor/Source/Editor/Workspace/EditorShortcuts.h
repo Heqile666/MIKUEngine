@@ -7,7 +7,7 @@ namespace MIKU
     enum class EditorShortcut
     {
         New, Open, Save, SaveAs, Undo, Redo, Cut, Copy, Paste, Duplicate, Rename, Delete,
-        BrowseMesh, GameView, RefreshContent, ContentDrawer, Count
+        BrowseMesh, FrameSelection, GameView, RefreshContent, ContentDrawer, Count
     };
     struct ContentShortcutRequest
     {
@@ -50,7 +50,8 @@ namespace MIKU
             {"Undo", ImGuiMod_Ctrl | ImGuiKey_Z}, {"Redo", ImGuiMod_Ctrl | ImGuiKey_Y},
             {"Cut", ImGuiMod_Ctrl | ImGuiKey_X}, {"Copy", ImGuiMod_Ctrl | ImGuiKey_C}, {"Paste", ImGuiMod_Ctrl | ImGuiKey_V},
             {"Duplicate", ImGuiMod_Ctrl | ImGuiKey_D}, {"Rename", ImGuiKey_F2}, {"Delete", ImGuiKey_Delete},
-            {"Browse to selected mesh", ImGuiMod_Ctrl | ImGuiKey_B}, {"Game View", ImGuiKey_G},
+            {"Browse to selected mesh", ImGuiMod_Ctrl | ImGuiKey_B}, {"Frame selection", ImGuiKey_F},
+            {"Game View", ImGuiKey_G},
             {"Refresh content", ImGuiKey_F5}, {"Content Drawer", ImGuiMod_Ctrl | ImGuiKey_Space}
         }};
     };

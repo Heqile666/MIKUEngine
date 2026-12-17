@@ -1,5 +1,5 @@
 #pragma once
-#include "LightShadowSettings.h"
+#include "Rendering/Renderer/Shadows/LightShadowSettings.h"
 #include "Rendering/Shader/ShaderLayout.h"
 #include <vector>
 #include "Foundation/FundamentalTypes.h"

@@ -147,8 +147,8 @@
         "mikuShader": "../../Shaders/Environments/StudioFloor/StudioFloor.hlsl",
         "mikuSurface": {
           "parameters": {
-            "TextureBinding1_2": "SourceData/texture_71530.dds",
-            "TextureBinding1_3": "SourceData/texture_71370.dds"
+            "TextureBinding1_2": "Textures/texture_71530.dds",
+            "TextureBinding1_3": "Textures/texture_71370.dds"
           }
         },
         "mikuRenderState": {

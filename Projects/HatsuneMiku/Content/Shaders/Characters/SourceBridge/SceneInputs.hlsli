@@ -21,14 +21,14 @@ struct SourceSceneTexture2D
 
     uint ResourceIndex()
     {
-        if (kind == 0) { return draw.sceneDepthTextureIndex; }
-        if (kind == 1) { return draw.sceneShadingMaskTextureIndex; }
-        if (kind == 2) { return draw.sceneNormalTextureIndex; }
-        if (kind == 4) { return draw.sceneColorTextureIndex; }
-        if (kind == 5) { return draw.sceneBloomTextureIndex; }
-        if (kind == 7) { return draw.sceneLightingTextureIndex; }
+        if (kind == 0) { return scenePass.sceneDepthTextureIndex; }
+        if (kind == 1) { return scenePass.sceneShadingMaskTextureIndex; }
+        if (kind == 2) { return scenePass.sceneNormalTextureIndex; }
+        if (kind == 4) { return scenePass.sceneColorTextureIndex; }
+        if (kind == 5) { return scenePass.sceneBloomTextureIndex; }
+        if (kind == 7) { return scenePass.sceneLightingTextureIndex; }
         if (kind == 6 || kind == 8) { return 0xffffffffu; }
-        return GetViewUniforms().hasShadows ? draw.shadowTextureIndex : 0xffffffffu;
+        return GetViewUniforms().hasShadows ? scenePass.shadowTextureIndex : 0xffffffffu;
     }
 
     float4 Load(int3 pixel)

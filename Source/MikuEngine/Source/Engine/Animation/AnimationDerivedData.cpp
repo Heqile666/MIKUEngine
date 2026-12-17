@@ -1,7 +1,7 @@
 #include "mikupch.h"
 #include "AnimationDerivedData.h"
 #include "AnimationClip.h"
-#include "Foundation/IO/Sha256.h"
+#include "Foundation/Hash/Sha256.h"
 #include "Foundation/IO/TextFile.h"
 #include <ozz/base/io/archive.h>
 #include <ozz/base/io/stream.h>

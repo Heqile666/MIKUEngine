@@ -5,14 +5,15 @@
 #include "Framework/UI/BoneDisplayName.h"
 #include "Framework/UI/EditorImages.h"
 #include "Framework/Viewport/SkeletonOverlay.h"
-#include "Editor/Content/ProjectContent.h"
+#include "Editor/AssetTools/ProjectContent.h"
 #include "Framework/UI/EditorTheme.h"
 #include "Engine/AssetManagement/ImageDecoder.h"
 #include "Engine/AssetManagement/SceneAsset.h"
 #include "Engine/AssetManagement/SkeletonAsset.h"
 #include "Engine/AssetManagement/ShaderAsset.h"
-#include "Rendering/Renderer.h"
-#include "Engine/Scene/World.h"
+#include "Rendering/Renderer/Renderer.h"
+#include "Engine/World/World.h"
+#include "Engine/PreviewScene.h"
 #include "Rendering/Renderer/View/SceneView.h"
 #include "Rendering/Renderer/Resources/RenderTarget.h"
 #include <nlohmann/json.hpp>
@@ -23,24 +24,24 @@
 #include <cstring>
 #include <fstream>
 #include <memory>
-#include "Foundation/IO/Unicode.h"
+#include "Foundation/Text/Unicode.h"
 
 namespace MIKU
 {
     class AssetPreviewScene
     {
     public:
-        explicit AssetPreviewScene(Renderer& renderer)
-            : world("Asset preview", renderer.GetResources()), renderer(renderer) {}
+        explicit AssetPreviewScene(Renderer& renderer) : renderer(renderer) {}
 
         bool Load(const std::string& key, const SceneAsset& asset, std::string& details)
         {
-            if (!world.LoadModel(key, asset, &details)) { return false; }
-            model = world.FindMeshAsset(key);
+            world = std::make_unique<World>("Asset preview", renderer.GetResources());
+            if (!world->LoadModel(key, asset, &details)) { return false; }
+            model = world->GetAssetManager().FindMeshAsset(key);
             const auto& info = *model;
             center = (info.boundsMin + info.boundsMax) * 0.5f;
             radius = Math::Max(glm::length(info.boundsMax - info.boundsMin) * 0.5f, 0.001f);
-            const EntityRegistry& entities = world.GetEntityRegistry();
+            const EntityRegistry& entities = world->GetEntityRegistry();
             for (SceneEntity entity : entities.GetEntities())
             {
                 if (entities.TryGet<SkeletalMeshComponent>(entity)) { skeletalModel = entity; break; }
@@ -51,14 +52,16 @@ namespace MIKU
             return true;
         }
 
-        bool Draw(EditorImages& images, ImVec2 origin, ImVec2 size, float yaw, float pitch, float zoom)
+        bool LoadBatch(const PrimitiveSceneProxy& primitive, size_t index)
         {
-            const ImVec2 dpi = GetWindowFramebufferScale();
-            const uint32 width = Math::Max(1u, static_cast<uint32>(std::lround(size.x * dpi.x)));
-            const uint32 height = Math::Max(1u, static_cast<uint32>(std::lround(size.y * dpi.y)));
-            if (display.GetWidth() != width || display.GetHeight() != height)
+            return batchScene.emplace().SetMeshBatch(primitive, index, center, radius);
+        }
+
+        bool Render(RenderTarget& target, uint32 width, uint32 height, float yaw, float pitch, float zoom)
+        {
+            if (target.GetWidth() != width || target.GetHeight() != height)
             {
-                if (!renderer.ResizeSceneTarget(display, width, height, "AssetViewerDisplay")) { return false; }
+                if (!renderer.ResizeSceneTarget(target, width, height, "AssetViewerDisplay")) { return false; }
                 dirty = true;
             }
             const glm::vec3 settings(yaw, pitch, zoom);
@@ -66,35 +69,43 @@ namespace MIKU
             {
                 const glm::vec3 direction(std::sin(yaw)*std::cos(pitch),std::sin(pitch),std::cos(yaw)*std::cos(pitch));
                 SceneViewDescription desc;
-                world.SyncScene();
+                if (world) { world->SyncScene(); }
                 desc.aspectRatio = float(width) / height;
                 const float distance = radius * 1.1f / (std::sin(desc.verticalFOV * 0.5f) * Math::Min(1.0f, desc.aspectRatio)) / zoom;
                 desc.cameraPosition = center + direction * distance;
                 desc.cameraForwardVector = -direction;
                 desc.nearClippingPlane = Math::Max(radius * 0.001f, distance - radius * 1.5f);
                 desc.farClippingPlane = distance + radius * 1.5f;
-                desc.SetRenderTarget(display);
+                desc.SetRenderTarget(target);
                 desc.environment = SceneViewEnvironment::Studio;
                 desc.viewMode = static_cast<SceneViewMode>(mode);
-                auto family = world.BuildViewFamily({desc});
+                auto family = world ? world->BuildViewFamily({desc}) : batchScene->BuildView(desc);
                 if (!renderer.RenderViewFamily(family)) { return false; }
                 modelToClip = family.GetViews().front().GetWorldToClipMatrix();
                 previous = settings;
                 previousMode = mode;
                 dirty = false;
             }
+            return true;
+        }
+
+        bool Draw(EditorImages& images, ImVec2 origin, ImVec2 size, float yaw, float pitch, float zoom)
+        {
+            const ImVec2 dpi = GetWindowFramebufferScale();
+            const uint32 width = Math::Max(1u, static_cast<uint32>(std::lround(size.x * dpi.x)));
+            const uint32 height = Math::Max(1u, static_cast<uint32>(std::lround(size.y * dpi.y)));
+            if (!Render(display, width, height, yaw, pitch, zoom)) { return false; }
             const ImTextureRef image = images.GetSceneImage(display);
             if (image.GetTexID() == ImTextureID_Invalid) { return false; }
             ImGui::GetWindowDrawList()->AddImage(image, origin, {origin.x + size.x, origin.y + size.y});
             if (showBones)
             {
-                DrawSkeletonOverlay(*ImGui::GetWindowDrawList(), world.GetSkeletonPose(skeletalModel),
+                DrawSkeletonOverlay(*ImGui::GetWindowDrawList(), world->GetSkeletonPose(skeletalModel),
                                     modelToClip, origin, size, highlightedBone);
             }
             return true;
         }
 
-        World world;
         const MeshAssetInfo* model = nullptr;
         int mode = 0;
         SceneEntity skeletalModel = NullSceneEntity;
@@ -102,6 +113,8 @@ namespace MIKU
         std::string highlightedBone;
     private:
         Renderer& renderer;
+        std::unique_ptr<World> world;
+        std::optional<PreviewScene> batchScene;
         glm::vec3 center, previous{};
         glm::mat4 modelToClip{1.f};
         float radius;
@@ -109,6 +122,64 @@ namespace MIKU
         int previousMode = 0;
         bool dirty = true;
     };
+
+    struct AssetPreview::BatchThumbnail
+    {
+        uint64 surface, geometry, deformation;
+        uint32 section;
+        int lastUsed;
+        RenderTarget target;
+    };
+
+    TextureThumbnail AssetPreview::GetBatchThumbnail(const PrimitiveSceneProxy& primitive, size_t index)
+    {
+        if (index >= primitive.meshBatches.size()) { return {TextureThumbnail::State::Unavailable}; }
+        const auto& batch = primitive.meshBatches[index];
+        if (!batch.geometry || !batch.surface) { return {TextureThumbnail::State::Unavailable}; }
+        const uint64 deformation = batch.deformation ? batch.deformation->id : 0;
+        const int frame = ImGui::GetFrameCount();
+        const auto found = std::find_if(batchThumbnails.begin(), batchThumbnails.end(), [&](const auto& entry) {
+            return entry->surface == batch.surface->id && entry->geometry == batch.geometry->id &&
+                   entry->deformation == deformation && entry->section == batch.sectionIndex;
+        });
+        BatchThumbnail* thumbnail = nullptr;
+        if (found != batchThumbnails.end()) { thumbnail = found->get(); }
+        else
+        {
+            // Generate one visible preview per frame. Keep only its image, never a borrowed scene proxy.
+            if (lastThumbnailFrame == frame) { return {}; }
+            lastThumbnailFrame = frame;
+            thumbnail = batchThumbnails.emplace_back(std::make_unique<BatchThumbnail>()).get();
+            thumbnail->surface = batch.surface->id;
+            thumbnail->geometry = batch.geometry->id;
+            thumbnail->deformation = deformation;
+            thumbnail->section = batch.sectionIndex;
+            AssetPreviewScene scene(renderer);
+            if (scene.LoadBatch(primitive, index) && !scene.Render(thumbnail->target, 160, 160, .15f, .08f, 1.f))
+            { thumbnail->target.Reset(); }
+        }
+        thumbnail->lastUsed = frame;
+        if (!thumbnail->target.IsValid()) { return {TextureThumbnail::State::Unavailable}; }
+        return {TextureThumbnail::State::Image, images.GetSceneImage(thumbnail->target)};
+    }
+
+    void AssetPreview::OpenBatch(const std::filesystem::path& model, const PrimitiveSceneProxy& primitive,
+                                 size_t index, const std::string& section)
+    {
+        auto scene = std::make_unique<AssetPreviewScene>(renderer);
+        if (!scene->LoadBatch(primitive, index)) { return; }
+        Clear();
+        file = model;
+        kind = AssetFileKind::Mesh;
+        open = focus = true;
+        yaw = .15f;
+        pitch = .08f;
+        modelZoom = 1.f;
+        details = fmt::format("Batch #{}  ·  {}\n{} triangles per instance  ·  {} instance{}", index, section,
+                              primitive.meshBatches[index].vertexCount / 3, primitive.InstanceCount(),
+                              primitive.InstanceCount() == 1 ? "" : "s");
+        modelScene = std::move(scene);
+    }
 
     AssetPreview::AssetPreview(EditorImages& images, Renderer& renderer) : images(images), renderer(renderer) {}
 
@@ -276,9 +347,16 @@ namespace MIKU
         ImGui::SetNextItemWidth(ImGui::GetFontSize()*7);
         ImGui::Combo("##MeshViewMode", &modelScene->mode, "Lit\0Unlit\0Wireframe\0");
         ImGui::SameLine();
-        if (ImGui::SmallButton("Mesh info")) { ImGui::OpenPopup("Mesh info"); }
-        ImGui::SetItemTooltip("Inspect the mesh slots and custom vertex attributes.");
-        if (ImGui::BeginPopup("Mesh info"))
+        if (!modelScene->model)
+        {
+            if (ImGui::SmallButton("Reset view")) { yaw = .15f; pitch = .08f; modelZoom = 1.f; }
+        }
+        else
+        {
+            if (ImGui::SmallButton("Mesh info")) { ImGui::OpenPopup("Mesh info"); }
+            ImGui::SetItemTooltip("Inspect the mesh slots and custom vertex attributes.");
+        }
+        if (modelScene->model && ImGui::BeginPopup("Mesh info"))
         {
             const auto& info = *modelScene->model;
             ImGui::SeparatorText("Mesh slots");
@@ -477,6 +555,9 @@ namespace MIKU
 
     AssetRequest AssetPreview::Draw(const TextureThumbnailLookup& thumbnails, const AssetReveal& reveal)
     {
+        const int frame = ImGui::GetFrameCount();
+        batchThumbnails.erase(std::remove_if(batchThumbnails.begin(), batchThumbnails.end(),
+            [frame](const auto& entry) { return entry->lastUsed < frame - 1; }), batchThumbnails.end());
         AssetRequest request;
         if (!open) { return request; }
         if (focus) { ImGui::SetNextWindowFocus(); focus = false; }
@@ -528,7 +609,9 @@ namespace MIKU
             const bool image = original && original->Data();
             if (image || modelScene)
             {
+                ImGui::PushTextWrapPos(0.f);
                 ImGui::TextDisabled("%s", details.c_str());
+                ImGui::PopTextWrapPos();
                 if (image) { DrawTexture(); }
                 else { DrawModel(); }
             }

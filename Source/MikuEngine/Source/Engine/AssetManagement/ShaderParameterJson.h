@@ -6,7 +6,7 @@
 
 namespace MIKU
 {
-    // Saved resource keys have no type tag. SceneAssets resolves the exact texture dimension after upload.
+    // Saved resource keys have no type tag. AssetManager resolves the exact texture dimension after upload.
     inline bool ReadShaderParameterValue(const nlohmann::json& data, ShaderParameterValue& value)
     {
         ShaderParameterValue parsed;

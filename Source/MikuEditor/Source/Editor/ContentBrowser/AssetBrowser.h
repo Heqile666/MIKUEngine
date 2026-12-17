@@ -1,9 +1,9 @@
 #pragma once
 #include "AssetPreview.h"
-#include "Editor/Content/CpuThumbnail.h"
+#include "Editor/Thumbnails/CpuThumbnail.h"
 #include "Rendering/Renderer/Thumbnails/MeshThumbnailGeometry.h"
 #include "ContentDirectoryHistory.h"
-#include "Editor/Content/ProjectContent.h"
+#include "Editor/AssetTools/ProjectContent.h"
 #include "Framework/UI/TextureThumbnail.h"
 #include <array>
 #include <set>
@@ -41,6 +41,11 @@ namespace MIKU
         void Refresh();
         void Reveal(const std::filesystem::path& file) { pendingReveal = file; }
         void ShowViewer();
+        TextureThumbnail GetBatchThumbnail(const PrimitiveSceneProxy& primitive, size_t index)
+        { return preview.GetBatchThumbnail(primitive, index); }
+        void OpenBatch(const std::filesystem::path& model, const PrimitiveSceneProxy& primitive,
+                       size_t index, const std::string& section)
+        { preview.OpenBatch(root / model, primitive, index, section); }
         void OpenEmbeddedTexture(const TextureThumbnailSource& source, const std::filesystem::path& model);
         const std::vector<std::filesystem::path>& GetAssets(AssetFileKind kind);
         const std::vector<std::filesystem::path>& GetTextureAssets() { return GetAssets(AssetFileKind::Texture); }

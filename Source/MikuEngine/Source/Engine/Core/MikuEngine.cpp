@@ -1,7 +1,7 @@
 #include "mikupch.h"
 #include "MikuEngine.h"
-#include "AssetSystem.h"
-#include "Rendering/Renderer.h"
+#include "Engine/AssetManagement/AssetSystem.h"
+#include "Rendering/Renderer/Renderer.h"
 
 namespace MIKU
 {

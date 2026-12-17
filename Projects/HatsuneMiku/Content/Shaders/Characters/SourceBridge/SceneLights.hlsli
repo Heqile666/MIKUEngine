@@ -61,7 +61,7 @@ float4 SourcePhysicalMainLightDiffuseRadiance()
 
 uint SourceLocalLightCount()
 {
-    return draw.lightCount - GetViewUniforms().directionalLightCount;
+    return scenePass.lightCount - GetViewUniforms().directionalLightCount;
 }
 
 uint SourceLightWordCount() { return (SourceLocalLightCount() + 31u) / 32u; }
@@ -81,11 +81,21 @@ float2 SourcePackedDirection(float3 direction)
     return float2((direction.z >= 0 ? 1.0 : -1.0) * (0.5 - 0.5 * unit.x + 0.5 * unit.y), unit.x + unit.y);
 }
 
+#include "LightParameters.hlsli"
+
+LightParameters SourceLightStyle(uint index)
+{
+    if (scenePass.lightParametersIndex == 0xffffffffu) { return (LightParameters)0; }
+    StructuredBuffer<LightParameters> styles = ResourceDescriptorHeap[scenePass.lightParametersIndex];
+    return styles[index];
+}
+
 float4 SourceLightRecord(uint address)
 {
     uint index = address / 8u;
     if (index >= SourceLocalLightCount()) { return 0.0; }
-    SceneLight light = GetSceneLight(GetViewUniforms().directionalLightCount + index);
+    uint lightIndex = GetViewUniforms().directionalLightCount + index;
+    SceneLight light = GetSceneLight(lightIndex);
     uint field = address & 7u;
     bool spot = light.type == 2u;
     if (field == 0u) { return float4(light.color * light.intensity, spot ? 0.0 : 1.0); }
@@ -98,8 +108,12 @@ float4 SourceLightRecord(uint address)
         float scale = spot ? 1.0 / max(light.innerConeCosine - light.coneCosine, 0.0001) : asfloat(0x3fffffffu);
         return float4(direction, cone, scale);
     }
-    if (field == 3u) { return float4(spot ? -1.0 : asfloat(0x3fffffffu), light.specularScale, light.diffuseScale, asfloat(light.shadingModel)); }
-    if (field == 4u) { return float4(light.toonThreshold, light.albedoBlend, float(light.materialMask), light.normalInfluence); }
+    if (field == 3u) { return float4(spot ? -1.0 : asfloat(0x3fffffffu), light.specularScale, light.diffuseScale, asfloat(SourceLightStyle(lightIndex).model)); }
+    if (field == 4u)
+    {
+        LightParameters style = SourceLightStyle(lightIndex);
+        return float4(style.threshold, style.albedoBlend, float(style.materialMask), style.normalInfluence);
+    }
     if (field == 6u) { return float4(0, 0, 0, light.inverseSquaredFalloff ? -1.0 : light.falloffExponent); }
     if (field == 7u) { return float4(light.sourceRadius, 0, 1, -1); }
     return 0.0;

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Renderer.h"
 #include "Rendering/Renderer/Thumbnails/MeshThumbnailGeometry.h"
 #include "Rendering/Renderer/Scene/Scene.h"
 #include "Rendering/Renderer/Resources/ResourceUpload.h"

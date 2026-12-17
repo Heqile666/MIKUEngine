@@ -1040,8 +1040,8 @@ float4 EvaluateSourceSurface(VertexOutput input, bool frontFace)
     gl_FragCoord.y = GetViewUniforms().viewportSize.y * 1 - gl_FragCoord.y;
     gl_FragCoord.w = 1.0 / gl_FragCoord.w;
     _3 = input.uv;
-    _4 = SourceRelativeReferencePosition(input.custom[0].xyz);
-    _5 = input.custom[1].xyz;
+    _4 = SourceRelativeReferencePosition(input, input.custom0.xyz);
+    _5 = input.custom1.xyz;
     _6 = mul(SourceRelativeToClip(false), float4(_4, 1)).xyw;
     _7 = mul(SourceRelativeToClip(false), float4(_4, 1)).xyw;
     _9 = 0u;

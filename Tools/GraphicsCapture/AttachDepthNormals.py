@@ -27,8 +27,8 @@ def remap_attributes(source, normal_attributes, surface_attributes):
         varying = normal_attributes[int(match[1])]
         if varying not in surface_attributes:
             raise ValueError('Normal pass requires an unavailable surface varying: ' + varying)
-        return 'input.custom[' + str(surface_attributes.index(varying)) + ']'
-    return re.sub(r'input\.custom\[(\d+)\]', channel, source)
+        return 'input.custom' + str(surface_attributes.index(varying))
+    return re.sub(r'\binput\.custom(\d+)\b', channel, source)
 
 
 def attach(project, mesh_key, slot, normal_file, normal_wrapper, report, surface_attributes, assets, backup):
@@ -65,6 +65,9 @@ def attach(project, mesh_key, slot, normal_file, normal_wrapper, report, surface
         aliases[name] = target
         parameters[target] = asset
     source = remap_attributes(normal_file.read_text(encoding='utf-8'), report['customAttributes'], surface_attributes)
+    for index in sorted(set(re.findall(r'\binput\.custom(\d+)\b', source)), key=int):
+        if not re.search(r'\bfloat4 custom' + index + r';', wrapper):
+            declarations.extend(['// @vertexAttribute("CUSTOM' + index + '")', 'float4 custom' + index + ';'])
     source = private_source(source, aliases)
     normal_include = shader.parent / 'Generated' / (shader.stem + 'DepthNormals.hlsli')
     entry = '''
@@ -76,7 +79,7 @@ float4 DepthNormalsPSMain(VertexOutput input, bool frontFace : SV_IsFrontFace) :
     if (source.y < 0.0)
     { source.xz = (1.0 - abs(source.zx)) * float2(source.x >= 0 ? 1 : -1, source.z >= 0 ? 1 : -1); }
     float3 reference = mul((float3x3)PROJECT_FROM_SOURCE_REFERENCE, normalize(source));
-    float3 world = normalize(mul((float3x3)GetDrawTransform().normalToWorld, reference));
+    float3 world = normalize(mul((float3x3)GetDrawTransform(input).normalToWorld, reference));
     // Keep the source's two-bit surface category without losing the normal's coverage marker.
     return float4(world * 0.5 + 0.5, 1.0 + round(saturate(captured.w) * 3.0));
 }

@@ -2,8 +2,8 @@
 #include "RenderGraph.h"
 #include <algorithm>
 #include <unordered_map>
-#include "Private/RenderGraphPass.h"
-#include "Private/RenderGraphResources.h"
+#include "RenderGraphPass.h"
+#include "RenderGraphResources.h"
 
 
 

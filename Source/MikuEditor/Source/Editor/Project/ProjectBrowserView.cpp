@@ -1,6 +1,6 @@
 #include "ProjectBrowser.h"
-#include "Framework/Platform/SceneFileDialog.h"
-#include "Editor/Content/CpuThumbnail.h"
+#include "Framework/Platform/FileDialogs.h"
+#include "Editor/Thumbnails/CpuThumbnail.h"
 #include "ProjectCreation.h"
 #include "Framework/UI/EditorIcons.h"
 #include "Framework/UI/EditorImages.h"

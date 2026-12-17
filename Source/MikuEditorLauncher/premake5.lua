@@ -9,8 +9,8 @@ local templateDirectory = path.join(_MAIN_SCRIPT_DIR, "Source/MikuEditor/Content
 local launcherDirectory = path.join(_MAIN_SCRIPT_DIR, "Source/MikuEditorLauncher")
 local applicationResources = path.join(launcherDirectory, "Resources")
 local registry = path.join(_MAIN_SCRIPT_DIR, "Source/MikuEngine/Source/Rendering/Shader/BuiltinShaders.inc")
-local compilerScript = path.join(_MAIN_SCRIPT_DIR, "Tools/CompileShaders.ps1")
-local renderDocBreadSetup = path.join(_MAIN_SCRIPT_DIR, "Tools/SetupRenderDocBread.ps1")
+local compilerScript = path.join(_MAIN_SCRIPT_DIR, "Tools/Shaders/CompileShaders.ps1")
+local renderDocBreadSetup = path.join(_MAIN_SCRIPT_DIR, "Tools/Setup/SetupRenderDocBread.ps1")
 local renderDocBreadBundle = "%{cfg.targetdir}/Tools/RenderDocBread"
 local bytecodeInputs = { compilerScript }
 local powerShell = '"' .. path.join(os.getenv("SystemRoot") or "C:/Windows", "System32/WindowsPowerShell/v1.0/powershell.exe") .. '"'
@@ -48,23 +48,24 @@ for _, file in ipairs(os.matchfiles(shaderDirectory .. "/**")) do
     table.insert(bytecodeInputs, file)
     local extension = path.getextension(file)
     local relative = path.getrelative(shaderDirectory, file)
-    if (relative:match("^Public/") or relative:match("^Shared/")) and (extension == ".h" or extension == ".hlsli") then
+    -- Only root headers and shared CPU/GPU layouts are needed by project shaders.
+    if (not relative:find("/") or relative:match("^Shared/")) and (extension == ".h" or extension == ".hlsli") then
         stageFile(shaderDirectory, relative,
                   { compiledShaders .. "/Include", packagedShaders .. "/Include" })
     end
 end
 local compilerPath
 if os.host() == "windows" then
-    local compilerManifest = path.join(_MAIN_SCRIPT_DIR, "Tools/ShaderCompiler.json")
+    local compilerManifest = path.join(_MAIN_SCRIPT_DIR, "Tools/Shaders/ShaderCompiler.json")
     local version = io.readfile(compilerManifest):match('"version"%s*:%s*"([%d.]+)"')
     if not version then error("ShaderCompiler.json requires a pinned version") end
     compilerPath = path.join(_MAIN_SCRIPT_DIR, "Build/Dependencies/DirectXShaderCompiler", version, "bin/x64/dxc.exe")
     if not os.isfile(compilerPath) then
-        os.execute(powerShell .. ' -NoProfile -ExecutionPolicy Bypass -File "' .. path.join(_MAIN_SCRIPT_DIR, "Tools/SetupShaderCompiler.ps1") .. '"')
+        os.execute(powerShell .. ' -NoProfile -ExecutionPolicy Bypass -File "' .. path.join(_MAIN_SCRIPT_DIR, "Tools/Shaders/SetupShaderCompiler.ps1") .. '"')
         if not os.isfile(compilerPath) then error("Cannot prepare the pinned shader compiler") end
     end
     table.insert(bytecodeInputs, compilerManifest)
-    table.insert(bytecodeInputs, path.join(_MAIN_SCRIPT_DIR, "Tools/SetupShaderCompiler.ps1"))
+    table.insert(bytecodeInputs, path.join(_MAIN_SCRIPT_DIR, "Tools/Shaders/SetupShaderCompiler.ps1"))
     table.insert(bytecodeInputs, compilerPath)
     for _, name in ipairs({ "dxcompiler.dll", "dxil.dll" }) do
         local source = path.join(path.getdirectory(compilerPath), name)
@@ -106,13 +107,13 @@ project "MikuEditorLauncher"
     resincludedirs { "Resources" }
 
     -- exe 需显式链接所有外部库
+    linkGLFW()
     links {
         "MikuEngine",
         "MikuRendering",
         "MikuFoundation",
         "MikuEditor",
         "imgui",
-        "%{Lib.GLFW}",
         "d3dcompiler.lib",
         "D3D12.lib",
         "dxgi.lib",
@@ -156,12 +157,18 @@ project "MikuEditorLauncher"
             buildcommands(commands)
         filter {}
     end
+    filter { "system:windows", "configurations:Debug" }
+        postbuildcommands {
+            '{COPYFILE} "' .. GLFWDir .. '/lib-vc2022/glfw3.dll" "%{cfg.targetdir}"',
+            'if errorlevel 1 exit /b 1',
+        }
     filter "system:windows"
         -- Use the CRT's Unicode argv parser for project paths and command-line captures.
         entrypoint "wmainCRTStartup"
         postbuildcommands {
             '{MKDIR} "%{cfg.targetdir}/EditorContent/BasicShapes"',
-            '{COPYDIR} "' .. path.join(_MAIN_SCRIPT_DIR, "Source/MikuEditor/Content/BasicShapes") .. '" "%{cfg.targetdir}/EditorContent/BasicShapes" || exit /b 1',
+            '{COPYDIR} "' .. path.join(_MAIN_SCRIPT_DIR, "Source/MikuEditor/Content/BasicShapes") .. '" "%{cfg.targetdir}/EditorContent/BasicShapes"',
+            'if errorlevel 1 exit /b 1',
             -- Keep the packaged project template identical to the source tree when a shader is renamed.
             'robocopy "' .. path.translate(templateDirectory, "\\") .. '" "%{cfg.targetdir}\\EditorContent\\Shaders" /MIR /XJ /R:2 /W:1 /NJH /NJS /NP',
             'if errorlevel 8 exit /b 1',

@@ -1,5 +1,5 @@
 #include "MikuEditorModule.h"
-#include "Private/MikuEditorPrivate.h"
+#include "MikuEditorPrivate.h"
 #include "Foundation/Log/Log.h"
 
 namespace MIKU

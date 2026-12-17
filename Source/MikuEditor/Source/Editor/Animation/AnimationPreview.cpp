@@ -2,8 +2,8 @@
 #include "Framework/UI/EditorTheme.h"
 #include "Framework/UI/EditorImages.h"
 #include "Framework/Viewport/SkeletonOverlay.h"
-#include "Rendering/Renderer.h"
-#include "Engine/Scene/World.h"
+#include "Rendering/Renderer/Renderer.h"
+#include "Engine/World/World.h"
 #include "Rendering/Renderer/View/SceneView.h"
 #include <cmath>
 
@@ -16,12 +16,13 @@ namespace MIKU
     void AnimationPreview::Draw(SceneEntity entity, ImVec2 size, AnimationPreviewMode mode, const std::string& selectedBone)
     {
         if (size.x < 1.f || size.y < 1.f) { return; }
-        ImGui::InvisibleButton("##CharacterPreview", size, ImGuiButtonFlags_MouseButtonRight | ImGuiButtonFlags_MouseButtonMiddle);
+        ImGui::InvisibleButton("##CharacterPreview", size, ImGuiButtonFlags_MouseButtonLeft | ImGuiButtonFlags_MouseButtonRight |
+                               ImGuiButtonFlags_MouseButtonMiddle);
         if (!ImGui::IsItemVisible()) { return; }
         const ImVec2 topLeft = ImGui::GetItemRectMin();
         const ImVec2 bottomRight = ImGui::GetItemRectMax();
         const MeshComponent* mesh = world.GetEntityRegistry().GetMesh(entity);
-        const MeshAssetInfo* info = mesh ? world.FindMeshAsset(mesh->asset) : nullptr;
+        const MeshAssetInfo* info = mesh ? world.GetAssetManager().FindMeshAsset(mesh->asset) : nullptr;
         if (!info) { return; }
         const ImVec2 scale = GetWindowFramebufferScale();
         const uint32 width = static_cast<uint32>((std::max)(1L, std::lround(size.x * scale.x)));
@@ -34,7 +35,9 @@ namespace MIKU
             return;
         }
         const bool hovered = ImGui::IsItemHovered();
-        const bool reframe = hovered && (ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left) || ImGui::IsKeyPressed(ImGuiKey_F, false));
+        const bool reframe = hovered && !ImGui::GetIO().WantTextInput &&
+            (ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left) ||
+             (!ImGui::IsAnyMouseDown() && ImGui::IsKeyChordPressed(ImGuiKey_F)));
         if (framed != entity || meshKey != mesh->asset || reframe || (resize && !ImGui::IsMouseDown(ImGuiMouseButton_Left)))
         {
             if (!camera.FrameBounds(info->boundsMin, info->boundsMax, width, height)) { return; }
@@ -42,7 +45,7 @@ namespace MIKU
             meshKey = mesh->asset;
         }
         if (hovered) { ImGui::SetItemKeyOwner(ImGuiKey_MouseWheelY); }
-        camera.NavigateViewport(hovered || ImGui::IsItemActive(), size.y);
+        camera.NavigateViewport(ImGui::IsAnyMouseDown() ? ImGui::IsItemActive() : hovered, size.y);
         const ImTextureRef image = images.GetSceneImage(display);
         if (image.GetTexID() == ImTextureID_Invalid) { return; }
         ImGui::GetWindowDrawList()->AddImage(image, topLeft, bottomRight);

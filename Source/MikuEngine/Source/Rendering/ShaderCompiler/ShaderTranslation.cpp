@@ -50,8 +50,8 @@ namespace MIKU
     {
         std::ostringstream code;
         code << VertexFields(inputs)
-             << "#include \"" << (includes / "Public/MeshSurface.hlsli").generic_u8string() << "\"\n"
-             << "#include \"" << (includes / "Public/LocalVertexFactory.hlsli").generic_u8string() << "\"\n"
+             << "#include \"" << (includes / "MeshSurface.hlsli").generic_u8string() << "\"\n"
+             << "#include \"" << (includes / "LocalVertexFactory.hlsli").generic_u8string() << "\"\n"
              << "VertexOutput VSMain(uint vertexID : SV_VertexID, uint instanceID : SV_InstanceID) {\n"
              << "    VertexOutput result = BuildVertexOutput(vertexID, instanceID);\n"
              << "    ByteAddressBuffer data = ResourceDescriptorHeap[draw.meshInputBufferIndex];\n"
@@ -89,9 +89,9 @@ namespace MIKU
                                        const fs::path& includeDirectory)
     {
         return VertexFields(layout.inputs) +
-            "#include \"" + (includeDirectory / "Public" / "MeshSurface.hlsli").generic_u8string() + "\"\n" +
-            "#include \"" + (includeDirectory / "Public" / "MeshLighting.hlsli").generic_u8string() + "\"\n" +
-            (standalone ? std::string{} : ParameterAccessors(layout)) +
+            "#include \"" + (includeDirectory / "MeshSurface.hlsli").generic_u8string() + "\"\n" +
+            "#include \"" + (includeDirectory / "MeshLighting.hlsli").generic_u8string() + "\"\n" +
+            (standalone ? std::string{} : "#define MIKU_SHADER_DESCRIPTOR 1\n" + ParameterAccessors(layout)) +
             "#include \"" + source.generic_u8string() + "\"\n";
     }
 }

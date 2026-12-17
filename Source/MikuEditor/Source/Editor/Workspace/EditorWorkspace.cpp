@@ -1,5 +1,6 @@
 #include "Foundation/Mathematics/MathUtility.h"
 #include "EditorWorkspace.h"
+#include "Editor/Scene/ScenePanels.h"
 #include "Framework/UI/EditorIcons.h"
 #include "Framework/Diagnostics/OutputLog.h"
 #include "Editor/Viewport/ViewportTools.h"
@@ -256,9 +257,10 @@ namespace MIKU
             }
         }
 
-        void DrawFrameItems(WorkspaceActions& actions, bool hasSelection)
+        void DrawFrameItems(WorkspaceActions& actions, bool hasSelection, const EditorShortcuts& shortcuts)
         {
-            if (ImGui::MenuItem("Frame selection", "F", false, hasSelection)) { actions.frame = FrameTarget::Selection; }
+            if (ImGui::MenuItem("Frame selection", ImGui::GetKeyChordName(shortcuts.Get(EditorShortcut::FrameSelection)), false, hasSelection))
+            { actions.frame = FrameTarget::Selection; }
             if (ImGui::MenuItem("Frame scene")) { actions.frame = FrameTarget::Scene; }
         }
 
@@ -316,7 +318,7 @@ namespace MIKU
             if (ImGui::BeginMenu("Add")) { DrawAddMenu(registry, panels, actions); ImGui::EndMenu(); }
             if (ImGui::BeginMenu("View"))
             {
-                DrawFrameItems(actions, hasSelection);
+                DrawFrameItems(actions, hasSelection, document.shortcuts);
                 const std::filesystem::path meshFile = SelectedMeshFile(registry, panels, document);
                 if (ImGui::MenuItem("Browse to selected mesh", ImGui::GetKeyChordName(document.shortcuts.Get(EditorShortcut::BrowseMesh)),
                                     false, !meshFile.empty()))
@@ -404,7 +406,9 @@ namespace MIKU
 
                 ToolbarDivider();
                 ImGui::BeginDisabled(!registry.IsValid(panels.GetSelectedEntity()));
-                if (EditorIcons::ToolButton("Frame selection", Icon::Focus, full ? "Frame selection" : captions ? "Focus" : nullptr, "Frame selection (F)"))
+                const auto focusKey = document.shortcuts.Get(EditorShortcut::FrameSelection);
+                const std::string focusHint = focusKey ? std::string("Frame selection (") + ImGui::GetKeyChordName(focusKey) + ")" : "Frame selection";
+                if (EditorIcons::ToolButton("Frame selection", Icon::Focus, full ? "Frame selection" : captions ? "Focus" : nullptr, focusHint.c_str()))
                 { actions.frame = FrameTarget::Selection; }
                 ImGui::EndDisabled();
                 ImGui::SameLine();
@@ -501,9 +505,22 @@ namespace MIKU
             { actions.file = SceneFileAction::Redo; }
             ImGuiWindow* focused = ImGui::GetCurrentContext()->NavWindow;
             ImGuiWindow* panel = focused ? focused->RootWindow : nullptr;
-            const bool viewport = panel && panel == ImGui::FindWindowByName("Viewport");
-            const bool scenePanel = viewport || (panel && (panel == ImGui::FindWindowByName("Outliner") ||
-                                                           panel == ImGui::FindWindowByName("Details")));
+            const auto isViewport = [](const ImGuiWindow* window) {
+                return window && (window == ImGui::FindWindowByName("Viewport") ||
+                                  window == ImGui::FindWindowByName("###ImmersiveViewport"));
+            };
+            const bool viewport = isViewport(panel);
+            const bool outliner = panel && panel == ImGui::FindWindowByName("Outliner");
+            const bool scenePanel = viewport || outliner || (panel && panel == ImGui::FindWindowByName("Details"));
+            if (document.shortcuts.Pressed(EditorShortcut::FrameSelection) && !ImGui::GetIO().AppFocusLost &&
+                !ImGui::IsAnyItemActive() && !ImGui::IsAnyMouseDown() && !ImGui::GetDragDropPayload())
+            {
+                // A tree row keeps keyboard focus in the Outliner. Only a viewport can frame an empty selection.
+                const bool inViewport = viewport || isViewport(ImGui::GetCurrentContext()->HoveredWindow);
+                if ((scenePanel || inViewport) && registry.IsValid(panels.GetSelectedEntity()))
+                { actions.frame = FrameTarget::Selection; }
+                else if (inViewport && panels.GetSelection().empty()) { actions.frame = FrameTarget::Scene; }
+            }
             if (scenePanel && document.shortcuts.Pressed(EditorShortcut::BrowseMesh))
             { actions.browseMesh = SelectedMeshFile(registry, panels, document); }
             if (viewport && !ImGui::IsAnyMouseDown() && document.shortcuts.Pressed(EditorShortcut::GameView))

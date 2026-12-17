@@ -1,7 +1,7 @@
 #pragma once
 #include "AnimationPreviewMode.h"
 #include "Framework/Viewport/EditorCamera.h"
-#include "Engine/Scene/PreviewScene.h"
+#include "Engine/PreviewScene.h"
 #include "Rendering/Renderer/Resources/RenderTarget.h"
 #include <imgui.h>
 

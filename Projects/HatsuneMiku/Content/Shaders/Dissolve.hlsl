@@ -1,3 +1,4 @@
+// @domain Surface
 float Progress = 0.0; // @range(0, 1)
 Texture2D Mask;
 float3 EdgeColor = float3(1.0, 0.32, 0.06); // @color @label("Edge color")

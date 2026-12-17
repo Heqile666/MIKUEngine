@@ -9,7 +9,7 @@
 ```powershell
 $content = "Projects/HatsuneMiku/Content"
 $pmx = "Projects/HatsuneMiku/SourceAssets/Characters/BreathYou/Breath You.pmx"
-Build/Tools/MmdMotionImporter.exe --model $pmx --motion "$content/Animations/WeightShift.vmd" --target "$content/Characters/BreathYou/BreathYou-Skeletal.gltf" --output "$content/Animations/WeightShift.anim" --project-root Projects/HatsuneMiku --content-root $content
+Build/Tools/MmdMotionImporter.exe --model $pmx --motion "Projects/HatsuneMiku/SourceAssets/Animations/WeightShift.vmd" --target "$content/Characters/BreathYou/BreathYou-Skeletal.gltf" --output "$content/Animations/WeightShift.anim" --project-root Projects/HatsuneMiku --content-root $content
 ```
 
 工具会报告匹配的轨道数、骨骼数、IK 链数、单位比例和动画时长。成功时原子替换输出文件，失败时返回非零退出码并向标准错误输出诊断。编辑器调用同一个可执行文件。项目内的 VMD、PMX 和目标网格按项目相对路径写入动作，外部源文件保存绝对路径。直接调用工具时，传入示例中的项目根和内容目录可以生成可迁移的引用。不指定项目时，三个来源使用绝对路径。
@@ -63,7 +63,7 @@ python Tools/MmdMotion/ExportPmxSkin.py --model "Projects/HatsuneMiku/SourceAsse
 $content = "Projects/HatsuneMiku/Content"
 $pmx = "Projects/HatsuneMiku/SourceAssets/Characters/BreathYou/Breath You.pmx"
 $mesh = "$content/Characters/BreathYou/BreathYou-Skeletal.gltf"
-$vmd = "$content/Animations/WeightShift.vmd"
+$vmd = "Projects/HatsuneMiku/SourceAssets/Animations/WeightShift.vmd"
 $clip = "$content/Animations/WeightShift.anim"
 python Tools/MmdMotion/MakeWeightShift.py $vmd
 Build/Tools/MmdMotionImporter.exe --model $pmx --motion $vmd --target $mesh --output $clip --project-root Projects/HatsuneMiku --content-root $content

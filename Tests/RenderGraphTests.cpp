@@ -4,9 +4,10 @@
 #endif
 #include "Rendering/RenderBackend/RenderBackendCommands.h"
 #include "mikupch.h"
-#include "Engine/Scene/MeshSkinning.h"
-#include "Engine/Core/RenderSystem.h"
-#include "Engine/Core/Subsystem.h"
+#include "Rendering/Renderer/Mesh/MeshVertexRange.h"
+#include "Rendering/Renderer/FrameScheduler.h"
+#include "Foundation/Subsystem.h"
+#include "Foundation/Text/Unicode.h"
 #include <set>
 #include <cstdlib>
 
@@ -129,11 +130,16 @@ static void CheckTextureCacheEviction(uint32 frameCount)
     RenderBackendTextureDesc desc = RenderBackendTextureDesc::CreateTexture2D(64, 64, 1, RenderBackendTextureFormat::R8G8B8A8Unorm);
     RenderGraphPersistentTexture* pinned = pool.AllocateTexture(desc, "Exported");
     const uint32 pinnedId = pinned->GetHandle().GetIndex();
+    const auto imported = backend.CreateTexture(&desc, nullptr, "Imported");
+    backend.lastTextureUse[imported.GetIndex()] = backend.lastSignal + 1;
+    pool.RetireTexture(imported);
     uint32 stableId = 0;
     for (uint32 frame = 0; frame < 80; ++frame)
     {
         uint32 slot = UINT32_MAX;
         Check(scheduler.BeginFrame(backend, slot) && pool.BeginFrame(slot), "Failed to begin a texture-cache frame");
+        Check((backend.textures.count(imported.GetIndex()) != 0) == (frame < frameCount),
+              "Imported texture was not retired by the owning slot fence");
         desc.width = 65;
         RenderGraphPersistentTexture* stable = pool.AllocateTexture(desc, "Recurring");
         if (frame == 0) { stableId = stable->GetHandle().GetIndex(); }
@@ -188,6 +194,7 @@ static void CheckFramesInFlight(uint32 frameCount)
     FrameScheduler scheduler(frameCount);
     RenderGraphResourcePool pool(&backend, frameCount);
     FrameArenaPool arenas(frameCount);
+    std::vector<std::weak_ptr<const int>> versions;
     std::vector<const void*> arenaAllocations;
     const RenderBackendBufferDescription uploadDesc = RenderBackendBufferDescription::CreateUpload(sizeof(uint32));
     std::vector<RenderBackendBufferHandle> stagingHandles;
@@ -197,6 +204,9 @@ static void CheckFramesInFlight(uint32 frameCount)
     for (uint32 slot = 0; slot < frameCount; ++slot)
     {
         Check(scheduler.BeginFrame(backend, acquiredSlot) && acquiredSlot == slot, "Frame slot rotation skipped a slot");
+        auto version = std::make_shared<const int>(slot);
+        scheduler.Retain(version);
+        versions.push_back(version);
         pool.BeginFrame(slot);
         void* scratch = arenas.BeginFrame(slot)->Alloc(sizeof(uint32), alignof(uint32));
         Check(scratch && std::find(arenaAllocations.begin(), arenaAllocations.end(), scratch) == arenaAllocations.end(),
@@ -213,10 +223,13 @@ static void CheckFramesInFlight(uint32 frameCount)
         pool.ReleaseBuffer(upload);
         Check(scheduler.EndFrame(backend), "Frame failed to signal completion");
     }
+    for (const auto& version : versions) { Check(!version.expired(), "In-flight asset version was freed before fence completion"); }
     Check(backend.waits.empty() && backend.lastSignal == frameCount, "CPU waited before the frame slots filled");
 
     Check(scheduler.BeginFrame(backend, acquiredSlot) && acquiredSlot == 0, "First frame slot did not wrap");
     Check(backend.waits == std::vector<uint64>{1}, "Slot reuse must wait for its own fence");
+    Check(versions.front().expired(), "Completed frame retained an obsolete asset");
+    for (size_t i = 1; i < versions.size(); ++i) { Check(!versions[i].expired(), "Released the wrong frame slot"); }
     pool.BeginFrame(0);
     Check(arenas.BeginFrame(0)->Alloc(sizeof(uint32), alignof(uint32)) == arenaAllocations.front(),
           "Completed frame arena did not reset");
@@ -260,7 +273,7 @@ static void CheckFailedFrameAndUpload()
 
     RenderGraphResourcePool pool(&backend, 1);
     LinearArena arena("Upload retry", 16384);
-    SceneGpuResources asset(backend, pool);
+    ResourceUpload asset(backend, pool);
     const uint32 vertices[]{1, 2, 3};
     backend.canSubmit = false;
     Check(!asset.UploadVertices(arena, vertices, sizeof(uint32), 3), "Rejected submission published a vertex buffer");
@@ -273,13 +286,13 @@ static void CheckSparseVertexUploads()
     FakeBackend backend;
     RenderGraphResourcePool pool(&backend, 1);
     LinearArena arena("Sparse uploads", 1 << 17);
-    SceneGpuResources asset(backend, pool);
+    ResourceUpload asset(backend, pool);
     std::vector<uint32> values(20);
     RenderGraphPersistentBuffer* initial = asset.UploadVertices(arena, values.data(), sizeof(uint32), 20);
     Check(initial != nullptr, "Cannot seed sparse update destination");
     std::vector<MeshVertexRange> blocks;
     for (uint32 i = 0; i < 20; i += 2) { blocks.push_back({i, 2}); }
-    PendingSkinUpload dirty;
+    PendingVertexUpdates dirty;
     dirty.Include({1, 4});
     dirty.Include({2, 4, 9});
     const std::vector<MeshVertexRange> ranges = dirty.GetRanges(blocks);
@@ -298,7 +311,7 @@ static void CheckSparseVertexUploads()
     Check(backend.maps == 1 && backend.submissions == 1 && backend.copies == 3 && backend.barriers == 2 && dirty.Empty(),
           "Sparse updates require one mapped staging buffer, one submission and one pair of transitions");
 
-    SceneGpuResources other(backend, pool);
+    ResourceUpload other(backend, pool);
     RenderGraphPersistentBuffer* second = other.UploadVertices(arena, expected.data(), 4, 20);
     RenderGraph graph(&arena, &pool, nullptr);
     const RenderGraphBufferHandle a = graph.ImportExternalBuffer(initial, "first");
@@ -346,6 +359,38 @@ struct RenderTestSubsystem : Subsystem
 
 int main()
 {
+    {
+        auto shader = std::make_shared<ShaderResource>();
+        ShaderParameter field;
+        field.name = "Tint";
+        field.defaultValue.type = ShaderParameterType::Float2;
+        field.defaultValue.numbers = {1.f, 0.5f};
+        Check(shader->layout.Append(field), "Shader layout rejected a vector");
+        ShaderBindings bindings;
+        bindings.Initialize(shader);
+        bindings.Set(field, field.defaultValue);
+        const auto packed = bindings.words;
+        Check(packed.size() == 2 && packed[0] == 0x3f800000 && packed[1] == 0x3f000000,
+              "Shader parameters were not packed in layout order");
+        bindings.Set(field, ShaderParameterValue{});
+        field.byteOffset = 4;
+        bindings.Set(field, field.defaultValue);
+        Check(bindings.words == packed, "A mismatched or out-of-range field overwrote shader parameters");
+    }
+    {
+        const std::string name = u8"模型/\U0001f3a8.fx";
+        Check(IsValidUTF8(name) && UTF16ToUTF8(UTF8ToUTF16(name)) == name, "Unicode resource names changed");
+        Check(!IsValidUTF8("\xc0\x80") && UTF16ToUTF8(std::wstring(1, wchar_t(0xd800))).empty(),
+              "Malformed Unicode entered a resource label");
+    }
+    {
+        FakeBackend backend;
+        RenderBackendRayTracingPipelineStateDesc pipeline;
+        Check(backend.GetRayTracingTier() == RenderBackendRayTracingTier::Unsupported &&
+              !backend.CreateRayTracingPipelineState(&pipeline, "Unsupported") &&
+              backend.GetAccelerationStructureSRVBindlessResourceDescriptorIndex({}) == -1,
+              "A raster-only backend exposed ray tracing resources");
+    }
     {
         {
             SubsystemRegistry registry;

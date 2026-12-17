@@ -1,7 +1,7 @@
 #include "EditorPresentation.h"
 #include "ImGuiRenderer.h"
 #include "Framework/Platform/WindowSystem.h"
-#include "Rendering/Renderer.h"
+#include "Rendering/Renderer/Renderer.h"
 #include "Foundation/Log/Log.h"
 #include "Rendering/RenderBackend/RenderBackendInterface.h"
 #include "Rendering/Renderer/Resources/RenderTarget.h"

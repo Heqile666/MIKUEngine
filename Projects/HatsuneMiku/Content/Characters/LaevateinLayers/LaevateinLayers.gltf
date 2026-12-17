@@ -7,7 +7,9 @@
   "scenes": [
     {
       "nodes": [
-        0
+        0,
+        1,
+        2
       ]
     }
   ],
@@ -15,6 +17,50 @@
     {
       "name": "LaevateinLayers",
       "mesh": 0,
+      "matrix": [
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    },
+    {
+      "name": "LaevateinLayers",
+      "mesh": 1,
+      "matrix": [
+        -0.9992252588272095,
+        0.001865664729848504,
+        0.03931194171309471,
+        0.0,
+        -5.820766091346741e-11,
+        0.9988757967948914,
+        -0.04740460589528084,
+        0.0,
+        0.03935619071125984,
+        0.0473678819835186,
+        0.9981019496917725,
+        0.0,
+        -0.035747559667688056,
+        1.290207595438029,
+        3.7307957519139614,
+        1.0
+      ]
+    },
+    {
+      "name": "LaevateinLayers",
+      "mesh": 2,
       "matrix": [
         1.0,
         0.0,
@@ -157,7 +203,12 @@
             "event": 688,
             "name": "HairOutline"
           }
-        },
+        }
+      ]
+    },
+    {
+      "name": "LaevateinLayers",
+      "primitives": [
         {
           "attributes": {
             "POSITION": 14,
@@ -178,7 +229,12 @@
             "event": 741,
             "name": "HairLayerBack"
           }
-        },
+        }
+      ]
+    },
+    {
+      "name": "LaevateinLayers",
+      "primitives": [
         {
           "attributes": {
             "POSITION": 16,
@@ -878,14 +934,14 @@
       "componentType": 5126,
       "count": 11564,
       "max": [
-        0.09308507293462753,
-        1.7035374641418457,
-        0.33651798963546753
+        0.04906478524208069,
+        0.5804333686828613,
+        -3.3781633377075195
       ],
       "min": [
-        -0.2237033098936081,
-        1.211120367050171,
-        0.018420852720737457
+        -0.26706168055534363,
+        0.09279763698577881,
+        -3.7060937881469727
       ],
       "type": "VEC3"
     },
@@ -1324,11 +1380,11 @@
         "mikuShader": "../../Shaders/Characters/LaevateinLayers/SkinOutline.hlsl",
         "mikuSurface": {
           "parameters": {
-            "DataBinding0_17": "SourceData/buffer_2955ff5429dc058f.buffer",
-            "DataBinding0_53": "SourceData/buffer_93a9209c29bc20db.buffer",
-            "TextureBinding1_2": "SourceData/texture_86533.dds",
-            "TextureBinding1_1": "SourceData/texture_62125.dds",
-            "TextureBinding1_3": "SourceData/texture_77909.dds"
+            "DataBinding0_17": "Buffers/buffer_2955ff5429dc058f.buffer",
+            "DataBinding0_53": "Buffers/buffer_93a9209c29bc20db.buffer",
+            "TextureBinding1_2": "Textures/texture_86533.dds",
+            "TextureBinding1_1": "Textures/texture_62125.dds",
+            "TextureBinding1_3": "Textures/texture_77909.dds"
           }
         },
         "mikuRenderState": {
@@ -1373,10 +1429,10 @@
         "mikuShader": "../../Shaders/Characters/LaevateinLayers/GarmentOutline.hlsl",
         "mikuSurface": {
           "parameters": {
-            "DataBinding0_17": "SourceData/buffer_2955ff5429dc058f.buffer",
-            "DataBinding0_53": "SourceData/buffer_93a9209c29bc20db.buffer",
-            "TextureBinding1_1": "SourceData/texture_103071.dds",
-            "TextureBinding1_2": "SourceData/texture_76738.dds"
+            "DataBinding0_17": "Buffers/buffer_2955ff5429dc058f.buffer",
+            "DataBinding0_53": "Buffers/buffer_93a9209c29bc20db.buffer",
+            "TextureBinding1_1": "Textures/texture_103071.dds",
+            "TextureBinding1_2": "Textures/texture_76738.dds"
           }
         },
         "mikuRenderState": {
@@ -1421,10 +1477,10 @@
         "mikuShader": "../../Shaders/Characters/LaevateinLayers/ClothingOutline.hlsl",
         "mikuSurface": {
           "parameters": {
-            "DataBinding0_17": "SourceData/buffer_2955ff5429dc058f.buffer",
-            "DataBinding0_53": "SourceData/buffer_93a9209c29bc20db.buffer",
-            "TextureBinding1_1": "SourceData/texture_103071.dds",
-            "TextureBinding1_2": "SourceData/texture_76738.dds"
+            "DataBinding0_17": "Buffers/buffer_2955ff5429dc058f.buffer",
+            "DataBinding0_53": "Buffers/buffer_93a9209c29bc20db.buffer",
+            "TextureBinding1_1": "Textures/texture_103071.dds",
+            "TextureBinding1_2": "Textures/texture_76738.dds"
           }
         },
         "mikuRenderState": {
@@ -1469,12 +1525,12 @@
         "mikuShader": "../../Shaders/Characters/LaevateinLayers/FaceOutline.hlsl",
         "mikuSurface": {
           "parameters": {
-            "DataBinding0_17": "SourceData/buffer_2955ff5429dc058f.buffer",
-            "DataBinding0_53": "SourceData/buffer_93a9209c29bc20db.buffer",
-            "TextureBinding1_4": "SourceData/texture_86533.dds",
-            "TextureBinding1_2": "SourceData/texture_62125.dds",
-            "TextureBinding1_5": "SourceData/texture_77958.dds",
-            "TextureBinding1_3": "SourceData/texture_76840.dds"
+            "DataBinding0_17": "Buffers/buffer_2955ff5429dc058f.buffer",
+            "DataBinding0_53": "Buffers/buffer_93a9209c29bc20db.buffer",
+            "TextureBinding1_4": "Textures/texture_86533.dds",
+            "TextureBinding1_2": "Textures/texture_62125.dds",
+            "TextureBinding1_5": "Textures/texture_77958.dds",
+            "TextureBinding1_3": "Textures/texture_76840.dds"
           }
         },
         "mikuRenderState": {
@@ -1519,11 +1575,11 @@
         "mikuShader": "../../Shaders/Characters/LaevateinLayers/WeaponOutline.hlsl",
         "mikuSurface": {
           "parameters": {
-            "DataBinding0_17": "SourceData/buffer_2955ff5429dc058f.buffer",
-            "DataBinding0_53": "SourceData/buffer_93a9209c29bc20db.buffer",
-            "TextureBinding1_2": "SourceData/texture_103071.dds",
-            "TextureBinding1_1": "SourceData/texture_89611.dds",
-            "TextureBinding1_3": "SourceData/texture_77083.dds"
+            "DataBinding0_17": "Buffers/buffer_2955ff5429dc058f.buffer",
+            "DataBinding0_53": "Buffers/buffer_93a9209c29bc20db.buffer",
+            "TextureBinding1_2": "Textures/texture_103071.dds",
+            "TextureBinding1_1": "Textures/texture_89611.dds",
+            "TextureBinding1_3": "Textures/texture_77083.dds"
           }
         },
         "mikuRenderState": {
@@ -1568,10 +1624,10 @@
         "mikuShader": "../../Shaders/Characters/LaevateinLayers/MetalOutline.hlsl",
         "mikuSurface": {
           "parameters": {
-            "DataBinding0_17": "SourceData/buffer_2955ff5429dc058f.buffer",
-            "DataBinding0_53": "SourceData/buffer_93a9209c29bc20db.buffer",
-            "TextureBinding1_1": "SourceData/texture_103071.dds",
-            "TextureBinding1_2": "SourceData/texture_76998.dds"
+            "DataBinding0_17": "Buffers/buffer_2955ff5429dc058f.buffer",
+            "DataBinding0_53": "Buffers/buffer_93a9209c29bc20db.buffer",
+            "TextureBinding1_1": "Textures/texture_103071.dds",
+            "TextureBinding1_2": "Textures/texture_76998.dds"
           }
         },
         "mikuRenderState": {
@@ -1616,11 +1672,11 @@
         "mikuShader": "../../Shaders/Characters/LaevateinLayers/HairOutline.hlsl",
         "mikuSurface": {
           "parameters": {
-            "DataBinding0_17": "SourceData/buffer_2955ff5429dc058f.buffer",
-            "DataBinding0_53": "SourceData/buffer_93a9209c29bc20db.buffer",
-            "TextureBinding1_3": "SourceData/texture_44029.dds",
-            "TextureBinding1_4": "SourceData/texture_77040.dds",
-            "TextureBinding1_2": "SourceData/texture_86677.dds"
+            "DataBinding0_17": "Buffers/buffer_2955ff5429dc058f.buffer",
+            "DataBinding0_53": "Buffers/buffer_93a9209c29bc20db.buffer",
+            "TextureBinding1_3": "Textures/texture_44029.dds",
+            "TextureBinding1_4": "Textures/texture_77040.dds",
+            "TextureBinding1_2": "Textures/texture_86677.dds"
           }
         },
         "mikuRenderState": {
@@ -1665,16 +1721,16 @@
         "mikuShader": "../../Shaders/Characters/LaevateinLayers/HairLayerBack.hlsl",
         "mikuSurface": {
           "parameters": {
-            "DataBinding0_17": "SourceData/buffer_2955ff5429dc058f.buffer",
-            "DataBinding0_52": "SourceData/buffer_93a9209c29bc20db.buffer",
-            "TextureBinding1_4": "SourceData/texture_86503.dds",
-            "TextureBinding1_5": "SourceData/texture_44029.dds",
-            "TextureBinding1_2": "SourceData/texture_62404.dds",
-            "TextureBinding0_40": "SourceData/texture_948.dds",
-            "TextureBinding1_6": "SourceData/texture_77040.dds",
-            "TextureBinding1_3": "SourceData/texture_77023.dds",
-            "TextureBinding1_1": "SourceData/texture_86668.dds",
-            "TextureBinding0_28": "SourceData/texture_165.dds"
+            "DataBinding0_17": "Buffers/buffer_2955ff5429dc058f.buffer",
+            "DataBinding0_52": "Buffers/buffer_93a9209c29bc20db.buffer",
+            "TextureBinding1_4": "Textures/texture_86503.dds",
+            "TextureBinding1_5": "Textures/texture_44029.dds",
+            "TextureBinding1_2": "Textures/texture_62404.dds",
+            "TextureBinding0_40": "Textures/texture_948.dds",
+            "TextureBinding1_6": "Textures/texture_77040.dds",
+            "TextureBinding1_3": "Textures/texture_77023.dds",
+            "TextureBinding1_1": "Textures/texture_86668.dds",
+            "TextureBinding0_28": "Textures/texture_165.dds"
           }
         },
         "mikuRenderState": {
@@ -1711,11 +1767,11 @@
         "mikuShader": "../../Shaders/Characters/LaevateinLayers/HairLayerFront.hlsl",
         "mikuSurface": {
           "parameters": {
-            "DataBinding0_17": "SourceData/buffer_2955ff5429dc058f.buffer",
-            "DataBinding0_52": "SourceData/buffer_93a9209c29bc20db.buffer",
-            "TextureBinding1_2": "SourceData/texture_44029.dds",
-            "TextureBinding1_3": "SourceData/texture_77040.dds",
-            "DepthNormals_TextureBinding1_2": "SourceData/texture_86677.dds"
+            "DataBinding0_17": "Buffers/buffer_2955ff5429dc058f.buffer",
+            "DataBinding0_52": "Buffers/buffer_93a9209c29bc20db.buffer",
+            "TextureBinding1_2": "Textures/texture_44029.dds",
+            "TextureBinding1_3": "Textures/texture_77040.dds",
+            "DepthNormals_TextureBinding1_2": "Textures/texture_86677.dds"
           }
         },
         "mikuRenderState": {
@@ -1820,7 +1876,7 @@
         "mikuShader": "../../Shaders/Characters/LaevateinLayers/ClothingEffectFront.hlsl",
         "mikuSurface": {
           "parameters": {
-            "TextureBinding1_1": "SourceData/texture_86522.dds"
+            "TextureBinding1_1": "Textures/texture_86522.dds"
           }
         },
         "mikuRenderState": {
@@ -1866,7 +1922,7 @@
         "mikuShader": "../../Shaders/Characters/LaevateinLayers/WeaponEffect.hlsl",
         "mikuSurface": {
           "parameters": {
-            "TextureBinding0_48": "SourceData/texture_86171.dds"
+            "TextureBinding0_48": "Textures/texture_86171.dds"
           }
         },
         "mikuRenderState": {

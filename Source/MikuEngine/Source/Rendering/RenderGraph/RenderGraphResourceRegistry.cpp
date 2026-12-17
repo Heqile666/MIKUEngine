@@ -1,8 +1,8 @@
 #include "mikupch.h"
 #include "RenderGraphResourceRegistry.h"
 #include "RenderGraph.h"
-#include "Private/RenderGraphPass.h"
-#include "Private/RenderGraphResources.h"
+#include "RenderGraphPass.h"
+#include "RenderGraphResources.h"
 
 namespace MIKU
 {

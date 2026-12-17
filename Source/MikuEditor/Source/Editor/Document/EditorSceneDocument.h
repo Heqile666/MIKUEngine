@@ -1,5 +1,5 @@
 #pragma once
-#include "Engine/Scene/EntityRegistry.h"
+#include "Engine/World/EntityRegistry.h"
 #include "Rendering/Shader/ShaderParameters.h"
 #include "Rendering/Shader/Shader.h"
 #include <filesystem>
@@ -21,6 +21,15 @@ namespace MIKU
                             std::filesystem::path projectRoot = {});
 
         bool NewWorld();
+        bool AddLevel(const std::filesystem::path& file, bool alwaysLoaded = false);
+        bool RemoveLevel(LevelId id);
+        bool SetLevelLoaded(LevelId id, bool loaded);
+        bool UpdateLevelStreaming(const glm::vec3& viewpoint);
+        bool SetLevelVisible(LevelId id, bool visible);
+        bool SetLevelAlwaysLoaded(LevelId id, bool alwaysLoaded);
+        bool SetLevelVolumes(LevelId id, const std::vector<LevelStreamingVolume>& volumes);
+        bool SetCurrentLevel(LevelId id);
+        bool MoveActorsToLevel(const std::vector<SceneEntity>& actors, LevelId id);
         bool AssignModel(const std::filesystem::path& file, const std::vector<SceneEntity>& targets);
         bool AssignPassShader(ShaderTarget target, const std::filesystem::path& file,
                               const std::vector<SceneEntity>& targets, bool& changed);
@@ -59,10 +68,10 @@ namespace MIKU
             std::vector<std::string> models, shaders, resources, modelTextures, animations;
         };
         std::filesystem::path ResolveScenePath(const std::filesystem::path& file);
-        bool ReplaceFromFile(const std::filesystem::path& file, AssetLoadProgress* progress = nullptr);
-        bool WriteScene(const std::filesystem::path& destination);
+        bool ReplaceFromFile(const std::filesystem::path& file, AssetLoadProgress* progress = nullptr, bool recovery = false);
+        bool WriteScene(const std::filesystem::path& destination, bool recovery = false);
         std::filesystem::path ResolveContentFile(const std::filesystem::path& file);
-        bool ReadWorld(const std::filesystem::path& path, EntityRegistry& pending,
+        bool PrepareAssets(EntityRegistry& pending,
                        NewlyRegisteredAssets& newAssets, AssetLoadProgress* progress = nullptr);
         bool ApplyShader(const std::filesystem::path& file, const std::vector<SceneEntity>& targets,
                          const std::string& slot, bool* changed);

@@ -4,7 +4,7 @@
 #include "Editor/Document/EditorSceneDocument.h"
 #include "Editor/Workspace/EditorSession.h"
 #include "Editor/Workspace/EditorShortcuts.h"
-#include "Framework/Platform/SceneFileDialog.h"
+#include "Framework/Platform/FileDialogs.h"
 #include <nlohmann/json.hpp>
 #include <algorithm>
 #include <cstdio>
@@ -176,6 +176,7 @@ namespace MIKU
     void AssetBrowser::DrawItemMenu(const Entry& entry)
     {
         if (!ImGui::BeginPopupContextItem("Content item")) { return; }
+        if (entry.kind == AssetFileKind::Map && ImGui::MenuItem("Open Map")) { OpenAsset(entry.path); }
         if (entry.kind == AssetFileKind::Animation && ImGui::MenuItem("Open in Animation Editor")) { OpenAsset(entry.path); }
         if (entry.kind != AssetFileKind::Folder && ImGui::MenuItem("Open in Asset Viewer")) { Select(entry.path); }
         DrawLocationActions(entry.path, entry.kind == AssetFileKind::Folder);

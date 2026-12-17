@@ -1,3 +1,12 @@
+// @domain Surface
+// @vertexAttribute("CUSTOM0")
+float4 custom0;
+// @vertexAttribute("CUSTOM1")
+float4 custom1;
+// @vertexAttribute("CUSTOM4")
+float4 custom4;
+// @vertexAttribute("CUSTOM5")
+float4 custom5;
 #define SOURCE_SHADOW_GROUP_TAG 256u
 #define SOURCE_ABSOLUTE_FROM_PROJECT float4x4(-0.999225231441, 0.00186566445678, 0.0393119422424, -300.012886268, 1.88724113794e-10, 0.998875742711, -0.0474046046288, 300.014656224, 0.0393561840829, 0.0473678746383, 0.998101822089, -300.271702792, 0, 0, 0, 1)
 #define PROJECT_FROM_SOURCE_REFERENCE float4x4(-0.999225258827, -5.82076609135e-11, 0.0393561907113, -0.0357475596677, 0.00186566472985, 0.998875796795, 0.0473678819835, 1.29020759544, 0.0393119417131, -0.0474046058953, 0.998101949692, 3.73079575191, 0, 0, 0, 1)
@@ -37,7 +46,7 @@ float4 DepthNormalsPSMain(VertexOutput input, bool frontFace : SV_IsFrontFace) :
     if (source.y < 0.0)
     { source.xz = (1.0 - abs(source.zx)) * float2(source.x >= 0 ? 1 : -1, source.z >= 0 ? 1 : -1); }
     float3 reference = mul((float3x3)PROJECT_FROM_SOURCE_REFERENCE, normalize(source));
-    float3 world = normalize(mul((float3x3)GetDrawTransform().normalToWorld, reference));
+    float3 world = normalize(mul((float3x3)GetDrawTransform(input).normalToWorld, reference));
     // Keep the source's two-bit surface category without losing the normal's coverage marker.
     return float4(world * 0.5 + 0.5, 1.0 + round(saturate(captured.w) * 3.0));
 }

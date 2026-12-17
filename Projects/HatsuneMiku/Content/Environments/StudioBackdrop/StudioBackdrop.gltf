@@ -120,7 +120,7 @@
         "mikuShader": "../../Shaders/Environments/StudioBackdrop/StudioBackdrop.hlsl",
         "mikuSurface": {
           "parameters": {
-            "TextureBinding1_1": "SourceData/texture_71359.dds"
+            "TextureBinding1_1": "Textures/texture_71359.dds"
           }
         }
       }

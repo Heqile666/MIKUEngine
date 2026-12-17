@@ -4,10 +4,13 @@
 #include "Rendering/Renderer/Mesh/MeshVertexRange.h"
 #include "Rendering/Shader/Shader.h"
 #include "ShaderBindings.h"
-#include "Rendering/Shader/SurfaceState.h"
+#include "Rendering/SurfaceState.h"
 #include "Rendering/Shader/ShaderLayout.h"
 #include <filesystem>
 #include <map>
+#include <memory>
+#include <string>
+#include <vector>
 
 namespace MIKU
 {
@@ -98,8 +101,9 @@ namespace MIKU
 
         GeometryRef UploadGeometry(const std::vector<SceneVertex>& vertices,
             bool dynamic);
-        bool UpdateGeometry(const GeometryRef& mesh, const std::vector<SceneVertex>& vertices,
-            const std::vector<MeshVertexRange>& ranges);
+        // The first upload establishes a dynamic stream. Later updates only touch changed vertices.
+        bool UpdateDynamicGeometry(GeometryRef& version, const std::vector<SceneVertex>& vertices,
+                                   const std::vector<MeshVertexRange>& ranges);
         TextureRef WhiteTexture(const char* name, ShaderParameterType type);
         TextureRef Color(const char* name, const uint8* rgba, uint32 width, uint32 height, TextureColorSpace space);
         TextureRef Texture(const char* name, const TextureSource& source);

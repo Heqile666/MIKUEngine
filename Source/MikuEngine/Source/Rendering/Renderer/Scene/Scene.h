@@ -61,6 +61,11 @@ namespace MIKU
         uint64 GetRevision() const { return revision; }
         uint64 GetGeneration() const { return generation; }
         uint64 GetPrimitiveBuildCount() const { return primitiveBuildCount; }
+        const PrimitiveSceneProxy* FindPrimitive(PrimitiveId id) const
+        {
+            const auto it = byId.find(id);
+            return it == byId.end() ? nullptr : &it->second->proxy;
+        }
         const std::vector<const PrimitiveSceneProxy*>& GetPrimitives() const { return primitives; }
         bool HasShadowLights() const;
         const std::vector<LightSceneProxy>& GetLights() const { return lights; }

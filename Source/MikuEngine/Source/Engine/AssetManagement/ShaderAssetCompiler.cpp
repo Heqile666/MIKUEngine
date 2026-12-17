@@ -3,7 +3,7 @@
 #include "AssetFileExtensions.h"
 #include "Engine/Project/ProjectDescriptor.h"
 #include "Foundation/IO/TextFile.h"
-#include "Foundation/IO/Sha256.h"
+#include "Foundation/Hash/Sha256.h"
 #include "AssetKey.h"
 #include <atomic>
 #include <fstream>

@@ -7,7 +7,7 @@
 #include "Editor/Document/EditorSceneDocument.h"
 #include "Editor/Scene/ScenePanels.h"
 #include "Framework/UI/EditorIcons.h"
-#include "Engine/Scene/World.h"
+#include "Engine/World/World.h"
 #include "ImGuizmo.h"
 #include <imgui_internal.h>
 #include <glm/gtc/type_ptr.hpp>
@@ -19,9 +19,113 @@
 
 namespace MIKU
 {
+    void DrawViewportAxes(ImVec2 center, const glm::mat3& rotation)
+    {
+        const float font = ImGui::GetFontSize(), arm = font * 1.28f, radius = font * 0.47f;
+        ImDrawList& canvas = *ImGui::GetWindowDrawList();
+        canvas.AddCircleFilled(center, arm + radius + 3, IM_COL32(29, 35, 42, 150));
+        struct Axis { ImVec2 end; float depth; int index; bool positive; };
+        std::array<Axis, 6> axes;
+        constexpr ImU32 colors[]{IM_COL32(225, 126, 132, 255), IM_COL32(140, 193, 135, 255), IM_COL32(125, 166, 223, 255)};
+        constexpr const char* labels[]{"X", "Y", "Z"};
+        for (int i = 0; i < 6; ++i)
+        {
+            const glm::vec3 direction = (i < 3 ? 1.0f : -1.0f) * rotation[i % 3];
+            axes[i] = {{center.x + arm * direction.x, center.y - arm * direction.y}, direction.z, i % 3, i < 3};
+        }
+        std::sort(axes.begin(), axes.end(), [](const Axis& a, const Axis& b) { return a.depth < b.depth; });
+        for (const Axis& axis : axes)
+        {
+            const ImU32 col = colors[axis.index];
+            if (axis.positive)
+            {
+                canvas.AddLine(center, axis.end, col, font * 0.11f);
+                canvas.AddCircleFilled(axis.end, radius, col);
+                const float size = font * 0.67f;
+                const ImVec2 labelSize = ImGui::GetFont()->CalcTextSizeA(size, FLT_MAX, 0, labels[axis.index]);
+                canvas.AddText(ImGui::GetFont(), size, {axis.end.x - labelSize.x * 0.5f, axis.end.y - labelSize.y * 0.5f},
+                               IM_COL32(26, 33, 40, 255), labels[axis.index]);
+            }
+            else { canvas.AddCircle(axis.end, radius * 0.43f, (col & 0x00FFFFFFu) | (130u << IM_COL32_A_SHIFT)); }
+        }
+    }
+
     void ViewportTools::BeginFrame()
     {
         ImGuizmo::BeginFrame();
+    }
+
+    void ViewportTools::CancelInteraction()
+    {
+        mouseCaptured = false;
+        CancelEditing();
+    }
+
+    void ViewportTools::CancelEditing()
+    {
+        if (dragging) { ImGuizmo::Enable(false); }
+        dragging = false;
+        movingPivot = false;
+        selectionMode = SelectionMode::None;
+        targets.clear();
+    }
+
+    void ViewportTools::ResetForScene()
+    {
+        CancelInteraction();
+        pivotSelection.clear();
+        pivotOffset = {};
+        pivotVisible = false;
+        bookmarks = {};
+    }
+
+    bool ViewportTools::CanDragPivot() const
+    {
+        const ImGuiIO& io = ImGui::GetIO();
+        if (gameView || !pivotVisible || tool == TransformTool::Select || io.KeyAlt || io.KeyCtrl ||
+            !ImGui::IsMouseClicked(ImGuiMouseButton_Middle)) { return false; }
+        const float dx = io.MousePos.x - pivotScreen.x, dy = io.MousePos.y - pivotScreen.y;
+        const float radius = ImGui::GetFontSize() * .6f;
+        return dx * dx + dy * dy <= radius * radius;
+    }
+
+    ViewportTools::PointerInput ViewportTools::RoutePointer(bool hovered, bool blocked, bool perspective)
+    {
+        const ImGuiIO& io = ImGui::GetIO();
+        if (blocked || io.AppFocusLost || io.WantTextInput || ImGui::IsKeyPressed(ImGuiKey_Escape, false))
+        {
+            CancelInteraction();
+            return {};
+        }
+        const bool down = io.MouseDown[ImGuiMouseButton_Left] || io.MouseDown[ImGuiMouseButton_Right] ||
+                          io.MouseDown[ImGuiMouseButton_Middle];
+        if (!down)
+        {
+            mouseCaptured = false;
+            return {hovered, hovered};
+        }
+        // Claim a drag on the first press only, even if another button joins it later.
+        if (io.MouseDownDuration[ImGuiMouseButton_Left] <= 0.f &&
+            io.MouseDownDuration[ImGuiMouseButton_Right] <= 0.f &&
+            io.MouseDownDuration[ImGuiMouseButton_Middle] <= 0.f)
+        {
+            mouseCaptured = hovered;
+            if (mouseCaptured) { ImGui::SetWindowFocus(); }
+        }
+        if (!mouseCaptured) { return {}; }
+        const bool navigating = WantsNavigation(perspective);
+        return {navigating, hovered && !navigating};
+    }
+
+    bool ViewportTools::WantsNavigation(bool perspective) const
+    {
+        if (dragging || movingPivot || CanDragPivot()) { return false; }
+        if (selectionMode == SelectionMode::Subtract ||
+            (allowMarquee && selectionMode != SelectionMode::None && !ImGui::IsMouseDown(ImGuiMouseButton_Right)))
+        {
+            return false;
+        }
+        return EditorCamera::WantsNavigation(perspective);
     }
 
     void ViewportTools::SetView(const glm::mat4& worldToView, const glm::mat4& viewToClip, ImVec2 min, ImVec2 size)
@@ -123,7 +227,7 @@ namespace MIKU
     void ViewportTools::DrawLightAim(const EntityRegistry& registry, SceneEntity entity, ImDrawList& draw) const
     {
         glm::quat orientation;
-        if (!registry.TryGetLightAimRotation(entity, orientation) || !registry.TryGet<VisibilityComponent>(entity)->visible) { return; }
+        if (!registry.IsVisible(entity) || !registry.TryGetLightAimRotation(entity, orientation)) { return; }
         const glm::vec3 position(registry.GetWorldTransform(entity)[3]);
         ImVec2 origin, tip;
         if (!Project(position, origin)) { return; }
@@ -226,15 +330,27 @@ namespace MIKU
         return low.x <= high.x;
     }
 
+    bool ViewportTools::SnapVertex(const World& world, const std::vector<SceneEntity>& excluded, glm::vec3& point) const
+    {
+        if (!ImGui::IsKeyDown(ImGuiKey_V)) { return false; }
+        glm::vec3 origin, direction;
+        float distance;
+        return Ray(ImGui::GetMousePos(), origin, direction, distance) &&
+               world.FindNearestVertex(origin, direction, distance, excluded, point);
+    }
+
     bool ViewportTools::Gizmo(World& world, const std::vector<SceneEntity>& selection, bool hovered)
     {
         EntityRegistry& registry = world.GetEntityRegistry();
-        if (selection.empty())
+        if (selection != pivotSelection)
         {
-            dragging = false;
-            targets.clear();
-            return false;
+            if (dragging) { ImGuizmo::Enable(false); }
+            dragging = movingPivot = false;
+            pivotSelection = selection;
+            pivotOffset = {};
         }
+        pivotVisible = false;
+        if (selection.empty() || tool == TransformTool::Select) { return false; }
         if (!dragging)
         {
             targets.clear();
@@ -278,7 +394,26 @@ namespace MIKU
                 return false;
             }
             pivot /= float(targets.size());
-            gizmoStart = glm::translate(glm::mat4(1), pivot);
+            pivotVisible = Project(pivot + pivotOffset, pivotScreen);
+            if (!ImGui::IsMouseDown(ImGuiMouseButton_Middle)) { movingPivot = false; }
+            else if (hovered && CanDragPivot()) { movingPivot = true; }
+            if (movingPivot)
+            {
+                glm::vec3 vertex;
+                if (SnapVertex(world, {}, vertex)) { pivotOffset = vertex - pivot; }
+                else if (pivotVisible && ImGui::IsMouseDragging(ImGuiMouseButton_Middle))
+                {
+                    // Keep pivot motion on its current screen plane, including in orthographic views.
+                    const ImVec2 delta = ImGui::GetIO().MouseDelta;
+                    glm::vec4 projected = clip * glm::vec4(pivot + pivotOffset, 1.f);
+                    projected.x += 2.f * delta.x / imageSize.x * projected.w;
+                    projected.y -= 2.f * delta.y / imageSize.y * projected.w;
+                    const glm::vec4 point = inverseClip * projected;
+                    if (std::abs(point.w) > 1.e-8f) { pivotOffset = glm::vec3(point) / point.w - pivot; }
+                }
+            }
+            initialPivotOffset = pivotOffset;
+            gizmoStart = glm::translate(glm::mat4(1), pivot + pivotOffset);
             if (local)
             {
                 const SceneEntity active = targets.back().entity;
@@ -291,13 +426,15 @@ namespace MIKU
         ImGuizmo::SetDrawlist(ImGui::GetWindowDrawList());
         ImGuizmo::SetRect(imageMin.x, imageMin.y, imageSize.x, imageSize.y);
         ImGuizmo::SetOrthographic(orthographic);
-        ImGuizmo::Enable(hovered || dragging);
+        ImGuizmo::Enable((hovered && !movingPivot) || dragging);
         const ImGuizmo::OPERATION op = tool == TransformTool::Move     ? ImGuizmo::TRANSLATE
                                        : tool == TransformTool::Rotate ? ImGuizmo::ROTATE
                                                                        : ImGuizmo::SCALE;
         const glm::vec3 steps(tool == TransformTool::Move     ? moveStep
                               : tool == TransformTool::Rotate ? rotateStep
                                                               : scaleStep);
+        // Keep each handle on the positive axis, even when perspective makes its negative half look longer.
+        ImGuizmo::AllowAxisFlip(false);
         const bool changed = ImGuizmo::Manipulate(glm::value_ptr(view), glm::value_ptr(projection), op,
                                                   local ? ImGuizmo::LOCAL : ImGuizmo::WORLD, glm::value_ptr(gizmoMatrix),
                                                   nullptr, snap ? glm::value_ptr(steps) : nullptr);
@@ -306,7 +443,13 @@ namespace MIKU
         {
             return false;
         }
+        glm::vec3 vertex;
+        if (tool == TransformTool::Move && SnapVertex(world, selection, vertex))
+        {
+            gizmoMatrix[3] = glm::vec4(vertex, 1.f);
+        }
         const glm::mat4 delta = gizmoMatrix * glm::inverse(gizmoStart);
+        pivotOffset = glm::mat3(delta) * initialPivotOffset;
         bool edited = false;
         for (const Target& target : targets)
         {
@@ -350,23 +493,9 @@ namespace MIKU
     {
         if (gameView)
         {
-            selecting = false;
+            CancelEditing();
+            pivotVisible = false;
             return false;
-        }
-        if (hovered && !dragging && !ImGui::GetIO().WantTextInput && !ImGui::IsMouseDown(ImGuiMouseButton_Right))
-        {
-            if (ImGui::IsKeyPressed(ImGuiKey_W, false))
-            {
-                tool = TransformTool::Move;
-            }
-            if (ImGui::IsKeyPressed(ImGuiKey_E, false))
-            {
-                tool = TransformTool::Rotate;
-            }
-            if (ImGui::IsKeyPressed(ImGuiKey_R, false))
-            {
-                tool = TransformTool::Scale;
-            }
         }
         ImDrawList* draw = ImGui::GetWindowDrawList();
         draw->PushClipRect(imageMin, {imageMin.x + imageSize.x, imageMin.y + imageSize.y}, true);
@@ -377,7 +506,7 @@ namespace MIKU
         const float iconSize = ImGui::GetFontSize();
         for (SceneEntity entity : entities.GetEntities())
         {
-            if (entities.GetMesh(entity) || !entities.TryGet<VisibilityComponent>(entity)->visible)
+            if (entities.GetMesh(entity) || !entities.IsVisible(entity))
             {
                 continue;
             }
@@ -432,75 +561,101 @@ namespace MIKU
                 ImGui::SetTooltip("%s / %s", entities.TryGet<NameComponent>(hit.entity)->name.c_str(), hit.slotName.c_str());
             }
         }
-        const bool changed = Gizmo(world, panels.GetSelection(), hovered && !selecting);
         const ImGuiIO& io = ImGui::GetIO();
-        if (hovered && !dragging && (panels.GetSelection().empty() || !ImGuizmo::IsOver()) &&
-            ImGui::IsMouseClicked(ImGuiMouseButton_Left))
-        {
-            press = io.MousePos;
-            selecting = true;
-        }
-        if (selecting)
-        {
-            const ImVec2 end = io.MousePos;
-            const ImVec2 lo{std::min(press.x, end.x), std::min(press.y, end.y)},
-                hi{std::max(press.x, end.x), std::max(press.y, end.y)};
-            const bool marquee = hi.x - lo.x + hi.y - lo.y > 5.0f;
-            if (marquee)
-            {
-                draw->AddRectFilled(lo, hi, IM_COL32(115, 181, 247, 36));
-                draw->AddRect(lo, hi, IM_COL32(115, 181, 247, 225));
-            }
-            if (ImGui::IsMouseReleased(ImGuiMouseButton_Left))
-            {
-                selecting = false;
-                std::vector<SceneEntity> hits;
-                if (marquee)
-                {
-                    const EntityRegistry& registry = world.GetEntityRegistry();
-                    for (SceneEntity entity : registry.GetEntities())
-                    {
-                        ImVec2 low, high;
-                        if (registry.TryGet<VisibilityComponent>(entity)->visible && Bounds(world, entity, low, high) &&
-                            lo.x <= high.x && hi.x >= low.x && lo.y <= high.y && hi.y >= low.y)
-                        {
-                            hits.push_back(entity);
-                        }
-                    }
-                }
-                else if (hoveredIcon != NullSceneEntity)
-                {
-                    hits.push_back(hoveredIcon);
-                }
-                else
-                {
-                    const SceneEntity entity = PickMesh(world, end);
-                    if (entity != NullSceneEntity)
-                    {
-                        hits.push_back(entity);
-                    }
-                }
-                if (io.KeyCtrl)
-                {
-                    for (SceneEntity entity : hits)
-                    {
-                        panels.ToggleSelection(entity);
-                    }
-                }
-                else if (io.KeyShift)
-                {
-                    for (SceneEntity entity : hits)
-                    {
-                        panels.AddToSelection(entity);
-                    }
-                }
-                else
-                {
-                    panels.SetSelection(hits);
-                }
-            }
-        }
+        const bool gizmoInput = hovered && !io.KeyAlt && !io.KeyCtrl && !io.KeyShift &&
+                                !ImGui::IsMouseDown(ImGuiMouseButton_Right) && selectionMode == SelectionMode::None;
+        const bool changed = Gizmo(world, panels.GetSelection(), gizmoInput);
+        UpdateSelection(world, panels, hoveredIcon, hovered);
         draw->PopClipRect();
         return changed;
+    }
+
+    void ViewportTools::UpdateSelection(const World& world, ScenePanels& panels, SceneEntity hoveredIcon, bool hovered)
+    {
+        const ImGuiIO& io = ImGui::GetIO();
+        if (dragging || movingPivot || io.WantTextInput || ImGui::IsMouseDown(ImGuiMouseButton_Middle))
+        {
+            selectionMode = SelectionMode::None;
+            return;
+        }
+        const bool left = ImGui::IsMouseDown(ImGuiMouseButton_Left);
+        const bool right = ImGui::IsMouseDown(ImGuiMouseButton_Right);
+        if (left && right)
+        {
+            selectionMode = SelectionMode::None;
+            return;
+        }
+        if (hovered && selectionMode == SelectionMode::None)
+        {
+            const bool box = orthographic || (io.KeyCtrl && io.KeyAlt);
+            if (box && io.KeyCtrl && ImGui::IsMouseClicked(ImGuiMouseButton_Right))
+            {
+                selectionMode = SelectionMode::Subtract;
+            }
+            else if ((!io.KeyAlt || io.KeyCtrl) && ImGui::IsMouseClicked(ImGuiMouseButton_Left) &&
+                     (io.KeyShift || io.KeyCtrl || !pivotVisible || !ImGuizmo::IsOver()))
+            {
+                selectionMode = io.KeyShift ? SelectionMode::Add :
+                                io.KeyCtrl && !io.KeyAlt ? SelectionMode::Toggle : SelectionMode::Replace;
+            }
+            press = io.MousePos;
+            allowMarquee = box || io.KeyShift;
+        }
+        if (selectionMode == SelectionMode::None) { return; }
+
+        const ImGuiMouseButton button = selectionMode == SelectionMode::Subtract ? ImGuiMouseButton_Right : ImGuiMouseButton_Left;
+        const bool marquee = ImGui::IsMouseDragPastThreshold(button);
+        if ((marquee && !allowMarquee) || (!ImGui::IsMouseDown(button) && !ImGui::IsMouseReleased(button)))
+        {
+            // A plain perspective left drag belongs to the camera, including when the pointer returns to the press point.
+            selectionMode = SelectionMode::None;
+            return;
+        }
+        const ImVec2 end = io.MousePos;
+        const ImVec2 lo{std::min(press.x, end.x), std::min(press.y, end.y)},
+                     hi{std::max(press.x, end.x), std::max(press.y, end.y)};
+        if (marquee)
+        {
+            ImDrawList* draw = ImGui::GetWindowDrawList();
+            draw->AddRectFilled(lo, hi, IM_COL32(115, 181, 247, 36));
+            draw->AddRect(lo, hi, IM_COL32(115, 181, 247, 225));
+        }
+        if (!ImGui::IsMouseReleased(button)) { return; }
+        const SelectionMode mode = selectionMode;
+        selectionMode = SelectionMode::None;
+        std::vector<SceneEntity> hits;
+        if (marquee)
+        {
+            const EntityRegistry& registry = world.GetEntityRegistry();
+            for (SceneEntity entity : registry.GetEntities())
+            {
+                ImVec2 low, high;
+                if (registry.IsVisible(entity) && Bounds(world, entity, low, high) &&
+                    lo.x <= high.x && hi.x >= low.x && lo.y <= high.y && hi.y >= low.y)
+                {
+                    hits.push_back(entity);
+                }
+            }
+        }
+        else if (!hovered) { return; }
+        else if (hoveredIcon != NullSceneEntity) { hits.push_back(hoveredIcon); }
+        else
+        {
+            const SceneEntity entity = PickMesh(world, end);
+            if (entity != NullSceneEntity) { hits.push_back(entity); }
+        }
+        if (mode == SelectionMode::Replace) { panels.SetSelection(hits); }
+        else
+        {
+            const auto& selection = panels.GetSelection();
+            for (SceneEntity entity : hits)
+            {
+                if (mode == SelectionMode::Add) { panels.AddToSelection(entity); }
+                else if (mode == SelectionMode::Toggle || std::find(selection.begin(), selection.end(), entity) != selection.end())
+                {
+                    panels.ToggleSelection(entity);
+                }
+            }
+        }
     }
 } // namespace MIKU

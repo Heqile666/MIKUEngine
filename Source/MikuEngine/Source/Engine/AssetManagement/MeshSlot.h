@@ -1,6 +1,6 @@
 #pragma once
 #include "Rendering/Shader/ShaderParameters.h"
-#include "Rendering/Shader/SurfaceState.h"
+#include "Rendering/SurfaceState.h"
 #include <filesystem>
 #include <glm/glm.hpp>
 #include <memory>

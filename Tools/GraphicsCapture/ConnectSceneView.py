@@ -48,11 +48,11 @@ def connect_program(source, wrapper, rig):
         for name in relative:
             world = re.compile(r'\b' + re.escape(name) + r' = mul\(sourceFromWorld, float4\(input.worldPosition, 1.0\)\)\.xyz;')
             source = world.sub(name + ' = SourceRelativeWorldPosition(input.worldPosition);', source)
-            reference = re.compile(r'\b' + re.escape(name) + r' = (input\.custom\[\d+\]\.xyz);')
-            source = reference.sub(lambda item: name + ' = SourceRelativeReferencePosition(' + item[1] + ');', source)
+            reference = re.compile(r'\b' + re.escape(name) + r' = (input\.custom\d+\.xyz);')
+            source = reference.sub(lambda item: name + ' = SourceRelativeReferencePosition(input, ' + item[1] + ');', source)
             # The source packs unjittered clip X/Y/W into motion and scene-input varyings.
             for varying in set(re.findall(r'\b(\w+)\.xy / max\(\1\.z,', source)):
-                assignment = re.compile(r'\b' + re.escape(varying) + r' = input\.custom\[\d+\]\.xyz;')
+                assignment = re.compile(r'\b' + re.escape(varying) + r' = input\.custom\d+\.xyz;')
                 source = assignment.sub(varying + ' = mul(SourceRelativeToClip(false), float4(' + name + ', 1)).xyw;', source)
         fields = {0: 'SourceWorldToView()', 1: 'SourceViewToWorld()', 2: 'SourceViewToClip()', 3: 'SourceClipToView()',
                   4: 'SourceWorldToClip(true)', 5: 'SourceRelativeToClip(true)', 6: 'SourceClipToWorld(true)',

@@ -1,5 +1,5 @@
 #include "mikupch.h"
-#include "Rendering/ShaderCompiler/ShaderCompilerModule.h"
+#include "Rendering/ShaderCompiler/ShaderCompiler.h"
 #include "SurfaceShaderReflection.h"
 #include <windows.h>
 #include <wrl.h>
@@ -187,9 +187,8 @@ namespace MIKU
         if (!impl->MakeSourceBlob(translationUnit, wrapper, error)) { return false; }
         const fs::path& source = impl->input.sourceFile;
         const fs::path folder = source.parent_path();
-        const fs::path publicHeaders = impl->includes / "Public";
         const wchar_t* args[] = {L"-T", impl->profile.c_str(), L"-HV", L"2021",
-            L"-I", impl->includes.c_str(), L"-I", publicHeaders.c_str(), L"-I", folder.c_str()};
+            L"-I", impl->includes.c_str(), L"-I", folder.c_str()};
         ComPtr<SourceIncludes> handler = Microsoft::WRL::Make<SourceIncludes>(impl->library.Get(), impl->input.sourceRoot,
             impl->includes, source, sourceOverride, sourceDependencies);
         ComPtr<IDxcOperationResult> result;

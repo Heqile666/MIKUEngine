@@ -1,6 +1,6 @@
 #include "LoadingOverlay.h"
 #include "WindowSystem.h"
-#include "Foundation/IO/Unicode.h"
+#include "Foundation/Text/Unicode.h"
 #include "Foundation/Log/Log.h"
 #define NOMINMAX
 #include <Windows.h>

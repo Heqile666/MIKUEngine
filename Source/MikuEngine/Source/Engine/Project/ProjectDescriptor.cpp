@@ -67,7 +67,7 @@ namespace MIKU
         return fs::is_regular_file(modern, ec) ? modern : path;
     }
 
-    std::optional<ProjectDescriptor> ProjectDescriptor::Load(const fs::path& descriptorFile, std::string* error)
+    std::optional<ProjectDescriptor> ProjectDescriptor::ReadMetadata(const fs::path& descriptorFile, std::string* error)
     {
         if (error) { error->clear(); }
         std::error_code ec;
@@ -102,8 +102,16 @@ namespace MIKU
         { return Failure(prefix + "editorStartupMap must be inside Content", error); }
         if (!fs::is_directory(result.contentDirectory, ec))
         { return Failure("Project content directory is unavailable: " + result.contentDirectory.u8string(), error); }
-        if (!fs::is_regular_file(result.editorStartupMap, ec))
-        { return Failure("Project startup map is unavailable: " + result.editorStartupMap.u8string(), error); }
+        return result;
+    }
+
+    std::optional<ProjectDescriptor> ProjectDescriptor::Load(const fs::path& descriptorFile, std::string* error)
+    {
+        Project result = ReadMetadata(descriptorFile, error);
+        if (!result) { return std::nullopt; }
+        std::error_code ec;
+        if (!fs::is_regular_file(result->editorStartupMap, ec))
+        { return Failure("Project startup map is unavailable: " + result->editorStartupMap.u8string(), error); }
         return result;
     }
 
@@ -120,7 +128,7 @@ namespace MIKU
             Project owner;
             for (const fs::path& candidate : candidates)
             {
-                Project project = Load(candidate, error);
+                Project project = ReadMetadata(candidate, error);
                 if (!project) { return std::nullopt; }
                 const fs::path content = fs::canonical(project->contentDirectory, ec);
                 if (ec) { return Failure("Cannot resolve " + project->contentDirectory.u8string() + ": " + ec.message(), error); }

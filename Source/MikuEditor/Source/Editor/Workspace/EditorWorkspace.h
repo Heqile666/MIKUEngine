@@ -1,13 +1,18 @@
 #pragma once
-#include "Editor/Scene/ScenePanels.h"
+#include "Editor/Document/EditorDocumentCommands.h"
 #include "EditorShortcuts.h"
 #include "WorkspacePanels.h"
 #include <cstdint>
 #include <filesystem>
 #include <optional>
+#include <string>
+#include <vector>
 
 namespace MIKU
 {
+    class EntityRegistry;
+    class ScenePanels;
+
     enum class FrameTarget { None, Scene, Selection };
     enum class PlaceShape { None, Cube, Sphere, Plane };
     enum class WorkspaceTool { None, NewProject, OpenProject, RecentProjects, ProjectSettings, Preferences, OutputLog, SaveLayout, LoadLayout, CaptureViewport, CaptureEditor, ShowAssetViewer, BrowseCurrentScene, ToggleContentDrawer, DockContentBrowser, ResetLayout, Animation, OpenRenderDocBread, LaunchRenderDocBreadStandalone };

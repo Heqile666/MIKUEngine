@@ -9716,9 +9716,12 @@
         "roughnessFactor": 1
       },
       "extras": {
-        "mikuShader": "../../Shaders/Toon.shader",
+        "mikuShader": "Shaders/Skin.shader",
         "mikuSurface": {
-          "rampTexture": "Shaders/Ramps/skin.png"
+          "parameters": {
+            "ToonRamp": "Shaders/Ramps/skin.png",
+            "UseRamp": 1
+          }
         }
       }
     },
@@ -9817,11 +9820,14 @@
         "roughnessFactor": 1
       },
       "extras": {
-        "mikuShader": "../../Shaders/Toon.shader",
+        "mikuShader": "Shaders/Hair.shader",
         "mikuSurface": {
-          "rampTexture": "Shaders/Ramps/hair.png",
-          "sphereTexture": "Shaders/SphereMaps/hair.png",
-          "sphereMode": "add"
+          "parameters": {
+            "ToonRamp": "Shaders/Ramps/hair.png",
+            "UseRamp": 1,
+            "SphereMap": "Shaders/SphereMaps/hair.png",
+            "SphereMode": 2
+          }
         }
       }
     },
@@ -9844,9 +9850,12 @@
         "roughnessFactor": 1
       },
       "extras": {
-        "mikuShader": "../../Shaders/Toon.shader",
+        "mikuShader": "Shaders/DarkFabric.shader",
         "mikuSurface": {
-          "rampTexture": "Shaders/Ramps/B.png"
+          "parameters": {
+            "ToonRamp": "Shaders/Ramps/B.png",
+            "UseRamp": 1
+          }
         }
       }
     },
@@ -9869,9 +9878,12 @@
         "roughnessFactor": 1
       },
       "extras": {
-        "mikuShader": "../../Shaders/Toon.shader",
+        "mikuShader": "Shaders/CrimsonFabric.shader",
         "mikuSurface": {
-          "rampTexture": "Shaders/Ramps/R.png"
+          "parameters": {
+            "ToonRamp": "Shaders/Ramps/R.png",
+            "UseRamp": 1
+          }
         }
       }
     },
@@ -9894,9 +9906,12 @@
         "roughnessFactor": 1
       },
       "extras": {
-        "mikuShader": "../../Shaders/Toon.shader",
+        "mikuShader": "Shaders/CrimsonFabric.shader",
         "mikuSurface": {
-          "rampTexture": "Shaders/Ramps/R.png"
+          "parameters": {
+            "ToonRamp": "Shaders/Ramps/R.png",
+            "UseRamp": 1
+          }
         }
       }
     },
@@ -9919,9 +9934,12 @@
         "roughnessFactor": 1
       },
       "extras": {
-        "mikuShader": "../../Shaders/Toon.shader",
+        "mikuShader": "Shaders/WhiteFabric.shader",
         "mikuSurface": {
-          "rampTexture": "Shaders/Ramps/W.png"
+          "parameters": {
+            "ToonRamp": "Shaders/Ramps/W.png",
+            "UseRamp": 1
+          }
         }
       }
     },
@@ -9944,10 +9962,12 @@
         "roughnessFactor": 1
       },
       "extras": {
-        "mikuShader": "../../Shaders/Lit.shader",
+        "mikuShader": "Shaders/Flowers.shader",
         "mikuSurface": {
-          "sphereTexture": "Shaders/SphereMaps/flower.png",
-          "sphereMode": "add"
+          "parameters": {
+            "SphereMap": "Shaders/SphereMaps/flower.png",
+            "SphereMode": 2
+          }
         }
       }
     },

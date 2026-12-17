@@ -2,7 +2,7 @@
 #include "Editor/ContentBrowser/AssetBrowser.h"
 #include "Framework/UI/BoneDisplayName.h"
 #include "Editor/Document/EditorSceneDocument.h"
-#include "Engine/Scene/World.h"
+#include "Engine/World/World.h"
 #include <imgui.h>
 #include <algorithm>
 #include <cmath>
