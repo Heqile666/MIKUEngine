@@ -208,6 +208,24 @@ foreach ($binding in $draw.psres) {
 
 [RenderSurfaceLayers](../Source/MikuEngine/Source/Rendering/Renderer/Passes/BasePass.cpp) 先在主场景按等深测试写入局部光与探针项，再将独立颜色和深度模板分别清为 (0, 0, 0, 1) 与 (0, 0)。[合成着色器](../Source/MikuEngine/Shaders/ScreenPass/SurfaceLayer.hlsl) 用整数像素坐标读颜色和深度，并输出 SV_Depth。灰姑娘 E10336、菲斯 E9173 对应的管线要求等深且主模板与 8 按位与的结果非零。RGB 相加，主场景 Alpha、深度和模板不变。
 
+### 灰姑娘刘海的两处暖色
+
+在 E10324 回放中单独关闭 [Bangs.hlsl](../Projects/HatsuneMiku/Content/Characters/Cinderella/Shaders/Generated/Bangs.hlsl) 的边缘光和发束亮纹，分别测量颜色变化。以下坐标以 1707 × 960 视口左上角为原点，数值是混合后线性红通道的增量。
+
+- 鼻梁前的刘海在 (1097, 246)、(1100, 253) 的边缘光贡献分别为 0.1226、0.1069。两点的 `CoverageMap.a` 为零。主场景另有局部光照，其中环境探针分别贡献 0.0092、0.0093。固定投影和姿势切换五个深度采样相位时，两点的着色结果不变。
+- 画面右侧眼角的发梢在 (1139, 265)、(1140, 269) 的亮纹贡献分别为 0.0466、0.0493，边缘光贡献为零。亮纹来自 `CoverageMap.a × StreakGradient.rgb × (8, 1.54, 0.4)`。这两点的亮纹在引擎和原帧中逐位一致。
+
+用原帧 E11459 的输入逐项替换 [TemporalUpscalePS](../Source/MikuEngine/Shaders/PostProcess/TemporalAA.hlsl) 的同一项，保留其余输入及后处理。对比原帧 E11649 和引擎 E1763 的最终颜色，下表为 0–255 范围内的 sRGB 平均绝对误差。
+
+| 诊断回放 | 鼻梁前刘海（1497 像素） | 眼角发梢（509 像素） |
+| --- | ---: | ---: |
+| 引擎原样 | 4.61 | 4.34 |
+| 仅换 t0 本帧颜色 | 4.61 | 4.34 |
+| 仅换 t2 运动向量 | 4.61 | 4.34 |
+| 仅换 t4 历史颜色 | 0.45 | 0.49 |
+
+这两处的主要偏差已存在于传入的历史颜色。运动测试将上一帧姿势保持 23 帧后切到当前姿势。单份截帧保留了历史颜色和相邻两帧的位置，无法据此还原更早的连续姿势和受光过程。历史替换只用于 RenderDoc 诊断。对比图和逐点数据见本机 `Build/Evidence/CharacterMigration/FringeColor/Compare.html` 和 `Results.json`。
+
 ### 发缘与头饰遮挡
 
 [PortraitOutline.hlsli](../Projects/HatsuneMiku/Content/Shaders/Surfaces/Portrait/PortraitOutline.hlsli) 按原顶点程序从外扩前的裁剪坐标 W 读取透视深度。正交视图从 Z 逆投影。切平面宽度先乘顶点权重，再按半视场角、距离与衰减缩放。引擎保留顶点工厂的预合成变换，把方向偏移以 W = 0 加到裁剪位置。两套材质共用这条路径。
