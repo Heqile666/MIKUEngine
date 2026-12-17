@@ -137,9 +137,11 @@ bool CaptureEditorDetails(std::string projectFile, std::string output, bool prev
     { return Failed("show Details on main viewport"); }
 
     const ImGuiID mesh = ImHashData(&actor, sizeof(actor), details->ID);
-    const ImGuiID shaders = ImHashStr("Shaders", 0, ImHashStr("Details categories", 0, mesh));
-    const ImGuiID bodyScope = ImHashStr("Body", 0, mesh);
-    const ImGuiID body = ImHashStr("##MeshSlot", 0, bodyScope);
+    const ImGuiID meshCategory = ImHashStr("Mesh", 0, ImHashStr("Details categories", 0, mesh));
+    constexpr int bodySection = 0;
+    const ImGuiID model = ImHashStr("Characters/BreathYou/BreathYou-Skeletal.gltf", 0, mesh);
+    const ImGuiID row = ImHashStr("Batch properties", 0, ImHashData(&bodySection, sizeof(bodySection), model));
+    const ImGuiID body = ImHashStr("##MeshBatch", 0, row);
     const auto activate = [&](ImGuiID control)
     {
         ImGui::SetFocusID(control, details);
@@ -148,12 +150,10 @@ bool CaptureEditorDetails(std::string projectFile, std::string output, bool prev
         ImGui::ActivateItemByID(control);
         return advance(2);
     };
-    if (!activate(shaders)) { return Failed("select Shaders category"); }
-    if (!activate(body) || !details->StateStorage.GetInt(body)) { return Failed("expand Body slot"); }
+    if (!activate(meshCategory)) { return Failed("select Mesh category"); }
+    if (!activate(body) || !details->StateStorage.GetInt(body)) { return Failed("expand Body batch #0"); }
     if (previewBatch)
     {
-        constexpr int firstBatch = 0;
-        const ImGuiID row = ImHashData(&firstBatch, sizeof(firstBatch), ImHashStr("Mesh batches", 0, bodyScope));
         if (!activate(ImHashStr("##ViewBatch", 0, row)) || !advance(3)) { return Failed("open Body batch #0"); }
         ImGuiWindow* viewer = ImGui::FindWindowByName("Asset Viewer");
         if (!viewer || !viewer->DockTabIsVisible || viewer->Viewport != ImGui::GetMainViewport())

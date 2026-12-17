@@ -96,7 +96,9 @@ Premake 分别生成 `MikuFoundation`、`MikuRendering`、`MikuEngine` 和 `Miku
 
 ## 静态网格、骨骼网格与材质槽
 
-一个放入世界的模型有一个实体和一份 Transform。刚体几何使用 StaticMeshComponent，带 skin 的 glTF 或 GLB 使用 SkeletalMeshComponent。两者共享 MeshComponent 的资产引用和实例材质设置。一个网格资产可以包含多个绘制 Section，每段引用一个导入材质槽，多个段可以共享同一槽。编辑器在 Details 中显示有几何使用的材质槽。旧存档中显式指定的单段实例沿用原索引。
+一个放入世界的模型有一个实体和一份 Transform。刚体几何使用 StaticMeshComponent，带 skin 的 glTF 或 GLB 使用 SkeletalMeshComponent。两者共享 MeshComponent 的资产引用和实例材质设置。一个网格资产可以包含多个绘制 Section，每段引用一个导入材质槽，多个段可以共享同一槽。旧存档中显式指定的单段实例沿用原索引。
+
+在 Details 的网格组件下，**Mesh Batches** 列出当前渲染代理的绘制批次。每个批次可单独预览。同一组件中引用同一材质槽的批次共享可见性、Shader、参数和贴图。
 
 源资产提供几何、材质默认值、骨骼层级与逆绑定矩阵。每个骨骼实例独立保存相对参考姿势的局部旋转。当前支持单个 glTF skin 和每顶点最多四个影响。场景保存资产引用、材质覆盖和局部姿势。
 

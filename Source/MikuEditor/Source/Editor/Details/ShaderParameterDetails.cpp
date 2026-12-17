@@ -3,6 +3,7 @@
 #include "InspectorProperties.h"
 #include "Framework/UI/AssetDragDrop.h"
 #include "Framework/UI/AssetFileKind.h"
+#include "Framework/UI/EditorTheme.h"
 #include "Rendering/Shader/Shader.h"
 #include <imgui_internal.h>
 #include <misc/cpp/imgui_stdlib.h>
@@ -339,6 +340,7 @@ namespace MIKU::Inspector
         const ShaderParameterLayout* layout = assets.layouts && !shader.empty() ? assets.layouts(shader) : nullptr;
         if (!layout || targets.empty()) { return; }
         bool expanded = true;
+        float labelIndent = 0.f;
         const std::string* pendingGroup = nullptr;
         for (const ShaderParameter& parameter : layout->parameters)
         {
@@ -348,10 +350,17 @@ namespace MIKU::Inspector
             {
                 ImGui::TableNextRow();
                 ImGui::TableSetColumnIndex(0);
+                ImGui::TableSetBgColor(ImGuiTableBgTarget_RowBg0, ImGui::GetColorU32(ImGuiCol_TableHeaderBg, .65f));
                 ImGui::PushID(parameter.name.c_str());
+                ImGui::PushFont(GetEditorHeadingFont(), 0.f);
                 expanded = ImGui::TreeNodeEx(pendingGroup->c_str(), ImGuiTreeNodeFlags_SpanAllColumns |
-                    ImGuiTreeNodeFlags_NoTreePushOnOpen | ImGuiTreeNodeFlags_DefaultOpen | ImGuiTreeNodeFlags_Framed);
+                    ImGuiTreeNodeFlags_LabelSpanAllColumns | ImGuiTreeNodeFlags_NoTreePushOnOpen |
+                    ImGuiTreeNodeFlags_DefaultOpen | ImGuiTreeNodeFlags_FramePadding);
+                ImGui::PopFont();
                 ImGui::PopID();
+                // Give the indent back to the label first when the Details dock gets narrow.
+                labelIndent = std::clamp(ImGui::GetContentRegionAvail().x - 7.f * ImGui::GetFontSize(),
+                                         0.f, ImGui::GetTreeNodeToLabelSpacing());
                 pendingGroup = nullptr;
             }
             if (!expanded) { continue; }
@@ -376,8 +385,10 @@ namespace MIKU::Inspector
                 mixedOrigin |= isTexture && origin != TextureOrigin(resolved, parameter, imported);
             }
 
+            if (labelIndent > 0.f) { ImGui::Indent(labelIndent); }
             DrawParameter(assets, parameter, effective, hasOverride, mixed, mixedOrigin ? "Mixed sources" : origin,
                           ShaderTarget::Surface, targets, slot, shader, pending);
+            if (labelIndent > 0.f) { ImGui::Unindent(labelIndent); }
         }
     }
 }

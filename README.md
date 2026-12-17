@@ -107,14 +107,14 @@ Debug 构建会把仓库提供的 `glfw3.dll` 放在可执行文件旁，Release
 - **Viewport** 工具栏左侧是变换、坐标空间和吸附，右侧可切换相机、投影、着色模式和显示选项。相机下拉框显示当前视角，示例中可选 **Portrait** 面部近景或 **Three-quarter** 侧前方全身取景。从场景相机开始导航时，编辑器沿用当前取景并切回编辑相机，地图中的相机参数保持不变。键鼠操作见下方[视口操作](#视口操作)。
 - 底部状态栏的 **DC** 是上一帧提交的 Draw Call 总数，包含场景、资源预览和编辑器 UI。旁边的 **Viewport** 单列主视口的场景、背景与网格线绘制。每次实例化绘制计一次，间接绘制按其中的绘制条数计数。
 - **方向光和聚光灯**的黄色箭头表示光线传播方向。在 Details 里编辑 **Aim direction (world)** 会更新灯的旋转。视口切到 **Local** 时，蓝色 Z 轴沿光线方向；**World** 模式保留世界轴。
-- **Outliner / Details** 支持多选、复制粘贴、文件夹、父子挂接、组件属性和可见性编辑。可按组件类别筛选属性。Transform 的 Location、Rotation、Scale 分行显示，各行可独立恢复默认值。收起网格组件后，Surface Shaders 中的槽位仍可单独编辑。
+- **Outliner / Details** 支持多选、复制粘贴、文件夹、父子挂接、组件属性和可见性编辑。可按组件类别筛选属性。Transform 的 Location、Rotation、Scale 分行显示，各行可独立恢复默认值。在 **All** 或 **Mesh** 中展开网格组件可查看 **Mesh Batches**，收起组件时批次列表也一起收起。
 - **Content Browser** 双击地图或选中后按 Enter 可直接打开场景。有未保存的修改时，可选择保存、放弃或取消。要查看地图文件内容，右键选择 **Open in Asset Viewer**。路径栏可创建或导入资源，搜索栏旁的 **Filters** 可筛选类型或收藏。在 **View settings → Thumbnail size** 中可调整缩略图大小，编辑器会记住设置。网格缩略图使用统一的预览 Shader 和灯光，骨骼网格以参考姿势显示。在 **Details → Model** 中，单击缩略图可在内容浏览器中定位并选中模型文件，双击可打开模型预览。模型可从资源浏览器拖入视口，或在查看器中添加到场景。
 - 在 **Content Browser** 中右键文件或文件夹，选择 **Show in File Explorer** 可在 Windows 资源管理器的上一级目录中定位它。如果 Windows 拒绝请求，诊断会显示在内容浏览器和 Output Log。右键文件可用 **Copy folder path** 复制所在目录，也可复制文件的绝对路径或相对 Content 的路径。在资源区空白处右键可导入资源、新建文件夹或 Shader。
 - 内容浏览器支持目录后退和前进。默认快捷键为 **F2** 重命名、**Ctrl+D** 复制到同目录、**Delete** 打开删除确认、**F5** 刷新文件列表。
 - 按 **Ctrl+Space** 或点底栏的 **Content Drawer** 打开资源抽屉。拖动面板分隔线时抽屉保持打开，按 **Esc** 或点回视口可收起。拖动抽屉标题或选择 **Dock in Layout** 可将它固定为 **Content Browser**，继续使用同一目录、筛选和选中项。内容浏览器和 **Output Log** 默认共用底部标签栏。将标签拖到面板中心可合并，拖到边缘可左右或上下分栏，拖出主窗口可作为独立窗口放到另一块显示器。编辑器会按项目记住固定面板的布局。
 - 底栏的 **Output Log** 可查看日志、筛选级别和输入编辑器命令。主工具栏可撤销、重做，保存按钮旁的文件夹图标可定位当前场景。选中模型后按 **Ctrl+B** 可定位模型资源。在视口按 **G** 可隐藏编辑辅助线和图标，便于观察材质，再按一次恢复。
-- 从 **Content Browser** 把表面 Shader（`.hlsl` 或 `.shader`）拖到视口中的网格，或拖到 **Details → Surface Shaders** 的指定部位。在 Lit 视图里可调节实例参数，支持撤销、重做、恢复默认值和场景保存。示例角色使用的原作贴图见 [Breath You 的 Shader 目录](Projects/HatsuneMiku/Content/Characters/BreathYou/Shaders)。
-- Outliner 中每个 Actor 占一行。Details 的 **Static Mesh** 或 **Skeletal Mesh** 取决于模型是否带 glTF skin。网格槽沿用源模型的材质名，往槽上拖入 Shader 只影响这个实例对应的部位。骨骼组件还可编辑骨骼的局部旋转，姿势随场景保存。
+- 从 **Content Browser** 把表面 Shader（`.hlsl` 或 `.shader`）拖到视口中的网格，或拖到 **Mesh Batches** 中目标批次右侧的 Shader 选择框。在 Lit 视图里可调节实例参数，支持撤销、重做、恢复默认值和场景保存。示例角色使用的原作贴图见 [Breath You 的 Shader 目录](Projects/HatsuneMiku/Content/Characters/BreathYou/Shaders)。
+- Outliner 中每个 Actor 占一行。Details 的 **Static Mesh** 或 **Skeletal Mesh** 取决于模型是否带 glTF skin。批次标题中的槽名沿用源模型的材质名。修改 Shader 会影响该组件中共用这个槽的所有批次。骨骼组件还可编辑骨骼的局部旋转，姿势随场景保存。
 - **World Settings**　在 Outliner 中点击 **Persistent Level**，设置打开地图时使用的默认相机。
 - **World Environment**　从 **Add entity → World Environment** 创建环境，或直接选中莱万汀地图中的 **Studio environment**。可设置场景颜色格式、清屏颜色、阴影遮罩和屏幕空间光照。按关卡顺序使用第一个可见环境。没有可见环境时，引擎自动选择场景颜色格式并跳过这两个自定义阶段。
 - **胶囊遮蔽**　选中角色，在 **Mesh → Occlusion capsules** 中添加或编辑局部胶囊。场景光照程序负责计算遮蔽。移动、复制、隐藏网格或关闭 **Cast shadows** 时同步更新。选中 **Character key** 可单独调整方向光的 **Shadow filter radius**。
@@ -226,19 +226,23 @@ Debug 构建会把仓库提供的 `glfw3.dll` 放在可执行文件旁，Release
 
 ## 模型 Shader 资源
 
-在 **Details → Shaders → Surface Shaders** 中展开材质槽。**Mesh Batches** 列出该槽在当前组件中对应的批次。批次编号从 0 开始，跟随最近一次场景同步的结果。隐藏槽位后编号可能变化。单击批次缩略图或 **View**，可在 **Asset Viewer** 中单独查看该批次，拖动旋转、滚轮缩放，也可以切换 Lit、Unlit 和 Wireframe。此操作不会修改场景中的模型或可见性。
+选中模型，在 **Details** 中选择 **Mesh** 或 **All**。展开 **Static Mesh** 或 **Skeletal Mesh** 组件，打开 **Mesh Batches**。每个批次单独显示为 **Batch #N · 槽名**。无需展开批次即可在行右侧选择或拖入 Shader。展开后可查看 **Preview** 和 **Pass state**，设置 **Visible**，编辑 **Shader parameters** 和 **Textures**。
+
+批次编号从 0 开始，取自组件最近一次同步的渲染代理。同一组件中使用同一材质槽的批次共享可见性、Shader、参数和贴图。取消勾选 **Visible** 会隐藏使用该槽的所有批次，其他批次的编号也可能变化。隐藏或尚未同步的槽仍可编辑，暂时无法预览。要恢复隐藏的批次，重新勾选该槽的 **Visible**。
+
+单击 **Preview** 中的缩略图或 **View**，可在 **Asset Viewer** 中单独查看该批次，拖动旋转、滚轮缩放，也可以切换 Lit、Unlit 和 Wireframe。此操作不会修改场景中的模型或可见性。
 
 带 `ByteAddressBuffer` 参数的 Shader 可以使用项目内的 `.buffer` 文件。文件保存原始二进制数据，长度须为正、能按 4 字节分组，且不超过 32 位无符号字节数。将文件导入内容浏览器后，拖到对应参数或在下拉列表中搜索。**Zero buffer** 显式使用零值缓冲，**Reset to Default** 恢复继承值。选中资源后可用 **Reimport** 更新 GPU 数据。编辑器会拒绝把图片拖到缓冲区字段。
 
-从项目的 **Content → Shaders → Surfaces** 把 **Dissolve** 放到 **Details → Surface Shaders** 的 Hair 槽。在 Lit 视图中拖动 **Progress** 查看头发的溶解效果，给 **Mask** 选择贴图可以控制局部溶解，**Edge color** 控制边缘颜色。也可以把同一文件拖到视口中的网格。每个实例和槽可独立编辑、复位，场景以项目相对路径保存 Shader 和纹理引用。[Dissolve.hlsl 完整示例](Projects/HatsuneMiku/Content/Shaders/Surfaces/Dissolve.hlsl)
+在 **Mesh Batches** 中找到使用 **Hair** 槽的批次，从项目的 **Content → Shaders → Surfaces** 把 **Dissolve** 拖到该行右侧。展开批次的 **Shader parameters**，在 Lit 视图中拖动 **Progress** 查看头发的溶解效果，给 **Mask** 选择贴图可以控制局部溶解，**Edge color** 控制边缘颜色。也可以把同一文件拖到视口中的网格。每个实例和槽可独立编辑、复位，场景以项目相对路径保存 Shader 和纹理引用。[Dissolve.hlsl 完整示例](Projects/HatsuneMiku/Content/Shaders/Surfaces/Dissolve.hlsl)
 
-展开网格槽的 **Model textures**，点击文件名下拉框或右击缩略图可搜索替换贴图。候选项显示目录，悬停可放大预览。也可从内容抽屉直接拖入，或先选中贴图再点击属性旁的左箭头。比如把新的肤色贴图赋给 **Body → Base color**，只会改到选中实例的 Body 槽。清空通道会移除该处的采样图，恢复默认会重新使用模型导入的贴图。场景按网格槽保存底色覆盖及具名 Shader 参数，支持撤销、重做和保存重开。
+展开批次的 **Textures**，点击文件名下拉框或右击缩略图可搜索替换贴图。候选项显示目录，悬停可放大预览。也可从内容抽屉直接拖入，或先选中贴图再点击属性旁的左箭头。比如在使用 **Body** 槽的批次中给 **Textures → Base color** 指定新的肤色贴图，只会改到选中实例的 Body 槽。清空通道会移除该处的采样图，恢复默认会重新使用模型导入的贴图。场景按网格槽保存底色覆盖及具名 Shader 参数，支持撤销、重做和保存重开。
 
 单击贴图缩略图可在内容浏览器中定位资源，嵌入图片会定位到源模型。双击缩略图可在 **Asset Viewer** 中查看原图，滚轮以指针位置为中心缩放，双击图像切换适应窗口与原始尺寸。Shader 声明的纹理参数同样支持选图、拖入和恢复继承值。Dissolve 的 Mask 默认是纯白。
 
-网格槽直接显示当前 Shader 的资源名，如 **Lit**、**Toon**、**Dissolve**。悬停名称或缩略图可查看来源，有项目文件时也会显示完整的项目相对路径。点击放大镜可在内容浏览器定位文件。要更换 Shader，可从内容浏览器拖入或在下拉框中选择。单独给槽赋值后，右侧会出现 **Reset to Default** 箭头，点击即可恢复继承。槽先继承组件的 **Model-wide shader override**，其次使用网格资产指定的 Shader，两者都未指定时使用引擎内置的 Lit。
+批次行右侧显示当前 Shader 名称，如 **Lit**、**Toon**、**Dissolve**。悬停名称或缩略图可查看来源，有项目文件时也会显示完整的项目相对路径。点击放大镜可在内容浏览器定位文件。要更换 Shader，可从内容浏览器拖入或在下拉框中选择。单独给槽赋值后，右侧会出现 **Reset to Default** 箭头。点击后恢复网格资产为该槽指定的 Shader，资产未指定时使用引擎内置的 **Lit**。
 
-每个槽的 **Surface parameters** 同时显示内置底色乘数 **Base color tint** 和当前 Shader 声明的参数。使用 `SampleSurface` 的 Shader 会将这个 RGBA 乘数应用到模型底色。
+批次下的 **Shader parameters** 同时显示内置底色乘数 **Base color tint** 和当前 Shader 声明的参数。使用 `SampleSurface` 的 Shader 会将这个 RGBA 乘数应用到模型底色。
 
 | Shader 文件 | 用途 |
 | --- | --- |
@@ -255,7 +259,7 @@ Debug 构建会把仓库提供的 `glfw3.dll` 放在可执行文件旁，Release
 
 在项目 Content 内新建一个 `.hlsl` 文件，在顶层声明可编辑的 `float`、`float2`、`float3`、`float4`、`Texture2D`、`TextureCube`、`Texture3D` 或 `ByteAddressBuffer`。数值初始值是编辑器默认值。纹理以匹配维度的白图回退，原始缓冲以零值回退。声明行末可用 `@range` 指定滑条范围，`@color` 显示 HDR 颜色选择器，`@label` 指定名称。`@group("组名")` 从当前字段开始一组可折叠控件。
 
-把 `Surface` 的 `.hlsl` 拖到视口里的角色上，只会修改命中的槽位。也可以拖到 **Details → Surface Shaders** 下的槽名或 **Shader** 一行。选 **Reset to Default** 恢复该槽的模型默认 Shader，保留手动调整过的参数和贴图。
+把 `Surface` 的 `.hlsl` 拖到视口里的角色上，只会修改命中的槽位。也可以拖到 **Mesh Batches** 中对应批次右侧的 Shader 选择框上，收起批次时也能操作。选 **Reset to Default** 恢复该槽的模型默认 Shader，保留手动调整过的参数和贴图。
 
 要批量替换，先选中网格，再在内容浏览器里右键点击表面 Shader，选择 **Apply to all slots**。该操作会替换所选网格当前使用的每个槽位的 Shader，包括之前单独指定的槽位。之后仍可逐槽编辑。
 
@@ -273,7 +277,7 @@ Debug 构建会把仓库提供的 `glfw3.dll` 放在可执行文件旁，Release
 
 地图使用 `meshTint` 和 `slotOverrides`。旧的 `materialTint` 和 `materialOverrides` 会触发加载错误，以免保存时遗漏旧设置。外部项目迁移时需要改字段名，将跨模型材质引用改成直接的 Shader 和参数，并把通用 Shader 路径从 `Shaders/Materials/` 更新到 `Shaders/Surfaces/`。
 
-选中 Mesh，在对应槽的 **Surface parameters** 调整数值或替换纹理，点 **Reset** 恢复继承值，保存地图可保留该槽的编辑。常用字段可放在只含声明的 `.hlsli` 中，在入口顶层使用 `#include "MyParameters.hlsli" // @parameters`。该标记只用于直接包含的参数声明，普通函数头文件照常使用 `#include`。
+在 **Mesh Batches** 中展开目标批次，在 **Shader parameters** 调整数值或替换纹理，点 **Reset** 恢复继承值，保存地图可保留该槽的编辑。常用字段可放在只含声明的 `.hlsli` 中，在入口顶层使用 `#include "MyParameters.hlsli" // @parameters`。该标记只用于直接包含的参数声明，普通函数头文件照常使用 `#include`。
 
 单选带网格的 Actor，点击 **Details → Instances**。用 **Add instance** 在组件原点添加一份，或用 **Duplicate** 复制当前实例及其自定义数据。顶部下拉框选择要编辑的实例。新副本与已有实例重叠时，修改 **Location** 即可分开。回到 **All** 后，点击 **Edit 3 instances** 等实例数量按钮可返回编辑页。
 

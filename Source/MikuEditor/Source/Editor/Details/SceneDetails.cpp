@@ -125,13 +125,14 @@ namespace MIKU
 
             template<class T, class Clipboard, class Draw>
             void Inspect(const char* label, Icon icon, std::initializer_list<const char*> names,
-                         Clipboard& clipboard, Draw draw)
+                         Clipboard& clipboard, Draw draw, bool matchesChild = false)
             {
                 T* component = registry.TryGet<T>(primary);
                 if (!component) { return; }
                 const bool match = Matches(label, filter);
-                if (!match && std::none_of(names.begin(), names.end(), [&](const char* field) { return Matches(field, filter); })) { return; }
+                if (!match && !matchesChild && std::none_of(names.begin(), names.end(), [&](const char* field) { return Matches(field, filter); })) { return; }
                 ComponentAction action = ComponentAction::None;
+                if (matchesChild) { ImGui::SetNextItemStorageID(ImHashStr("Filtered", 0, ImGui::GetID(label))); }
                 const bool open = Section(label, icon, action, !std::is_same_v<T, TransformComponent>, std::holds_alternative<T>(clipboard));
                 if (action == ComponentAction::Copy) { clipboard = *component; }
                 if (action == ComponentAction::Remove)
@@ -198,7 +199,7 @@ namespace MIKU
         struct CategoryButton { DetailsCategory category; const char* label; bool available; };
         const CategoryButton buttons[] = {
             {DetailsCategory::All, "All", true}, {DetailsCategory::Transform, "Transform", registry.TryGet<TransformComponent>(entity) != nullptr},
-            {DetailsCategory::Mesh, "Mesh", hasMesh}, {DetailsCategory::Shaders, "Shaders", hasMesh},
+            {DetailsCategory::Mesh, "Mesh", hasMesh},
             {DetailsCategory::Instances, "Instances", hasMesh && singleSelection},
             {DetailsCategory::Environment, "Environment", registry.TryGet<WorldEnvironmentComponent>(entity) != nullptr},
             {DetailsCategory::PostProcess, "Post Process", registry.TryGet<PostProcessVolumeComponent>(entity) != nullptr},
@@ -230,8 +231,8 @@ namespace MIKU
             { ImGui::SameLine(0.f, gap); }
             ImGui::PushStyleColor(ImGuiCol_Button, style.Colors[detailsCategory == button.category ? ImGuiCol_HeaderActive : ImGuiCol_Button]);
             if (ImGui::Button(button.label)) { detailsCategory = button.category; }
-            if (button.category == DetailsCategory::Shaders)
-            { ImGui::SetItemTooltip("Edit surface shaders and parameters by mesh slot."); }
+            if (button.category == DetailsCategory::Mesh)
+            { ImGui::SetItemTooltip("Edit the model, mesh batches and shader parameters."); }
             if (button.category == DetailsCategory::Instances)
             { ImGui::SetItemTooltip("Place copies of this mesh and edit their local transforms and shader data."); }
             ImGui::PopStyleColor();
@@ -308,41 +309,41 @@ namespace MIKU
         }
         if (all || detailsCategory == DetailsCategory::Mesh)
         {
+            const auto* mesh = registry.GetMesh(selected);
+            const bool matchesBatch = mesh && !propertyFilter.empty() &&
+                Inspector::MatchesMeshBatches(*mesh, models, assets.primitive, propertyFilter);
             const auto drawComponent = [&](auto& typed)
             {
                 InspectorGroup<MeshComponent> group{typed.registry, typed.targets, typed.primary, typed.edited, typed.filter, typed.matchesSection};
                 if (DrawMeshDetails(group, models, pendingMesh, selectedBone, assets))
                 { detailsCategory = DetailsCategory::Instances; }
+                if (const auto* skeletal = registry.TryGet<SkeletalMeshComponent>(selected);
+                    skeletal && targets.size() == 1 && group.Shows("Animation") && BeginProperties("Animation properties"))
+                {
+                    Property("Animation");
+                    const std::string label = skeletal->animationClip.empty() ? "Edit animation..." :
+                        std::filesystem::u8path(skeletal->animationClip).stem().u8string();
+                    if (ImGui::Button((label + "###OpenAnimation").c_str(), {-1.f, 0.f})) { animationTarget = selected; }
+                    const std::string droppedClip = AcceptAssetDrop(AnimationAssetPayloadType);
+                    if (!droppedClip.empty()) { animationTarget = selected; animationDrop = droppedClip; }
+                    ImGui::SetItemTooltip("Open the animation editor, or drop an animation clip here");
+                    ImGui::EndTable();
+                }
+                Inspector::DrawMeshBatches(group, models, assets, pendingShader, pendingParameter, pendingTexture);
             };
-            props.Inspect<StaticMeshComponent>("Static Mesh", Icon::Mesh, {"Model", "Source section", "Cast shadows", "Shadow only", "Occlusion capsules", "Mesh tint", "Vertex attributes", "Primitive data", "Instances", "Particle emitter"}, propertyClipboard, drawComponent);
-            props.Inspect<SkeletalMeshComponent>("Skeletal Mesh", Icon::SkeletalMesh, {"Model", "Source section", "Cast shadows", "Shadow only", "Occlusion capsules", "Mesh tint", "Vertex attributes", "Primitive data", "Instances", "Particle emitter", "Bone pose", "Rotation"}, propertyClipboard, drawComponent);
-            if (const SkeletalMeshComponent* skeletal = registry.TryGet<SkeletalMeshComponent>(selected);
-                skeletal && targets.size() == 1 && Matches("Animation", propertyFilter) && BeginProperties("Animation properties"))
-            {
-                Property("Animation");
-                const std::string label = skeletal->animationClip.empty() ? "Edit animation..." :
-                    std::filesystem::u8path(skeletal->animationClip).stem().u8string();
-                if (ImGui::Button((label + "###OpenAnimation").c_str(), {-1.f, 0.f})) { animationTarget = selected; }
-                const std::string droppedClip = AcceptAssetDrop(AnimationAssetPayloadType);
-                if (!droppedClip.empty()) { animationTarget = selected; animationDrop = droppedClip; }
-                ImGui::SetItemTooltip("Open the animation editor, or drop an animation clip here");
-                ImGui::EndTable();
-            }
+            props.Inspect<StaticMeshComponent>("Static Mesh", Icon::Mesh,
+                {"Model", "Source section", "Cast shadows", "Shadow only", "Occlusion capsules", "Mesh tint",
+                 "Vertex attributes", "Primitive data", "Instances", "Particle emitter"}, propertyClipboard, drawComponent, matchesBatch);
+            props.Inspect<SkeletalMeshComponent>("Skeletal Mesh", Icon::SkeletalMesh,
+                {"Model", "Source section", "Cast shadows", "Shadow only", "Occlusion capsules", "Mesh tint",
+                 "Vertex attributes", "Primitive data", "Instances", "Particle emitter", "Bone pose", "Rotation", "Animation"},
+                propertyClipboard, drawComponent, matchesBatch);
         }
         else if (detailsCategory == DetailsCategory::Instances)
         {
             InspectorGroup<MeshComponent> group{registry, targets, *registry.GetMesh(selected), edited, propertyFilter,
                                                Matches("Instances", propertyFilter)};
             Inspector::DrawMeshInstances(group, models, assets);
-        }
-        if (all || detailsCategory == DetailsCategory::Shaders)
-        {
-            if (MeshComponent* mesh = registry.GetMesh(selected))
-            {
-                InspectorGroup<MeshComponent> group{registry, targets, *mesh, edited, propertyFilter,
-                    Matches("Surface Shaders", propertyFilter) || Matches("Mesh slots", propertyFilter)};
-                Inspector::DrawMeshSlots(group, models, assets, pendingShader, pendingParameter, pendingTexture);
-            }
         }
         if (all || detailsCategory == DetailsCategory::Camera)
         {

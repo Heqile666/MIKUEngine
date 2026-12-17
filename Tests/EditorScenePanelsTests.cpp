@@ -72,10 +72,11 @@ namespace
             character.sectionSlots = {0, 1};
             character.sectionAttributes.resize(2);
             if (supplyOffsets) { character.sectionAttributes[1]["ShellOffset"] = 3; }
-            studio.sectionNames = {"Desk", "Lamp", "Lamp trim"};
-            studio.slots = {{"Wood"}, {"Metal"}, {"Unused"}};
+            studio.sectionNames = {"Desk", "Lamp", "Lamp trim", "Outline shell"};
+            studio.slots = {{"Wood"}, {"Metal"}, {"Unused"}, {"Outline"}};
             studio.slots[1].defaultShader = "Shaders/Steel.shader";
-            studio.sectionSlots = {0, 1, 1};
+            studio.slots[3].outlineOnly = true;
+            studio.sectionSlots = {0, 1, 1, 3};
             rigged = character;
             rigged.boneNames = {"Root", "Spine"};
             ShaderParameter mask;
@@ -257,8 +258,10 @@ namespace
             Frame();
             io.AddKeyEvent(ImGuiKey_A, false);
             io.AddKeyEvent(ImGuiMod_Ctrl, false);
-            io.AddInputCharactersUTF8(text);
+            if (*text) { io.AddInputCharactersUTF8(text); }
+            else { io.AddKeyEvent(ImGuiKey_Backspace, true); }
             Frame();
+            if (!*text) { io.AddKeyEvent(ImGuiKey_Backspace, false); }
             io.AddKeyEvent(ImGuiKey_Enter, true);
             Frame();
             io.AddKeyEvent(ImGuiKey_Enter, false);
@@ -728,19 +731,48 @@ int wmain(int argc, wchar_t** argv)
     mesh->sectionIndex = 1; // Simulate an older scene bound to just Hair strands.
     const int meshOwner = static_cast<int>(created);
     const ImGuiID meshScope = ImHashData(&meshOwner, sizeof(meshOwner), inspector->ID);
-    const ImGuiID hairScope = ImHashStr("Hair", 0, meshScope);
+    const auto batchScope = [](ImGuiID owner, const std::string& model, int section) {
+        return ImHashData(&section, sizeof(section), ImHashStr(model.c_str(), 0, owner));
+    };
+    const auto batchControl = [](ImGuiID scope, const char* id) {
+        return ImHashStr(id, 0, ImHashStr("Batch properties", 0, scope));
+    };
+    const ImGuiID hairScope = batchScope(meshScope, mesh->asset, 1);
     const ImGuiID categories = ImHashStr("Details categories", 0, meshScope);
+    const auto checkHidden = [&](ImGuiID id, const char* message) {
+        ui.Frame(inspector, id);
+        Check(!ImGui::GetCurrentContext()->NavIdIsAlive || ImGui::GetCurrentContext()->NavId != id, message);
+    };
+    const ImGuiID hairRow = batchControl(hairScope, "##MeshBatch");
+    ui.ControlCenter(inspector, "##MeshBatch", NullSceneEntity, hairScope, "Batch properties");
+    checkHidden(batchControl(batchScope(meshScope, mesh->asset, 0), "##MeshBatch"),
+                "A section-only mesh exposed another section's batch");
+    checkHidden(ImHashStr("Shaders", 0, categories), "Surface shaders still have a separate component category");
     ui.Click(inspector, "Static Mesh", created);
-    ui.ControlCenter(inspector, "##MeshSlot", NullSceneEntity, hairScope);
+    checkHidden(hairRow, "Collapsing Static Mesh left its batches visible");
+    checkHidden(ImHashStr("Mesh Batches", 0, ImHashStr("Batch headings", 0, meshScope)),
+                "Collapsing Static Mesh left a top-level Mesh Batches section");
+    const auto searchDetails = [&](const char* text) {
+        ui.Click(inspector, "##PropertyFilter", created);
+        ui.ReplaceText(text);
+    };
+    searchDetails("Hair");
+    ui.ControlCenter(inspector, "##MeshBatch", NullSceneEntity, hairScope, "Batch properties");
+    searchDetails("Mesh Batches");
+    ui.ControlCenter(inspector, "##MeshBatch", NullSceneEntity, hairScope, "Batch properties");
+    searchDetails("");
+    checkHidden(hairRow, "Searching for batches changed the component's saved expansion state");
+    ui.Click(inspector, "Mesh", NullSceneEntity, categories);
+    ui.Click(inspector, "Static Mesh", created);
+    ui.ControlCenter(inspector, "##Model", created, 0, "Mesh properties");
+    ui.ControlCenter(inspector, "##MeshBatch", NullSceneEntity, hairScope, "Batch properties");
+    ui.Click(inspector, "Mesh Batches", created, 0, "Batch headings");
+    checkHidden(hairRow, "Collapsing Mesh Batches left a batch active");
+    ui.ControlCenter(inspector, "##Model", created, 0, "Mesh properties");
+    ui.Click(inspector, "Mesh Batches", created, 0, "Batch headings");
     ui.Click(inspector, "Transform", NullSceneEntity, categories);
-    const ImGuiID slotsHeader = ImHashStr("Mesh slots", 0, meshScope);
-    ui.Frame(inspector, slotsHeader);
-    Check(!ImGui::GetCurrentContext()->NavIdIsAlive || ImGui::GetCurrentContext()->NavId != slotsHeader,
-          "Transform category included Surface Shaders");
-    ui.Click(inspector, "Shaders", NullSceneEntity, categories);
-    ui.ControlCenter(inspector, "##MeshSlot", NullSceneEntity, hairScope);
+    checkHidden(hairRow, "Transform category included mesh batches");
     ui.Click(inspector, "All", NullSceneEntity, categories);
-    ui.Click(inspector, "Static Mesh", created);
     ui.Click(inspector, "##OcclusionCapsules", created);
     ui.Click(inspector, "Add capsule", NullSceneEntity, ImHashStr("##OcclusionCapsules", 0, meshScope));
     Check(mesh->occlusionCapsules.size() == 1, "Inspector did not add an occlusion shape to the mesh");
@@ -812,8 +844,8 @@ int wmain(int argc, wchar_t** argv)
     Check(mesh->instances.empty(), "Reset failed to restore the implicit mesh");
     mesh->SetSlotShader("Hair", {});
     ui.Click(inspector, "All", NullSceneEntity, categories);
-    ui.Click(inspector, "##MeshSlot", NullSceneEntity, hairScope);
-    ui.Click(inspector, "##Visible", NullSceneEntity, hairScope, "Slot properties");
+    ui.Click(inspector, "##MeshBatch", NullSceneEntity, hairScope, "Batch properties");
+    ui.Click(inspector, "##Visible", NullSceneEntity, hairScope, "Batch properties");
     Check(!mesh->slotOverrides.at("Hair").visible && mesh->sectionIndex == 1,
           "Editing a material slot changed the selected mesh section");
     ui.Click(inspector, "##Model", created, 0, "Mesh properties");
@@ -883,55 +915,59 @@ int wmain(int argc, wchar_t** argv)
           GetShaderDisplayName("Shaders/Legacy.MIKUSHADER") == "Legacy.MIKUSHADER" &&
           GetShaderDisplayName(std::filesystem::u8path(u8"Shaders/髪.HLSL")) == u8"髪",
           "Shader labels must omit only the asset suffix and preserve the UTF-8 name");
-    const ImGuiID unused = ImHashStr("##MeshSlot", 0, ImHashStr("Unused", 0, meshScope));
-    ui.Frame(inspector, unused);
-    Check(ImGui::GetCurrentContext()->NavId != unused || !ImGui::GetCurrentContext()->NavIdIsAlive,
-          "Details exposed an imported material that no section uses");
-    const ImGuiID metalScope = ImHashStr("Metal", 0, meshScope);
-    const ImGuiID woodScope = ImHashStr("Wood", 0, meshScope);
-    ui.DragAsset("Unregistered model", inspector, "##Shader", NullSceneEntity, "Slot properties", woodScope);
+    const ImGuiID deskScope = batchScope(meshScope, mesh->asset, 0);
+    const ImGuiID lampScope = batchScope(meshScope, mesh->asset, 1);
+    const ImGuiID trimScope = batchScope(meshScope, mesh->asset, 2);
+    checkHidden(batchControl(batchScope(meshScope, mesh->asset, 3), "##MeshBatch"),
+                "Details created an extra batch for an excluded outline shell");
+    for (const char* filter : {"Metal", "Steel"})
+    {
+        searchDetails(filter);
+        ui.ControlCenter(inspector, "##Shader", NullSceneEntity, lampScope, "Batch properties");
+        ui.ControlCenter(inspector, "##Shader", NullSceneEntity, trimScope, "Batch properties");
+        checkHidden(batchControl(deskScope, "##Shader"), "Slot or shader search kept an unrelated batch visible");
+    }
+    searchDetails("");
+    ui.DragAsset("Unregistered model", inspector, "##Shader", NullSceneEntity, "Batch properties", deskScope);
     Check(ui.panels.TakeShaderAssignment().targets.empty(), "Shader slot accepted a mesh payload");
     const std::string idleProperties = ui.ReadHoveredProperties({-1.f, -1.f});
     Check(idleProperties.find("Built into the engine") == std::string::npos &&
           idleProperties.find("Assigned on the mesh asset") == std::string::npos &&
           idleProperties.find("Shaders/Steel.shader") == std::string::npos,
           "The idle inspector displayed shader origin or path outside the tooltip");
-    const ImGuiID woodReset = ImHashStr("##ResetShader", 0, ImHashStr("Slot properties", 0, woodScope));
-    ui.Frame(inspector, woodReset);
-    Check(ImGui::GetCurrentContext()->NavId != woodReset || !ImGui::GetCurrentContext()->NavIdIsAlive,
-          "A default shader slot exposed a reset control without an override");
-    const std::string defaultProperties = ui.ReadHoveredProperties(ui.ControlCenter(inspector, "##Shader", NullSceneEntity, woodScope, "Slot properties"));
+    checkHidden(batchControl(deskScope, "##ResetShader"), "A default batch exposed a reset control without an override");
+    const std::string defaultProperties = ui.ReadHoveredProperties(ui.ControlCenter(inspector, "##Shader", NullSceneEntity, deskScope, "Batch properties"));
     Check(defaultProperties.find("{ Lit }") != std::string::npos && defaultProperties.find("Built into the engine") != std::string::npos,
           "A slot without a shader reference did not identify the engine's Lit fallback");
     ui.opened.clear();
-    ui.DoubleClick(ui.ControlCenter(inspector, "##ShaderPreview", NullSceneEntity, woodScope, "Slot properties"));
+    ui.DoubleClick(ui.ControlCenter(inspector, "##ShaderPreview", NullSceneEntity, deskScope, "Batch properties"));
     Check(ui.opened.empty(), "The engine default opened a project shader file");
     mesh->slotOverrides["Wood"].shaderAsset = "Shaders/Surfaces/Lit.hlsl";
-    ui.Click(inspector, "##BrowseShader", NullSceneEntity, woodScope, "Slot properties");
+    ui.Click(inspector, "##BrowseShader", NullSceneEntity, deskScope, "Batch properties");
     Check(ui.revealed == "Shaders/Surfaces/Lit.hlsl", "A project shader named Lit was confused with the engine fallback");
     mesh->slotOverrides.erase("Wood");
-    const std::string importedProperties = ui.ReadHoveredProperties(ui.ControlCenter(inspector, "##Shader", NullSceneEntity, metalScope, "Slot properties"));
+    const std::string importedProperties = ui.ReadHoveredProperties(ui.ControlCenter(inspector, "##Shader", NullSceneEntity, lampScope, "Batch properties"));
     Check(importedProperties.find("{ Steel }") != std::string::npos && importedProperties.find("Shaders/Steel.shader") != std::string::npos &&
           importedProperties.find("Assigned on the mesh asset") != std::string::npos, "The imported shader reference lost its asset name, path or origin");
-    ui.DragAsset("Toon.hlsl", inspector, "##MeshSlot", NullSceneEntity, nullptr, metalScope);
+    ui.DragAsset("Toon.hlsl", inspector, "##MeshBatch", NullSceneEntity, "Batch properties", lampScope);
     const ShaderAssignment collapsedDrop = ui.panels.TakeShaderAssignment();
     Check(collapsedDrop.slotName == "Metal" && collapsedDrop.targets == std::vector<SceneEntity>{created},
           "Dropping a shader on a collapsed material row missed the named slot");
-    ui.Click(inspector, "##BrowseShader", NullSceneEntity, metalScope, "Slot properties");
+    ui.Click(inspector, "##BrowseShader", NullSceneEntity, lampScope, "Batch properties");
     Check(ui.revealed == "Shaders/Steel.shader", "Locating a collapsed slot lost its imported shader reference");
     ui.assetSelection.open = [&ui](const std::filesystem::path& key) { ui.opened = key; };
-    ui.DoubleClick(ui.ControlCenter(inspector, "##ShaderPreview", NullSceneEntity, metalScope, "Slot properties"));
+    ui.DoubleClick(ui.ControlCenter(inspector, "##ShaderPreview", NullSceneEntity, lampScope, "Batch properties"));
     Check(ui.opened == "Shaders/Steel.shader", "Double-clicking the shader thumbnail did not open the effective asset");
     ui.opened.clear();
     ui.assetSelection.shader = "Shaders/Project.hlsl";
-    ui.Click(inspector, "##UseSelectedShader", NullSceneEntity, metalScope, "Slot properties");
+    ui.Click(inspector, "##UseSelectedShader", NullSceneEntity, lampScope, "Batch properties");
     const ShaderAssignment selectedShader = ui.panels.TakeShaderAssignment();
     Check(selectedShader.asset == "Shaders/Project.hlsl" && selectedShader.slotName == "Metal" &&
           selectedShader.targets == collapsedDrop.targets && selectedShader.MatchesTargets(ui.registry),
           "Using the Content Browser shader from a collapsed slot targeted the wrong meshes");
     const std::vector<std::filesystem::path> projectShaders{"Effects/Project.hlsl", "Shaders/Project.hlsl"};
     ui.assetSelection.listShaders = [&projectShaders]() -> const std::vector<std::filesystem::path>& { return projectShaders; };
-    ui.Click(inspector, "##Shader", NullSceneEntity, metalScope, "Slot properties");
+    ui.Click(inspector, "##Shader", NullSceneEntity, lampScope, "Batch properties");
     ImGuiWindow* shaderChoices = ui.OpenPopup();
     Check(!shaderChoices->DC.ChildWindows.empty(), "The slot picker did not offer project shaders");
     ImGuiWindow* shaderList = shaderChoices->DC.ChildWindows.front();
@@ -953,55 +989,76 @@ int wmain(int argc, wchar_t** argv)
     ui.assetSelection.batchThumbnail = [](const PrimitiveSceneProxy&, size_t index) {
         return TextureThumbnail{TextureThumbnail::State::Image, ImTextureRef(index ? PanelInput::maskImage : PanelInput::modelImage)};
     };
-    bool viewedTrim = false;
+    searchDetails("Batch #1");
+    ui.ControlCenter(inspector, "##MeshBatch", NullSceneEntity, trimScope, "Batch properties");
+    checkHidden(batchControl(lampScope, "##MeshBatch"), "Batch search used the source section number");
+    searchDetails("");
+    std::vector<std::string> viewedBatches;
     ui.assetSelection.openBatch = [&](const std::filesystem::path& path, const PrimitiveSceneProxy& proxy, size_t index,
                                       const std::string& section) {
-        viewedTrim = path == "Props/Studio.glb" && &proxy == &studioProxy && index == 1 && section == "Lamp trim";
+        Check(path == "Props/Studio.glb" && &proxy == &studioProxy && index == viewedBatches.size(),
+              "Preview used the wrong model or render batch");
+        viewedBatches.push_back(section);
     };
-    ui.Click(inspector, "##MeshSlot", NullSceneEntity, metalScope);
-    const ImGuiID batchTable = ImHashStr("Mesh batches", 0, metalScope);
-    const int secondBatch = 1;
-    const ImGuiID trimScope = ImHashData(&secondBatch, sizeof(secondBatch), batchTable);
-    ui.ControlCenter(inspector, "##ViewBatch", NullSceneEntity, trimScope);
+    ui.Click(inspector, "##MeshBatch", NullSceneEntity, lampScope, "Batch properties");
+    checkHidden(batchControl(trimScope, "##ViewBatch"), "Expanding Lamp also expanded Lamp trim");
+    ui.Click(inspector, "##ViewBatch", NullSceneEntity, lampScope, "Batch properties");
+    ui.Click(inspector, "##MeshBatch", NullSceneEntity, trimScope, "Batch properties");
+    ui.ControlCenter(inspector, "##ViewBatch", NullSceneEntity, trimScope, "Batch properties");
     const auto batchText = ui.ReadHoveredProperties({-1.f, -1.f});
-    Check(batchText.find("Batch #0") != std::string::npos && batchText.find("Batch #1") != std::string::npos &&
-          batchText.find("Lamp trim") != std::string::npos && batchText.find("First vertex 90") != std::string::npos &&
-          batchText.find("12 triangles") != std::string::npos && batchText.find("2 instances") != std::string::npos &&
-          ui.DrewImage(PanelInput::maskImage), "Details lost one of two batches sharing a mesh slot");
-    ui.Click(inspector, "##ViewBatch", NullSceneEntity, trimScope);
-    Check(viewedTrim && ui.panels.GetSelectedEntity() == created && ui.panels.TakeMeshAssignment().targets.empty(),
+    Check(batchText.find("Shared") != std::string::npos && batchText.find("7 triangles") != std::string::npos &&
+          batchText.find("2 instances") != std::string::npos && ui.DrewImage(PanelInput::maskImage),
+          "Details lost the shared slot hint or Lamp trim's batch data");
+    ui.Click(inspector, "##ViewBatch", NullSceneEntity, trimScope, "Batch properties");
+    Check(viewedBatches == std::vector<std::string>{"Lamp", "Lamp trim"} &&
+          ui.panels.GetSelectedEntity() == created && ui.panels.TakeMeshAssignment().targets.empty(),
           "Opening a mesh batch did not isolate the requested section or changed the scene selection");
-    ui.Click(inspector, "##MeshBatchesGroup", NullSceneEntity, metalScope);
-    const ImGuiID trimPreview = ImHashStr("##ViewBatch", 0, trimScope);
-    ui.Frame(inspector, trimPreview);
-    Check(ImGui::GetCurrentContext()->NavId != trimPreview || !ImGui::GetCurrentContext()->NavIdIsAlive,
-          "Collapsing Mesh Batches left a hidden preview active");
+    ui.Click(inspector, "##Visible", NullSceneEntity, trimScope, "Batch properties");
+    Check(!mesh->slotOverrides.at("Metal").visible, "Hiding Lamp trim did not update the shared Metal slot");
+    // Simulate scene synchronization removing both hidden draws. Either source row can restore the slot.
+    const auto visibleBatches = studioProxy.meshBatches;
+    studioProxy.meshBatches.clear();
+    checkHidden(batchControl(trimScope, "##ViewBatch"), "A hidden section kept an invalid preview button");
+    ui.ControlCenter(inspector, "##Visible", NullSceneEntity, trimScope, "Batch properties");
+    ui.Click(inspector, "##Visible", NullSceneEntity, lampScope, "Batch properties");
+    Check(!mesh->FindSlotOverride("Metal"), "Restoring a hidden batch left an override on the shared slot");
+    // Publishing the trim first changes its draw index to zero, but its controls must stay on section 2.
+    studioProxy.meshBatches = {visibleBatches.back()};
+    viewedBatches.clear();
+    ui.Click(inspector, "##ViewBatch", NullSceneEntity, trimScope, "Batch properties");
+    Check(viewedBatches == std::vector<std::string>{"Lamp trim"}, "A renumbered batch preview switched sections");
+    checkHidden(batchControl(lampScope, "##ViewBatch"), "The pending section borrowed another batch's preview");
+    studioProxy.meshBatches = visibleBatches;
+    ui.ControlCenter(inspector, "##ViewBatch", NullSceneEntity, trimScope, "Batch properties");
+    ui.Click(inspector, "##MeshBatch", NullSceneEntity, trimScope, "Batch properties");
+    checkHidden(batchControl(trimScope, "##ViewBatch"), "Collapsing Lamp trim left its preview active");
+    ui.ControlCenter(inspector, "##ViewBatch", NullSceneEntity, lampScope, "Batch properties");
     ui.findPrimitive = {};
     ui.assetSelection.batchThumbnail = {};
     ui.assetSelection.openBatch = {};
-    const ImGuiID baseImage = ImHashStr("Base color", 0, ImHashStr("Model textures", 0, metalScope));
-    ui.Click(inspector, "##ModelTexturesGroup", NullSceneEntity, metalScope);
+    const ImGuiID baseImage = ImHashStr("Base color", 0, ImHashStr("Textures", 0, lampScope));
+    ui.Click(inspector, "##TexturesGroup", NullSceneEntity, lampScope);
     ui.Frame(inspector, baseImage);
     Check(ImGui::GetCurrentContext()->NavId != baseImage || !ImGui::GetCurrentContext()->NavIdIsAlive,
           "Closing the model texture section left hidden references active");
-    ui.Click(inspector, "##ModelTexturesGroup", NullSceneEntity, metalScope);
-    ui.DragAsset("Toon.hlsl", inspector, "##Shader", NullSceneEntity, "Slot properties", metalScope);
+    ui.Click(inspector, "##TexturesGroup", NullSceneEntity, lampScope);
+    ui.DragAsset("Toon.hlsl", inspector, "##Shader", NullSceneEntity, "Batch properties", lampScope);
     const ShaderAssignment partDrop = ui.panels.TakeShaderAssignment();
     Check(partDrop.asset == "Shaders/Surfaces/Toon.hlsl" && partDrop.slotName == "Metal" &&
           partDrop.targets == std::vector<SceneEntity>{created} && partDrop.MatchesTargets(ui.registry),
           "Slot assignment spread to a selected entity bound to another model");
     mesh->slotOverrides["Metal"].shaderAsset = partDrop.asset;
-    ui.Click(inspector, "##ResetShader", NullSceneEntity, metalScope, "Slot properties");
+    ui.Click(inspector, "##ResetShader", NullSceneEntity, lampScope, "Batch properties");
     const ShaderAssignment restoredShader = ui.panels.TakeShaderAssignment();
     Check(restoredShader.asset.empty() && !restoredShader.chooseFile && restoredShader.slotName == "Metal" &&
           restoredShader.targets == partDrop.targets, "Restoring the inherited shader cleared an unrelated mesh or slot");
-    ui.Click(inspector, "##Shader", NullSceneEntity, metalScope, "Slot properties");
+    ui.Click(inspector, "##Shader", NullSceneEntity, lampScope, "Batch properties");
     ui.Click(ui.OpenPopup(), "Reset to Default");
     const ShaderAssignment clearSlot = ui.panels.TakeShaderAssignment();
     Check(clearSlot.asset.empty() && clearSlot.slotName == "Metal" && clearSlot.targets == partDrop.targets,
           "Clearing a slot targeted the whole mesh");
-    const ImGuiID surfaceParameters = ImHashStr("Slot surface parameters", 0, metalScope);
-    const ImGuiID slotColor = ImHashStr("##Tint", 0, surfaceParameters);
+    const ImGuiID shaderParameters = ImHashStr("Shader parameters", 0, lampScope);
+    const ImGuiID slotColor = ImHashStr("##Tint", 0, shaderParameters);
     ImGui::GetIO().AddKeyEvent(ImGuiMod_Ctrl, true);
     ui.Click(inspector, "##X", NullSceneEntity, slotColor);
     ui.ReplaceText("35");
@@ -1027,10 +1084,13 @@ int wmain(int argc, wchar_t** argv)
     ImGui::GetIO().AddKeyEvent(ImGuiKey_Escape, false);
     ImGui::GetIO().DisplaySize = wideSize;
     ui.Frame();
-    ui.Click(inspector, "##Visible", NullSceneEntity, metalScope, "Slot properties");
+    ui.Click(inspector, "##Visible", NullSceneEntity, lampScope, "Batch properties");
     Check(!mesh->slotOverrides.at("Metal").visible, "Slot visibility did not update the override");
     mesh->slotOverrides["Metal"].shaderAsset = "Shaders/EditSurface.shader";
-    const ImGuiID bufferScope = ImHashStr("Weights", 0, surfaceParameters);
+    const ImGuiID bufferScope = ImHashStr("Weights", 0, shaderParameters);
+    ui.Click(inspector, "##ShaderParametersGroup", NullSceneEntity, lampScope);
+    checkHidden(ImHashStr("##Buffer", 0, bufferScope), "Collapsing Shader parameters left a buffer active");
+    ui.Click(inspector, "##ShaderParametersGroup", NullSceneEntity, lampScope);
     ui.DragAsset("Mask.png", inspector, "##Buffer", NullSceneEntity, nullptr, bufferScope);
     Check(ui.panels.TakeShaderParameterEdit().targets.empty(), "A texture was accepted by a raw buffer field");
     ui.DragAsset("Rig.buffer", inspector, "##Buffer", NullSceneEntity, nullptr, bufferScope);
@@ -1048,7 +1108,7 @@ int wmain(int argc, wchar_t** argv)
     const auto chosenBuffer = ui.panels.TakeShaderParameterEdit();
     Check(chosenBuffer.value && chosenBuffer.value->resourceKey == "Test/Alternative.buffer", "Project buffer picker failed");
 
-    const ImGuiID maskScope = ImHashStr("Mask", 0, surfaceParameters);
+    const ImGuiID maskScope = ImHashStr("Mask", 0, shaderParameters);
     ui.DragAsset("Mask.png", inspector, "##Value", NullSceneEntity, nullptr, maskScope);
     const ShaderParameterEdit mask = ui.panels.TakeShaderParameterEdit();
     Check(mask.targets == std::vector<SceneEntity>{created} && mask.slot == "Metal" && mask.name == "Mask" &&
@@ -1076,21 +1136,21 @@ int wmain(int argc, wchar_t** argv)
           "Reset did not reveal the imported model texture");
     ui.Click(inspector, "##Preview", NullSceneEntity, maskScope);
     Check(ui.revealed == "Textures/Imported.png", "Reset left the old texture as the navigation target");
-    ui.Click(inspector, "Base color", NullSceneEntity, metalScope, "Model textures");
+    ui.Click(inspector, "Base color", NullSceneEntity, lampScope, "Textures");
     Check(ui.revealed == "Props/Studio.glb", "An embedded image failed to locate its owning model");
-    ui.DoubleClick(ui.ControlCenter(inspector, "Base color", NullSceneEntity, metalScope, "Model textures"));
+    ui.DoubleClick(ui.ControlCenter(inspector, "Base color", NullSceneEntity, lampScope, "Textures"));
     Check(ui.openedEmbedded == "Props/Studio.glb" && ui.opened.empty(), "Double-clicking an embedded image did not open its texture pixels");
-    const ImGuiID modelTextures = ImHashStr("Model textures", 0, metalScope);
+    const ImGuiID modelTextures = ImHashStr("Textures", 0, lampScope);
     const ImGuiID baseProperty = ImHashStr("Base color", 0, modelTextures);
-    ui.DragAsset("Toon.hlsl", inspector, "Base color", NullSceneEntity, "Model textures", metalScope);
+    ui.DragAsset("Toon.hlsl", inspector, "Base color", NullSceneEntity, "Textures", lampScope);
     Check(ui.panels.TakeSlotTextureEdit().targets.empty(), "A model texture property accepted a shader payload");
-    ui.DragAsset("Mask.png", inspector, "Base color", NullSceneEntity, "Model textures", metalScope);
+    ui.DragAsset("Mask.png", inspector, "Base color", NullSceneEntity, "Textures", lampScope);
     const SlotTextureEdit textureDrop = ui.panels.TakeSlotTextureEdit();
     Check(textureDrop.targets == std::vector<SceneEntity>{created} && textureDrop.slot == "Metal" &&
           textureDrop.texture == "Textures/Mask.png",
           "The thumbnail drop did not replace this instance's named base color texture");
     mesh->slotOverrides["Metal"].baseColorTexture = *textureDrop.texture;
-    ui.DoubleClick(ui.ControlCenter(inspector, "Base color", NullSceneEntity, metalScope, "Model textures"));
+    ui.DoubleClick(ui.ControlCenter(inspector, "Base color", NullSceneEntity, lampScope, "Textures"));
     Check(ui.opened == "Textures/Mask.png", "Double-clicking an override did not open the assigned texture");
     ui.Click(inspector, "##Browse", NullSceneEntity, baseProperty);
     Check(ui.revealed == "Textures/Mask.png", "Browse did not locate the effective texture override");
@@ -1098,7 +1158,7 @@ int wmain(int argc, wchar_t** argv)
     ui.Click(inspector, "##UseSelected", NullSceneEntity, baseProperty);
     Check(ui.panels.TakeSlotTextureEdit().texture == "Textures/Spheres/Shared.png",
           "Use selected lost the Content-relative folder of a same-named texture");
-    const ImVec2 previewCenter = ui.ControlCenter(inspector, "Base color", NullSceneEntity, metalScope, "Model textures");
+    const ImVec2 previewCenter = ui.ControlCenter(inspector, "Base color", NullSceneEntity, lampScope, "Textures");
     ImGui::GetIO().AddMousePosEvent(previewCenter.x, previewCenter.y);
     ui.Frame();
     ImGui::GetIO().AddMouseButtonEvent(ImGuiMouseButton_Right, true);
@@ -1126,23 +1186,29 @@ int wmain(int argc, wchar_t** argv)
     StaticMeshComponent& originalMesh = *ui.registry.TryGet<StaticMeshComponent>(original);
     const StaticMeshComponent previous = originalMesh;
     originalMesh.SetModel(mesh->asset);
-    ui.DragAsset("Toon.hlsl", inspector, "##Shader", NullSceneEntity, "Slot properties", woodScope);
+    ui.DragAsset("Toon.hlsl", inspector, "##Shader", NullSceneEntity, "Batch properties", deskScope);
     const ShaderAssignment shaderDrop = ui.panels.TakeShaderAssignment();
     Check(shaderDrop.asset == "Shaders/Surfaces/Toon.hlsl" && shaderDrop.slotName == "Wood" &&
         shaderDrop.targets == ui.panels.GetSelection() && !shaderDrop.chooseFile,
         "Shader drop lost its path, slot or multi-selection");
-    const std::string mixedProperties = ui.ReadHoveredProperties(ui.ControlCenter(inspector, "##Shader", NullSceneEntity, metalScope, "Slot properties"));
+    originalMesh.sectionIndex = 1; // Lamp shares Metal with Lamp trim but this component excludes the trim.
+    ui.DragAsset("Toon.hlsl", inspector, "##Shader", NullSceneEntity, "Batch properties", trimScope);
+    const auto trimDrop = ui.panels.TakeShaderAssignment();
+    Check(trimDrop.slotName == "Metal" && trimDrop.targets == std::vector<SceneEntity>{created},
+          "Editing Lamp trim also targeted a Lamp-only component sharing its material");
+    const std::string mixedProperties = ui.ReadHoveredProperties(ui.ControlCenter(inspector, "##Shader", NullSceneEntity, lampScope, "Batch properties"));
     Check(mixedProperties.find("Multiple values") != std::string::npos && mixedProperties.find("Multiple sources") != std::string::npos,
           "Mixed shader assignments displayed one selected slot's value or source");
-    ui.Click(inspector, "##ResetShader", NullSceneEntity, metalScope, "Slot properties");
+    ui.Click(inspector, "##ResetShader", NullSceneEntity, lampScope, "Batch properties");
     const ShaderAssignment mixedReset = ui.panels.TakeShaderAssignment();
     Check(mixedReset.asset.empty() && !mixedReset.chooseFile && mixedReset.slotName == "Metal" &&
           mixedReset.targets == ui.panels.GetSelection(), "Reset from a mixed selection did not target the same slot on both meshes");
+    originalMesh.sectionIndex = MeshComponent::AllSections;
     originalMesh.slotOverrides["Metal"].shaderAsset = mask.shader;
     originalMesh.slotOverrides["Metal"].shaderParameters["Mask"] = *mask.value;
     originalMesh.slotOverrides["Metal"].baseColorTexture = "Textures/Mask.png";
     ui.revealed.clear();
-    ui.Click(inspector, "Base color", NullSceneEntity, metalScope, "Model textures");
+    ui.Click(inspector, "Base color", NullSceneEntity, lampScope, "Textures");
     Check(ui.revealed.empty(), "A mixed material texture revealed an arbitrary mesh's file");
     ui.Click(inspector, "##UseSelected", NullSceneEntity, baseProperty);
     Check(ui.panels.TakeSlotTextureEdit().targets == ui.panels.GetSelection(),
@@ -1158,7 +1224,14 @@ int wmain(int argc, wchar_t** argv)
     Check(thumbnailDrop.targets == ui.panels.GetSelection() && thumbnailDrop.value == mask.value,
           "Dropping on the mixed thumbnail did not target the selected meshes");
     originalMesh = previous;
-    const ImGuiID progressScope = ImHashStr("Progress", 0, surfaceParameters);
+    const ImGuiID progressScope = ImHashStr("Progress", 0, shaderParameters);
+    const ImGuiID progressValue = ImHashStr("##Value", 0, progressScope);
+    ui.Click(inspector, "Coverage", NullSceneEntity, progressScope);
+    ui.Frame(inspector, progressValue);
+    Check(ImGui::GetCurrentContext()->NavId != progressValue || !ImGui::GetCurrentContext()->NavIdIsAlive,
+          "Collapsing a shader group left its slider active");
+    ui.ControlCenter(inspector, "##Value", NullSceneEntity, maskScope);
+    ui.Click(inspector, "Coverage", NullSceneEntity, progressScope);
     ImGui::GetIO().AddKeyEvent(ImGuiMod_Ctrl, true);
     ui.Click(inspector, "##Value", NullSceneEntity, progressScope);
     ui.ReplaceText("0.625");
@@ -1174,7 +1247,7 @@ int wmain(int argc, wchar_t** argv)
     ui.DragAsset("Unregistered model", inspector, "##Model", created, "Mesh properties");
     const MeshAssignment pinnedDrop = ui.panels.TakeMeshAssignment();
     Check(pinnedDrop.asset == "Characters/New.glb" && pinnedDrop.targets == std::vector<SceneEntity>{created}, "Locked Details assigned the selection instead");
-    ui.Click(inspector, "##Shader", NullSceneEntity, metalScope, "Slot properties");
+    ui.Click(inspector, "##Shader", NullSceneEntity, lampScope, "Batch properties");
     ui.Click(ui.OpenPopup(), "Choose shader...");
     const ShaderAssignment chooseShader = ui.panels.TakeShaderAssignment();
     Check(chooseShader.chooseFile && chooseShader.slotName == "Metal" && chooseShader.targets == std::vector<SceneEntity>{created}, "Shader picker ignored the locked mesh");
@@ -1322,8 +1395,9 @@ int wmain(int argc, wchar_t** argv)
     ui.panels.SelectEntity(locked);
     ui.Click(inspector, "Lock", locked);
     const int lockedOwner = static_cast<int>(locked);
-    const ImGuiID bodyScope = ImHashStr("Body", 0, ImHashData(&lockedOwner, sizeof(lockedOwner), inspector->ID));
-    ui.DragAsset("Toon.hlsl", inspector, "##MeshSlot", NullSceneEntity, nullptr, bodyScope);
+    const ImGuiID bodyScope = batchScope(ImHashData(&lockedOwner, sizeof(lockedOwner), inspector->ID),
+                                        ui.registry.GetMesh(locked)->asset, 0);
+    ui.DragAsset("Toon.hlsl", inspector, "##MeshBatch", NullSceneEntity, "Batch properties", bodyScope);
     ui.registry = EntityRegistry{};
     const SceneEntity overlap = ui.registry.CreateEntity("Overlapping ID");
     const SceneEntity fresh = ui.registry.CreateEntity("Fresh selection");
@@ -1344,14 +1418,22 @@ int wmain(int argc, wchar_t** argv)
     SkeletalMeshComponent* rig = ui.registry.TryGet<SkeletalMeshComponent>(fresh);
     Check(rig && rig->asset == "Characters/Rig.glb" && !ui.registry.TryGet<StaticMeshComponent>(fresh),
           "Skeletal component did not bind a model with a rig");
+    const int rigOwner = static_cast<int>(fresh);
+    const ImGuiID rigScope = ImHashData(&rigOwner, sizeof(rigOwner), inspector->ID);
+    const ImGuiID rigBody = batchScope(rigScope, rig->asset, 0);
+    ui.ControlCenter(inspector, "##Shader", NullSceneEntity, rigBody, "Batch properties");
+    ui.Click(inspector, "Skeletal Mesh", fresh);
+    checkHidden(batchControl(rigBody, "##Shader"),
+                "Collapsing Skeletal Mesh left its shader picker active");
+    checkHidden(ImHashStr("###OpenAnimation", 0, ImHashStr("Animation properties", 0, rigScope)),
+                "Collapsing Skeletal Mesh left animation outside the component");
+    ui.Click(inspector, "Skeletal Mesh", fresh);
     ui.Click(inspector, "##MeshShadows", fresh, 0, "Mesh properties");
     Check(!rig->castsShadow, "Mesh cast-shadow control did not exclude its geometry");
     const SceneEntity twin = ui.registry.CreateEntity("Second rig");
     ui.registry.Add<SkeletalMeshComponent>(twin).asset = rig->asset;
     ui.panels.SetSelection({overlap, twin, fresh});
     ui.Click(inspector, "Bone pose", fresh);
-    const int rigOwner = static_cast<int>(fresh);
-    const ImGuiID rigScope = ImHashData(&rigOwner, sizeof(rigOwner), inspector->ID);
     const ImGuiID poseScope = ImHashStr("Bone pose", 0, rigScope);
     ui.Click(inspector, "##Bone", NullSceneEntity, poseScope, "Pose properties");
     ImGuiWindow* boneMenu = ui.OpenPopup();

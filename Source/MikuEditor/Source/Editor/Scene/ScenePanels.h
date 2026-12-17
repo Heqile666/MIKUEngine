@@ -53,7 +53,7 @@ namespace MIKU
         void SetViewportCamera(SceneEntity entity) { viewportCamera = entity; }
         void RenameSelection();
     private:
-        enum class DetailsCategory { All, Transform, Mesh, Shaders, Instances, Camera, Light, Environment, PostProcess };
+        enum class DetailsCategory { All, Transform, Mesh, Instances, Camera, Light, Environment, PostProcess };
         void DrawDetailsCategories(const EntityRegistry& registry, SceneEntity entity, bool singleSelection);
         struct LevelAction
         {

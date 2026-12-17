@@ -37,7 +37,7 @@
 
 ### 复用到其他模型与舞台
 
-把表面 Shader 拖到目标网格槽，在 **Surface parameters** 中配置参数。可先继承该槽底色和默认法线，再按模型的贴图与 UV 布局补充细节。以下参数随材质或场景保存。
+在 **Details → Mesh** 中展开网格组件，打开 **Mesh Batches**。按槽名找到目标批次，把表面 Shader 拖到该行右侧，展开批次后在 **Shader parameters** 中配置参数。共用同一材质槽的批次共享这些设置。可先继承该槽底色和默认法线，再按模型的贴图与 UV 布局补充细节。以下参数随材质或场景保存。
 
 | 调整对象 | 数据来源与用法 |
 | --- | --- |
@@ -132,7 +132,7 @@ glTF 的 `TEXCOORD_2` 及后续 UV 集作为命名顶点属性导入。通过 `/
 
 两张地图共用[引擎的 GPU 粒子路径](Architecture.md#gpu-粒子)。灰姑娘有 7 个发射器、755 个粒子，菲斯有 4 个发射器、519 个粒子，均为裁剪前容量。启用 **Preserve particle order** 后，发射器以单个透明层排序，层内保持源实例顺序。需要逐粒穿插排序时保持默认关闭。
 
-从 Outliner 选中下表中的实体，打开 **Details → Instances**。在 **Emission and motion** 中调节数量、运动和生命周期，在 **Local transform** 中移动单个发射点。在 **Surface Shaders → Sprite** 调节图集、亮度和柔边。粒子不拦截视口拾取。
+从 Outliner 选中下表中的实体，打开 **Details → Instances**。在 **Emission and motion** 中调节数量、运动和生命周期，在 **Local transform** 中移动单个发射点。切换到 **Mesh**，在网格组件的 **Mesh Batches** 中展开使用 **Sprite** 槽的批次，在 **Shader parameters** 中调节图集、亮度和柔边。粒子不拦截视口拾取。
 
 | 实体 | 使用的数据和行为 |
 | --- | --- |
@@ -260,7 +260,7 @@ flowchart LR
 
 ## 跨模型使用表面 Shader
 
-例如把 [Hair.hlsl](../Projects/HatsuneMiku/Content/Characters/Laevatein/Shaders/Hair.hlsl) 拖到 BreathYou 的 **Hair** 网格槽。也可以拖到视口中的头发，编辑器通过射线命中网格槽。展开 **Surface parameters**，在 **Hair highlights** 调整主高光偏移、锐度、强度或次高光颜色。在 **Strands** 调整发丝缩放和偏移。保存地图后，覆盖值写入该 Mesh 的 `slotOverrides`。切换 Shader 时，匹配的同名同类型值可以复用。这个 Shader 沿用目标槽的深度、模板、混合和单双面设置。其他 Shader 可在文件顶部用 `@blend` 选择标准绘制方式，或用 `@twoSided` 指定单双面。
+例如把 [Hair.hlsl](../Projects/HatsuneMiku/Content/Characters/Laevatein/Shaders/Hair.hlsl) 拖到 BreathYou 的 **Mesh Batches** 中使用 **Hair** 槽的批次右侧。也可以拖到视口中的头发，编辑器通过射线命中网格槽。展开该批次的 **Shader parameters**，在 **Hair highlights** 调整主高光偏移、锐度、强度或次高光颜色。在 **Strands** 调整发丝缩放和偏移。保存地图后，覆盖值写入该 Mesh 的 `slotOverrides`。切换 Shader 时，匹配的同名同类型值可以复用。这个 Shader 沿用目标槽的深度、模板、混合和单双面设置。其他 Shader 可在文件顶部用 `@blend` 选择标准绘制方式，或用 `@twoSided` 指定单双面。
 
 材质入口接收 [VertexOutput](../Source/MikuEngine/Shaders/MeshSurface.hlsli)。[网格顶点阶段](../Source/MikuEngine/Shaders/LocalVertexFactory.hlsli) 将导入和蒙皮后的数据变换到世界空间。约定如下。
 
@@ -305,7 +305,7 @@ float4 PSMain(VertexOutput Input) : SV_Target0
 | `@vertexAttribute("WindWeight")` | glTF primitive 的 `_WindWeight`，按顶点插值 | 模型源文件。在资产查看器点 **Mesh info → Vertex attributes** 查看每种属性的类型和覆盖分段数 |
 | `@primitiveData` | 整个 Mesh 组件，所有实例共用 | **Primitive data**，存入地图中的 `primitiveData` |
 | `@instanceData` | 单个实例 | **Instances**，存入 `instances[i].customData` |
-| 无来源标记 | 现有材质参数 | **Surface Shaders → Surface parameters** |
+| 无来源标记 | 现有材质参数 | 在网格组件的 **Mesh Batches** 中展开目标批次，编辑 **Shader parameters** |
 
 名称区分大小写。`@vertexAttribute` 省略括号时使用声明名。支持 `float` 到 `float4`，分别对应 glTF 的 `SCALAR` 到 `VEC4`。读取属性时去掉 glTF 自定义名称的第一个下划线。某个分段缺少属性或分量数不匹配时使用声明初值，未指定初值时为零。自定义流按原始数值传递，不自动推断坐标系或蒙皮语义。纹理和缓冲仍由材质绑定。
 
