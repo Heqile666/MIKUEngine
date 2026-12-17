@@ -19,7 +19,7 @@ namespace MIKU
         EditorCamera camera;
         std::optional<SceneView> Draw(Renderer& renderer, const World& world, const RenderTarget& target,
                                       const SceneCameraPose* sceneCamera, SceneViewMode mode, SceneViewEnvironment environment,
-                                      bool useHistory, uint64* drawCalls, bool realtime);
+                                      bool useHistory, uint64* drawCalls, bool realtime, bool cameraCut = false);
     private:
         struct RenderedView
         {

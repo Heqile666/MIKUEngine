@@ -21,7 +21,7 @@ namespace MIKU
     SceneView::SceneView(const Scene& inScene, const SceneViewDescription& desc, FinalPostProcessSettings settings)
         : scene(&inScene), displayWidth(desc.displayWidth), displayHeight(desc.displayHeight),
           displayTexture(desc.displayTexture), environment(desc.environment), worldTimeSeconds(desc.worldTimeSeconds),
-          postProcess(std::move(settings)), viewMode(desc.viewMode), viewState(desc.viewState)
+          cameraCut(desc.cameraCut), postProcess(std::move(settings)), viewMode(desc.viewMode), viewState(desc.viewState)
     {
         if (!scene || !displayTexture || !displayWidth || !displayHeight ||
             displayTexture->GetDesc().width != displayWidth || displayTexture->GetDesc().height != displayHeight)

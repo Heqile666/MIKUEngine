@@ -78,7 +78,6 @@ void TemporalMotionDilateCS(uint3 id : SV_DispatchThreadID)
     int2 size = int2(passData.motionSize.xy);
     if (any(pixel >= size)) { return; }
     Texture2D<float> depth = ResourceDescriptorHeap[passData.depthIndex];
-    Texture2D<float4> velocity = ResourceDescriptorHeap[passData.velocityIndex];
     RWTexture2D<float2> dilated = ResourceDescriptorHeap[passData.dilatedVelocityIndex];
     RWTexture2D<float> previousDepth = ResourceDescriptorHeap[passData.dilatedDepthIndex];
     RWTexture2D<uint> votes = ResourceDescriptorHeap[passData.motionVotesIndex];
@@ -86,7 +85,12 @@ void TemporalMotionDilateCS(uint3 id : SV_DispatchThreadID)
 
     float z;
     int2 chosen = SelectMotionPixel(depth, pixel, size - 1, z);
-    float4 source = velocity.Load(int3(chosen, 0));
+    float4 source = 0;
+    if (passData.velocityIndex != 0xffffffffu)
+    {
+        Texture2D<float4> velocity = ResourceDescriptorHeap[passData.velocityIndex];
+        source = velocity.Load(int3(chosen, 0));
+    }
     float2 motion = 0;
     float previousZ = z;
     uint2 bits = uint2(round(source.zw * 65535));
@@ -95,6 +99,26 @@ void TemporalMotionDilateCS(uint3 id : SV_DispatchThreadID)
         motion = DecodeVelocity(source.xy);
         // ZW hold high and low words of the device depth delta. Bit zero is a surface flag.
         previousZ = saturate(z - asfloat((bits.x << 16) | (bits.y & ~1u)));
+    }
+    if (bindings.viewBuffer != 0xffffffffu)
+    {
+        // MeshVelocity supplies the previous surface in the current camera.
+        // Use the depth-selected texel's unjittered ray, including on a silhouette.
+        StructuredBuffer<float4x4> clipToPrevious = ResourceDescriptorHeap[bindings.viewBuffer];
+        float2 ray = (chosen + 0.5 - passData.direction) * passData.motionSize.zw * float2(2, -2) + float2(-1, 1);
+        // A cleared depth represents a direction at infinity, even with a finite far plane.
+        bool sky = z == 0 && source.x == 0;
+        float4 old = mul(clipToPrevious[bindings.viewIndex],
+                         float4(ray - motion, sky ? -passData.motionProjection.x : previousZ, 1));
+        if (old.w <= 0 || (!sky && (old.z < 0 || old.z > old.w)))
+        {
+            // The maximum encoded displacement is outside the viewport in both axes.
+            dilated[pixel] = 1;
+            previousDepth[pixel] = 0;
+            return;
+        }
+        motion = ray - old.xy / old.w;
+        previousZ = sky ? 0 : old.z / old.w;
     }
     dilated[pixel] = EncodeVelocity(motion);
     previousDepth[pixel] = (bits.y & 1u) ? -previousZ : previousZ;
@@ -179,11 +203,12 @@ void TemporalMotionResolveCS(uint3 id : SV_DispatchThreadID)
         float2 w = MotionTapWeight(frac(history), offset);
         trust += w.x * w.y * max(depthTrust, density);
     }
-    if (any(history < -0.5) || any(history > passData.motionSize.xy - 0.5)) { trust = 0; }
+    bool onScreen = all(history >= -0.5) && all(history <= passData.motionSize.xy - 0.5);
+    if (!onScreen) { trust = 0; }
 
     // The guide uses the uncorrected velocity. Only the display resolve uses the fallback.
     float magnitude = (best & 8191u) / 32.0;
-    if (valid && trust < 0.5 && magnitude < 256)
+    if (onScreen && valid && trust < 0.5 && magnitude < 256)
     {
         float theta = ((best >> 13) & 31u) * 0.19634954631 - 3.14159274101;
         encoded = EncodeVelocity(float2(cos(theta), sin(theta)) * magnitude * (2 * passData.motionSize.zw));

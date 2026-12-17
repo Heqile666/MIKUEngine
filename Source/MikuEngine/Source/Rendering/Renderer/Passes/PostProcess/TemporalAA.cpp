@@ -22,10 +22,12 @@ namespace MIKU
             desc.flags = RenderBackendTextureCreateFlags::UnorderedAccess | RenderBackendTextureCreateFlags::ShaderResource;
             return graph.CreateTexture(desc, name);
         };
-        auto dispatch = [&](const char* name, ShaderID id, RenderGraphParameters&& parameters) {
+        auto dispatch = [&](const char* name, ShaderID id, RenderGraphParameters&& parameters,
+                            RenderGraphBufferHandle camera = {}) {
             const auto shader = shaders.GetOrLoadShader(id);
             if (!shader) { return false; }
             ShaderArguments args;
+            args.view = camera;
             args.pass = graph.CreateParameterBuffer(std::move(parameters), name, sizeof(Data));
             graph.AddPass(name, RenderGraphPassFlags::Compute, [=](RenderGraphBuilder& builder) {
                 args.Declare(builder);
@@ -48,15 +50,23 @@ namespace MIKU
 
         dilatedVelocity = target("DilatedVelocity", Format::R16G16Unorm);
         const auto depth = target("DilatedDepth", Format::R16Float);
+        RenderGraphBufferHandle camera;
+        if (const auto& transform = view.GetViewState()->GetClipToPreviousClip())
+        {
+            RenderGraphParameters matrix;
+            matrix.Append(*transform);
+            camera = graph.CreateParameterBuffer(std::move(matrix), "ClipToPreviousClip", sizeof(glm::mat4));
+        }
         RenderGraphParameters dilate;
+        constants.velocityIndex = UINT32_MAX;
         dilate.Append(constants);
         dilate.Bind(offsetof(Data, depthIndex), textures.depthStencil);
-        dilate.Bind(offsetof(Data, velocityIndex), textures.velocity);
+        if (textures.velocity) { dilate.Bind(offsetof(Data, velocityIndex), textures.velocity); }
         dilate.Bind(offsetof(Data, dilatedVelocityIndex), dilatedVelocity, Access::UAV, 0);
         dilate.Bind(offsetof(Data, dilatedDepthIndex), depth, Access::UAV, 0);
         dilate.Bind(offsetof(Data, motionVotesIndex), votes, Access::ReadWriteUAV, 0);
         dilate.Bind(offsetof(Data, motionDepthIndex), nearest, Access::ReadWriteUAV, 0);
-        if (!dispatch("TemporalMotionDilate", ShaderID::TemporalMotionDilateCS, std::move(dilate))) { return false; }
+        if (!dispatch("TemporalMotionDilate", ShaderID::TemporalMotionDilateCS, std::move(dilate), camera)) { return false; }
 
         inputs.motion = target("TemporalMotion", Format::R16G16B16A16Unorm);
         RenderGraphParameters resolve;
@@ -125,7 +135,7 @@ namespace MIKU
             constants.tint.z = contribution / (1 + contribution);
             RenderGraphTextureHandle dilatedVelocity;
             constants.motionIndex = UINT32_MAX;
-            if (textures.velocity && constants.parameters.z != 0 &&
+            if ((textures.velocity || view.GetViewState()->GetClipToPreviousClip()) && constants.parameters.z != 0 &&
                 !AddTemporalMotionPasses(graph, inputs, constants, dilatedVelocity))
             { valid = false; return color; }
             RenderGraphParameters block;

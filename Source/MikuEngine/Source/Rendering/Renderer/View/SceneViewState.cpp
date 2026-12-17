@@ -33,6 +33,7 @@ namespace MIKU
         if (temporalAA.guide) { pool.ReleaseTexture(temporalAA.guide); }
         if (motion.positions) { pool.ReleaseBuffer(motion.positions); }
         motion = {};
+        clipToPreviousClip.reset();
         depthOfField = {};
         temporalAA = {};
         depthOfFieldPending = false;
@@ -46,23 +47,35 @@ namespace MIKU
         const PostProcessValues& settings = view.GetPostProcessSettings();
         const bool nextTemporalAA = settings.antiAliasing && settings.temporalAA.has_value();
         const bool nextDepthOfField = settings.farDepthOfField && settings.farDepthOfField->maxBlurRadius > 0;
-        // Object velocities use the same unjittered camera for both samples. A camera cut starts fresh.
-        bool matchingView = scene == view.GetScene() && sceneGeneration == scene->GetGeneration() &&
+        const auto& nextProjection = view.GetUnjitteredProjectionMatrix();
+        const auto& nextWorldToClip = view.GetUnjitteredWorldToClipMatrix();
+        const bool moved = worldToClip != nextWorldToClip;
+        const bool canReproject = nextTemporalAA && nextProjection[3][3] == 0.f &&
+            (view.renderWidth != view.displayWidth || view.renderHeight != view.displayHeight);
+        bool matchingView = !view.cameraCut && scene == view.GetScene() && sceneGeneration == scene->GetGeneration() &&
             highPrecisionColor == view.GetScene()->GetEnvironment().HighPrecisionColor() &&
             viewMode == view.GetViewMode() && environment == view.environment &&
-            temporalAAEnabled == nextTemporalAA && depthOfFieldEnabled == nextDepthOfField;
-        for (int column = 0; column < 4; ++column)
-        {
-            matchingView &= worldToClip[column] == view.GetUnjitteredWorldToClipMatrix()[column];
-        }
+            temporalAAEnabled == nextTemporalAA && depthOfFieldEnabled == nextDepthOfField &&
+            projection == nextProjection && (!moved || canReproject);
         if (nextTemporalAA)
         {
             const TemporalAASettings& next = *settings.temporalAA;
             matchingView &= temporalSettings == next;
             temporalSettings = next;
         }
+        clipToPreviousClip.reset();
         if (!matchingView) { Reset(); }
-        worldToClip = view.GetUnjitteredWorldToClipMatrix();
+        else if (moved)
+        {
+            // The DOF prefilter reads the same texel without motion compensation.
+            depthOfField.valid = false;
+            if (temporalAA.valid)
+            {
+                clipToPreviousClip = glm::mat4(glm::dmat4(worldToClip) * glm::inverse(glm::dmat4(nextWorldToClip)));
+            }
+        }
+        projection = nextProjection;
+        worldToClip = nextWorldToClip;
         scene = view.GetScene();
         sceneGeneration = scene->GetGeneration();
         highPrecisionColor = view.GetScene()->GetEnvironment().HighPrecisionColor();

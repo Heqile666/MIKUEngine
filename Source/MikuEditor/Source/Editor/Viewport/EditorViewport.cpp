@@ -51,7 +51,7 @@ namespace MIKU
 
     std::optional<SceneView> EditorViewport::Draw(Renderer& renderer, const World& world, const RenderTarget& target,
                                                   const SceneCameraPose* sceneCamera, SceneViewMode mode, SceneViewEnvironment environment,
-                                                  bool useHistory, uint64* drawCalls, bool realtime)
+                                                  bool useHistory, uint64* drawCalls, bool realtime, bool cameraCut)
     {
         SceneViewDescription desc{};
         desc.cameraPosition = sceneCamera ? sceneCamera->position : camera.position;
@@ -63,6 +63,7 @@ namespace MIKU
         desc.infiniteFarPlane = sceneCamera ? sceneCamera->infiniteFarPlane : camera.infiniteFarPlane;
         desc.projectionOffset = sceneCamera ? sceneCamera->projectionOffset : camera.projectionOffset;
         desc.orthographicHeight = sceneCamera ? 0.f : camera.OrthographicHeight();
+        desc.cameraCut = cameraCut;
         desc.viewMode = mode;
         desc.environment = environment;
         desc.SetRenderTarget(target);
