@@ -208,7 +208,8 @@ def save_posed_mesh(controller, rd, state, action, choice, output, folder):
 
 def save_texture(controller, rd, texture, event, output, category):
     is_frame_resource = bool(texture.creationFlags & (
-        rd.TextureCategory.ColorTarget | rd.TextureCategory.DepthTarget | rd.TextureCategory.SwapBuffer))
+        rd.TextureCategory.ColorTarget | rd.TextureCategory.DepthTarget |
+        rd.TextureCategory.ShaderReadWrite | rd.TextureCategory.SwapBuffer))
     if is_frame_resource:
         category = "Frame"
     folder = output / "Textures" / category

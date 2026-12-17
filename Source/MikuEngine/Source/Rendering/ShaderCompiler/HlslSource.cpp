@@ -357,7 +357,7 @@ namespace MIKU
             for (TokenCursor cursor{tokens}; !cursor.Peek().empty(); ++cursor.index)
             {
                 const auto name = cursor.Peek();
-                if ((name != "PSMain" && name != "DepthNormalsPSMain" && name != "ShadowDepthPSMain") ||
+                if ((name != "PSMain" && name != "DepthNormalsPSMain" && name != "ShadowDepthPSMain" && name != "CustomDepthPSMain") ||
                     !EntryDefinition(cursor, name)) { continue; }
                 std::string_view argument;
                 while (cursor.Peek() != "{")
@@ -371,20 +371,10 @@ namespace MIKU
                 if (hasData)
                 {
                     result += " ByteAddressBuffer MikuMeshData = ResourceDescriptorHeap[draw.meshInputBufferIndex];";
-                    for (const auto& input : inputs.fields)
-                    {
-                        if (input.kind == MeshInputKind::VertexAttribute) { continue; }
-                        const auto& field = input.field;
-                        const auto width = ShaderParameterComponents(field.defaultValue.type);
-                        const bool instance = input.kind == MeshInputKind::InstanceData;
-                        result += " " + field.name + " = asfloat(MikuMeshData.Load";
-                        if (width > 1) { result += std::to_string(width); }
-                        result += "(draw.meshInputOffset + " + std::to_string(field.byteOffset + (instance ? inputs.headerBytes : 0)) + "u";
-                        if (instance) { result += " + " + std::string(argument) + ".instanceID * " + std::to_string(inputs.instanceStride) + "u"; }
-                        result += "));";
-                    }
+                    result += MeshDataAssignments(inputs, argument, "MikuMeshData");
                 }
-                if (layout.hasCoverage) { result += " clip(GetMaterialCoverage(" + std::string(argument) + "));"; }
+                // An authored custom depth pass owns its coverage independently.
+                if (layout.hasCoverage && name != "CustomDepthPSMain") { result += " clip(GetMaterialCoverage(" + std::string(argument) + "));"; }
                 copied = start;
             }
             result.append(code, copied);
@@ -428,8 +418,18 @@ namespace MIKU
                 { layout->hasDepthNormalsEntry = true; }
                 if (source && !braces && !parentheses && token == "ShadowDepthPSMain" && EntryDefinition(cursor, token))
                 { layout->hasShadowDepthEntry = true; }
+                if (source && !braces && !parentheses && token == "CustomDepthPSMain" && EntryDefinition(cursor, token))
+                { layout->hasCustomDepthEntry = true; }
                 if (source && !braces && !parentheses && token == "ColorGradingPSMain" && EntryDefinition(cursor, token))
                 { layout->hasColorGradingEntry = true; }
+                if (source && !braces && !parentheses && token == "LocalExposurePSMain" && EntryDefinition(cursor, token))
+                { layout->hasLocalExposureEntry = true; }
+                if (source && !braces && !parentheses && token == "ScreenFogPSMain" && EntryDefinition(cursor, token))
+                { layout->hasScreenFog = true; }
+                if (source && !braces && !parentheses && token == "LightWrapSetupPSMain" && EntryDefinition(cursor, token))
+                { layout->hasLightWrapSetup = true; }
+                if (source && !braces && !parentheses && token == "LightWrapCompositePSMain" && EntryDefinition(cursor, token))
+                { layout->hasLightWrapComposite = true; }
                 if (token == "{") { ++braces; }
                 else if (token == "}") { --braces; statementStart = braces == 0; continue; }
                 else if (token == "(") { ++parentheses; }
@@ -522,6 +522,24 @@ namespace MIKU
         }
     }
 
+    std::string MeshDataAssignments(const MeshInputLayout& inputs, std::string_view argument, std::string_view buffer)
+    {
+        std::string result;
+        for (const auto& input : inputs.fields)
+        {
+            if (input.kind == MeshInputKind::VertexAttribute) { continue; }
+            const auto& field = input.field;
+            const auto width = ShaderParameterComponents(field.defaultValue.type);
+            const bool instance = input.kind == MeshInputKind::InstanceData;
+            result += " " + field.name + " = asfloat(" + std::string(buffer) + ".Load";
+            if (width > 1) { result += std::to_string(width); }
+            result += "(draw.meshInputOffset + " + std::to_string(field.byteOffset + (instance ? inputs.headerBytes : 0)) + "u";
+            if (instance) { result += " + " + std::string(argument) + ".instanceID * " + std::to_string(inputs.instanceStride) + "u"; }
+            result += "));";
+        }
+        return result;
+    }
+
     std::string SurfaceParameterReadExpression(const ShaderParameter& parameter)
     {
         const ShaderParameterType type = parameter.defaultValue.type;
@@ -580,7 +598,7 @@ namespace MIKU
     // Only leading line comments can supply metadata. Ignore strings, function bodies and includes.
     static bool ReadHeader(std::string_view text, ShaderTarget& result, std::size_t& offset, std::string& error, std::string* extension = nullptr, ShaderLayout* layout = nullptr)
     {
-        std::string_view domain, pass, lightParameters, grading, blend, twoSided;
+        std::string_view domain, pass, lightParameters, grading, blend, twoSided, localExposure, surfaceMask, alignLightWrapMask, convolution, vertexModifier;
         for (std::size_t i = 0; i < text.size();)
         {
             const auto first = text.find_first_not_of(" \r\t\n", i);
@@ -606,6 +624,11 @@ namespace MIKU
             else if (key == "@pass") { dest = &pass; }
             else if (key == "@lightParameters") { dest = &lightParameters; }
             else if (key == "@colorGrading") { dest = &grading; }
+            else if (key == "@vertexModifier") { dest = &vertexModifier; }
+            else if (key == "@surfaceMask") { dest = &surfaceMask; }
+            else if (key == "@alignLightWrapMask") { dest = &alignLightWrapMask; }
+            else if (key == "@localExposure") { dest = &localExposure; }
+            else if (key == "@convolutionBloom") { dest = &convolution; }
             else if (key == "@blend") { dest = &blend; }
             else if (key == "@twoSided") { dest = &twoSided; }
             else { continue; }
@@ -622,6 +645,15 @@ namespace MIKU
         else { error = "expected Surface, PostProcess or ScreenPass with @pass SceneLighting or ShadingMask"; return false; }
         if (!grading.empty() && (result != ShaderTarget::PostProcess || grading != "static"))
         { error = "@colorGrading static requires a PostProcess shader"; return false; }
+        if (!vertexModifier.empty() && (result != ShaderTarget::Surface || vertexModifier != "ModifySurfaceVertex"))
+        { error = "@vertexModifier expects ModifySurfaceVertex on a Surface shader"; return false; }
+        if (!surfaceMask.empty() && (result != ShaderTarget::ShadingMask || (surfaceMask != "true" && surfaceMask != "false")))
+        { error = "@surfaceMask expects true or false on a ShadingMask shader"; return false; }
+        if (!alignLightWrapMask.empty() && (result != ShaderTarget::PostProcess ||
+            (alignLightWrapMask != "true" && alignLightWrapMask != "false" && alignLightWrapMask != "pixelOffsets")))
+        { error = "@alignLightWrapMask expects true, false or pixelOffsets on a PostProcess shader"; return false; }
+        if (!localExposure.empty() && (result != ShaderTarget::PostProcess || (localExposure != "true" && localExposure != "false")))
+        { error = "@localExposure expects true or false on a PostProcess shader"; return false; }
         if (result != ShaderTarget::Surface && (!blend.empty() || !twoSided.empty()))
         { error = "@blend and @twoSided require a Surface shader"; return false; }
         std::optional<SurfaceBlendMode> mode;
@@ -634,6 +666,12 @@ namespace MIKU
         if (layout)
         {
             layout->staticColorGrading = grading == "static";
+            layout->vertexModifier = !vertexModifier.empty();
+            layout->readsSurfaceMask = surfaceMask == "true";
+            layout->lightWrapMask = alignLightWrapMask == "pixelOffsets" ? LightWrapMaskMode::PixelOffsets :
+                                    alignLightWrapMask == "true" ? LightWrapMaskMode::Aligned : LightWrapMaskMode::Native;
+            layout->localExposure = localExposure == "true";
+            layout->convolutionBloom = std::string(convolution);
             layout->blendMode = mode;
             if (!twoSided.empty()) { layout->twoSided = twoSided == "true"; }
         }
@@ -667,12 +705,25 @@ namespace MIKU
         if (ReadHeader(source.authored, source.target, offset, diagnostic, &source.lightParameterFile, &layout) &&
             Scan(source.authored, &source, &layout, offset, diagnostic))
         {
-            if ((layout.hasCoverage || layout.hasDepthNormalsEntry || layout.hasShadowDepthEntry) && DomainOf(source.target) != ShaderDomain::Surface)
+            if ((layout.hasCoverage || layout.hasDepthNormalsEntry || layout.hasShadowDepthEntry || layout.hasCustomDepthEntry) && DomainOf(source.target) != ShaderDomain::Surface)
             { diagnostic = "coverage, depth and shadow entries require a Surface shader"; }
+            else if (layout.hasScreenFog && source.target != ShaderTarget::PostProcess)
+            { diagnostic = "ScreenFogPSMain requires a PostProcess shader"; }
+            else if (layout.hasLightWrapSetup != layout.hasLightWrapComposite ||
+                     (layout.hasLightWrapSetup && source.target != ShaderTarget::PostProcess))
+            { diagnostic = "LightWrapSetupPSMain and LightWrapCompositePSMain must be paired on a PostProcess shader"; }
+            else if (layout.lightWrapMask != LightWrapMaskMode::Native && !layout.hasLightWrapSetup)
+            { diagnostic = "@alignLightWrapMask requires LightWrapSetupPSMain and LightWrapCompositePSMain"; }
+            else if (layout.hasLocalExposureEntry && !layout.localExposure)
+            { diagnostic = "LocalExposurePSMain requires @localExposure true on a PostProcess shader"; }
             else if (layout.staticColorGrading && !layout.hasColorGradingEntry)
             { diagnostic = "@colorGrading static requires ColorGradingPSMain"; }
             else if (layout.hasColorGradingEntry && DomainOf(source.target) != ShaderDomain::PostProcess)
             { diagnostic = "ColorGradingPSMain requires a PostProcess shader"; }
+            else if (!layout.convolutionBloom.empty() && (source.target != ShaderTarget::PostProcess ||
+                     !layout.Find(layout.convolutionBloom) ||
+                     layout.Find(layout.convolutionBloom)->defaultValue.type != ShaderParameterType::Texture2D))
+            { diagnostic = "@convolutionBloom requires a Texture2D parameter on a PostProcess shader"; }
             else { return true; }
         }
         const std::size_t line = 1 + std::count(source.authored.begin(), source.authored.begin() + offset, '\n');

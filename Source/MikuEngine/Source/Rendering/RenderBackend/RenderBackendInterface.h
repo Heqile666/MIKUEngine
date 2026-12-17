@@ -1,6 +1,7 @@
 #pragma once
 #include <Rendering/RenderBackend/RenderBackendTypes.h>
 #include <cstring>
+#include <initializer_list>
 #include <Rendering/RenderBackend/RenderBackendHandles.h>
 
 
@@ -157,6 +158,7 @@ namespace MIKU
          */
         // The default shader resource view uses a nonnegative heap index. Returns -1 if unavailable.
         virtual int32 GetTextureSRVBindlessResourceDescriptorIndex(RenderBackendTextureHandle handle) = 0;
+        virtual int32 GetStencilSRVBindlessResourceDescriptorIndex(RenderBackendTextureHandle handle) = 0;
 
         /**
          * TBD.
@@ -205,7 +207,7 @@ namespace MIKU
          */
         virtual void DestroyShader(RenderBackendShaderHandle shader) = 0;
         virtual bool ValidateGraphicsShaders(RenderBackendShaderHandle vertex, RenderBackendShaderHandle pixel,
-                                             RenderBackendTextureFormat color, RenderBackendTextureFormat depth) = 0;
+                                             std::initializer_list<RenderBackendTextureFormat> colors, RenderBackendTextureFormat depth) = 0;
 
 #if 0
         /**

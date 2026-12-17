@@ -13,6 +13,8 @@ namespace MIKU
     {
         const auto& mesh = *registry.GetMesh(entity);
         const auto& entityName = registry.TryGet<NameComponent>(entity)->name;
+        if (mesh.particleEmitter && !mesh.particleEmitter->IsValid(mesh.InstanceCount()))
+        { return Log::Error("Invalid particle emitter on " + entityName, error); }
         if (mesh.sectionIndex != MeshComponent::AllSections && mesh.sectionIndex >= asset.sections.size())
         { return Log::Error("Invalid mesh section on " + entityName + ": " + std::to_string(mesh.sectionIndex), error); }
         for (const auto& [slot, edits] : mesh.slotOverrides)

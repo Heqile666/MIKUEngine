@@ -94,9 +94,12 @@ namespace MIKU
     {
         const auto compiler = ShaderCompiler::Open({descriptor, contentRoot, "vs_6_6"}, shaderLibrary, error);
         if (!compiler) { return {}; }
-        const auto unit = MeshVertexTranslationUnit(shader.layout.inputs, compiler->GetIncludeDirectory());
+        const auto source = shader.layout.vertexModifier ? ResolveSource(shader, descriptor, contentRoot, error) : fs::path{};
+        if (shader.layout.vertexModifier && source.empty()) { return {}; }
+        const auto unit = MeshVertexTranslationUnit(shader.layout, shader.standalone.has_value(), source, compiler->GetIncludeDirectory());
+        const auto* bindless = shader.layout.vertexModifier && shader.standalone ? &shader.standalone->bindless : nullptr;
         std::string expanded, signature;
-        if (!compiler->Preprocess(unit, nullptr, &expanded, nullptr, error) ||
+        if (!compiler->Preprocess(unit, bindless, &expanded, nullptr, error) ||
             !compiler->GetCompilationSignature("VSMain", signature, error)) { return {}; }
         const auto artifact = CacheFile(Sha256({"mesh-vertex-v1|", signature, expanded}), error);
         if (artifact.empty() || compiler->HasDxilProgram(artifact)) { return artifact; }

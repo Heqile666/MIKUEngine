@@ -1,9 +1,70 @@
 #include "mikupch.h"
 #include "Rendering/Renderer/SceneRenderer.h"
 #include "Rendering/Renderer/Passes/ScreenPass.h"
+#include "Rendering/Renderer/Resources/RenderResources.h"
 
 namespace MIKU
 {
+    RenderGraphTextureHandle SceneRenderer::AddConvolutionBloom(RenderGraph& graph, RenderGraphTextureHandle color,
+        const ShaderBindings& bindings)
+    {
+        using Format = RenderBackendTextureFormat;
+        using Data = SceneShader::ScreenPassConstants;
+        const auto* field = bindings.shader->layout.Find(bindings.shader->layout.convolutionBloom);
+        RenderGraphTextureHandle kernel;
+        for (const auto& texture : bindings.textures)
+        {
+            if (field && texture.byteOffset == field->byteOffset && texture.owner && texture.owner->view)
+            {
+                kernel = graph.ImportExternalTexture(texture.owner->view, "BloomSpectrum");
+                break;
+            }
+        }
+
+        // The FFT variant uses a 1024-point transform. Keep a guard band
+        // against circular wrap and scale the image without stretching it.
+        constexpr uint32 side = 1024;
+        if (!kernel || graph.GetTextureDesc(kernel).width != side || graph.GetTextureDesc(kernel).height != side)
+        {
+            return AddBloomPasses(graph, color);
+        }
+        const float scale = float(side - side / 16) / float((std::max)(view.displayWidth, view.displayHeight));
+        const uint32 width = (std::max)(1u, uint32(std::round(view.displayWidth * scale)));
+        const uint32 height = (std::max)(1u, uint32(std::round(view.displayHeight * scale)));
+        auto source = CreateScreenPassTarget(graph, "ConvolutionSource", width, height, Format::R11G11B10Float);
+        Data settings{};
+        settings.inverseSize = 1.0f / glm::vec2(width, height);
+        settings.parameters = {float(width), float(height), textures.normals ? 1.0f : 0.0f, 0.0f};
+        AddScreenPass(graph, "ConvolutionSource", ShaderID::ConvolutionSourcePS,
+            ScreenPassInputs{}.Color(color).Normal(textures.normals), source, width, height, settings);
+
+        auto transform = [&](const char* name, ShaderID id, uint32 count, uint32 outputWidth, Format format, bool multiply) {
+            const auto shader = shaders.GetOrLoadShader(id);
+            if (!shader) { valid = false; return; }
+            auto desc = RenderBackendTextureDesc::CreateTexture2D(outputWidth, height, 1, format);
+            desc.flags = RenderBackendTextureCreateFlags::UnorderedAccess | RenderBackendTextureCreateFlags::ShaderResource;
+            const auto output = graph.CreateTexture(desc, name);
+            RenderGraphParameters block;
+            block.Append(settings);
+            block.Bind(offsetof(Data, colorIndex), source);
+            if (multiply) { block.Bind(offsetof(Data, bloomIndex), kernel); }
+            block.Bind(offsetof(Data, outputIndex), output, RenderGraphParameters::Access::UAV, 0);
+            ShaderArguments args;
+            args.pass = graph.CreateParameterBuffer(std::move(block), name, sizeof(Data));
+            graph.AddPass(name, RenderGraphPassFlags::Compute, [=](RenderGraphBuilder& builder) {
+                args.Declare(builder);
+                return [=](RenderBackendCommandList& commands, const RenderGraphResourceRegistry& registry) {
+                    commands.Dispatch(shader, args.Resolve(registry), count, 1, 1);
+                };
+            });
+            source = output;
+        };
+        transform("BloomForward", ShaderID::BloomForwardCS, height, side, Format::R32G32B32A32Float, false);
+        transform("BloomConvolve", ShaderID::BloomConvolveCS, side, side, Format::R32G32B32A32Float, true);
+        transform("BloomInverse", ShaderID::BloomInverseCS, height, width, Format::R16G16B16A16Float, false);
+        return source;
+    }
+
     RenderGraphTextureHandle SceneRenderer::AddBloomPyramid(RenderGraph& graph, RenderGraphTextureHandle color)
     {
         if (!postProcess.bloomMipCount || postProcess.bloomMipCount > 12)

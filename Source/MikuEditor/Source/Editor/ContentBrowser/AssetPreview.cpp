@@ -176,8 +176,8 @@ namespace MIKU
         pitch = .08f;
         modelZoom = 1.f;
         details = fmt::format("Batch #{}  ·  {}\n{} triangles per instance  ·  {} instance{}", index, section,
-                              primitive.meshBatches[index].vertexCount / 3, primitive.InstanceCount(),
-                              primitive.InstanceCount() == 1 ? "" : "s");
+                              primitive.meshBatches[index].vertexCount / 3, primitive.DrawInstanceCapacity(),
+                              primitive.DrawInstanceCapacity() == 1 ? "" : "s");
         modelScene = std::move(scene);
     }
 

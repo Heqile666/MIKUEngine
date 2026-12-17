@@ -9,6 +9,15 @@
         "name": "Body",
         "visible": true,
         "components": {
+          "staticMesh": {
+            "asset": "Characters/BreathYou/BreathYou.gltf",
+            "sectionIndex": 0,
+            "slotOverrides": {
+              "Body": {
+                "shaderAsset": "Shaders/Surfaces/Toon.hlsl"
+              }
+            }
+          },
           "transform": {
             "position": [
               0,
@@ -25,15 +34,6 @@
               1,
               1
             ]
-          },
-          "staticMesh": {
-            "asset": "Characters/BreathYou/BreathYou.gltf",
-            "sectionIndex": 0,
-            "slotOverrides": {
-              "Body": {
-                "shaderAsset": "Characters/BreathYou/Shaders/Skin.shader"
-              }
-            }
           }
         }
       },
@@ -41,6 +41,10 @@
         "name": "Face",
         "visible": true,
         "components": {
+          "staticMesh": {
+            "asset": "Characters/BreathYou/BreathYou.gltf",
+            "sectionIndex": 1
+          },
           "transform": {
             "position": [
               0,
@@ -57,10 +61,6 @@
               1,
               1
             ]
-          },
-          "staticMesh": {
-            "asset": "Characters/BreathYou/BreathYou.gltf",
-            "sectionIndex": 1
           }
         }
       },
@@ -68,6 +68,10 @@
         "name": "Eyes and lashes",
         "visible": true,
         "components": {
+          "staticMesh": {
+            "asset": "Characters/BreathYou/BreathYou.gltf",
+            "sectionIndex": 2
+          },
           "transform": {
             "position": [
               0,
@@ -84,10 +88,6 @@
               1,
               1
             ]
-          },
-          "staticMesh": {
-            "asset": "Characters/BreathYou/BreathYou.gltf",
-            "sectionIndex": 2
           }
         }
       },
@@ -95,6 +95,10 @@
         "name": "Iris",
         "visible": true,
         "components": {
+          "staticMesh": {
+            "asset": "Characters/BreathYou/BreathYou.gltf",
+            "sectionIndex": 3
+          },
           "transform": {
             "position": [
               0,
@@ -111,10 +115,6 @@
               1,
               1
             ]
-          },
-          "staticMesh": {
-            "asset": "Characters/BreathYou/BreathYou.gltf",
-            "sectionIndex": 3
           }
         }
       },
@@ -122,6 +122,10 @@
         "name": "Eye highlights",
         "visible": true,
         "components": {
+          "staticMesh": {
+            "asset": "Characters/BreathYou/BreathYou.gltf",
+            "sectionIndex": 4
+          },
           "transform": {
             "position": [
               0,
@@ -138,10 +142,6 @@
               1,
               1
             ]
-          },
-          "staticMesh": {
-            "asset": "Characters/BreathYou/BreathYou.gltf",
-            "sectionIndex": 4
           }
         }
       },
@@ -149,6 +149,15 @@
         "name": "Hair",
         "visible": true,
         "components": {
+          "staticMesh": {
+            "asset": "Characters/BreathYou/BreathYou.gltf",
+            "sectionIndex": 5,
+            "slotOverrides": {
+              "Hair": {
+                "shaderAsset": "Shaders/Surfaces/Toon.hlsl"
+              }
+            }
+          },
           "transform": {
             "position": [
               0,
@@ -165,15 +174,6 @@
               1,
               1
             ]
-          },
-          "staticMesh": {
-            "asset": "Characters/BreathYou/BreathYou.gltf",
-            "sectionIndex": 5,
-            "slotOverrides": {
-              "Hair": {
-                "shaderAsset": "Characters/BreathYou/Shaders/Hair.shader"
-              }
-            }
           }
         }
       },
@@ -181,6 +181,15 @@
         "name": "Dark fabric",
         "visible": true,
         "components": {
+          "staticMesh": {
+            "asset": "Characters/BreathYou/BreathYou.gltf",
+            "sectionIndex": 6,
+            "slotOverrides": {
+              "Dark fabric": {
+                "shaderAsset": "Shaders/Surfaces/Toon.hlsl"
+              }
+            }
+          },
           "transform": {
             "position": [
               0,
@@ -197,15 +206,6 @@
               1,
               1
             ]
-          },
-          "staticMesh": {
-            "asset": "Characters/BreathYou/BreathYou.gltf",
-            "sectionIndex": 6,
-            "slotOverrides": {
-              "Dark fabric": {
-                "shaderAsset": "Characters/BreathYou/Shaders/DarkFabric.shader"
-              }
-            }
           }
         }
       },
@@ -213,6 +213,15 @@
         "name": "Crimson fabric",
         "visible": true,
         "components": {
+          "staticMesh": {
+            "asset": "Characters/BreathYou/BreathYou.gltf",
+            "sectionIndex": 7,
+            "slotOverrides": {
+              "Crimson fabric": {
+                "shaderAsset": "Shaders/Surfaces/Toon.hlsl"
+              }
+            }
+          },
           "transform": {
             "position": [
               0,
@@ -229,15 +238,6 @@
               1,
               1
             ]
-          },
-          "staticMesh": {
-            "asset": "Characters/BreathYou/BreathYou.gltf",
-            "sectionIndex": 7,
-            "slotOverrides": {
-              "Crimson fabric": {
-                "shaderAsset": "Characters/BreathYou/Shaders/CrimsonFabric.shader"
-              }
-            }
           }
         }
       },
@@ -245,6 +245,15 @@
         "name": "Crimson trim",
         "visible": true,
         "components": {
+          "staticMesh": {
+            "asset": "Characters/BreathYou/BreathYou.gltf",
+            "sectionIndex": 8,
+            "slotOverrides": {
+              "Crimson trim": {
+                "shaderAsset": "Shaders/Surfaces/Toon.hlsl"
+              }
+            }
+          },
           "transform": {
             "position": [
               0,
@@ -261,15 +270,6 @@
               1,
               1
             ]
-          },
-          "staticMesh": {
-            "asset": "Characters/BreathYou/BreathYou.gltf",
-            "sectionIndex": 8,
-            "slotOverrides": {
-              "Crimson trim": {
-                "shaderAsset": "Characters/BreathYou/Shaders/CrimsonFabric.shader"
-              }
-            }
           }
         }
       },
@@ -277,6 +277,15 @@
         "name": "White fabric",
         "visible": true,
         "components": {
+          "staticMesh": {
+            "asset": "Characters/BreathYou/BreathYou.gltf",
+            "sectionIndex": 9,
+            "slotOverrides": {
+              "White fabric": {
+                "shaderAsset": "Shaders/Surfaces/Toon.hlsl"
+              }
+            }
+          },
           "transform": {
             "position": [
               0,
@@ -293,15 +302,6 @@
               1,
               1
             ]
-          },
-          "staticMesh": {
-            "asset": "Characters/BreathYou/BreathYou.gltf",
-            "sectionIndex": 9,
-            "slotOverrides": {
-              "White fabric": {
-                "shaderAsset": "Characters/BreathYou/Shaders/WhiteFabric.shader"
-              }
-            }
           }
         }
       },
@@ -309,6 +309,15 @@
         "name": "Flowers",
         "visible": true,
         "components": {
+          "staticMesh": {
+            "asset": "Characters/BreathYou/BreathYou.gltf",
+            "sectionIndex": 10,
+            "slotOverrides": {
+              "Flowers": {
+                "shaderAsset": "Shaders/Surfaces/Lit.hlsl"
+              }
+            }
+          },
           "transform": {
             "position": [
               0,
@@ -325,15 +334,6 @@
               1,
               1
             ]
-          },
-          "staticMesh": {
-            "asset": "Characters/BreathYou/BreathYou.gltf",
-            "sectionIndex": 10,
-            "slotOverrides": {
-              "Flowers": {
-                "shaderAsset": "Characters/BreathYou/Shaders/Flowers.shader"
-              }
-            }
           }
         }
       },
@@ -341,6 +341,10 @@
         "name": "Arm marking",
         "visible": true,
         "components": {
+          "staticMesh": {
+            "asset": "Characters/BreathYou/BreathYou.gltf",
+            "sectionIndex": 11
+          },
           "transform": {
             "position": [
               0,
@@ -357,10 +361,6 @@
               1,
               1
             ]
-          },
-          "staticMesh": {
-            "asset": "Characters/BreathYou/BreathYou.gltf",
-            "sectionIndex": 11
           }
         }
       },
@@ -368,6 +368,10 @@
         "name": "Hair shadow",
         "visible": true,
         "components": {
+          "staticMesh": {
+            "asset": "Characters/BreathYou/BreathYou.gltf",
+            "sectionIndex": 12
+          },
           "transform": {
             "position": [
               0,
@@ -384,10 +388,6 @@
               1,
               1
             ]
-          },
-          "staticMesh": {
-            "asset": "Characters/BreathYou/BreathYou.gltf",
-            "sectionIndex": 12
           }
         }
       },
@@ -395,6 +395,10 @@
         "name": "Blush",
         "visible": true,
         "components": {
+          "staticMesh": {
+            "asset": "Characters/BreathYou/BreathYou.gltf",
+            "sectionIndex": 13
+          },
           "transform": {
             "position": [
               0,
@@ -411,10 +415,6 @@
               1,
               1
             ]
-          },
-          "staticMesh": {
-            "asset": "Characters/BreathYou/BreathYou.gltf",
-            "sectionIndex": 13
           }
         }
       },
@@ -433,7 +433,8 @@
               0.65,
               0.74
             ],
-            "intensity": 1.05
+            "intensity": 1.05,
+            "castsShadow": false
           },
           "transform": {
             "position": [

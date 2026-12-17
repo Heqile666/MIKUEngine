@@ -5,6 +5,13 @@
 
 DrawData GetDrawData()
 {
+    // Full-screen entries have no per-draw record and receive every shadow layer.
+    if (bindings.drawBuffer == 0xffffffffu)
+    {
+        DrawData defaults = (DrawData)0;
+        defaults.directionalShadowMask = 0xffffffffu;
+        return defaults;
+    }
     StructuredBuffer<DrawData> records = ResourceDescriptorHeap[bindings.drawBuffer];
     return records[bindings.drawIndex];
 }
@@ -38,6 +45,7 @@ struct VertexOutput
     float4 tangent : TANGENT;
     float4 color : COLOR0;
     nointerpolation uint instanceID : TEXCOORD4;
+    float4 previousClipDelta : TEXCOORD5;
 #ifdef MIKU_MESH_FIELDS
     MIKU_MESH_FIELDS
 #endif
@@ -64,10 +72,40 @@ float4 SurfaceOutput(float3 linearColor, float alpha)
     return float4(color, draw.blendAlpha ? alpha : 1.0);
 }
 
+// For translucent reflection or contact receivers, call from DepthNormalsPSMain.
+float4 ReflectionSurface(VertexOutput input, float3 worldNormal)
+{
+    return float4(normalize(worldNormal) * 0.5 + 0.5, input.position.z);
+}
+
+// Preserve RGB10 normals and 8-bit roughness through the existing RGBA16F
+// field. Each half carries 10 normal bits and up to 3 roughness bits in
+// a finite, normalized range. Negative B marks hierarchical receivers.
+float4 HierarchicalReflectionSurface(float3 normal, float roughness, float deviceDepth)
+{
+    uint3 n = uint3(round(saturate(normal * 0.5 + 0.5) * 1023));
+    uint r = uint(round(saturate(roughness) * 255));
+    uint3 packed = (n << 3) | (uint3(r, r >> 3, r >> 6) & 7u);
+    float3 field = f16tof32(0x2000u + packed);
+    return float4(field.xy, -field.z, deviceDepth);
+}
+
 ViewUniforms GetViewUniforms()
 {
     StructuredBuffer<ViewUniforms> views = ResourceDescriptorHeap[bindings.viewBuffer];
     return views[bindings.viewIndex];
+}
+
+// Additive fields accumulate the two signs independently. Materials decide
+// visibility before packing, so a foreground sample cannot leak into the sum.
+float4 DistortionVector(VertexOutput input, float2 uvOffset, float coverage)
+{
+    if (GetViewUniforms().additiveDistortion)
+    {
+        float2 displacement = uvOffset * (4 * saturate(coverage));
+        return max(float4(displacement, -displacement), 0);
+    }
+    return float4(uvOffset, input.position.z, 1) * saturate(coverage);
 }
 
 DrawTransform GetDrawTransform(VertexOutput input)
@@ -109,14 +147,28 @@ float3 PointShadowPosition(float3 offset, inout float4 rect)
     return float3(dot(cross(forward, up), offset), dot(up, offset), -magnitude[axis]);
 }
 
-float SampleSceneShadow(float3 worldPosition, float3 normal, uint lightIndex)
+// Layer zero is the default projection, including any unassigned layers.
+// Additional regions share the same light energy and depth atlas.
+SceneShadowRegion GetSceneShadowRegion(SceneLight light, uint index)
 {
-    SceneLight light = GetSceneLight(lightIndex);
-    if (light.shadowStrength <= 0.0) { return 1.0; }
-    float4 rect = light.shadowRect;
+    if (index > 0)
+    {
+        StructuredBuffer<SceneShadowRegion> regions = ResourceDescriptorHeap[scenePass.shadowRegionsIndex];
+        return regions[light.shadowRegionStart + index - 1];
+    }
+    SceneShadowRegion region;
+    region.projection = light.shadowMatrix;
+    region.rect = light.shadowRect;
+    region.mask = light.defaultShadowMask;
+    return region;
+}
+
+float SampleSceneShadowRegion(float3 worldPosition, float3 normal, SceneLight light, SceneShadowRegion region)
+{
+    float4 rect = region.rect;
     float3 receiver = worldPosition + normal * light.shadowBias.y;
     if (light.type == 1) { receiver = PointShadowPosition(receiver - light.position, rect); }
-    float4 position = mul(light.shadowMatrix, float4(receiver, 1.0));
+    float4 position = mul(region.projection, float4(receiver, 1.0));
     if (position.w <= 0.0) { return 1.0; }
     float3 projected = position.xyz / position.w;
     float2 uv = projected.xy * float2(0.5, -0.5) + 0.5;
@@ -133,5 +185,19 @@ float SampleSceneShadow(float3 worldPosition, float3 normal, uint lightIndex)
             visibility += projected.z + light.shadowBias.z >= closest ? 1.0 : 0.0;
         }
     }
-    return lerp(1.0 - light.shadowStrength, 1.0, visibility / 9.0);
+    return visibility / 9.0;
+}
+
+float SampleSceneShadow(float3 worldPosition, float3 normal, uint lightIndex)
+{
+    SceneLight light = GetSceneLight(lightIndex);
+    if (light.shadowStrength <= 0.0 || scenePass.shadowTextureIndex == 0xffffffffu) { return 1.0; }
+    float visibility = 1;
+    [loop] for (uint i = 0; i <= light.shadowRegionCount; ++i)
+    {
+        SceneShadowRegion region = GetSceneShadowRegion(light, i);
+        if (light.type == 0 && (draw.directionalShadowMask & region.mask) == 0) { continue; }
+        visibility = min(visibility, SampleSceneShadowRegion(worldPosition, normal, light, region));
+    }
+    return lerp(1.0 - light.shadowStrength, 1.0, visibility);
 }

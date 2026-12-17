@@ -137,7 +137,7 @@ namespace
             ImGui::Button("Unregistered model");
             DrawAssetDragSource(MeshAssetPayloadType, "Characters/New.glb", "Unregistered model");
             ImGui::Button("Toon.hlsl");
-            DrawAssetDragSource(ShaderAssetPayloadType, "Shaders/Toon.hlsl", "Toon.hlsl");
+            DrawAssetDragSource(ShaderAssetPayloadType, "Shaders/Surfaces/Toon.hlsl", "Toon.hlsl");
             ImGui::Button("Mask.png");
             DrawAssetDragSource(TextureAssetPayloadType, "Textures/Mask.png", "Mask.png");
             ImGui::Button("Rig.buffer");
@@ -770,6 +770,14 @@ int wmain(int argc, wchar_t** argv)
     ui.Click(inspector, "Instances", NullSceneEntity, categories);
     const ImGuiID instancesScope = ImHashStr("Instances", 0, meshScope);
     Check(mesh->instances.empty(), "Opening the instance editor changed an implicit mesh");
+    ui.Click(inspector, "Particle emitter", NullSceneEntity, instancesScope);
+    Check(mesh->particleEmitter && mesh->particleEmitter->faceCamera && mesh->instances.empty(),
+          "Enabling an emitter modified the source mesh");
+    const auto emitterScope = ImHashStr("Emission and motion", 0, instancesScope);
+    ui.Click(inspector, "##FaceCamera", NullSceneEntity, emitterScope, "Emitter properties");
+    Check(!mesh->particleEmitter->faceCamera, "Could not switch from billboard to mesh particles");
+    ui.Click(inspector, "Particle emitter", NullSceneEntity, instancesScope);
+    Check(!mesh->particleEmitter && mesh->instances.empty(), "Disabling an emitter left transient instances behind");
     ui.Click(inspector, "Add instance", NullSceneEntity, instancesScope);
     Check(mesh->instances.size() == 2, "Adding an instance lost the implicit mesh");
     const int instanceIndex = 1;
@@ -898,9 +906,9 @@ int wmain(int argc, wchar_t** argv)
     ui.opened.clear();
     ui.DoubleClick(ui.ControlCenter(inspector, "##ShaderPreview", NullSceneEntity, woodScope, "Slot properties"));
     Check(ui.opened.empty(), "The engine default opened a project shader file");
-    mesh->slotOverrides["Wood"].shaderAsset = "Shaders/Lit.hlsl";
+    mesh->slotOverrides["Wood"].shaderAsset = "Shaders/Surfaces/Lit.hlsl";
     ui.Click(inspector, "##BrowseShader", NullSceneEntity, woodScope, "Slot properties");
-    Check(ui.revealed == "Shaders/Lit.hlsl", "A project shader named Lit was confused with the engine fallback");
+    Check(ui.revealed == "Shaders/Surfaces/Lit.hlsl", "A project shader named Lit was confused with the engine fallback");
     mesh->slotOverrides.erase("Wood");
     const std::string importedProperties = ui.ReadHoveredProperties(ui.ControlCenter(inspector, "##Shader", NullSceneEntity, metalScope, "Slot properties"));
     Check(importedProperties.find("{ Steel }") != std::string::npos && importedProperties.find("Shaders/Steel.shader") != std::string::npos &&
@@ -979,7 +987,7 @@ int wmain(int argc, wchar_t** argv)
     ui.Click(inspector, "##ModelTexturesGroup", NullSceneEntity, metalScope);
     ui.DragAsset("Toon.hlsl", inspector, "##Shader", NullSceneEntity, "Slot properties", metalScope);
     const ShaderAssignment partDrop = ui.panels.TakeShaderAssignment();
-    Check(partDrop.asset == "Shaders/Toon.hlsl" && partDrop.slotName == "Metal" &&
+    Check(partDrop.asset == "Shaders/Surfaces/Toon.hlsl" && partDrop.slotName == "Metal" &&
           partDrop.targets == std::vector<SceneEntity>{created} && partDrop.MatchesTargets(ui.registry),
           "Slot assignment spread to a selected entity bound to another model");
     mesh->slotOverrides["Metal"].shaderAsset = partDrop.asset;
@@ -1120,7 +1128,7 @@ int wmain(int argc, wchar_t** argv)
     originalMesh.SetModel(mesh->asset);
     ui.DragAsset("Toon.hlsl", inspector, "##Shader", NullSceneEntity, "Slot properties", woodScope);
     const ShaderAssignment shaderDrop = ui.panels.TakeShaderAssignment();
-    Check(shaderDrop.asset == "Shaders/Toon.hlsl" && shaderDrop.slotName == "Wood" &&
+    Check(shaderDrop.asset == "Shaders/Surfaces/Toon.hlsl" && shaderDrop.slotName == "Wood" &&
         shaderDrop.targets == ui.panels.GetSelection() && !shaderDrop.chooseFile,
         "Shader drop lost its path, slot or multi-selection");
     const std::string mixedProperties = ui.ReadHoveredProperties(ui.ControlCenter(inspector, "##Shader", NullSceneEntity, metalScope, "Slot properties"));
@@ -1320,11 +1328,11 @@ int wmain(int argc, wchar_t** argv)
     const SceneEntity overlap = ui.registry.CreateEntity("Overlapping ID");
     const SceneEntity fresh = ui.registry.CreateEntity("Fresh selection");
     ui.registry.Add<StaticMeshComponent>(overlap).asset = "Characters/Character.glb";
-    ui.registry.GetMesh(overlap)->SetSlotShader("Body", "Shaders/Unlit.hlsl");
+    ui.registry.GetMesh(overlap)->SetSlotShader("Body", "Shaders/Surfaces/Unlit.hlsl");
     Check(overlap == locked, "Scene reset test needs overlapping entity IDs");
     ui.panels.ResetForScene(ui.registry);
     Check(!ui.panels.CanPaste() && ui.panels.TakeShaderAssignment().targets.empty() &&
-          ui.registry.TryGet<StaticMeshComponent>(overlap)->slotOverrides.at("Body").shaderAsset == "Shaders/Unlit.hlsl",
+          ui.registry.TryGet<StaticMeshComponent>(overlap)->slotOverrides.at("Body").shaderAsset == "Shaders/Surfaces/Unlit.hlsl",
           "New document retained old clipboard or inherited the previous scene's shader drop");
     Check(ui.panels.GetSelection().empty() && ui.panels.GetViewportCamera() == NullSceneEntity, "A replaced scene retained the previous selection");
     ui.panels.SelectEntity(fresh);

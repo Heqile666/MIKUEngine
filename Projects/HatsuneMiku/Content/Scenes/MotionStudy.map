@@ -99,7 +99,8 @@
               0.98,
               0.97
             ],
-            "intensity": 1.05
+            "intensity": 1.05,
+            "castsShadow": false
           }
         }
       },

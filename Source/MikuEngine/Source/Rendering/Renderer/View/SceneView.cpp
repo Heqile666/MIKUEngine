@@ -20,7 +20,7 @@ namespace MIKU
 
     SceneView::SceneView(const Scene& inScene, const SceneViewDescription& desc, FinalPostProcessSettings settings)
         : scene(&inScene), displayWidth(desc.displayWidth), displayHeight(desc.displayHeight),
-          displayTexture(desc.displayTexture), environment(desc.environment),
+          displayTexture(desc.displayTexture), environment(desc.environment), worldTimeSeconds(desc.worldTimeSeconds),
           postProcess(std::move(settings)), viewMode(desc.viewMode), viewState(desc.viewState)
     {
         if (!scene || !displayTexture || !displayWidth || !displayHeight ||
@@ -52,6 +52,12 @@ namespace MIKU
         {
             // Build reversed Z directly to retain floating-point precision away from the near plane.
             projectionMatrix = glm::perspectiveRH_ZO(desc.verticalFOV, desc.aspectRatio, desc.farClippingPlane, desc.nearClippingPlane);
+            if (desc.infiniteFarPlane)
+            {
+                // In the far -> infinity limit, clip.z is constant and device Z = near / view distance.
+                projectionMatrix[2][2] = 0.f;
+                projectionMatrix[3][2] = desc.nearClippingPlane;
+            }
         }
         for (int column = 0; column < 4; ++column)
         {
@@ -61,6 +67,15 @@ namespace MIKU
         unjitteredProjection = projectionMatrix;
         unjitteredWorldToClip = projectionMatrix * viewMatrix;
         worldToClipMatrix = unjitteredWorldToClip;
+        renderWidth = displayWidth;
+        renderHeight = displayHeight;
+        if (viewState && postProcess.antiAliasing && postProcess.temporalAA && UsesHdr())
+        {
+            const float scale = postProcess.temporalAA->renderScale;
+            if (!(scale >= 0.25f && scale <= 1.0f)) { MIKU_CORE_ERROR("Invalid temporal render scale"); return; }
+            renderWidth = (std::max)(1u, uint32(std::round(displayWidth * scale)));
+            renderHeight = (std::max)(1u, uint32(std::round(displayHeight * scale)));
+        }
         valid = true;
     }
 
@@ -70,7 +85,9 @@ namespace MIKU
         if (viewState)
         {
             const glm::vec2 jitter = viewState->BeginView(*this);
-            const glm::vec2 clipOffset = -2.0f * jitter / glm::vec2(displayWidth, displayHeight);
+            // Pixel Y points down. Use the same signed raster offset when resolving history.
+            sampleOffset = jitter;
+            const glm::vec2 clipOffset = glm::vec2(2.0f, -2.0f) * sampleOffset / glm::vec2(renderWidth, renderHeight);
             for (int column = 0; column < 4; ++column)
             {
                 projectionMatrix[column][0] += clipOffset.x * projectionMatrix[column][3];

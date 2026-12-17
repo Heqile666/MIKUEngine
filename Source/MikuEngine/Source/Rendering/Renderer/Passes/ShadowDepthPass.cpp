@@ -1,6 +1,7 @@
 #include "mikupch.h"
 #include "Rendering/Renderer/View/SceneDepth.h"
 #include "Rendering/Renderer/SceneRenderer.h"
+#include "Rendering/Renderer/Mesh/MeshPassProcessor.h"
 #include <glm/ext/matrix_clip_space.hpp>
 #include <glm/ext/matrix_transform.hpp>
 #include <glm/gtx/quaternion.hpp>
@@ -8,6 +9,55 @@
 
 namespace MIKU
 {
+    static void AppendShadowRegions(const Scene& scene, SceneViewMode mode, const SceneShadowProjection& layout, ShadowTile& tile)
+    {
+        // Use the rotated light basis, with an optional roll for each crop.
+        // A shared layer covers the union of its instances, without splitting
+        // one light into multiple illumination sources.
+        const auto axes = glm::transpose(tile.projection);
+        const glm::vec3 z = glm::normalize(glm::vec3(axes[2]));
+        const glm::vec3 y = glm::normalize(glm::cross(z, glm::vec3(axes[0])));
+        const glm::vec3 x = glm::cross(y, z);
+        for (const auto& region : layout.regions)
+        {
+            const uint32 mask = 1u << region.layer;
+            tile.defaultMask &= ~mask;
+            const float theta = glm::radians(region.rollDegrees);
+            const glm::mat3 basis = glm::transpose(glm::mat3(x * std::cos(theta) + y * std::sin(theta),
+                y * std::cos(theta) - x * std::sin(theta), z));
+            glm::vec3 minimum((std::numeric_limits<float>::max)());
+            glm::vec3 maximum(-(std::numeric_limits<float>::max)());
+            for (const PrimitiveSceneProxy* primitive : scene.GetPrimitives())
+            {
+                if (!primitive->visible || !primitive->castsShadow || primitive->isSky) { continue; }
+                bool member = false;
+                for (const MeshBatch& batch : primitive->meshBatches)
+                {
+                    if (!batch.surface) { continue; }
+                    const auto& state = batch.surface->renderState;
+                    if (state.castsDirectionalShadow && state.directionalShadowLayer == region.layer &&
+                        MeshPassProcessor::CanCastShadow(batch, mode)) { member = true; break; }
+                }
+                if (!member) { continue; }
+                for (size_t i = 0; i < primitive->InstanceCount(); ++i)
+                {
+                    const auto world = primitive->InstanceToWorld(i);
+                    const glm::vec3 center = basis * glm::vec3(world * glm::vec4(region.center, 1));
+                    const float scale = (std::max)({glm::length(glm::vec3(world[0])), glm::length(glm::vec3(world[1])),
+                                                     glm::length(glm::vec3(world[2]))});
+                    const glm::vec3 radius = region.size * (0.5f * scale);
+                    minimum = glm::min(minimum, center - radius);
+                    maximum = glm::max(maximum, center + radius);
+                }
+            }
+            if (glm::any(glm::lessThanEqual(maximum, minimum))) { continue; }
+            const glm::mat4 clip = glm::orthoLH_ZO(minimum.x, maximum.x, minimum.y, maximum.y, minimum.z, maximum.z);
+            const auto rect = region.viewport;
+            const auto origin = glm::uvec2(tile.viewport) - glm::uvec2(layout.viewport);
+            tile.regions.push_back({clip * glm::mat4(basis), {origin.x + rect.x, origin.y + rect.y, rect.z, rect.w}, mask});
+        }
+    }
+
     static bool DirectionalTile(const Scene& scene, const LightSceneProxy& light, ShadowTile& tile, glm::uvec2& extent)
     {
         const std::optional<SceneShadowProjection>& projectionOverride = light.shadow.projection;
@@ -104,7 +154,27 @@ namespace MIKU
                 const float fov = point ? glm::radians(90.f) : 2.f * std::acos(glm::clamp(light.coneCosine, 0.f, .999999f));
                 const float nearPlane = (std::min)(light.range * .05f, .05f);
                 tile.projection = glm::perspectiveRH_ZO(fov, 1.f, light.range, nearPlane);
-                if (!point) { tile.projection *= LocalLightView(light.position, light.direction); }
+                if (!point)
+                {
+                    // Reserve the border for filter taps without changing the light cone.
+                    const auto& settings = light.shadow;
+                    if (!settings.resolution || settings.borderTexels > (settings.resolution - 1) / 2)
+                    { return Log::Error("Spotlight projection has no usable shadow texels"); }
+                    const float fraction = 1.f - 2.f * settings.borderTexels / settings.resolution;
+                    tile.projection[0][0] *= fraction;
+                    tile.projection[1][1] *= fraction;
+                    // A line emitter and its shadow projection rotate together.
+                    // Retain the original view for lights with no authored roll.
+                    if (light.sourceTangent == glm::vec3(0.f))
+                    {
+                        tile.projection *= LocalLightView(light.position, light.direction);
+                    }
+                    else
+                    {
+                        const glm::vec3 up = glm::cross(light.direction, light.GetSourceTangent());
+                        tile.projection *= glm::lookAtRH(light.position, light.position + light.direction, up);
+                    }
+                }
                 tile.viewport = {0, 0, light.shadow.resolution, light.shadow.resolution};
                 size = (point ? glm::uvec2(3, 2) : glm::uvec2(1)) * light.shadow.resolution;
             }
@@ -147,9 +217,18 @@ namespace MIKU
 
         for (uint32 index = 0; index < lights.size(); ++index)
         {
-            const ShadowTile& tile = shadows.tiles[index];
+            ShadowTile& tile = shadows.tiles[index];
             if (!tile.viewport.z) { continue; }
             const LightSceneProxy& light = lights[index];
+            if (light.type == RenderLightType::Directional && light.shadow.projection && !light.shadow.projection->regions.empty())
+            {
+                const auto& layout = *light.shadow.projection;
+                AppendShadowRegions(scene, view.GetViewMode(), layout, tile);
+                for (const auto& region : tile.regions)
+                {
+                    shadowDraws.push_back({region.viewport, region.projection, &layout, true, region.mask, {}});
+                }
+            }
             const bool point = light.type == RenderLightType::Point;
             for (uint32 face = 0; face < (point ? 6u : 1u); ++face)
             {
@@ -165,7 +244,8 @@ namespace MIKU
                     rect.y += (face / 3) * rect.w;
                 }
                 shadowDraws.push_back({rect, projection,
-                    light.shadow.projection ? &*light.shadow.projection : nullptr, {}});
+                    light.shadow.projection ? &*light.shadow.projection : nullptr,
+                    light.type == RenderLightType::Directional, tile.defaultMask, {}});
             }
         }
         return graph.IsValid();

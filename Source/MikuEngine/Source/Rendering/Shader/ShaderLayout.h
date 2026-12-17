@@ -87,6 +87,8 @@ namespace MIKU
         }
     };
 
+    enum class LightWrapMaskMode { Native, Aligned, PixelOffsets };
+
     // One interface is shared by the importer, compilation, binding and the inspector.
     // Only vertex attributes consume interpolators. Other mesh fields are addressed by draw/instance.
     struct ShaderLayout : ShaderParameterLayout
@@ -100,8 +102,18 @@ namespace MIKU
         bool hasCoverage = false;
         bool hasDepthNormalsEntry = false;
         bool hasShadowDepthEntry = false;
+        bool hasCustomDepthEntry = false;
         bool hasColorGradingEntry = false;
+        bool hasLocalExposureEntry = false;
+        bool hasScreenFog = false;
+        bool readsSurfaceMask = false;
+        LightWrapMaskMode lightWrapMask = LightWrapMaskMode::Native;
+        bool hasLightWrapSetup = false;
+        bool hasLightWrapComposite = false;
         bool staticColorGrading = false;
+        bool vertexModifier = false;
+        bool localExposure = false;
+        std::string convolutionBloom;
     };
 
     inline SurfaceRenderState ResolveSurfaceState(const SurfaceRenderState& imported, const ShaderLayout* shader)
@@ -111,6 +123,11 @@ namespace MIKU
         state.alphaMode = shader->blendMode.value_or(imported.alphaMode);
         state.doubleSided = shader->twoSided.value_or(imported.doubleSided);
         state.alphaCutoff = imported.alphaCutoff;
+        state.customDepth = imported.customDepth;
+        state.castsDirectionalShadow = imported.castsDirectionalShadow;
+        state.castsLocalShadow = imported.castsLocalShadow;
+        state.directionalShadowLayer = imported.directionalShadowLayer;
+        state.directionalShadowMask = imported.directionalShadowMask;
         return state;
     }
 }

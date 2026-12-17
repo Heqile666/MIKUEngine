@@ -551,7 +551,12 @@ Root Signature 带有 `CBV_SRV_UAV_HEAP_DIRECTLY_INDEXED` 标志，使 SM 6.6 Sh
 
 [Renderer](../Source/MikuEngine/Source/Rendering/Renderer/Mesh/MeshDrawCommand.cpp#L16) 调用 [ShaderArguments::Resolve](../Source/MikuEngine/Source/Rendering/Renderer/Resources/ShaderArguments.cpp#L43) 填写 `ShaderRoot`。这八个 DWORD 分别指定视图、Pass、绘制记录、材质参数缓冲以及各自的下标或偏移。后端在 `PrepareForDraw()` 中调用 `SetGraphicsRoot32BitConstants()`。见 [Root constants 录制](../Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/D3D12Commands.cpp#L738)。
 
-HLSL 先通过根常量取得绘制记录，再从记录中找到材质纹理。下面合并展示两次访问。
+Renderer 将 [ShaderRoot](../Source/MikuEngine/Shaders/Shared/ShaderRoot.h) 放入根常量。DWORD 4、5 指定绘制缓冲的 SRV 和元素下标。顶点和底色纹理的 SRV 下标位于这条 `DrawData` 记录。后端的 `PrepareForDraw()` 通过 `SetGraphicsRoot32BitConstants()` 录入命令列表。下面的 `draw` 由 [GetDrawData](../Source/MikuEngine/Shaders/MeshSurface.hlsli) 读取。
+
+```hlsl
+StructuredBuffer<Vertex> vertices = ResourceDescriptorHeap[draw.vertexBufferIndex];
+Vertex vertex = vertices[draw.firstVertex + vertexID];
+```
 
 ```hlsl
 StructuredBuffer<DrawData> records = ResourceDescriptorHeap[bindings.drawBuffer];

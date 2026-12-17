@@ -9,7 +9,9 @@
 
 同名前缀的 `.png` 是捕获内的参考缩略图，`.replayed.png` 是此前离线 GPU 回放输出的 3840 × 2160 图像。`CaptureFiles.json` 与 `manifest.json` 保存文件大小和 SHA-256，`ReplayVerification.json` 及每帧的 `.replay.json` 保存此前的回放结果；文件路径已改为可迁移的相对路径。这些回放报告是已有证据，本次归档重新检查文件哈希，没有重新运行游戏或捕获。
 
-`manifest.json` 还列出研究场景使用的 100 份导入资源及其哈希。它们位于项目 Content，对应 Shader、场景和导入配方已经由代码提交维护。`Selections/` 保存各组资源导出的选择文件，绑定同一原始捕获的哈希；可重新生成 `Build/Exports/Endfield/` 中的资源包。
+`manifest.json` 还记录项目中角色和环境运行资源的哈希。`Selections/` 保存各组导出所需的绘制选择，`Conversion/` 保存离线适配规则及坐标变换。导出、绑定报告和着色器转换中间文件位于 `Build/`。编辑器只需项目运行资产，实体与渲染设置以 `Content/Scenes/Laevatein.map` 为准。
+
+第 6532 帧中，头发预通道、主体与后层（EID 420、641、741）的裁剪空间顶点和索引一致。后层使用严格的 `greater` 深度测试，单独反投影会引入深度误差，导致近景闪烁。`Conversion/CharacterLayersPort.json` 指定 EID 741 直接读取 `_output1`，与主体共用相同的参考空间变换。外扩轮廓和前层（EID 688、746）仍使用各自的外扩位置。
 
 ```powershell
 git lfs install

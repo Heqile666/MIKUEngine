@@ -24,7 +24,8 @@ namespace MIKU
         bool operator==(const WorldEnvironmentSettings& other) const
         {
             return worldToReference == other.worldToReference && sceneColor == other.sceneColor &&
-                   clearColor == other.clearColor &&
+                   separateTranslucency == other.separateTranslucency &&
+                   additiveDistortion == other.additiveDistortion && clearColor == other.clearColor &&
                    shadingMask == other.shadingMask && sceneLighting == other.sceneLighting &&
                    lightingDownsample == other.lightingDownsample;
         }

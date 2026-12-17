@@ -1,0 +1,155 @@
+{
+  "assetDirectory": "Characters/Laevatein",
+  "shaderDirectory": "Characters/Laevatein/Shaders",
+  "sceneInputs": {
+    "ResourceId::83444": "ScreenShadingMask",
+    "ResourceId::63559": "EmptyShadowDepth",
+    "ResourceId::83441": "SceneDepth",
+    "ResourceId::83916": "ShadowDepth"
+  },
+  "sourceSpace": "SourceSpace.json",
+  "assetName": "Laevatein",
+  "displayName": "莱万汀",
+  "copyRenderState": true,
+  "depthPrepassEvents": [
+    602,
+    607,
+    612,
+    617,
+    621,
+    626,
+    631,
+    636,
+    641
+  ],
+  "translucencySortPriorities": {
+    "768": 5
+  },
+  "materials": {
+    "602": {
+      "program": "Skin",
+      "displayName": "Skin",
+      "customAttributes": [
+        "_output2",
+        "_output3",
+        "_output4",
+        "_output5",
+        "_output6",
+        "_output7",
+        "_output8"
+      ]
+    },
+    "607": {
+      "program": "Eyes",
+      "displayName": "Eyes",
+      "customAttributes": [
+        "_output2",
+        "_output3",
+        "_output4",
+        "_output5",
+        "_output6",
+        "_output7"
+      ]
+    },
+    "612": {
+      "program": "Eyelashes",
+      "displayName": "Eyelashes",
+      "customAttributes": [
+        "_output2",
+        "_output4",
+        "_output5",
+        "_output6",
+        "_output7"
+      ]
+    },
+    "617": {
+      "program": "GarmentDetails",
+      "displayName": "Garment details",
+      "customAttributes": [
+        "_output2",
+        "_output3",
+        "_output4",
+        "_output5",
+        "_output6",
+        "_output7",
+        "_output8"
+      ],
+      "secondaryUV": "_output4"
+    },
+    "621": {
+      "program": "Clothing",
+      "displayName": "Clothing",
+      "customAttributes": [
+        "_output2",
+        "_output3",
+        "_output4",
+        "_output5",
+        "_output6",
+        "_output7",
+        "_output8"
+      ],
+      "secondaryUV": "_output4"
+    },
+    "626": {
+      "program": "Face",
+      "displayName": "Face",
+      "customAttributes": [
+        "_output2",
+        "_output3",
+        "_output4",
+        "_output5",
+        "_output6",
+        "_output7"
+      ]
+    },
+    "631": {
+      "program": "Weapon",
+      "displayName": "Weapon",
+      "customAttributes": [
+        "_output2",
+        "_output3",
+        "_output4",
+        "_output5",
+        "_output6",
+        "_output7"
+      ]
+    },
+    "636": {
+      "program": "MetalFittings",
+      "displayName": "Metal fittings",
+      "customAttributes": [
+        "_output2",
+        "_output3",
+        "_output4",
+        "_output5",
+        "_output6",
+        "_output7"
+      ]
+    },
+    "641": {
+      "program": "Hair",
+      "displayName": "Hair",
+      "customAttributes": [
+        "_output2",
+        "_output3",
+        "_output4",
+        "_output5",
+        "_output6",
+        "_output7",
+        "_output8"
+      ]
+    },
+    "768": {
+      "program": "TranslucentClothing",
+      "displayName": "Translucent clothing",
+      "customAttributes": [
+        "_output2",
+        "_output3",
+        "_output4",
+        "_output5",
+        "_output6",
+        "_output7"
+      ]
+    }
+  }
+}

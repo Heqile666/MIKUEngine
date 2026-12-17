@@ -1,5 +1,6 @@
 #include "mikupch.h"
 #include "World.h"
+#include <cmath>
 #include "Engine/Animation/SkeletalMeshPose.h"
 #include "Engine/Materials/MaterialBindings.h"
 #include "Rendering/Renderer/View/SceneView.h"
@@ -22,6 +23,7 @@ namespace MIKU
 
     void World::Tick(float deltaSeconds)
     {
+        if (std::isfinite(deltaSeconds) && deltaSeconds > 0.f) { worldTimeSeconds += deltaSeconds; }
         AdvanceAnimations(deltaSeconds);
     }
 
@@ -34,6 +36,7 @@ namespace MIKU
     bool World::ReplacePersistentLevel(EntityRegistry replacement, std::string* error)
     {
         if (!ValidateLevelAssets(replacement, error)) { return false; }
+        worldTimeSeconds = 0.0;
         players.clear();
         poses.clear();
         scene.Reset();
@@ -90,8 +93,9 @@ namespace MIKU
     SceneViewFamily World::BuildViewFamily(std::initializer_list<SceneViewDescription> views) const
     {
         SceneViewFamily family(GetScene());
-        for (const auto& view : views)
+        for (SceneViewDescription view : views)
         {
+            view.worldTimeSeconds = static_cast<float>(worldTimeSeconds);
             const auto settings = ResolvePostProcess(view.cameraPosition);
             FinalPostProcessSettings finalSettings{settings, MaterialBindings::BindPostProcess(assetManager, settings)};
             if (!settings.postProcessShader.empty() && !finalSettings.displayTransform.shader)

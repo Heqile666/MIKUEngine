@@ -45,6 +45,22 @@ namespace MIKU
                 maximum = visible ? glm::max(maximum, b) : b;
                 visible = true;
             };
+            if (mesh.particleEmitter && mesh.particleEmitter->IsValid(mesh.InstanceCount()))
+            {
+                // Conservative bounds for all spawn points, rotations and times, including camera-facing planes.
+                const auto& emitter = *mesh.particleEmitter;
+                const float t = emitter.lifetime;
+                const auto travel = emitter.spawnExtent + (glm::abs(emitter.velocity) + emitter.velocitySpread) * t +
+                                    glm::abs(emitter.acceleration) * (.5f * t * t);
+                const auto corner = glm::max(glm::abs(low), glm::abs(high)) * glm::max(emitter.startScale, emitter.endScale);
+                const auto includeSource = [&](const TransformComponent& source) {
+                    const auto radius = travel + glm::length(corner * source.scale);
+                    include(source.position - radius, source.position + radius);
+                };
+                if (mesh.instances.empty()) { includeSource({}); }
+                for (const auto& source : mesh.instances) { includeSource(source.transform); }
+                continue;
+            }
             if (mesh.instances.empty()) { include(low, high); continue; }
             const glm::vec3 extent = (high - low) * .5f;
             for (const auto& instance : mesh.instances)
@@ -123,7 +139,7 @@ namespace MIKU
         for (SceneEntity entity : registry.GetEntities())
         {
             const MeshComponent* mesh = registry.GetMesh(entity);
-            if (!mesh || !registry.IsVisible(entity) || movesWithSelection(entity))
+            if (!mesh || mesh->shadowOnly || mesh->particleEmitter || !registry.IsVisible(entity) || movesWithSelection(entity))
             {
                 continue;
             }

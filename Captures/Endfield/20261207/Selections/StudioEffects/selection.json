@@ -34,8 +34,7 @@
           9.980000204834763,
           0.019999596784950977
         ]
-      ],
-      "baseColorResource": "ResourceId::165"
+      ]
     },
     {
       "event": 736,
@@ -69,7 +68,6 @@
           0.019999596784950977
         ]
       ],
-      "baseColorResource": "ResourceId::165",
       "postVSOverrides": {
         "_output3": {
           "value": [

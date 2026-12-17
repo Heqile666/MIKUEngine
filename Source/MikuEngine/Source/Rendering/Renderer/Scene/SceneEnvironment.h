@@ -12,6 +12,9 @@ namespace MIKU
         SceneColorFormat sceneColor = SceneColorFormat::Automatic;
         glm::vec3 clearColor{0.08f, 0.10f, 0.13f};
         std::uint32_t lightingDownsample = 2;
-        bool HighPrecisionColor() const { return sceneColor != SceneColorFormat::R11G11B10Float; }
+        bool separateTranslucency = false;
+        bool additiveDistortion = false;
+        // Keep the scene and DOF intermediates in half float until the separate layer resolves.
+        bool HighPrecisionColor() const { return separateTranslucency || sceneColor != SceneColorFormat::R11G11B10Float; }
     };
 }

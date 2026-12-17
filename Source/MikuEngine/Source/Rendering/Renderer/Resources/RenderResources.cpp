@@ -31,12 +31,21 @@ namespace MIKU
         if (!load(code.primary, resource.primary) ||
             (!code.depthNormals.file.empty() && !load(code.depthNormals, resource.depthNormals)) ||
             (!code.shadowDepth.file.empty() && !load(code.shadowDepth, resource.shadowDepth)) ||
+            (!code.customDepth.file.empty() && !load(code.customDepth, resource.customDepth)) ||
+            (!code.screenFog.file.empty() && !load(code.screenFog, resource.screenFog)) ||
+            (!code.lightWrapSetup.file.empty() && !load(code.lightWrapSetup, resource.lightWrapSetup)) ||
+            (!code.lightWrapComposite.file.empty() && !load(code.lightWrapComposite, resource.lightWrapComposite)) ||
+            (!code.localExposure.file.empty() && !load(code.localExposure, resource.localExposure)) ||
             (!code.colorGrading.file.empty() && !load(code.colorGrading, resource.colorGrading))) { return {}; }
         for (ShaderParameter& parameter : layout.parameters)
         {
             const auto used = [&](const auto& entry) { return entry && entry->GetUsage().Uses(parameter.byteOffset); };
-            parameter.usedByEntry = used(resource.primary) || used(resource.depthNormals) ||
-                                    used(resource.shadowDepth) || used(resource.colorGrading);
+            // The convolution compute pass consumes its spectrum independently of PSMain.
+            parameter.usedByEntry = parameter.name == layout.convolutionBloom ||
+                                    used(resource.primary) || used(resource.depthNormals) ||
+                                    used(resource.shadowDepth) || used(resource.customDepth) ||
+                                    used(resource.colorGrading) || used(resource.localExposure) ||
+                                    used(resource.screenFog) || used(resource.lightWrapSetup) || used(resource.lightWrapComposite);
         }
         resource.layout = std::move(layout);
         return pending;

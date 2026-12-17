@@ -62,11 +62,18 @@ namespace MIKU
         Data data{};
         std::memset(&data, 0xff, sizeof(data));
         data.lightCount = lightCount;
+        data.surfaceLayerPass = surfaceLayerPass;
         data.occlusionCapsuleCount = occlusionCapsuleCount;
         block.Append(data);
         if (lights) { block.Bind(offsetof(Data, lightsBufferIndex), lights); }
         if (lightParameters) { block.Bind(offsetof(Data, lightParametersIndex), lightParameters); }
         if (occlusionCapsules) { block.Bind(offsetof(Data, occlusionCapsulesIndex), occlusionCapsules); }
+        if (shadowRegions) { block.Bind(offsetof(Data, shadowRegionsIndex), shadowRegions); }
+        if (customDepth)
+        {
+            block.Bind(offsetof(Data, customDepthTextureIndex), customDepth);
+            block.Bind(offsetof(Data, customStencilTextureIndex), customDepth, Access::StencilSRV);
+        }
         if (shadowDepth) { block.Bind(offsetof(Data, shadowTextureIndex), shadowDepth); }
         if (depth) { block.Bind(offsetof(Data, sceneDepthTextureIndex), depth, readOnlyDepthAttachment ? Access::ReadOnlyDepth : Access::SRV); }
         if (normals) { block.Bind(offsetof(Data, sceneNormalTextureIndex), normals); }
@@ -74,7 +81,17 @@ namespace MIKU
         if (color) { block.Bind(offsetof(Data, sceneColorTextureIndex), color); }
         if (bloom) { block.Bind(offsetof(Data, sceneBloomTextureIndex), bloom); }
         if (lighting) { block.Bind(offsetof(Data, sceneLightingTextureIndex), lighting); }
+        if (reflections) { block.Bind(offsetof(Data, sceneReflectionTextureIndex), reflections); }
+        if (surfaceContact) { block.Bind(offsetof(Data, surfaceContactTextureIndex), surfaceContact); }
         if (colorGrading) { block.Bind(offsetof(Data, colorGradingTextureIndex), colorGrading); }
+        if (surfaceMask) { block.Bind(offsetof(Data, surfaceMaskTextureIndex), surfaceMask); }
+        if (layerDepth) { block.Bind(offsetof(Data, layerDepthTextureIndex), layerDepth); }
+        if (velocityDraws) { block.Bind(offsetof(Data, velocityDrawsIndex), velocityDraws); }
+        if (previousTransforms) { block.Bind(offsetof(Data, previousTransformsIndex), previousTransforms); }
+        if (previousPositions) { block.Bind(offsetof(Data, previousPositionsIndex), previousPositions); }
+        if (lightWrap) { block.Bind(offsetof(Data, lightWrapTextureIndex), lightWrap); }
+        if (localExposureGrid) { block.Bind(offsetof(Data, localExposureGridTextureIndex), localExposureGrid); }
+        if (logLuminance) { block.Bind(offsetof(Data, logLuminanceTextureIndex), logLuminance); }
         return graph.CreateParameterBuffer(std::move(block), "ScenePass", sizeof(Data));
     }
 }

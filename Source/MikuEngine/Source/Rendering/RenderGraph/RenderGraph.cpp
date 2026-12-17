@@ -161,14 +161,19 @@ namespace MIKU
         {
             if (binding.byteOffset % 4 || binding.byteOffset >= bytes || binding.byteOffset == previousOffset ||
                 bool(binding.buffer) == bool(binding.texture) ||
-                (binding.buffer && binding.access == RenderGraphParameters::Access::ReadOnlyDepth))
+                (binding.buffer && (binding.access == RenderGraphParameters::Access::ReadOnlyDepth ||
+                                    binding.access == RenderGraphParameters::Access::StencilSRV)))
             { valid = Log::Error(std::string("Invalid binding in ") + name); return {}; }
             previousOffset = binding.byteOffset;
-            const bool write = binding.access == RenderGraphParameters::Access::UAV;
+            const bool write = binding.IsUAV();
             if (binding.texture)
             {
                 if (!Validate(binding.texture)) { return {}; }
                 const auto& desc = GetTextureDesc(binding.texture);
+                if (binding.access == RenderGraphParameters::Access::StencilSRV &&
+                    (binding.mip != UINT32_MAX || desc.type != RenderBackendTextureType::Texture2D ||
+                     (desc.format != RenderBackendTextureFormat::D32FloatS8Uint && desc.format != RenderBackendTextureFormat::D24UnormS8Uint)))
+                { valid = Log::Error(std::string("Invalid stencil plane in ") + name); return {}; }
                 const auto flag = write ? RenderBackendTextureCreateFlags::UnorderedAccess : RenderBackendTextureCreateFlags::ShaderResource;
                 if (!EnumClassHasFlags(desc.flags, flag) || ((write || binding.mip != UINT32_MAX) && binding.mip >= desc.mipLevelCount))
                 { valid = Log::Error(std::string("Invalid texture use in ") + name); return {}; }
@@ -198,11 +203,12 @@ namespace MIKU
             auto& parameters = *buffer->parameters;
             for (const auto& binding : parameters.bindings)
             {
-                const bool write = binding.access == RenderGraphParameters::Access::UAV;
+                const bool write = binding.IsUAV();
                 int32 index = -1;
                 if (binding.texture)
                 {
                     index = write ? registry.GetTextureUAVBindlessResourceDescriptorIndex(binding.texture, binding.mip) :
+                        binding.access == RenderGraphParameters::Access::StencilSRV ? registry.GetStencilSRVBindlessResourceDescriptorIndex(binding.texture) :
                         binding.mip == UINT32_MAX ? registry.GetTextureSRVBindlessResourceDescriptorIndex(binding.texture) :
                                                    registry.GetTextureSRVBindlessResourceDescriptorIndex(binding.texture, binding.mip);
                 }

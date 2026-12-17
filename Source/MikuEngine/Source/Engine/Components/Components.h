@@ -5,12 +5,14 @@
 #include "LightComponents.h"
 #include "Engine/Components/WorldEnvironmentSettings.h"
 #include "Engine/Components/PostProcessSettings.h"
+#include "Engine/World/ParticleEmitter.h"
 #include "Rendering/Shader/ShaderParameters.h"
 #include <entt/entt.hpp>
 #include <glm/glm.hpp>
 #include <cstddef>
 #include <cstdint>
 #include <map>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -79,9 +81,11 @@ namespace MIKU
         std::vector<OcclusionCapsule> occlusionCapsules;
         bool isSky = false;
         bool includeInSceneBounds = true;
+        bool shadowOnly = false;
         ShaderParameterValues primitiveData;
         // Empty draws one implicit identity instance. Explicit instances share the mesh, shader bindings and pose.
         std::vector<MeshInstance> instances;
+        std::optional<ParticleEmitter> particleEmitter;
         size_t InstanceCount() const { return instances.empty() ? 1 : instances.size(); }
 
         bool UsesSlot(const MeshAssetInfo& info, size_t index) const;
@@ -113,7 +117,9 @@ namespace MIKU
         {
             return sectionIndex == other.sectionIndex && asset == other.asset && meshTint == other.meshTint &&
                 slotOverrides == other.slotOverrides && primitiveData == other.primitiveData && instances == other.instances &&
-                castsShadow == other.castsShadow && isSky == other.isSky && occlusionCapsules == other.occlusionCapsules;
+                particleEmitter == other.particleEmitter && castsShadow == other.castsShadow && isSky == other.isSky &&
+                shadowOnly == other.shadowOnly &&
+                occlusionCapsules == other.occlusionCapsules;
         }
 
         void SetModel(const std::string& key)
@@ -168,10 +174,12 @@ namespace MIKU
         float nearClip = 0.01f;
         float farClip = 100.0f;
         glm::vec2 projectionOffset{0.0f};
+        bool infiniteFarPlane = false;
         bool operator==(const CameraComponent& other) const
         {
             return verticalFovDegrees == other.verticalFovDegrees && nearClip == other.nearClip &&
-                   farClip == other.farClip && projectionOffset == other.projectionOffset;
+                   farClip == other.farClip && projectionOffset == other.projectionOffset &&
+                   infiniteFarPlane == other.infiniteFarPlane;
         }
         bool HasValidProjection() const;
     };
@@ -180,5 +188,6 @@ namespace MIKU
         glm::vec3 position, forward, up;
         float verticalFovDegrees, nearClip, farClip;
         glm::vec2 projectionOffset{0.0f};
+        bool infiniteFarPlane = false;
     };
 }

@@ -11,6 +11,7 @@ namespace MIKU
         ScenePassInputs inputs{};
         inputs.depth = textures.depth;
         inputs.normals = textures.normals;
+        if (scene.GetEnvironment().shadingMask.shader->layout.readsSurfaceMask) { inputs.surfaceMask = textures.surfaceMask; }
         inputs.shadowDepth = shadows.depth;
         inputs.lighting = textures.lighting;
         if (!AddScreenPass(graph, "ScreenSpaceShadows", scene.GetEnvironment().shadingMask, inputs, textures.shadingMask))

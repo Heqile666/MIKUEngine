@@ -7,6 +7,8 @@ import json
 from pathlib import Path
 import struct
 
+from ConversionFiles import work_directory
+
 
 def load_json(path):
     return json.loads(path.read_text(encoding="utf-8-sig"))
@@ -113,6 +115,7 @@ def make_contact_sheet(root, textures):
 
 
 def catalog(root):
+    root = work_directory(root)
     manifest = load_json(root / "manifest.json")
     if manifest.get("status") != "complete":
         raise ValueError("Export has not completed")

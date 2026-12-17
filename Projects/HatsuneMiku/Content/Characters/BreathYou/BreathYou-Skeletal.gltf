@@ -9716,7 +9716,7 @@
         "roughnessFactor": 1
       },
       "extras": {
-        "mikuShader": "Shaders/Skin.shader",
+        "mikuShader": "../../Shaders/Surfaces/Toon.hlsl",
         "mikuSurface": {
           "parameters": {
             "ToonRamp": "Shaders/Ramps/skin.png",
@@ -9820,7 +9820,7 @@
         "roughnessFactor": 1
       },
       "extras": {
-        "mikuShader": "Shaders/Hair.shader",
+        "mikuShader": "../../Shaders/Surfaces/Toon.hlsl",
         "mikuSurface": {
           "parameters": {
             "ToonRamp": "Shaders/Ramps/hair.png",
@@ -9850,7 +9850,7 @@
         "roughnessFactor": 1
       },
       "extras": {
-        "mikuShader": "Shaders/DarkFabric.shader",
+        "mikuShader": "../../Shaders/Surfaces/Toon.hlsl",
         "mikuSurface": {
           "parameters": {
             "ToonRamp": "Shaders/Ramps/B.png",
@@ -9878,7 +9878,7 @@
         "roughnessFactor": 1
       },
       "extras": {
-        "mikuShader": "Shaders/CrimsonFabric.shader",
+        "mikuShader": "../../Shaders/Surfaces/Toon.hlsl",
         "mikuSurface": {
           "parameters": {
             "ToonRamp": "Shaders/Ramps/R.png",
@@ -9906,7 +9906,7 @@
         "roughnessFactor": 1
       },
       "extras": {
-        "mikuShader": "Shaders/CrimsonFabric.shader",
+        "mikuShader": "../../Shaders/Surfaces/Toon.hlsl",
         "mikuSurface": {
           "parameters": {
             "ToonRamp": "Shaders/Ramps/R.png",
@@ -9934,7 +9934,7 @@
         "roughnessFactor": 1
       },
       "extras": {
-        "mikuShader": "Shaders/WhiteFabric.shader",
+        "mikuShader": "../../Shaders/Surfaces/Toon.hlsl",
         "mikuSurface": {
           "parameters": {
             "ToonRamp": "Shaders/Ramps/W.png",
@@ -9962,7 +9962,7 @@
         "roughnessFactor": 1
       },
       "extras": {
-        "mikuShader": "Shaders/Flowers.shader",
+        "mikuShader": "../../Shaders/Surfaces/Lit.hlsl",
         "mikuSurface": {
           "parameters": {
             "SphereMap": "Shaders/SphereMaps/flower.png",

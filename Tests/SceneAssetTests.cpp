@@ -1,8 +1,10 @@
 #include "Engine/AssetManagement/AssetFileExtensions.h"
+#include "Engine/AssetManagement/Importers/GltfRenderState.h"
 #include "Engine/MikuEngineModule.h"
 #include "Engine/AssetManagement/ImageDecoder.h"
 #include "Engine/Animation/MeshSkinning.h"
 #include "Engine/Serialization/SceneSettingsJson.h"
+#include "Engine/Serialization/LightComponentJson.h"
 #include "Foundation/Mathematics/MathUtility.h"
 #include "mikupch.h"
 #include <fstream>
@@ -30,6 +32,52 @@ static bool CheckWhiteTextureFallback()
 static bool CheckRenderSettings()
 {
     using namespace MIKU;
+    SurfaceRenderState early;
+    early.alphaMode = SurfaceBlendMode::Blend;
+    CHECK(ReadSurfaceRenderState({{"beforeFog", true}, {"depthWrite", true}}, early) &&
+          early.beforeFog && early.depthStencil && early.depthStencil->depthWriteEnable, "Lost pre-fog depth write");
+    SurfaceRenderState mirror;
+    mirror.alphaMode = SurfaceBlendMode::Blend;
+    CHECK(ReadSurfaceRenderState({{"screenSpaceReflections", "hierarchical"}}, mirror) &&
+          mirror.screenSpaceReflections && mirror.hierarchicalReflections, "Lost hierarchical reflection mode");
+    CHECK(ReadSurfaceRenderState({{"screenSpaceReflections", true}}, mirror) &&
+          mirror.screenSpaceReflections && !mirror.hierarchicalReflections, "Legacy reflection mode changed");
+    CHECK(!ReadSurfaceRenderState({{"screenSpaceReflections", "other"}}, mirror), "Invalid reflection mode accepted");
+    SurfaceRenderState reflector;
+    reflector.alphaMode = SurfaceBlendMode::Blend;
+    CHECK(!ReadSurfaceRenderState({{"reflectTranslucency", true}}, reflector),
+          "Reflection color input enabled without a receiver");
+    CHECK(ReadSurfaceRenderState({{"screenSpaceReflections", "hierarchical"}, {"reflectTranslucency", true}}, reflector) &&
+          reflector.hierarchicalReflections && reflector.reflectTranslucency, "Lost translucent reflection scene");
+    CHECK(!ReadSurfaceRenderState({{"reflectTranslucency", 1}}, reflector), "Invalid reflection source flag accepted");
+    SurfaceRenderState opaque;
+    CHECK(!ReadSurfaceRenderState({{"beforeFog", true}}, opaque), "Opaque surface accepted a transparency stage");
+    CHECK(!ReadSurfaceRenderState({{"beforeFog", true}, {"afterDepthOfField", true}}, early),
+          "Accepted conflicting transparency stages");
+    SurfaceRenderState caster;
+    CHECK(!caster.opaqueDirectionalShadow &&
+          ReadSurfaceRenderState({{"opaqueDirectionalShadow", true}, {"directionalShadowLayer", 2}}, caster) &&
+          caster.opaqueDirectionalShadow && caster.directionalShadowLayer == 2 &&
+          !ReadSurfaceRenderState({{"opaqueDirectionalShadow", 1}}, caster), "Invalid directional shadow coverage");
+    CHECK(!caster.directionalShadowDoubleSided.has_value() &&
+          ReadSurfaceRenderState({{"directionalShadowDoubleSided", false}}, caster) &&
+          !caster.directionalShadowDoubleSided.value_or(true) &&
+          !ReadSurfaceRenderState({{"directionalShadowDoubleSided", "false"}}, caster), "Invalid caster sidedness");
+    SurfaceRenderState isolated;
+    CHECK(ReadSurfaceRenderState({{"isolatedLayer", true}, {"layerStencilMask", 32}, {"layerBase", true},
+                                  {"prepassPriority", -3}, {"layerPriority", 4}}, isolated) &&
+          isolated.isolatedLayer && isolated.layerBase && isolated.prepassPriority == -3 &&
+          isolated.layerPriority == 4 && isolated.layerStencilMask == 32, "Lost isolated surface settings");
+    SurfaceRenderState regular;
+    CHECK(!regular.isolatedLayer && regular.TranslucencySortGroup(false) != isolated.TranslucencySortGroup(false),
+          "Layer sorting leaked into regular surfaces");
+    for (const auto& invalid : {nlohmann::json{{"isolatedLayer", true}, {"layerStencilMask", 256}},
+                                nlohmann::json{{"layerBase", true}}, nlohmann::json{{"prepassPriority", 0.25}},
+                                nlohmann::json{{"isolatedLayer", true}, {"sampleSceneColor", true}}})
+    {
+        SurfaceRenderState state;
+        CHECK(!ReadSurfaceRenderState(invalid, state), "Invalid isolated surface settings accepted");
+    }
     PostProcessSettings settings;
     CHECK(!settings.UsesHdr(), "Default volume unexpectedly enabled HDR");
     settings.exposure = 1.5f;
@@ -81,12 +129,62 @@ static bool CheckRenderSettings()
     shadow.projection->twoSidedCasters = true;
     shadow.projection->casterDepthBias = -8;
     shadow.projection->atlasExtent = {4096, 2048};
+    shadow.projection->regions.push_back({3, {-2, 1, 0}, {2, 4, 1}, 25.f, {2048, 0, 1024, 1024}});
+    shadow.projection->regions.push_back({31, {0, -1, 0}, {1, 1, 1}, -35.f, {3072, 0, 1024, 1024}});
     data = nlohmann::json::object();
     WriteLightShadowSettings(data, shadow);
     LightShadowSettings loaded;
     CHECK(ReadLightShadowSettings(data, loaded) && loaded == shadow, "Light projection was lost");
+    auto& crop = data["shadowProjection"]["regions"][1];
+    crop["layer"] = 3;
+    CHECK(!ReadLightShadowSettings(data, loaded), "Duplicate shadow layer was accepted");
+    crop["layer"] = 31;
+    crop["viewport"][0] = 3071;
+    CHECK(!ReadLightShadowSettings(data, loaded), "Overlapping directional shadow tiles were accepted");
+    crop["viewport"][0] = 3073;
+    CHECK(!ReadLightShadowSettings(data, loaded), "Shadow tile outside its atlas was accepted");
+    crop["viewport"][0] = 3072;
+    crop["size"][2] = 0;
+    CHECK(!ReadLightShadowSettings(data, loaded), "Empty shadow extent was accepted");
+    crop["size"][2] = 1;
+    CHECK(ReadLightShadowSettings(data, loaded) && loaded == shadow, "Recovered projection changed");
     data["shadowProjection"]["casterDepthBias"] = 0.5;
     CHECK(!ReadLightShadowSettings(data, loaded), "Non-integral caster bias was accepted");
+    return true;
+}
+
+static bool CheckParticleEmitter()
+{
+    using namespace MIKU;
+    ParticleEmitter emitter;
+    emitter.particlesPerSource = 4;
+    emitter.velocity = {1, 0, 0};
+    emitter.acceleration = {0, -2, 0};
+    emitter.spinDegreesPerSecond = 45;
+    emitter.endScale = .5f;
+    CHECK(emitter.IsValid(2) && !emitter.IsValid(ParticleEmitter::MaxParticles / 4 + 1), "Invalid particle count limits");
+    const auto sample = emitter.Sample(0.0, 0);
+    const float t = sample.state.x;
+    CHECK(t >= 0 && t < .5f && emitter.Sample(0.0, 3).state.y >= .75f &&
+          sample.offset == glm::vec3(t, -t * t, 0.f) && sample.rotationDegrees == 45.f * t &&
+          std::abs(sample.scale - (1.f - .5f * sample.state.y)) < 1.e-5f, "Particle motion or staggering changed");
+    CHECK(emitter.Sample(2.0, 0).state.w != sample.state.w && emitter.Sample(0.0, 0).state == sample.state,
+          "Respawn or reproducible sampling failed");
+    emitter.playbackRate = 0.f;
+    emitter.startTime = 1.f;
+    CHECK(emitter.Sample(17.0, 0).state == emitter.Sample(0.0, 0).state, "A stopped emitter advanced");
+    emitter.velocitySpread.z = -1;
+    CHECK(!emitter.IsValid(1), "Negative velocity spread accepted");
+
+    PrimitiveSceneProxy proxy;
+    proxy.cameraFacing = true;
+    proxy.instances.push_back(TransformComponent{{2, 0, 0}, {}, {2, 3, 1}}.GetRelativeTransform());
+    proxy.localToWorld = TransformComponent{{0, 1, 0}, {0, 90, 0}, {1, 1, 1}}.GetRelativeTransform();
+    const auto a = proxy.InstanceForView(0, glm::mat3(1.f));
+    const auto b = proxy.InstanceForView(0, glm::mat3(proxy.localToWorld));
+    CHECK(a[3] == b[3] && glm::length(glm::vec3(a[3]) - glm::vec3(0, 1, -2)) < 1.e-5f &&
+          std::abs(a[0].x - 2.f) < 1.e-5f && std::abs(b[0].z + 2.f) < 1.e-5f,
+          "View-facing instances lost their source transform or shared a camera");
     return true;
 }
 
@@ -205,8 +303,12 @@ static bool CheckPersistentLevel(const fs::path& directory)
     auto& settings = environment.AddComponent<WorldEnvironmentComponent>()->settings;
     settings.worldToReference[3].x = 457.612345;
     settings.sceneColor = SceneColorFormat::R11G11B10Float;
+    settings.separateTranslucency = true;
+    settings.additiveDistortion = true;
     CHECK(world.GetEntityRegistry().GetActiveEnvironment() == environment.GetId(), "Environment was not selected");
     const auto& scene = world.SyncScene();
+    CHECK(scene.GetEnvironment().separateTranslucency && scene.GetEnvironment().additiveDistortion,
+          "Environment lost translucency settings during sync");
     const auto revision = scene.GetRevision();
     const auto generation = scene.GetGeneration();
     volume.settings.exposure = 2.f;
@@ -271,10 +373,22 @@ static bool CheckPersistentLevel(const fs::path& directory)
     spot.shadow.filterRadius = 17.f;
     CHECK(!SaveMap(directory / "InvalidShadow.map", world.GetEntityRegistry()), "An out-of-range shadow filter radius was saved");
     spot.shadow.filterRadius = 4;
+    SpotLightComponent invalidEmitter;
+    CHECK(!LightComponentJson::ReadLocalOptions({{"sourceTangent", {1, 2}}}, invalidEmitter) &&
+          !LightComponentJson::ReadLocalOptions({{"sourceTangent", {1, "y", 3}}}, invalidEmitter) &&
+          !LightComponentJson::ReadLocalOptions({{"softSourceRadius", -1}}, invalidEmitter),
+          "Invalid emitter shape accepted");
+    point.softSourceRadius = .5f;
+    spot.softSourceRadius = .02f;
+    spot.sourceTangent = {2, 1, 0};
+    spot.shadow.borderTexels = 512;
+    CHECK(!SaveMap(directory / "EmptyCone.map", world.GetEntityRegistry()), "Shadow border consumed the full cone");
+    spot.shadow.borderTexels = 4;
     const fs::path file = directory / "Camera.map";
     EntityRegistry loaded;
     CHECK(SaveMap(file, world.GetEntityRegistry()) && LoadMap(file, loaded), "Cannot round-trip actor map");
     CHECK(loaded.GetActiveEnvironment() != NullSceneEntity &&
+          loaded.GetRenderSettings().separateTranslucency && loaded.GetRenderSettings().additiveDistortion &&
           loaded.GetRenderSettings().worldToReference[3].x == 457.612345, "Environment or lighting basis lost on map reload");
     CHECK(!SaveMap(directory / "Camera.scene", loaded) && !SaveMap(directory / "Camera.mikuscene", loaded),
           "Obsolete scene suffix accepted");
@@ -292,8 +406,20 @@ static bool CheckPersistentLevel(const fs::path& directory)
     const auto& renderLights = scene.GetLights();
     CHECK(renderLights.size() == 3 && !renderLights[0].castsShadow && renderLights[0].shadow.projection &&
           renderLights[1].castsShadow && renderLights[1].shadow.strength == .45f &&
-          renderLights[2].castsShadow && renderLights[2].shadow.resolution == 1024 && renderLights[2].shadow.filterRadius == 4 &&
+          renderLights[2].castsShadow && renderLights[2].shadow.resolution == 1024 && renderLights[2].shadow.borderTexels == 4 &&
+          renderLights[2].shadow.filterRadius == 4 &&
           world.ResolvePostProcess({3, 0, 0}).exposure == 2.5f, "Map lost light or volume settings");
+    CHECK(renderLights[1].softSourceRadius == .5f && renderLights[2].softSourceRadius == .02f &&
+          renderLights[2].sourceTangent == glm::vec3(2, 1, 0) &&
+          renderLights[2].GetSourceTangent() == glm::vec3(1, 0, 0), "Lost local emitter frame after round trip");
+    auto rotated = renderLights[2];
+    rotated.direction = {0, 0, -1};
+    rotated.sourceTangent = {0, 3, 1};
+    CHECK(glm::length(rotated.GetSourceTangent() - glm::vec3(0, 1, 0)) < 1e-5f &&
+          !(rotated == renderLights[2]), "Spotlight source axis did not follow its orientation");
+    rotated.sourceTangent = rotated.direction;
+    CHECK(glm::length(glm::cross(rotated.direction, rotated.GetSourceTangent())) > .9999f,
+          "Degenerate spotlight tangent lost the fallback orientation");
     CHECK(restored.DetachFromActor() && !restored.GetAttachParentActor().IsValid() &&
           restored.RemoveComponent<CameraComponent>() && world.GetWorldSettings().activeCamera == NullSceneEntity &&
           !restored.RemoveComponent<TransformComponent>(), "Invalid root or active camera after component removal");
@@ -756,12 +882,19 @@ static bool CheckMapFile(const fs::path& directory)
     source.Add<StaticMeshComponent>(model) = {2, "Models/Edited.glb"};
     source.TryGet<StaticMeshComponent>(model)->meshTint = {0.2f, 0.4f, 0.8f, 1};
     MeshComponent& authored = *source.GetMesh(model);
+    authored.shadowOnly = true;
     authored.primitiveData["HitStrength"] = {ShaderParameterType::Float, {.7f}};
     authored.occlusionCapsules.push_back({{1,2,3}, {4,5,6}, .11f, 2.f, .6f});
     authored.occlusionCapsules.emplace_back();
     authored.instances.resize(2);
     authored.instances[1].transform = {{1, 2, 3}, {-20, 40, 90}, {-1, 2, 1}};
     authored.instances[1].customData["Wind"] = {ShaderParameterType::Float2, {.1f, .8f}};
+    auto& emitter = authored.particleEmitter.emplace();
+    emitter.particlesPerSource = 7;
+    emitter.seed = 0xf1234567;
+    emitter.velocitySpread = {.3f, .5f, 0};
+    emitter.spinDegreesPerSecond = -15.f;
+    emitter.faceCamera = false;
     authored.slotOverrides["Lining"].shaderParameters["Progress"] = {ShaderParameterType::Float, {0.35f}, {}};
     authored.slotOverrides["Coat"].shaderParameters["Mask"] = {ShaderParameterType::Texture2D, {}, "Textures/Spots.png"};
     authored.slotOverrides["Coat"].shaderParameters["Glow"] = {ShaderParameterType::Float3, {0.25f, 1.5f, -0.5f}, {}};
@@ -774,16 +907,21 @@ static bool CheckMapFile(const fs::path& directory)
     source.TryGet<VisibilityComponent>(model)->visible = false;
     *source.TryGet<TransformComponent>(model) = {{1, 2, 3}, {-12, 34, 56}, {2, 3, -1}};
     source.Add<CameraComponent>(camera) = {61, 0.2f, 200};
+    CHECK(!source.TryGet<CameraComponent>(camera)->infiniteFarPlane, "Existing perspective cameras should keep a finite far plane");
+    source.TryGet<CameraComponent>(camera)->infiniteFarPlane = true;
     source.Add<DirectionalLightComponent>(camera) = {{-1, 2, 3}, {1, 0.5f, 0.25f}, 2.0f};
     source.SetActiveCamera(camera);
     EntityRegistry loaded;
     CHECK(SaveMap(file, source) && LoadMap(file, loaded), "Scene round-trip failed");
     const std::vector<SceneEntity>& entities = loaded.GetEntities();
     const MeshComponent* restored = loaded.GetMesh(entities.front());
-    CHECK(restored && restored->occlusionCapsules == authored.occlusionCapsules &&
+    CHECK(restored && restored->shadowOnly && restored->occlusionCapsules == authored.occlusionCapsules &&
           restored->primitiveData == authored.primitiveData && restored->instances == authored.instances &&
-          restored->slotOverrides == authored.slotOverrides,
+          restored->slotOverrides == authored.slotOverrides && restored->particleEmitter == authored.particleEmitter,
         "Primitive data, instances or slot overrides did not survive scene reload");
+    emitter.lifetime = 0.f;
+    CHECK(!SaveMap(file, source), "An invalid particle lifetime was saved");
+    authored.particleEmitter.reset();
     authored.occlusionCapsules[0].radius = -1.f;
     CHECK(!SaveMap(file, source), "A negative capsule radius was saved");
     authored.occlusionCapsules.clear();
@@ -804,6 +942,9 @@ static bool CheckMapFile(const fs::path& directory)
           "Hierarchy, light parameters or instance material tint changed after reopening");
     const CameraComponent& lens = *loaded.TryGet<CameraComponent>(entities[1]);
     const DirectionalLightComponent& light = *loaded.TryGet<DirectionalLightComponent>(entities[1]);
+    SceneCameraPose savedPose{};
+    CHECK(lens.infiniteFarPlane && loaded.TryGetActiveCamera(savedPose) && savedPose.infiniteFarPlane,
+          "Camera infinite far plane setting was lost");
     CHECK(lens.verticalFovDegrees == 61.0f && lens.nearClip == 0.2f && lens.farClip == 200.0f &&
           light.direction == glm::vec3(-1, 2, 3) && light.color == glm::vec3(1, 0.5f, 0.25f) &&
           light.intensity == 2.0f && !loaded.TryGet<StaticMeshComponent>(entities[1]), "Camera or light edit was lost");
@@ -1040,17 +1181,17 @@ static bool CheckGltfImport(const fs::path& project)
                          {"bufferView":0,"byteOffset":40,"componentType":5126,"count":3,"type":"VEC2"},
                          {"bufferView":0,"byteOffset":48,"componentType":5126,"count":3,"type":"VEC3"}],
             "meshes":[{"primitives":[{"attributes":{"POSITION":0,"TANGENT":1,"COLOR_0":2,"TEXCOORD_1":3,
-                       "_ExtraUV":3,"_SmoothNormal":4}}]}]})";
+                       "TEXCOORD_2":3,"_SmoothNormal":4}}]}]})";
     }
     const auto* framedMesh = database.ImportAsset(framed, &error);
     CHECK(framedMesh && framedMesh->vertices.size() == 3, "Missing typed glTF inputs: " + error);
     const auto& v = framedMesh->vertices.front();
     const auto& attributes = framedMesh->sections.front().attributes;
-    CHECK(attributes.count("SmoothNormal") && attributes.count("ExtraUV"), "Missing custom vertex attributes");
+    CHECK(attributes.count("SmoothNormal") && attributes.count("TEXCOORD_2"), "Missing custom vertex attributes");
     CHECK(v.tangent == glm::vec4(-1,0,0,1) && attributes.at("SmoothNormal").components == 3 &&
           attributes.at("SmoothNormal").values == std::vector<float>({1,0,1, 0,0,1, 0,1,1}) &&
-          attributes.at("ExtraUV").components == 2 &&
-          attributes.at("ExtraUV").values == std::vector<float>({.3f,.4f, .1f,.2f, .5f,.6f}) &&
+          attributes.at("TEXCOORD_2").components == 2 &&
+          attributes.at("TEXCOORD_2").values == std::vector<float>({.3f,.4f, .1f,.2f, .5f,.6f}) &&
           v.color.a == 1 && v.uv1 != v.uv && v.color != glm::vec4(1), "Mirrored glTF vertex lost semantic inputs");
     const MIKU::MeshSlot& material = asset.slots.at(asset.sections[0].slotIndex);
     CHECK(material.baseColorFactor == glm::vec4(0.25f,0.5f,1,1) && material.embeddedBaseColor &&
@@ -1306,6 +1447,7 @@ static bool RunTests(int argc, char** argv)
             !CheckMapFile(temporary.CreateDirectory("world"))) { return false; }
     }
     CHECK(!fs::exists(scratch), "Test fixture cleanup failed");
+    if (!CheckParticleEmitter()) { return false; }
     if (!CheckPrimitiveRegistration() || !CheckWorldWithoutGraphicsDevice() || !CheckAttachmentRules() ||
         !CheckEntityRegistry() || !CheckWhiteTextureFallback() || !CheckRenderSettings()) { return false; }
     const std::optional<MIKU::SceneAsset> result = MIKU::SceneAsset::Load(manifest);

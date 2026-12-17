@@ -1,7 +1,7 @@
 {
   "asset": {
     "version": "2.0",
-    "generator": "MIKUEngine capture adapter / RenderDocBread"
+    "generator": "MIKUEngine"
   },
   "scene": 0,
   "scenes": [
@@ -42,34 +42,23 @@
         {
           "attributes": {
             "POSITION": 0,
-            "_CUSTOM0": 4,
-            "_CUSTOM1": 5,
-            "_CUSTOM2": 6,
-            "_CUSTOM3": 7
+            "TEXCOORD_0": 2,
+            "COLOR_0": 3
           },
           "indices": 1,
           "material": 0,
-          "mode": 4,
-          "extras": {
-            "event": 647,
-            "name": "StudioFog"
-          }
+          "mode": 4
         },
         {
           "attributes": {
-            "POSITION": 2,
-            "_CUSTOM0": 8,
-            "_CUSTOM1": 9,
-            "_CUSTOM2": 10,
-            "_CUSTOM3": 11
+            "POSITION": 4,
+            "TEXCOORD_0": 6,
+            "TEXCOORD_1": 7,
+            "COLOR_0": 8
           },
-          "indices": 3,
+          "indices": 5,
           "material": 1,
-          "mode": 4,
-          "extras": {
-            "event": 736,
-            "name": "StudioGrid"
-          }
+          "mode": 4
         }
       ]
     }
@@ -89,63 +78,45 @@
     },
     {
       "buffer": 0,
-      "byteLength": 12144,
+      "target": 34962,
       "byteOffset": 33936,
+      "byteLength": 8224
+    },
+    {
+      "buffer": 0,
+      "target": 34962,
+      "byteOffset": 42160,
+      "byteLength": 16448
+    },
+    {
+      "buffer": 0,
+      "byteLength": 12144,
+      "byteOffset": 58608,
       "target": 34962
     },
     {
       "buffer": 0,
       "byteLength": 6072,
-      "byteOffset": 46080,
+      "byteOffset": 70752,
       "target": 34963
     },
     {
       "buffer": 0,
-      "byteOffset": 52152,
-      "byteLength": 16448,
-      "target": 34962
+      "target": 34962,
+      "byteOffset": 76824,
+      "byteLength": 8096
     },
     {
       "buffer": 0,
-      "byteOffset": 68600,
-      "byteLength": 16448,
-      "target": 34962
+      "target": 34962,
+      "byteOffset": 84920,
+      "byteLength": 8096
     },
     {
       "buffer": 0,
-      "byteOffset": 85048,
-      "byteLength": 16448,
-      "target": 34962
-    },
-    {
-      "buffer": 0,
-      "byteOffset": 101496,
-      "byteLength": 16448,
-      "target": 34962
-    },
-    {
-      "buffer": 0,
-      "byteOffset": 117944,
-      "byteLength": 16192,
-      "target": 34962
-    },
-    {
-      "buffer": 0,
-      "byteOffset": 134136,
-      "byteLength": 16192,
-      "target": 34962
-    },
-    {
-      "buffer": 0,
-      "byteOffset": 150328,
-      "byteLength": 16192,
-      "target": 34962
-    },
-    {
-      "buffer": 0,
-      "byteOffset": 166520,
-      "byteLength": 16192,
-      "target": 34962
+      "target": 34962,
+      "byteOffset": 93016,
+      "byteLength": 16192
     }
   ],
   "accessors": [
@@ -174,7 +145,19 @@
       "type": "SCALAR"
     },
     {
-      "bufferView": 2,
+      "componentType": 5126,
+      "count": 1028,
+      "type": "VEC2",
+      "bufferView": 2
+    },
+    {
+      "componentType": 5126,
+      "count": 1028,
+      "type": "VEC4",
+      "bufferView": 3
+    },
+    {
+      "bufferView": 4,
       "byteOffset": 0,
       "componentType": 5126,
       "count": 1012,
@@ -191,59 +174,29 @@
       "type": "VEC3"
     },
     {
-      "bufferView": 3,
+      "bufferView": 5,
       "byteOffset": 0,
       "componentType": 5125,
       "count": 1518,
       "type": "SCALAR"
     },
     {
-      "bufferView": 4,
-      "componentType": 5126,
-      "count": 1028,
-      "type": "VEC4"
-    },
-    {
-      "bufferView": 5,
-      "componentType": 5126,
-      "count": 1028,
-      "type": "VEC4"
-    },
-    {
-      "bufferView": 6,
-      "componentType": 5126,
-      "count": 1028,
-      "type": "VEC4"
-    },
-    {
-      "bufferView": 7,
-      "componentType": 5126,
-      "count": 1028,
-      "type": "VEC4"
-    },
-    {
-      "bufferView": 8,
       "componentType": 5126,
       "count": 1012,
-      "type": "VEC4"
+      "type": "VEC2",
+      "bufferView": 6
     },
     {
-      "bufferView": 9,
       "componentType": 5126,
       "count": 1012,
-      "type": "VEC4"
+      "type": "VEC2",
+      "bufferView": 7
     },
     {
-      "bufferView": 10,
       "componentType": 5126,
       "count": 1012,
-      "type": "VEC4"
-    },
-    {
-      "bufferView": 11,
-      "componentType": 5126,
-      "count": 1012,
-      "type": "VEC4"
+      "type": "VEC4",
+      "bufferView": 8
     }
   ],
   "materials": [
@@ -256,10 +209,10 @@
         "roughnessFactor": 1.0
       },
       "extras": {
-        "mikuShader": "../../Shaders/Environments/StudioEffects/StudioFog.hlsl",
+        "mikuShader": "Shaders/StudioFog.hlsl",
         "mikuSurface": {
           "parameters": {
-            "TextureBinding1_2": "Textures/texture_71527.dds"
+            "FogMap": "SourceData/texture_71527.dds"
           }
         },
         "mikuRenderState": {
@@ -287,10 +240,10 @@
         "roughnessFactor": 1.0
       },
       "extras": {
-        "mikuShader": "../../Shaders/Environments/StudioEffects/StudioGrid.hlsl",
+        "mikuShader": "Shaders/StudioGrid.hlsl",
         "mikuSurface": {
           "parameters": {
-            "TextureBinding1_2": "Textures/texture_71547.dds"
+            "GridMap": "SourceData/texture_71547.dds"
           }
         },
         "mikuRenderState": {
@@ -311,28 +264,10 @@
       }
     }
   ],
-  "images": [],
-  "textures": [],
-  "samplers": [
-    {
-      "magFilter": 9729,
-      "minFilter": 9729,
-      "wrapS": 10497,
-      "wrapT": 10497
-    }
-  ],
-  "extras": {
-    "captureSha256": "ba4f8b272aab5d6a26b098feecd3e15b0be7f9b988fd50e74f96219ba3309b9e",
-    "frame": 6532,
-    "pose": "captured static pose",
-    "limitations": [
-      "The captured procedural vertex result is reconstructed as static scene geometry. Original particle simulation is not included."
-    ]
-  },
   "buffers": [
     {
       "uri": "StudioEffects.bin",
-      "byteLength": 182712
+      "byteLength": 109208
     }
   ]
 }

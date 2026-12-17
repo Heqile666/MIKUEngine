@@ -25,8 +25,13 @@ namespace MIKU
     struct ScenePassInputs
     {
         RenderGraphTextureHandle color, bloom, depth, normals, shadingMask, shadowDepth, lighting, colorGrading;
-        RenderGraphBufferHandle lights, lightParameters, occlusionCapsules;
+        RenderGraphTextureHandle reflections, surfaceContact, customDepth;
+        RenderGraphTextureHandle localExposureGrid, logLuminance;
+        RenderGraphTextureHandle surfaceMask, layerDepth, lightWrap;
+        RenderGraphBufferHandle lights, lightParameters, occlusionCapsules, shadowRegions;
+        RenderGraphBufferHandle velocityDraws, previousTransforms, previousPositions;
         uint32 lightCount = 0, occlusionCapsuleCount = 0;
+        uint32 surfaceLayerPass = 0;
         bool readOnlyDepthAttachment = false;
 
         RenderGraphBufferHandle Build(RenderGraph& graph) const;

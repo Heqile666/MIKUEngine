@@ -1,0 +1,268 @@
+{
+  "asset": {
+    "version": "2.0",
+    "generator": "MIKUEngine"
+  },
+  "scene": 0,
+  "scenes": [
+    {
+      "nodes": [
+        0
+      ]
+    }
+  ],
+  "nodes": [
+    {
+      "mesh": 0
+    }
+  ],
+  "meshes": [
+    {
+      "name": "Eye shadows",
+      "primitives": [
+        {
+          "attributes": {
+            "POSITION": 1,
+            "NORMAL": 2,
+            "TEXCOORD_0": 3
+          },
+          "indices": 0,
+          "material": 0
+        },
+        {
+          "attributes": {
+            "POSITION": 5,
+            "NORMAL": 6,
+            "TEXCOORD_0": 7
+          },
+          "indices": 4,
+          "material": 1
+        }
+      ]
+    }
+  ],
+  "buffers": [
+    {
+      "uri": "EyeShadows.bin",
+      "byteLength": 2688
+    }
+  ],
+  "bufferViews": [
+    {
+      "buffer": 0,
+      "byteOffset": 0,
+      "byteLength": 192,
+      "target": 34963
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 192,
+      "byteLength": 432,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 624,
+      "byteLength": 432,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 1056,
+      "byteLength": 288,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 1344,
+      "byteLength": 192,
+      "target": 34963
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 1536,
+      "byteLength": 432,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 1968,
+      "byteLength": 432,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 2400,
+      "byteLength": 288,
+      "target": 34962
+    }
+  ],
+  "accessors": [
+    {
+      "bufferView": 0,
+      "componentType": 5123,
+      "count": 96,
+      "type": "SCALAR"
+    },
+    {
+      "bufferView": 1,
+      "componentType": 5126,
+      "count": 36,
+      "type": "VEC3",
+      "min": [
+        -0.12286160886287689,
+        1.5415884256362915,
+        0.26913514733314514
+      ],
+      "max": [
+        -0.014519202522933483,
+        1.5580650568008423,
+        0.2815069854259491
+      ]
+    },
+    {
+      "bufferView": 2,
+      "componentType": 5126,
+      "count": 36,
+      "type": "VEC3"
+    },
+    {
+      "bufferView": 3,
+      "componentType": 5126,
+      "count": 36,
+      "type": "VEC2"
+    },
+    {
+      "bufferView": 4,
+      "componentType": 5123,
+      "count": 96,
+      "type": "SCALAR"
+    },
+    {
+      "bufferView": 5,
+      "componentType": 5126,
+      "count": 36,
+      "type": "VEC3",
+      "min": [
+        -0.12286373972892761,
+        1.5415884256362915,
+        0.26913514733314514
+      ],
+      "max": [
+        -0.014521341770887375,
+        1.5580650568008423,
+        0.2815069854259491
+      ]
+    },
+    {
+      "bufferView": 6,
+      "componentType": 5126,
+      "count": 36,
+      "type": "VEC3"
+    },
+    {
+      "bufferView": 7,
+      "componentType": 5126,
+      "count": 36,
+      "type": "VEC2"
+    }
+  ],
+  "materials": [
+    {
+      "name": "Eye shadow",
+      "alphaMode": "BLEND",
+      "doubleSided": false,
+      "extras": {
+        "mikuShader": "Shaders/EyeShadow.hlsl",
+        "mikuSurface": {
+          "parameters": {
+            "Mask": "SourceData/texture_86545.dds",
+            "ShadowTint": [
+              0.10048151761293411,
+              0.08907400816679001,
+              0.08366885036230087
+            ]
+          }
+        },
+        "mikuRenderState": {
+          "depthPrepass": false,
+          "depthCompare": "greaterOrEqual",
+          "depthWrite": false,
+          "blend": {
+            "enabled": true,
+            "writeMask": 15,
+            "color": {
+              "source": "zero",
+              "destination": "srcColor",
+              "operation": "add"
+            },
+            "alpha": {
+              "source": "one",
+              "destination": "one",
+              "operation": "add"
+            }
+          },
+          "translucencySortPriority": -2,
+          "stencil": {
+            "reference": 4,
+            "compare": "equal",
+            "readMask": 20,
+            "writeMask": 255,
+            "pass": "keep",
+            "fail": "keep",
+            "depthFail": "keep"
+          }
+        },
+        "sourceEvent": 727
+      }
+    },
+    {
+      "name": "Iris shadow",
+      "alphaMode": "BLEND",
+      "doubleSided": false,
+      "extras": {
+        "mikuShader": "Shaders/EyeShadow.hlsl",
+        "mikuSurface": {
+          "parameters": {
+            "Mask": "SourceData/texture_86563.dds",
+            "ShadowTint": [
+              0.6231937408447266,
+              0.18207712471485138,
+              0.36842724680900574
+            ]
+          }
+        },
+        "mikuRenderState": {
+          "depthPrepass": false,
+          "depthCompare": "greaterOrEqual",
+          "depthWrite": false,
+          "blend": {
+            "enabled": true,
+            "writeMask": 15,
+            "color": {
+              "source": "zero",
+              "destination": "srcColor",
+              "operation": "add"
+            },
+            "alpha": {
+              "source": "one",
+              "destination": "one",
+              "operation": "add"
+            }
+          },
+          "translucencySortPriority": -2,
+          "stencil": {
+            "reference": 20,
+            "compare": "equal",
+            "readMask": 20,
+            "writeMask": 255,
+            "pass": "keep",
+            "fail": "keep",
+            "depthFail": "keep"
+          }
+        },
+        "sourceEvent": 730
+      }
+    }
+  ]
+}

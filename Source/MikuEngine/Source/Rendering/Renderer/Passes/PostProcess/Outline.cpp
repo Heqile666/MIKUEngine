@@ -7,8 +7,8 @@ namespace MIKU
     RenderGraphTextureHandle SceneRenderer::AddOutlinePass(RenderGraph& graph, RenderGraphTextureHandle color)
     {
         if (postProcess.outlineWidth <= 0.0f) { return color; }
-        const uint32 width = view.displayWidth;
-        const uint32 height = view.displayHeight;
+        const uint32 width = view.renderWidth;
+        const uint32 height = view.renderHeight;
         const RenderGraphTextureHandle output = CreateScreenPassTarget(graph, "OutlinedSceneColor", width, height,
             RenderBackendTextureFormat::R16G16B16A16Float);
         SceneShader::ScreenPassConstants settings{};

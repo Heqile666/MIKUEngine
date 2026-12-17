@@ -11,7 +11,7 @@ namespace MIKU
     {
     public:
         PreviewScene();
-        // Frame one batch in component space, including all relative instance transforms.
+        // Frame one batch in component space, including relative instances and GPU particle travel.
         bool SetMeshBatch(const PrimitiveSceneProxy& source, size_t index, glm::vec3& center, float& radius);
         SceneViewFamily BuildView(const SceneViewDescription& view) const;
         SceneViewFamily BuildView(const World& world, SceneEntity mesh, const SceneViewDescription& view);

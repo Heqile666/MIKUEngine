@@ -10,7 +10,10 @@ namespace MIKU
 {
     struct ScreenPassInputs
     {
-        RenderGraphTextureHandle color, depth, normal, bloom, coc, historyColor, historyCoc, real, imaginary, blurred;
+        RenderGraphTextureHandle color, depth, normal, bloom, coc, historyColor, historyCoc, historyConfidence, real, imaginary, blurred;
+        RenderGraphTextureHandle quarterDepth, eighthDepth;
+        RenderGraphTextureHandle rejection, spatialOffset, motion;
+        RenderGraphBufferHandle view;
         ScreenPassInputs& Color(RenderGraphTextureHandle value) { color = value; return *this; }
         ScreenPassInputs& Depth(RenderGraphTextureHandle value) { depth = value; return *this; }
         ScreenPassInputs& Normal(RenderGraphTextureHandle value) { normal = value; return *this; }

@@ -4,6 +4,27 @@
 
 namespace MIKU
 {
+    void MeshBatch::UpdateInstanceVectors(const std::string& name, const std::vector<glm::vec4>& values)
+    {
+        if (!surface || !surface->parameters.shader) { return; }
+        const auto& layout = surface->parameters.shader->layout.inputs;
+        if (!layout.instanceStride || layout.headerBytes + values.size() * layout.instanceStride > meshInputs.words.size() * sizeof(uint32))
+        { return; }
+        for (const auto& input : layout.fields)
+        {
+            const auto& field = input.field;
+            if (input.kind != MeshInputKind::InstanceData || field.name != name ||
+                field.defaultValue.type != ShaderParameterType::Float4) { continue; }
+            size_t offset = (layout.headerBytes + field.byteOffset) / sizeof(uint32);
+            for (const auto& value : values)
+            {
+                std::memcpy(meshInputs.words.data() + offset, &value.x, 4 * sizeof(float));
+                offset += layout.instanceStride / sizeof(uint32);
+            }
+            return;
+        }
+    }
+
     void MeshBatch::BindInputs(const std::map<std::string, MeshAttributeStream>& attributes,
                                const ShaderParameterValues& primitive, const std::vector<const ShaderParameterValues*>& instances)
     {

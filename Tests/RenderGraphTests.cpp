@@ -83,6 +83,7 @@ public:
     void UploadTexture(RenderBackendTextureHandle, const RenderBackendTextureUploadDataDesc&) override {}
     void GetTextureReadbackData(RenderBackendTextureHandle, void**, RenderBackendResourceState) override {}
     int32 GetTextureSRVBindlessResourceDescriptorIndex(RenderBackendTextureHandle) override { return 1; }
+    int32 GetStencilSRVBindlessResourceDescriptorIndex(RenderBackendTextureHandle) override { return 2; }
     int32 GetTextureSRVBindlessResourceDescriptorIndex(RenderBackendTextureHandle, uint32) override { return 1; }
     int32 GetTextureUAVBindlessResourceDescriptorIndex(RenderBackendTextureHandle, uint32 mip) override { return int32(100 + mip); }
     int32 GetBufferCBVBindlessResourceDescriptorIndex(RenderBackendBufferHandle) override { return 1; }
@@ -93,7 +94,7 @@ public:
     void DestroySampler(RenderBackendSamplerHandle) override {}
     RenderBackendShaderHandle CreateShader(const RenderBackendShaderDesc*, const char*) override { return {}; }
     void DestroyShader(RenderBackendShaderHandle) override {}
-    bool ValidateGraphicsShaders(RenderBackendShaderHandle, RenderBackendShaderHandle, RenderBackendTextureFormat, RenderBackendTextureFormat) override { return false; }
+    bool ValidateGraphicsShaders(RenderBackendShaderHandle, RenderBackendShaderHandle, std::initializer_list<RenderBackendTextureFormat>, RenderBackendTextureFormat) override { return false; }
     RenderBackendTimingQueryHeapHandle CreateTimingQueryHeap(const RenderBackendTimingQueryHeapDesc*, const char*) override { return {}; }
     void DestroyTimingQueryHeap(RenderBackendTimingQueryHeapHandle) override {}
     bool SubmitCommandLists(RenderBackendCommandList** lists, uint32 count, RenderBackendSwapChainHandle) override
@@ -357,6 +358,146 @@ struct RenderTestSubsystem : Subsystem
     void Exit() override { subsystemExits.push_back(2); }
 };
 
+static void CheckGraphVersions()
+{
+    LinearArena arena("Graph versions", 1 << 18);
+    FakeBackend backend;
+    RenderGraphResourcePool pool(&backend);
+    pool.BeginFrame(0);
+    const auto desc = RenderBackendTextureDesc::CreateTexture2D(8, 8, 1, RenderBackendTextureFormat::R8G8B8A8Unorm);
+    using State = RenderBackendResourceState;
+    using Load = RenderBackendRenderPassLoadOperation;
+    using Store = RenderBackendRenderPassStoreOperation;
+    const auto empty = [](RenderBackendCommandList&, const RenderGraphResourceRegistry&) {};
+    {
+        RenderGraph graph(&arena, &pool, nullptr);
+        auto lut = graph.CreateTexture(desc, "LUT");
+        auto unused = graph.CreateTexture(desc, "Dead intermediate");
+        auto color = graph.CreateTexture(desc, "Color");
+        std::vector<int> order;
+        auto pass = [&](const char* name, int id, RenderGraphTextureHandle target, Load load, RenderGraphTextureHandle source = {}) {
+            graph.AddPass(name, RenderGraphPassFlags::Graphics, [&](RenderGraphBuilder& builder) {
+                if (source) { builder.ReadTexture(source, State::ShaderResource); builder.ReadTexture(source, State::ShaderResource); }
+                builder.SetRenderArea(0, 0, 8, 8);
+                builder.SetRenderTargetBinding(0, target, load, Store::Store);
+                return [id, &order](RenderBackendCommandList&, const RenderGraphResourceRegistry&) { order.push_back(id); };
+            });
+        };
+        pass("Overwritten", 1, color, Load::Clear);
+        pass("LUT", 2, lut, Load::Clear);
+        pass("Dead", 3, unused, Load::Discard, lut);
+        pass("Apply", 4, color, Load::Discard, lut);
+        pass("Overlay", 5, color, Load::Load);
+        graph.AddPass("Readback", RenderGraphPassFlags::Readback, [&](RenderGraphBuilder& builder) {
+            builder.ReadTexture(color, State::CopySrc);
+            return [&order](RenderBackendCommandList&, const RenderGraphResourceRegistry&) { order.push_back(6); };
+        });
+        RenderBackendCommandList commands(&arena);
+        Check(graph.Execute(commands) && order == std::vector<int>({2, 4, 5, 6}), "Graph dependency or load order");
+        Check(graph.GetCulledPassCount() == 2 && backend.textures.size() == 2, "Dead outputs were allocated");
+    }
+    {
+        RenderGraph graph(&arena, &pool, nullptr);
+        const auto texture = graph.CreateTexture(desc, "Generated LUT");
+        graph.AddPass("Produce LUT", RenderGraphPassFlags::Graphics, [&](RenderGraphBuilder& builder) {
+            builder.SetRenderArea(0, 0, 8, 8);
+            builder.SetRenderTargetBinding(0, texture, Load::Clear, Store::Store);
+            return empty;
+        });
+        RenderGraphParameters parameters;
+        parameters.words = {17, UINT32_MAX, 42, UINT32_MAX};
+        parameters.Bind(4, texture);
+        parameters.Bind(12, texture);
+        const auto block = graph.CreateParameterBuffer(std::move(parameters), "LUT bindings");
+        RenderBackendBufferHandle gpu;
+        graph.AddPass("Read LUT", RenderGraphPassFlags::Readback, [&](RenderGraphBuilder& builder) {
+            builder.ReadBuffer(block, State::ShaderResource);
+            return [&, block](RenderBackendCommandList&, const RenderGraphResourceRegistry& registry) {
+                gpu = registry.GetRenderBackendBufferHandle(block);
+            };
+        });
+        RenderBackendCommandList commands(&arena);
+        RenderBackendCommandList* list = &commands;
+        Check(graph.Execute(commands) && graph.GetCulledPassCount() == 0 && backend.SubmitCommandLists(&list, 1, {}),
+            "Parameter-only dependency was culled");
+        const uint32 expected[]{17, 1, 42, 1};
+        Check(!std::memcmp(backend.buffers.at(gpu.GetIndex()).data(), expected, sizeof(expected)), "Late descriptor patching failed");
+    }
+    for (const bool accumulate : {false, true})
+    {
+        // Descriptor patching alone cannot distinguish a full overwrite from
+        // InterlockedAdd. Only the latter must retain the clear pass.
+        using Access = RenderGraphParameters::Access;
+        RenderGraph graph(&arena, &pool, nullptr);
+        auto grid = desc;
+        grid.flags = RenderBackendTextureCreateFlags::UnorderedAccess | RenderBackendTextureCreateFlags::ShaderResource;
+        const auto votes = graph.CreateTexture(grid, "Votes");
+        const auto nearest = graph.CreateBuffer(RenderBackendBufferDescription::CreateStructured(sizeof(uint32), 64), "Nearest");
+        bool cleared = false;
+        graph.AddPass("Clear", RenderGraphPassFlags::Compute, [&](RenderGraphBuilder& builder) {
+            builder.WriteTexture(votes, State::UnorderedAccess);
+            builder.WriteBuffer(nearest, State::UnorderedAccess);
+            return [&](RenderBackendCommandList&, const RenderGraphResourceRegistry&) { cleared = true; };
+        });
+        RenderGraphParameters parameters;
+        parameters.words = {UINT32_MAX, UINT32_MAX};
+        const auto access = accumulate ? Access::ReadWriteUAV : Access::UAV;
+        parameters.Bind(0, votes, access, 0);
+        parameters.Bind(4, nearest, access);
+        const auto block = graph.CreateParameterBuffer(std::move(parameters), "Vote bindings");
+        RenderBackendBufferHandle gpu;
+        graph.AddPass("Vote", RenderGraphPassFlags::Compute, [&](RenderGraphBuilder& builder) {
+            builder.ReadBuffer(block, State::ShaderResource);
+            return [&, block](RenderBackendCommandList&, const RenderGraphResourceRegistry& registry) {
+                gpu = registry.GetRenderBackendBufferHandle(block);
+            };
+        });
+        graph.AddPass("Read votes", RenderGraphPassFlags::Readback, [&](RenderGraphBuilder& builder) {
+            builder.ReadTexture(votes, State::CopySrc);
+            builder.ReadBuffer(nearest, State::CopySrc);
+            return empty;
+        });
+        RenderBackendCommandList commands(&arena);
+        RenderBackendCommandList* list = &commands;
+        Check(graph.Execute(commands) && cleared == accumulate && backend.SubmitCommandLists(&list, 1, {}),
+              "UAV access did not preserve the correct producer");
+        const uint32 expected[]{100, 1};
+        Check(!std::memcmp(backend.buffers.at(gpu.GetIndex()).data(), expected, sizeof(expected)), "Wrong UAV descriptors");
+    }
+    for (uint32 offset : {1u, 4u, 0u})
+    {
+        RenderGraph graph(&arena, &pool, nullptr);
+        RenderGraphParameters parameters;
+        parameters.words = {0};
+        parameters.Bind(offset, graph.CreateTexture(desc, "Invalid binding"), RenderGraphParameters::Access::SRV,
+            offset ? UINT32_MAX : 3);
+        Check(!graph.CreateParameterBuffer(std::move(parameters), "Invalid parameters") && !graph.IsValid(),
+            "Invalid parameter offset or mip accepted");
+    }
+    {
+        RenderGraph graph(&arena, &pool, nullptr);
+        RenderGraphParameters parameters;
+        parameters.words = {0};
+        parameters.Bind(0, graph.CreateTexture(desc, "First"));
+        parameters.Bind(0, graph.CreateTexture(desc, "Second"));
+        Check(!graph.CreateParameterBuffer(std::move(parameters), "Duplicate field") && !graph.IsValid(),
+            "Two descriptors occupied one parameter word");
+    }
+    for (const bool conflict : {false, true})
+    {
+        RenderGraph graph(&arena, &pool, nullptr);
+        auto texture = graph.CreateTexture(desc, "Invalid");
+        graph.AddPass("InvalidRead", RenderGraphPassFlags::Readback, [&](RenderGraphBuilder& builder) {
+            builder.ReadTexture(texture, State::CopySrc);
+            if (conflict) { builder.WriteTexture(texture, State::CopyDst); }
+            return empty;
+        });
+        Check(graph.IsValid() != conflict, "Conflicting access was not diagnosed during setup");
+        RenderBackendCommandList commands(&arena);
+        Check(!graph.Execute(commands), "Graph accepted an invalid read");
+    }
+}
+
 int main()
 {
     {
@@ -465,6 +606,7 @@ int main()
         }
         for (const uint32 count : {1u, 2u, 3u, 5u}) { CheckTextureCacheEviction(count); }
         CheckTextureLastReader();
+        CheckGraphVersions();
         FakeBackend backend;
         {
             RenderGraphResourcePool pool(&backend);

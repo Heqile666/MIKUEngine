@@ -152,18 +152,21 @@ namespace MIKU
             return false;
         }
         const glm::vec4 a = inverseClip * glm::vec4(x, y, 0, 1), b = inverseClip * glm::vec4(x, y, 1, 1);
-        if (std::abs(a.w) < 1e-8f || std::abs(b.w) < 1e-8f)
+        // With an infinite far plane, unprojecting depth 1 gives a direction (w = 0).
+        const bool infiniteFar = !orthographic && projection[2][2] == projection[2][3];
+        if (std::abs(a.w) < 1e-8f || (!infiniteFar && std::abs(b.w) < 1e-8f))
         {
             return false;
         }
         origin = glm::vec3(a) / a.w;
-        const glm::vec3 delta = glm::vec3(b) / b.w - origin;
-        distance = glm::length(delta);
-        if (!(distance > 0.0f) || !std::isfinite(distance))
+        const glm::vec3 delta = infiniteFar ? glm::vec3(b) : glm::vec3(b) / b.w - origin;
+        const float length = glm::length(delta);
+        if (!(length > 0.0f) || !std::isfinite(length))
         {
             return false;
         }
-        direction = delta / distance;
+        direction = delta / length;
+        distance = infiniteFar ? (std::numeric_limits<float>::max)() : length;
         return true;
     }
 

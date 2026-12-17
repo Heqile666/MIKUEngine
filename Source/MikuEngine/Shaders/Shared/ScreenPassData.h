@@ -25,9 +25,25 @@ struct ScreenPassConstants
     float2 direction;
     float4 parameters;
     float4 tint;
+    uint outputIndex;
+    uint historyConfidenceIndex;
+    uint quarterDepthIndex;
+    uint eighthDepthIndex;
+    uint rejectionIndex;
+    uint spatialOffsetIndex;
+    uint guideIndex;
+    uint lumaIndex;
+    uint velocityIndex;
+    uint dilatedVelocityIndex;
+    uint dilatedDepthIndex;
+    uint motionVotesIndex;
+    uint motionDepthIndex;
+    uint motionIndex;
+    float4 motionSize;
+    float4 motionProjection;
 };
 
 #ifdef __cplusplus
-    static_assert(sizeof(ScreenPassConstants) == 88);
+    static_assert(sizeof(ScreenPassConstants) == 176);
 }
 #endif

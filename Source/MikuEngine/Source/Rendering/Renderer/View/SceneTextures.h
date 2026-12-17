@@ -12,10 +12,12 @@ namespace MIKU
         bool Initialize(RenderGraph& graph, const SceneView& view);
         RenderGraphTextureHandle color;
         RenderGraphTextureHandle depth;
-        RenderGraphTextureHandle depthStencil;
-        RenderGraphTextureHandle normals;
+        RenderGraphTextureHandle depthStencil, customDepth;
+        RenderGraphTextureHandle normals, velocity;
         RenderGraphTextureHandle shadingMask;
+        RenderGraphTextureHandle surfaceMask, layerDepth;
         RenderGraphTextureHandle lighting;
+        RenderGraphTextureHandle surfaceField, reflections, surfaceContact;
         RenderGraphTextureHandle display;
         bool hasStencil = false;
         bool separateDepth = false;

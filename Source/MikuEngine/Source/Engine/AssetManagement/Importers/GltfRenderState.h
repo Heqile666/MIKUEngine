@@ -139,11 +139,79 @@ namespace MIKU
             if (!ReadSurfaceBlend(object["blend"], blend)) { return false; }
             result.colorBlend = blend;
         }
-        if (object.contains("translucencySortPriority"))
-        {
-            const nlohmann::json& priority = object["translucencySortPriority"];
+        auto readPriority = [&](const char* key, int32& value) {
+            if (!object.contains(key)) { return true; }
+            const auto& priority = object[key];
             if (!priority.is_number_integer() || priority < -32768 || priority > 32767) { return false; }
-            result.translucencySortPriority = priority.get<int32>();
+            value = priority.get<int32>();
+            return true;
+        };
+        if (!readPriority("translucencySortPriority", result.translucencySortPriority) ||
+            !readPriority("prepassPriority", result.prepassPriority) ||
+            !readPriority("layerPriority", result.layerPriority) ||
+            !ReadSurfaceByte(object, "layerStencilMask", result.layerStencilMask)) { return false; }
+        auto readFlag = [&](const char* key, bool& value) {
+            if (!object.contains(key)) { return true; }
+            if (!object[key].is_boolean()) { return false; }
+            value = object[key].get<bool>();
+            return true;
+        };
+        if (object.contains("screenSpaceReflections"))
+        {
+            const auto& mode = object["screenSpaceReflections"];
+            const bool hierarchical = mode == "hierarchical";
+            if (!hierarchical && !mode.is_boolean()) { return false; }
+            result.screenSpaceReflections = hierarchical || mode.get<bool>();
+            result.hierarchicalReflections = hierarchical;
+        }
+        if (!readFlag("sampleSceneColor", result.sampleSceneColor) ||
+            !readFlag("reflectTranslucency", result.reflectTranslucency) ||
+            !readFlag("surfaceContact", result.surfaceContact) ||
+            !readFlag("castsDirectionalShadow", result.castsDirectionalShadow) ||
+            !readFlag("opaqueDirectionalShadow", result.opaqueDirectionalShadow) ||
+            !readFlag("castsLocalShadow", result.castsLocalShadow) ||
+            !readFlag("distortion", result.distortion) ||
+            !readFlag("isolatedLayer", result.isolatedLayer) ||
+            !readFlag("layerBase", result.layerBase) ||
+            !readFlag("beforeFog", result.beforeFog) ||
+            !readFlag("afterDepthOfField", result.afterDepthOfField)) { return false; }
+        if (!ReadSurfaceByte(object, "directionalShadowLayer", result.directionalShadowLayer) ||
+            result.directionalShadowLayer >= 32) { return false; }
+        if (object.contains("directionalShadowDoubleSided"))
+        {
+            const auto& value = object["directionalShadowDoubleSided"];
+            if (!value.is_boolean()) { return false; }
+            result.directionalShadowDoubleSided = value.get<bool>();
+        }
+        if (object.contains("directionalShadowMask"))
+        {
+            const auto& mask = object["directionalShadowMask"];
+            if (!mask.is_number_integer() || mask < 0 || mask > UINT32_MAX) { return false; }
+            result.directionalShadowMask = mask.get<uint32>();
+        }
+        if (result.reflectTranslucency && (!result.screenSpaceReflections || result.alphaMode != SurfaceBlendMode::Blend))
+        { return false; }
+        if (result.isolatedLayer && (result.distortion || result.afterDepthOfField || result.screenSpaceReflections ||
+            result.surfaceContact || result.sampleSceneColor)) { return false; }
+        if (!result.isolatedLayer && (result.layerBase || result.layerStencilMask || result.layerPriority)) { return false; }
+        if (result.beforeFog && (result.distortion || result.isolatedLayer || result.afterDepthOfField ||
+                                 result.alphaMode != SurfaceBlendMode::Blend)) { return false; }
+        if (result.afterDepthOfField && (result.distortion || result.alphaMode != SurfaceBlendMode::Blend)) { return false; }
+        if (result.distortion && (result.screenSpaceReflections || result.surfaceContact || result.sampleSceneColor)) { return false; }
+        if (object.contains("customDepth"))
+        {
+            const auto& field = object["customDepth"];
+            SurfaceCustomDepth pass;
+            pass.depthStencil.depthWriteEnable = true;
+            pass.doubleSided = result.doubleSided;
+            if (!field.is_object() || !ReadSurfaceDepthStencil(field, pass.depthStencil, pass.stencilReference) ||
+                !ReadSurfaceByte(field, "priority", pass.priority)) { return false; }
+            if (field.contains("doubleSided"))
+            {
+                if (!field["doubleSided"].is_boolean()) { return false; }
+                pass.doubleSided = field["doubleSided"].get<bool>();
+            }
+            result.customDepth = pass;
         }
         if (object.contains("depthPrepass"))
         {

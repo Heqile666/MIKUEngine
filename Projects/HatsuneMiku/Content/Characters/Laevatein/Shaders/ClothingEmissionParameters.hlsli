@@ -1,0 +1,8 @@
+float EmissionStrength = 9; // @group("Emission") @range(0, 32) @label("Emission strength")
+float3 EmissionTint = float3(1, 1, 1); // @color @label("Emission tint")
+float EdgeThreshold = 0.505; // @range(0, 1) @label("Edge threshold")
+float EdgeMaskGain = 1.02; // @range(0, 4) @label("Mask gain")
+float3 EdgePatternColor = float3(110.107285, 1.8758985, 0); // @color @label("Pattern radiance")
+float3 EdgeCoreTint = float3(1.0, 0.01703795, 0); // @color @label("Core tint")
+float3 EdgeRimTint = float3(1, 0, 0); // @color @label("Rim tint")
+float EdgeIntensity = 10; // @range(0, 32) @label("Edge intensity")

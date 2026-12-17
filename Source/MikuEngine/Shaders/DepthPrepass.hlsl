@@ -1,5 +1,8 @@
 #include "MeshSurface.hlsli"
 
+// Directional casters with solid coverage use raster depth alone.
+void OpaqueShadowPS() {}
+
 void DepthOnlyPS(VertexOutput input)
 {
     SampleSurface(input);

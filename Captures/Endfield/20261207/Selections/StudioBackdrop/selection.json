@@ -8,8 +8,7 @@
       "name": "StudioBackdrop",
       "attributes": {
         "POSITION": "_output0"
-      },
-      "baseColorResource": "ResourceId::165"
+      }
     }
   ],
   "supportEvents": [],

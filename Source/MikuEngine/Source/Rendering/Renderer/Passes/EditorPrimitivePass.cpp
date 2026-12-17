@@ -7,8 +7,8 @@ namespace MIKU
     {
         if (view.environment != SceneViewEnvironment::StudioWithGrid) { return; }
         const ViewportEnvironment environment = *viewportEnvironment;
-        const uint32 width = view.displayWidth;
-        const uint32 height = view.displayHeight;
+        const uint32 width = view.renderWidth;
+        const uint32 height = view.renderHeight;
         graph.AddPass("EditorPrimitives", RenderGraphPassFlags::Graphics, [&](RenderGraphBuilder& builder) {
             builder.SetRenderArea(0, 0, width, height);
             builder.SetRenderTargetBinding(0, textures.color,

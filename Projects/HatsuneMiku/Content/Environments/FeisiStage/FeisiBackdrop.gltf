@@ -1,0 +1,1162 @@
+{
+  "asset": {
+    "version": "2.0",
+    "generator": "MIKUEngine"
+  },
+  "scene": 0,
+  "scenes": [
+    {
+      "nodes": [
+        0
+      ]
+    }
+  ],
+  "nodes": [
+    {
+      "name": "菲斯背景装饰",
+      "mesh": 0
+    }
+  ],
+  "meshes": [
+    {
+      "name": "FeisiBackdrop",
+      "primitives": [
+        {
+          "attributes": {
+            "POSITION": 0,
+            "NORMAL": 1,
+            "TEXCOORD_0": 2,
+            "TEXCOORD_1": 3,
+            "TANGENT": 4
+          },
+          "indices": 5,
+          "material": 0,
+          "mode": 4
+        },
+        {
+          "attributes": {
+            "POSITION": 6,
+            "NORMAL": 7,
+            "TEXCOORD_0": 8,
+            "TEXCOORD_1": 9,
+            "TANGENT": 10
+          },
+          "indices": 11,
+          "material": 1,
+          "mode": 4
+        },
+        {
+          "attributes": {
+            "POSITION": 12,
+            "NORMAL": 13,
+            "TEXCOORD_0": 14,
+            "TEXCOORD_1": 15,
+            "TANGENT": 16
+          },
+          "indices": 17,
+          "material": 2,
+          "mode": 4
+        },
+        {
+          "attributes": {
+            "POSITION": 18,
+            "NORMAL": 19,
+            "TEXCOORD_0": 20,
+            "TEXCOORD_1": 21,
+            "TANGENT": 22
+          },
+          "indices": 23,
+          "material": 3,
+          "mode": 4
+        },
+        {
+          "attributes": {
+            "POSITION": 24,
+            "NORMAL": 25,
+            "TEXCOORD_0": 26,
+            "TEXCOORD_1": 27,
+            "TANGENT": 28
+          },
+          "indices": 29,
+          "material": 4,
+          "mode": 4
+        },
+        {
+          "attributes": {
+            "POSITION": 30,
+            "NORMAL": 31,
+            "TEXCOORD_0": 32,
+            "TEXCOORD_1": 33,
+            "TANGENT": 34
+          },
+          "indices": 35,
+          "material": 5,
+          "mode": 4
+        },
+        {
+          "attributes": {
+            "POSITION": 36,
+            "NORMAL": 37,
+            "TEXCOORD_0": 38,
+            "TEXCOORD_1": 39,
+            "TANGENT": 40
+          },
+          "indices": 41,
+          "material": 6,
+          "mode": 4
+        }
+      ]
+    }
+  ],
+  "materials": [
+    {
+      "name": "CardRow",
+      "pbrMetallicRoughness": {
+        "baseColorFactor": [
+          1,
+          1,
+          1,
+          0.82
+        ],
+        "metallicFactor": 0.0,
+        "roughnessFactor": 0.75,
+        "baseColorTexture": {
+          "index": 0
+        }
+      },
+      "doubleSided": true,
+      "alphaMode": "BLEND",
+      "extras": {
+        "mikuShader": "../../Shaders/Surfaces/NightStage/Backdrop.hlsl",
+        "mikuSurface": {
+          "parameters": {
+            "PanelMap": "Textures/Backdrop_CardRow.dds",
+            "PanelNoise": "Textures/Backdrop_CardRowGradient.dds",
+            "FogHeight": 0.00405123,
+            "PanelTint": [
+              1,
+              1,
+              1
+            ],
+            "PatternContrast": 0.65,
+            "Dissolve": 0,
+            "DissolveScale": 6.6515,
+            "NoiseFloor": 0.1,
+            "NoiseRotation": [
+              0,
+              -1
+            ],
+            "NoiseScale": [
+              1,
+              1
+            ],
+            "NoiseOffset": [
+              0,
+              0
+            ],
+            "PanelOffset": [
+              0,
+              0
+            ]
+          }
+        },
+        "mikuRenderState": {
+          "translucencySortPriority": -60,
+          "depthCompare": "greaterOrEqual",
+          "depthWrite": false
+        }
+      }
+    },
+    {
+      "name": "DistantPanel",
+      "pbrMetallicRoughness": {
+        "baseColorFactor": [
+          1,
+          1,
+          1,
+          0.82
+        ],
+        "metallicFactor": 0.0,
+        "roughnessFactor": 0.75,
+        "baseColorTexture": {
+          "index": 1
+        }
+      },
+      "doubleSided": true,
+      "alphaMode": "BLEND",
+      "extras": {
+        "mikuShader": "../../Shaders/Surfaces/NightStage/Backdrop.hlsl",
+        "mikuSurface": {
+          "parameters": {
+            "PanelMap": "Textures/Backdrop_DistantPanel.dds",
+            "PanelNoise": "Textures/Backdrop_PanelNoise.dds",
+            "FogHeight": 0.00405123,
+            "PanelTint": [
+              4,
+              4,
+              4
+            ],
+            "PatternContrast": 1,
+            "Dissolve": 0,
+            "DissolveScale": 7.1,
+            "NoiseFloor": 0.1,
+            "NoiseRotation": [
+              1,
+              0
+            ],
+            "NoiseScale": [
+              0.96,
+              -0.5
+            ],
+            "NoiseOffset": [
+              0.216,
+              0
+            ],
+            "PanelOffset": [
+              0,
+              0
+            ]
+          }
+        },
+        "mikuRenderState": {
+          "translucencySortPriority": -59,
+          "depthCompare": "greaterOrEqual",
+          "depthWrite": false
+        }
+      }
+    },
+    {
+      "name": "PaintedPanel",
+      "pbrMetallicRoughness": {
+        "baseColorFactor": [
+          1,
+          1,
+          1,
+          0.82
+        ],
+        "metallicFactor": 0.0,
+        "roughnessFactor": 0.75,
+        "baseColorTexture": {
+          "index": 2
+        }
+      },
+      "doubleSided": true,
+      "alphaMode": "BLEND",
+      "extras": {
+        "mikuShader": "../../Shaders/Surfaces/NightStage/Backdrop.hlsl",
+        "mikuSurface": {
+          "parameters": {
+            "PanelMap": "Textures/Backdrop_PaintedPanel.dds",
+            "PanelNoise": "Textures/Backdrop_PanelNoise.dds",
+            "FogHeight": 0.00405123,
+            "PanelTint": [
+              0.5,
+              0.5,
+              0.5
+            ],
+            "PatternContrast": 1,
+            "Dissolve": -0.1,
+            "DissolveScale": 5,
+            "NoiseFloor": 0.1,
+            "NoiseRotation": [
+              -1,
+              0
+            ],
+            "NoiseScale": [
+              0.80201,
+              -0.5
+            ],
+            "NoiseOffset": [
+              0,
+              -0.2
+            ],
+            "PanelOffset": [
+              0,
+              0.001
+            ]
+          }
+        },
+        "mikuRenderState": {
+          "translucencySortPriority": -58,
+          "depthCompare": "greaterOrEqual",
+          "depthWrite": false
+        }
+      }
+    },
+    {
+      "name": "Divider",
+      "pbrMetallicRoughness": {
+        "baseColorFactor": [
+          1,
+          1,
+          1,
+          0.82
+        ],
+        "metallicFactor": 0.0,
+        "roughnessFactor": 0.75,
+        "baseColorTexture": {
+          "index": 3
+        }
+      },
+      "doubleSided": true,
+      "alphaMode": "BLEND",
+      "extras": {
+        "mikuShader": "../../Shaders/Surfaces/NightStage/Backdrop.hlsl",
+        "mikuSurface": {
+          "parameters": {
+            "PanelMap": "Textures/Backdrop_Divider.dds",
+            "PanelNoise": "Textures/Backdrop_DividerGradient.dds",
+            "FogHeight": 0.00405123,
+            "PanelTint": [
+              0.16,
+              0.16,
+              0.16
+            ],
+            "PatternContrast": 0.5,
+            "Dissolve": -0.4,
+            "DissolveScale": 5,
+            "NoiseFloor": 0.1,
+            "NoiseRotation": [
+              0,
+              1
+            ],
+            "NoiseScale": [
+              1,
+              1
+            ],
+            "NoiseOffset": [
+              0,
+              0
+            ],
+            "PanelOffset": [
+              0,
+              -0.136
+            ],
+            "Desaturation": 0.6000000238418579
+          }
+        },
+        "mikuRenderState": {
+          "translucencySortPriority": -57,
+          "depthCompare": "greaterOrEqual",
+          "depthWrite": false
+        }
+      }
+    },
+    {
+      "name": "CardRowLeft",
+      "pbrMetallicRoughness": {
+        "baseColorFactor": [
+          1,
+          1,
+          1,
+          0.82
+        ],
+        "metallicFactor": 0.0,
+        "roughnessFactor": 0.75,
+        "baseColorTexture": {
+          "index": 0
+        }
+      },
+      "doubleSided": true,
+      "alphaMode": "BLEND",
+      "extras": {
+        "mikuShader": "../../Shaders/Surfaces/NightStage/Backdrop.hlsl",
+        "mikuSurface": {
+          "parameters": {
+            "PanelMap": "Textures/Backdrop_CardRow.dds",
+            "PanelNoise": "Textures/Backdrop_LeftCardsSoftMask.dds",
+            "FogHeight": 0.00405123,
+            "PanelTint": [
+              2,
+              2,
+              2
+            ],
+            "PatternContrast": 1,
+            "Dissolve": 0,
+            "DissolveScale": 2,
+            "NoiseFloor": 0.1,
+            "NoiseRotation": [
+              1,
+              0
+            ],
+            "NoiseScale": [
+              1,
+              1
+            ],
+            "NoiseOffset": [
+              -0.08,
+              0.16
+            ],
+            "PanelOffset": [
+              0,
+              0
+            ],
+            "Desaturation": 0.20000000298023224
+          }
+        },
+        "mikuRenderState": {
+          "translucencySortPriority": -56,
+          "depthCompare": "greaterOrEqual",
+          "depthWrite": false
+        }
+      }
+    },
+    {
+      "name": "MoonColumn",
+      "pbrMetallicRoughness": {
+        "baseColorFactor": [
+          1,
+          1,
+          1,
+          0.82
+        ],
+        "metallicFactor": 0.0,
+        "roughnessFactor": 0.75,
+        "baseColorTexture": {
+          "index": 4
+        }
+      },
+      "doubleSided": true,
+      "alphaMode": "BLEND",
+      "extras": {
+        "mikuShader": "../../Shaders/Surfaces/NightStage/Backdrop.hlsl",
+        "mikuSurface": {
+          "parameters": {
+            "PanelMap": "Textures/Backdrop_MoonColumn.dds",
+            "PanelNoise": "Textures/Backdrop_PanelCloudNoise.dds",
+            "FogHeight": 0.00405123,
+            "PanelTint": [
+              0.3,
+              0.3,
+              0.3
+            ],
+            "PatternContrast": 0.8,
+            "Dissolve": -0.2,
+            "DissolveScale": 2,
+            "NoiseFloor": 0,
+            "NoiseRotation": [
+              -1,
+              0
+            ],
+            "NoiseScale": [
+              1,
+              1
+            ],
+            "NoiseOffset": [
+              0,
+              0
+            ],
+            "PanelOffset": [
+              -0.001,
+              0.001
+            ]
+          }
+        },
+        "mikuRenderState": {
+          "translucencySortPriority": -55,
+          "depthCompare": "greaterOrEqual",
+          "depthWrite": false
+        }
+      }
+    },
+    {
+      "name": "CheckerPanel",
+      "pbrMetallicRoughness": {
+        "baseColorFactor": [
+          1,
+          1,
+          1,
+          0.82
+        ],
+        "metallicFactor": 0.0,
+        "roughnessFactor": 0.75,
+        "baseColorTexture": {
+          "index": 5
+        }
+      },
+      "doubleSided": true,
+      "alphaMode": "BLEND",
+      "extras": {
+        "mikuShader": "../../Shaders/Surfaces/NightStage/Backdrop.hlsl",
+        "mikuSurface": {
+          "parameters": {
+            "PanelMap": "Textures/Backdrop_CheckerPanel.dds",
+            "PanelNoise": "Textures/Backdrop_PanelCloudNoise.dds",
+            "FogHeight": 0.00405123,
+            "PanelTint": [
+              0.5,
+              0.5,
+              0.5
+            ],
+            "PatternContrast": 0.8,
+            "Dissolve": -0.2,
+            "DissolveScale": 2,
+            "NoiseFloor": 0,
+            "NoiseRotation": [
+              -1,
+              0
+            ],
+            "NoiseScale": [
+              1,
+              1
+            ],
+            "NoiseOffset": [
+              0,
+              0
+            ],
+            "PanelOffset": [
+              0,
+              0
+            ],
+            "MaskStrength": 1,
+            "OpacityMask": "Textures/Backdrop_CheckerMask.dds",
+            "Desaturation": 0.10000000149011612
+          }
+        },
+        "mikuRenderState": {
+          "translucencySortPriority": -54,
+          "depthCompare": "greaterOrEqual",
+          "depthWrite": false
+        }
+      }
+    }
+  ],
+  "accessors": [
+    {
+      "bufferView": 0,
+      "componentType": 5126,
+      "type": "VEC3",
+      "count": 4,
+      "min": [
+        0.5244289040565491,
+        0.8751449584960938,
+        -1.499400019645691
+      ],
+      "max": [
+        1.4591554403305054,
+        1.0651450157165527,
+        -1.499400019645691
+      ]
+    },
+    {
+      "bufferView": 1,
+      "componentType": 5126,
+      "type": "VEC3",
+      "count": 4
+    },
+    {
+      "bufferView": 2,
+      "componentType": 5126,
+      "type": "VEC2",
+      "count": 4
+    },
+    {
+      "bufferView": 3,
+      "componentType": 5126,
+      "type": "VEC2",
+      "count": 4
+    },
+    {
+      "bufferView": 4,
+      "componentType": 5126,
+      "type": "VEC4",
+      "count": 4
+    },
+    {
+      "bufferView": 5,
+      "componentType": 5123,
+      "type": "SCALAR",
+      "count": 6
+    },
+    {
+      "bufferView": 6,
+      "componentType": 5126,
+      "type": "VEC3",
+      "count": 4,
+      "min": [
+        -0.35563990473747253,
+        0.8540512323379517,
+        -1.4494000673294067
+      ],
+      "max": [
+        1.0443600416183472,
+        1.494051218032837,
+        -1.4494000673294067
+      ]
+    },
+    {
+      "bufferView": 7,
+      "componentType": 5126,
+      "type": "VEC3",
+      "count": 4
+    },
+    {
+      "bufferView": 8,
+      "componentType": 5126,
+      "type": "VEC2",
+      "count": 4
+    },
+    {
+      "bufferView": 9,
+      "componentType": 5126,
+      "type": "VEC2",
+      "count": 4
+    },
+    {
+      "bufferView": 10,
+      "componentType": 5126,
+      "type": "VEC4",
+      "count": 4
+    },
+    {
+      "bufferView": 11,
+      "componentType": 5123,
+      "type": "SCALAR",
+      "count": 6
+    },
+    {
+      "bufferView": 12,
+      "componentType": 5126,
+      "type": "VEC3",
+      "count": 4,
+      "min": [
+        -0.520639955997467,
+        0.9581918120384216,
+        -1.4494000673294067
+      ],
+      "max": [
+        0.7093600034713745,
+        1.5981918573379517,
+        -1.4494000673294067
+      ]
+    },
+    {
+      "bufferView": 13,
+      "componentType": 5126,
+      "type": "VEC3",
+      "count": 4
+    },
+    {
+      "bufferView": 14,
+      "componentType": 5126,
+      "type": "VEC2",
+      "count": 4
+    },
+    {
+      "bufferView": 15,
+      "componentType": 5126,
+      "type": "VEC2",
+      "count": 4
+    },
+    {
+      "bufferView": 16,
+      "componentType": 5126,
+      "type": "VEC4",
+      "count": 4
+    },
+    {
+      "bufferView": 17,
+      "componentType": 5123,
+      "type": "SCALAR",
+      "count": 6
+    },
+    {
+      "bufferView": 18,
+      "componentType": 5126,
+      "type": "VEC3",
+      "count": 4,
+      "min": [
+        -0.7031399011611938,
+        0.38405123353004456,
+        -1.4494000673294067
+      ],
+      "max": [
+        -0.6981399059295654,
+        2.684051275253296,
+        -1.4494000673294067
+      ]
+    },
+    {
+      "bufferView": 19,
+      "componentType": 5126,
+      "type": "VEC3",
+      "count": 4
+    },
+    {
+      "bufferView": 20,
+      "componentType": 5126,
+      "type": "VEC2",
+      "count": 4
+    },
+    {
+      "bufferView": 21,
+      "componentType": 5126,
+      "type": "VEC2",
+      "count": 4
+    },
+    {
+      "bufferView": 22,
+      "componentType": 5126,
+      "type": "VEC4",
+      "count": 4
+    },
+    {
+      "bufferView": 23,
+      "componentType": 5123,
+      "type": "SCALAR",
+      "count": 6
+    },
+    {
+      "bufferView": 24,
+      "componentType": 5126,
+      "type": "VEC3",
+      "count": 4,
+      "min": [
+        -1.4037500619888306,
+        1.4690512418746948,
+        -1.4494000673294067
+      ],
+      "max": [
+        -0.4687499403953552,
+        1.6590511798858643,
+        -1.4494000673294067
+      ]
+    },
+    {
+      "bufferView": 25,
+      "componentType": 5126,
+      "type": "VEC3",
+      "count": 4
+    },
+    {
+      "bufferView": 26,
+      "componentType": 5126,
+      "type": "VEC2",
+      "count": 4
+    },
+    {
+      "bufferView": 27,
+      "componentType": 5126,
+      "type": "VEC2",
+      "count": 4
+    },
+    {
+      "bufferView": 28,
+      "componentType": 5126,
+      "type": "VEC4",
+      "count": 4
+    },
+    {
+      "bufferView": 29,
+      "componentType": 5123,
+      "type": "SCALAR",
+      "count": 6
+    },
+    {
+      "bufferView": 30,
+      "componentType": 5126,
+      "type": "VEC3",
+      "count": 4,
+      "min": [
+        0.7225300669670105,
+        0.5331137180328369,
+        -1.4494000673294067
+      ],
+      "max": [
+        1.012529969215393,
+        2.0531136989593506,
+        -1.4494000673294067
+      ]
+    },
+    {
+      "bufferView": 31,
+      "componentType": 5126,
+      "type": "VEC3",
+      "count": 4
+    },
+    {
+      "bufferView": 32,
+      "componentType": 5126,
+      "type": "VEC2",
+      "count": 4
+    },
+    {
+      "bufferView": 33,
+      "componentType": 5126,
+      "type": "VEC2",
+      "count": 4
+    },
+    {
+      "bufferView": 34,
+      "componentType": 5126,
+      "type": "VEC4",
+      "count": 4
+    },
+    {
+      "bufferView": 35,
+      "componentType": 5123,
+      "type": "SCALAR",
+      "count": 6
+    },
+    {
+      "bufferView": 36,
+      "componentType": 5126,
+      "type": "VEC3",
+      "count": 4,
+      "min": [
+        0.5679007172584534,
+        1.163582444190979,
+        -1.4494000673294067
+      ],
+      "max": [
+        1.1479005813598633,
+        1.7435824871063232,
+        -1.4494000673294067
+      ]
+    },
+    {
+      "bufferView": 37,
+      "componentType": 5126,
+      "type": "VEC3",
+      "count": 4
+    },
+    {
+      "bufferView": 38,
+      "componentType": 5126,
+      "type": "VEC2",
+      "count": 4
+    },
+    {
+      "bufferView": 39,
+      "componentType": 5126,
+      "type": "VEC2",
+      "count": 4
+    },
+    {
+      "bufferView": 40,
+      "componentType": 5126,
+      "type": "VEC4",
+      "count": 4
+    },
+    {
+      "bufferView": 41,
+      "componentType": 5123,
+      "type": "SCALAR",
+      "count": 6
+    }
+  ],
+  "bufferViews": [
+    {
+      "buffer": 0,
+      "byteOffset": 0,
+      "byteLength": 48,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 48,
+      "byteLength": 48,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 96,
+      "byteLength": 32,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 128,
+      "byteLength": 32,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 160,
+      "byteLength": 64,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 224,
+      "byteLength": 12,
+      "target": 34963
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 236,
+      "byteLength": 48,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 284,
+      "byteLength": 48,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 332,
+      "byteLength": 32,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 364,
+      "byteLength": 32,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 396,
+      "byteLength": 64,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 460,
+      "byteLength": 12,
+      "target": 34963
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 472,
+      "byteLength": 48,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 520,
+      "byteLength": 48,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 568,
+      "byteLength": 32,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 600,
+      "byteLength": 32,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 632,
+      "byteLength": 64,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 696,
+      "byteLength": 12,
+      "target": 34963
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 708,
+      "byteLength": 48,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 756,
+      "byteLength": 48,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 804,
+      "byteLength": 32,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 836,
+      "byteLength": 32,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 868,
+      "byteLength": 64,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 932,
+      "byteLength": 12,
+      "target": 34963
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 944,
+      "byteLength": 48,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 992,
+      "byteLength": 48,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 1040,
+      "byteLength": 32,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 1072,
+      "byteLength": 32,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 1104,
+      "byteLength": 64,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 1168,
+      "byteLength": 12,
+      "target": 34963
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 1180,
+      "byteLength": 48,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 1228,
+      "byteLength": 48,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 1276,
+      "byteLength": 32,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 1308,
+      "byteLength": 32,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 1340,
+      "byteLength": 64,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 1404,
+      "byteLength": 12,
+      "target": 34963
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 1416,
+      "byteLength": 48,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 1464,
+      "byteLength": 48,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 1512,
+      "byteLength": 32,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 1544,
+      "byteLength": 32,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 1576,
+      "byteLength": 64,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 1640,
+      "byteLength": 12,
+      "target": 34963
+    }
+  ],
+  "buffers": [
+    {
+      "uri": "FeisiBackdrop.bin",
+      "byteLength": 1652
+    }
+  ],
+  "samplers": [
+    {
+      "magFilter": 9729,
+      "minFilter": 9987,
+      "wrapS": 10497,
+      "wrapT": 10497
+    }
+  ],
+  "images": [
+    {
+      "uri": "Textures/Backdrop_CardRow.png"
+    },
+    {
+      "uri": "Textures/Backdrop_DistantPanel.png"
+    },
+    {
+      "uri": "Textures/Backdrop_PaintedPanel.png"
+    },
+    {
+      "uri": "Textures/Backdrop_Divider.png"
+    },
+    {
+      "uri": "Textures/Backdrop_MoonColumn.png"
+    },
+    {
+      "uri": "Textures/Backdrop_CheckerPanel.png"
+    }
+  ],
+  "textures": [
+    {
+      "sampler": 0,
+      "source": 0
+    },
+    {
+      "sampler": 0,
+      "source": 1
+    },
+    {
+      "sampler": 0,
+      "source": 2
+    },
+    {
+      "sampler": 0,
+      "source": 3
+    },
+    {
+      "sampler": 0,
+      "source": 4
+    },
+    {
+      "sampler": 0,
+      "source": 5
+    }
+  ]
+}

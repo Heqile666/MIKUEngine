@@ -54,6 +54,11 @@ namespace MIKU
         return GetBuffer(handle)->GetRenderBackendBufferHandle();
     }
 
+    int32 RenderGraphResourceRegistry::GetStencilSRVBindlessResourceDescriptorIndex(RenderGraphTextureHandle handle) const
+    {
+        return renderGraph->renderBackend->GetStencilSRVBindlessResourceDescriptorIndex(GetRenderBackendTextureHandle(handle));
+    }
+
     int32 RenderGraphResourceRegistry::GetTextureSRVBindlessResourceDescriptorIndex(RenderGraphTextureHandle handle) const
     {
         RenderBackendTextureHandle renderBackendTextureHandle = GetRenderBackendTextureHandle(handle);

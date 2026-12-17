@@ -9,7 +9,9 @@ namespace MIKU
     class SceneView;
     struct ScenePassInputs;
 
+    enum class ViewUniformPass { Scene, CustomDepth, Display };
     RenderGraphBufferHandle BuildViewUniforms(RenderGraph& graph, const SceneView& view, const SceneShadowData* shadows,
-                                             const glm::mat4* worldToClipOverride);
+                                             const glm::mat4* worldToClipOverride, ViewUniformPass pass = ViewUniformPass::Scene,
+                                             glm::uvec4 rasterViewport = {});
     bool BuildViewLights(RenderGraph& graph, const SceneView& view, const SceneShadowData* shadows, ScenePassInputs& inputs);
 }

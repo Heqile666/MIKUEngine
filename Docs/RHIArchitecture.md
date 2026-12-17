@@ -541,7 +541,33 @@ nativeList->EndRenderPass();
 
 这些边界应与封装思路分开判断：设备资源集中管理、命令数据化和图内声明式资源使用有明确作用，但完整工程还需要补齐错误传播、能力检查和生命周期保障。
 
-源码：[纹理上传占位接口](../Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/D3D12Resources.cpp#L144)、[Compute 占位重载](../Source/MikuEngine/Source/Rendering/RenderBackend/RenderBackendCommandList.cpp#L135)、[Mesh 派发占位](../Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/D3D12Commands.cpp#L815)、[句柄比较](../Source/MikuEngine/Source/Rendering/RenderBackend/RenderBackendHandles.h#L16)、[错误处理](../Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/Direct3D12RenderBackendUtility.h#L11)。
+源码：[空操作接口](../Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/D3D12Resources.cpp#L136)、[Compute 占位重载](../Source/MikuEngine/Source/Rendering/RenderBackend/RenderBackendCommandList.cpp#L124)、[Mesh 派发占位](../Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/D3D12Commands.cpp#L801)、[句柄比较](../Source/MikuEngine/Source/Rendering/RenderBackend/RenderBackendHandles.h#L16)、[错误处理](../Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/Direct3D12RenderBackendUtility.h#L11)。
+
+### 光线追踪 RHI
+
+通过 [RenderBackend](../Source/MikuEngine/Source/Rendering/RenderBackend/RenderBackendInterface.h) 的 `GetRayTracingTier()` 查询设备。默认允许仅支持光栅化的设备启动。如果应用必须使用光追，创建后端时将 `HardwareRayTracing` 加入 `RenderBackendDesc::features` 并设置 `featureCount`，不支持该功能的设备会在初始化时报错。
+
+| 返回值 | 可用功能 |
+| --- | --- |
+| `Unsupported` | 创建光追对象返回空句柄，获取 TLAS 描述符返回 -1 |
+| `Tier1_0` | 构建或更新 BLAS、TLAS，创建光追管线和着色器绑定表，调用 `DispatchRays` |
+| `Tier1_1` | 还可在 Shader 内使用 `RayQuery`，以及通过 `DispatchRaysIndirect` 使用 GPU 生成的派发尺寸。更高硬件等级按当前接口支持的上限报告 |
+
+#### 从几何到派发
+
+1. 从 [资源描述](../Source/MikuEngine/Source/Rendering/RenderBackend/RenderBackendTypes.h) 创建底层加速结构（BLAS）。每段几何提供缓冲区、字节偏移、步长和数量。三角形使用 `float3` 位置和可选的 16 位或 32 位索引。程序化图元使用最小、最大坐标组成的包围盒，并在命中组中指定相交着色器。
+2. 用 BLAS 句柄和行主序的 3×4 局部到世界变换创建顶层加速结构（TLAS）。实例可指定掩码、实例 ID 和命中组偏移。只有 TLAS 公开 Bindless SRV，将 `GetAccelerationStructureSRVBindlessResourceDescriptorIndex` 的结果交给 `BindAccelerationStructure`，Shader 通过 `ResourceDescriptorHeap` 读取。
+3. 在 [命令列表](../Source/MikuEngine/Source/Rendering/RenderBackend/RenderBackendCommandList.h) 的绘制通道外，先录制 BLAS 构建，再录制 TLAS 构建。[D3D12RayTracing.cpp](../Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/D3D12RayTracing.cpp) 查询预构建大小、分配结果和临时缓冲，处理加速结构的读写屏障。调用方负责几何输入、输出 UAV 和间接参数的状态转换。
+4. 使用 `lib_6_6` 编译程序库。每个 `CreateShader` 指定一个入口名称与阶段，管线的着色器组通过数组下标引用这些入口。[D3D12RayTracingPipeline.cpp](../Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/D3D12RayTracingPipeline.cpp) 创建状态对象并提取各组标识。全局常量沿用 `b999`。可选记录常量使用 `b0, space1`，其容量以 32 位字为单位。
+5. `CreateRayTracingShaderBindingTable` 返回普通缓冲区句柄。表内有且仅有一条光线生成记录，未命中和命中记录按各自的输入次序排列。表只能交给创建它的管线。直接派发传入宽、高、深。间接派发传入处于 `IndirectArgument` 状态的缓冲区与字节偏移，内容为三个 `uint32`。后端在 GPU 上补齐原生派发描述。布局及对齐规则见 [Microsoft DXR 规范](https://microsoft.github.io/DirectX-Specs/d3d/Raytracing.html)。
+
+#### 更新和释放
+
+动态几何与实例在创建时指定 `AllowUpdate`。BLAS 更新保留索引拓扑和图元数量。TLAS 更新保留实例数量，可以传入新的实例数组，命令列表会复制该数组。省略数组时使用目标结构创建时的实例。几何变形后先更新 BLAS，再更新引用它的 TLAS。临时 GPU 缓冲随提交围栏回收。
+
+调用方须在相关命令提交前保持所有句柄有效，并在使用 TLAS 期间保持关联的 BLAS 有效。使用 `DestroyBuffer` 释放绑定表，使用 `DestroyRayTracingPipelineState` 释放管线，使用 `DestroyRayTracingAccelerationStructure` 先释放 TLAS 再释放 BLAS。当前销毁路径等待设备空闲，连续帧应复用对象。
+
+[RayTracingTests.cpp](../Tests/RayTracingTests.cpp) 和 [RayTracing.hlsl](../Tests/Shaders/RayTracing.hlsl) 提供完整用例。按 [README 的验证步骤](../README.md#截图和验证) 运行 `RenderSmokeTests`，测试会把 GPU 的命中结果读回 CPU 逐项核对。
 
 ## 15. 给场景添加一个屏幕空间效果
 

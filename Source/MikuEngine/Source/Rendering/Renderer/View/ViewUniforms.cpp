@@ -2,13 +2,16 @@
 #include "ViewUniforms.h"
 #include "Rendering/Renderer/Resources/ShaderArguments.h"
 #include "SceneView.h"
+#include "SceneViewState.h"
+#include "Rendering/Renderer/Resources/RenderResources.h"
 #include "Rendering/RenderGraph/RenderGraphModule.h"
 #include "Shared/SceneDrawData.h"
 
 namespace MIKU
 {
     RenderGraphBufferHandle BuildViewUniforms(RenderGraph& graph, const SceneView& view, const SceneShadowData* shadows,
-                                             const glm::mat4* worldToClipOverride)
+                                             const glm::mat4* worldToClipOverride, ViewUniformPass pass,
+                                             glm::uvec4 rasterViewport)
     {
         SceneShader::ViewUniforms viewData{};
         if (worldToClipOverride)
@@ -17,8 +20,19 @@ namespace MIKU
             viewData.worldToShadow = *worldToClipOverride;
         }
         viewData.cameraPosition = glm::vec4(view.GetCameraPosition(), 1.0f);
-        viewData.viewportSize = {view.displayWidth, view.displayHeight, 1.0f / view.displayWidth, 1.0f / view.displayHeight};
+        const bool displayPass = pass == ViewUniformPass::Display;
+        viewData.customDepthPass = pass == ViewUniformPass::CustomDepth;
+        const uint32 width = displayPass ? view.displayWidth : view.renderWidth;
+        const uint32 height = displayPass ? view.displayHeight : view.renderHeight;
+        viewData.rasterViewport = worldToClipOverride ? glm::vec4(rasterViewport) : glm::vec4(0, 0, width, height);
+        viewData.viewportSize = {width, height, 1.0f / width, 1.0f / height};
+        viewData.displaySize = {view.displayWidth, view.displayHeight, 1.f / view.displayWidth, 1.f / view.displayHeight};
         viewData.linearOutput = view.UsesHdr();
+        viewData.additiveDistortion = view.GetScene()->GetEnvironment().additiveDistortion;
+        viewData.worldTimeSeconds = view.worldTimeSeconds;
+        viewData.sampleIndex = view.GetViewState() ? view.GetViewState()->GetSampleIndex() : 0;
+        const auto& post = view.GetPostProcessBindings();
+        viewData.hasScreenFog = post.shader && post.shader->screenFog;
         viewData.bloomIntensity = view.GetPostProcessSettings().bloomIntensity;
         const auto& reference = view.GetScene()->GetEnvironment().worldToReference;
         viewData.worldToReference = glm::mat4(reference);
@@ -33,11 +47,10 @@ namespace MIKU
         viewData.unjitteredWorldToClip = view.GetUnjitteredWorldToClipMatrix();
         viewData.unjitteredClipToWorld = glm::inverse(viewData.unjitteredWorldToClip);
         const glm::mat4& projection = view.GetProjectionMatrix();
-        const glm::mat4& unjittered = view.GetUnjitteredProjectionMatrix();
         viewData.depthReconstruction = {1.f / projection[3][2], projection[2][2] / projection[3][2],
-            projection[3][2] / (1.f + projection[2][2]), projection[3][2] / projection[2][2]};
-        const glm::vec2 jitter = glm::vec2(projection[2] - unjittered[2]) * glm::vec2(view.displayWidth, view.displayHeight) * .5f;
-        viewData.temporalJitter = {jitter.x, jitter.y, jitter.x / view.displayWidth, jitter.y / view.displayHeight};
+            projection[3][2] / (1.f + projection[2][2]), projection[2][2] != 0.f ? projection[3][2] / projection[2][2] : 0.f};
+        const glm::vec2 jitter = view.sampleOffset;
+        viewData.temporalJitter = {jitter.x, jitter.y, jitter.x / width, jitter.y / height};
         if (shadows && shadows->primaryDirectional != UINT32_MAX)
         {
             const uint32 index = shadows->primaryDirectional;
@@ -71,6 +84,7 @@ namespace MIKU
         const size_t wordsPerLight = entries.empty() ? 0 : entries.front().parameters.size();
         RenderGraphParameters extensions;
         std::vector<SceneShader::SceneLight> sceneLights;
+        RenderGraphParameters shadowRegions;
         for (const LightSceneProxy& entry : entries)
         {
             SceneShader::SceneLight light{};
@@ -83,6 +97,8 @@ namespace MIKU
             light.range = entry.range;
             light.sourceRadius = entry.sourceRadius;
             light.sourceLength = entry.sourceLength;
+            light.sourceTangent = entry.GetSourceTangent();
+            light.softSourceRadius = entry.softSourceRadius;
             light.falloffExponent = entry.falloffExponent;
             light.innerConeCosine = entry.innerConeCosine;
             light.inverseSquaredFalloff = entry.inverseSquaredFalloff;
@@ -93,6 +109,13 @@ namespace MIKU
             if (shadows && shadows->depth)
             {
                 const ShadowTile& tile = shadows->tiles[sceneLights.size()];
+                light.shadowRegionStart = static_cast<uint32>(shadowRegions.words.size() * sizeof(uint32) / sizeof(SceneShader::SceneShadowRegion));
+                light.shadowRegionCount = static_cast<uint32>(tile.regions.size());
+                light.defaultShadowMask = tile.defaultMask;
+                for (const auto& region : tile.regions)
+                {
+                    shadowRegions.Append(SceneShader::SceneShadowRegion{region.projection, glm::vec4(region.viewport), region.mask});
+                }
                 light.shadowMatrix = tile.projection;
                 light.shadowRect = glm::vec4(tile.viewport);
                 light.shadowStrength = tile.viewport.z ? entry.shadow.strength : 0.f;
@@ -112,6 +135,10 @@ namespace MIKU
         }
         if (wordsPerLight)
         { inputs.lightParameters = graph.CreateParameterBuffer(std::move(extensions), "LightParameters", uint32(wordsPerLight * sizeof(uint32))); }
+        if (!shadowRegions.words.empty())
+        {
+            inputs.shadowRegions = graph.CreateParameterBuffer(std::move(shadowRegions), "DirectionalShadowRegions", sizeof(SceneShader::SceneShadowRegion));
+        }
         if (shadows) { inputs.shadowDepth = shadows->depth; }
         return graph.IsValid();
     }

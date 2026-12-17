@@ -1,0 +1,19 @@
+float3 SpotRadianceScale = float3(1, 1, 1); // @group("Spot response") @color
+float3 SpotRimTint = float3(1, 1, 1); // @group("Spot rim") @color
+float SpotRimBaseMix = 1; // @range(0, 1)
+float SpotRimLit = 0; // @range(0, 10)
+float SpotRimShade = 0; // @range(0, 10)
+float SpotRimWidth = 1; // @range(0, 2)
+float SpotRimFalloff = 0.5; // @range(0.05, 1)
+float SpotRimThreshold = 0; // @range(0, 1)
+float SpotRimSoftness = 1; // @range(0.01, 2)
+
+float3 LocalRadianceScale = float3(1, 1, 1); // @group("Local response") @color
+float3 LocalRimTint = float3(1, 1, 1); // @group("Local rim") @color
+float LocalRimBaseMix = 1; // @range(0, 1)
+float LocalRimLit = 0; // @range(0, 10)
+float LocalRimShade = 0; // @range(0, 10)
+float LocalRimWidth = 1; // @range(0, 2)
+float LocalRimFalloff = 0.5; // @range(0.05, 1)
+float LocalRimThreshold = 0; // @range(0, 1)
+float LocalRimSoftness = 1; // @range(0.01, 2)

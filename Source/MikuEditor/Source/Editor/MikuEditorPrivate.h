@@ -119,6 +119,7 @@ namespace MIKU
         std::filesystem::path capturePath;
         std::filesystem::path uiCapturePath;
         uint32 frameLimit = 0;
+        float fixedDeltaSeconds = 1.f / 60.f;
         uint32 requestedRenderWidth = 0;
         uint32 requestedRenderHeight = 0;
         bool gpuValidation = false;

@@ -2,11 +2,14 @@
 #include "Rendering/Renderer/View/ViewPostProcess.h"
 #include "SceneView.h"
 #include <glm/glm.hpp>
+#include <map>
+#include <vector>
 
 namespace MIKU
 {
     class RenderGraphResourcePool;
     class RenderGraphPersistentTexture;
+    class RenderGraphPersistentBuffer;
     class Scene;
     class SceneView;
 
@@ -18,8 +21,24 @@ namespace MIKU
         bool valid = false;
     };
 
+    struct MeshMotionHistory
+    {
+        // One transform per instance. Only deformed sections need a GPU position stream.
+        std::map<std::uint64_t, std::vector<glm::mat4>> transforms;
+        struct Section
+        {
+            std::uint32_t offset;
+            std::uint64_t pose;
+            bool operator==(const Section& rhs) const { return offset == rhs.offset && pose == rhs.pose; }
+        };
+        std::map<std::pair<std::uint64_t, std::uint32_t>, Section> sections;
+        RenderGraphPersistentBuffer* positions = nullptr;
+    };
+
     struct TemporalAAHistory
     {
+        RenderGraphPersistentTexture* confidence = nullptr;
+        RenderGraphPersistentTexture* guide = nullptr;
         RenderGraphPersistentTexture* color = nullptr;
         bool valid = false;
     };
@@ -33,8 +52,17 @@ namespace MIKU
         SceneViewState& operator=(const SceneViewState&) = delete;
 
         glm::vec2 BeginView(const SceneView& view);
+        // Ray jitter advances independently of the projection sample count.
+        std::uint32_t GetFrameIndex() const { return frameIndex; }
+        // Zero-based index shared by the projection and every raster coverage test.
+        std::uint32_t GetSampleIndex() const
+        {
+            return temporalAAEnabled && temporalSettings.sampleCount >= 2 && temporalSettings.sampleCount <= 64
+                ? frameIndex % temporalSettings.sampleCount : 0;
+        }
         DepthOfFieldHistory& PrepareDepthOfField(const SceneView& view, const PostProcessValues& settings);
         TemporalAAHistory& PrepareTemporalAA();
+        MeshMotionHistory& GetMeshMotion() { return motion; }
         // Only a parameter-independent color grading entry may opt into this cache.
         RenderGraphPersistentTexture*& PrepareColorGrading(std::uint64_t shaderVersion);
         void CommitFrame(bool submitted);
@@ -44,6 +72,7 @@ namespace MIKU
         RenderGraphResourcePool& pool;
         DepthOfFieldHistory depthOfField;
         TemporalAAHistory temporalAA;
+        MeshMotionHistory motion;
         RenderGraphPersistentTexture* grading = nullptr;
         std::uint64_t gradingVersion = 0;
         bool gradingUsed = false;

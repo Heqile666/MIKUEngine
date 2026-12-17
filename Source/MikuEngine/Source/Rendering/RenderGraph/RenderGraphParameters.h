@@ -8,7 +8,9 @@ namespace MIKU
     // byteOffset is relative to the beginning of this buffer, including any prior records.
     struct RenderGraphParameters
     {
-        enum class Access { SRV, UAV, ReadOnlyDepth };
+        // UAV replaces a previous value. ReadWriteUAV preserves its producer for
+        // atomic accumulation or an in-place update through the same descriptor.
+        enum class Access { SRV, UAV, ReadWriteUAV, ReadOnlyDepth, StencilSRV };
         struct Binding
         {
             uint32 byteOffset;
@@ -16,6 +18,7 @@ namespace MIKU
             RenderGraphBufferHandle buffer;
             Access access;
             uint32 mip;
+            bool IsUAV() const { return access == Access::UAV || access == Access::ReadWriteUAV; }
         };
         std::vector<uint32> words;
         std::vector<Binding> bindings;

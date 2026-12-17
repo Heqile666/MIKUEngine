@@ -1,6 +1,7 @@
 #include "mikupch.h"
 #include "ShaderLibrary.h"
 #include <fstream>
+#include <string_view>
 
 namespace MIKU
 {
@@ -79,8 +80,23 @@ namespace MIKU
         const RenderBackendShaderHandle handle = ReadShader(file, RenderBackendShaderStage::Pixel, entry, error);
         if (!handle) { return {}; }
         const auto vertex = vertexOverride ? vertexOverride->GetHandle() : GetOrLoadShader(DomainOf(target) == ShaderDomain::Surface ? ShaderID::SceneVS : ShaderID::ScreenSurfaceVS);
-        if (!vertex || !renderBackend->ValidateGraphicsShaders(vertex, handle,
-            RenderBackendTextureFormat::R8G8B8A8Unorm, RenderBackendTextureFormat::D32Float))
+        // Validate additional post-process entries against their actual render targets.
+        auto format = RenderBackendTextureFormat::R8G8B8A8Unorm;
+        if (target == ShaderTarget::PostProcess)
+        {
+            if (std::string_view(entry) == "LocalExposurePSMain") { format = RenderBackendTextureFormat::R16G16Float; }
+            else if (std::string_view(entry) == "ColorGradingPSMain" || std::string_view(entry) == "ScreenFogPSMain" ||
+                     std::string_view(entry) == "LightWrapSetupPSMain" ||
+                     std::string_view(entry) == "LightWrapCompositePSMain")
+            { format = RenderBackendTextureFormat::R16G16B16A16Float; }
+        }
+        // Validate depth-normal entries with the optional surface coverage MRT.
+        // Single-output shaders can also run with that attachment bound.
+        using Format = RenderBackendTextureFormat;
+        const bool compatible = vertex && (std::string_view(entry) == "DepthNormalsPSMain"
+            ? renderBackend->ValidateGraphicsShaders(vertex, handle, {Format::R16G16B16A16Float, Format::R8G8Unorm}, Format::D32Float)
+            : renderBackend->ValidateGraphicsShaders(vertex, handle, {format}, Format::D32Float));
+        if (!compatible)
         {
             renderBackend->DestroyShader(handle);
             Log::Error("Pixel shader is incompatible with the selected vertex shader or root signature: " + file.u8string(), error);

@@ -10,7 +10,7 @@ namespace MIKU
 {
     static const CompiledShader* FindEntry(const ShaderResource& shader, RenderBackendShaderHandle handle)
     {
-        for (const auto* entry : {shader.primary.get(), shader.depthNormals.get(), shader.shadowDepth.get()})
+        for (const auto* entry : {shader.primary.get(), shader.depthNormals.get(), shader.shadowDepth.get(), shader.customDepth.get()})
         { if (entry && entry->GetHandle() == handle) { return entry; } }
         return nullptr;
     }
@@ -22,17 +22,19 @@ namespace MIKU
         draw->instanceCount = instances;
         if (!parameters.shader) { return true; }
         const auto* entry = FindEntry(*parameters.shader, draw->pixelShader);
-        if (!entry) { return true; } // A built-in fallback consumes only the draw record.
+        // A fallback pixel shader can still be paired with a material vertex modifier.
+        if (!entry && !parameters.shader->layout.vertexModifier) { return true; }
         if (parameters.shader->vertex) { draw->vertexOverride = parameters.shader->vertex->GetHandle(); }
         if (parameters.words.empty()) { return true; }
         const auto [offset, added] = offsets.try_emplace(surface.id, 0u);
-        if (added && !AppendShaderParameters(graph, parameters, block, offset->second, &entry->GetUsage())) { return false; }
+        if (added && !AppendShaderParameters(graph, parameters, block, offset->second, entry ? &entry->GetUsage() : nullptr)) { return false; }
         draw->parameterOffset = offset->second;
         return true;
     }
 
     bool MeshViewData::Gather()
     {
+        const auto viewToWorld = glm::transpose(view.GetWorldToViewRotation());
         for (const auto* primitive : view.GetScene()->GetPrimitives())
         {
             if (!primitive->visible || primitive->meshBatches.empty()) { continue; }
@@ -42,7 +44,7 @@ namespace MIKU
             const auto base = static_cast<uint32>(instances.size());
             for (size_t i = 0; i < count; ++i)
             {
-                const auto world = primitive->InstanceToWorld(i);
+                const auto world = primitive->InstanceForView(i, viewToWorld);
                 instances.push_back({world, glm::determinant(world) < 0.f});
             }
             for (const auto& batch : primitive->meshBatches)
@@ -65,7 +67,7 @@ namespace MIKU
         return true;
     }
 
-    bool MeshViewData::GetRecord(RenderGraph& graph, Section& section, uint32 first, uint32& index)
+    bool MeshViewData::GetRecord(RenderGraph& graph, Section& section, uint32 first, uint32 end, uint32& index)
     {
         using Data = SceneShader::DrawData;
         auto& record = bounds[section.boundsBase + first].record;
@@ -73,7 +75,7 @@ namespace MIKU
         const auto& primitive = *section.primitive;
         const auto& batch = *section.batch;
         auto& base = transformIndices[section.instanceBase];
-        if (base == UINT32_MAX)
+        if (!primitive.gpuEmitter && base == UINT32_MAX)
         {
             base = static_cast<uint32>(transforms.words.size() * sizeof(uint32) / sizeof(SceneShader::DrawTransform));
             const glm::mat4 rotation(view.GetWorldToViewRotation());
@@ -96,28 +98,47 @@ namespace MIKU
         data.blendAlpha = batch.surface->renderState.alphaMode == SurfaceBlendMode::Blend;
         data.viewMode = static_cast<uint32>(view.GetViewMode());
         data.isSky = primitive.isSky;
+        data.directionalShadowMask = batch.surface->renderState.directionalShadowMask;
         if (records.words.size() > (UINT32_MAX - sizeof(Data)) / sizeof(uint32))
         { return Log::Error("Draw records exceed buffer capacity"); }
-        const uint32 start = records.Append(data);
-        if (!batch.meshInputs.words.empty()) { meshInputBindings.push_back(start + offsetof(Data, meshInputBufferIndex)); }
+        const uint32 start = static_cast<uint32>(records.words.size() * sizeof(uint32));
+        if (primitive.gpuEmitter)
+        {
+            auto& run = instances[section.instanceBase + first].particleRange;
+            auto& argument = bounds[section.boundsBase + first].argumentIndex;
+            if (!particles.AddDraw(primitive, batch, first, end, run, data, argument, start)) { return false; }
+        }
+        else
+        {
+            transformBindings.push_back(start + offsetof(Data, transformsBufferIndex));
+            if (!batch.meshInputs.words.empty()) { meshInputBindings.push_back(start + offsetof(Data, meshInputBufferIndex)); }
+        }
+        records.Append(data);
         records.Bind(start + offsetof(Data, vertexBufferIndex), graph.ImportExternalBuffer(batch.Vertices(), "SceneVertices"));
         records.Bind(start + offsetof(Data, baseColorIndex), graph.ImportExternalTexture(batch.surface->baseColor->view, "BaseColor"));
         index = record = start / sizeof(Data);
         return true;
     }
 
-    RenderGraphBufferHandle MeshViewData::Upload(RenderGraph& graph)
+    bool MeshViewData::Upload(RenderGraph& graph, ShaderLibrary& library, RenderGraphBufferHandle uniforms,
+                              RenderGraphBufferHandle& data, RenderGraphBufferHandle& indirect, RenderGraphBufferHandle& sourceInputs)
     {
-        using Data = SceneShader::DrawData;
-        if (records.words.empty()) { return {}; }
+        if (records.words.empty()) { return true; }
+        RenderGraphBufferHandle inputs;
         if (!meshInputs.words.empty())
         {
-            const auto buffer = graph.CreateParameterBuffer(std::move(meshInputs), "MeshInputs");
-            for (const auto offset : meshInputBindings) { records.Bind(offset, buffer); }
+            inputs = graph.CreateParameterBuffer(std::move(meshInputs), "MeshInputs");
+            for (const auto offset : meshInputBindings) { records.Bind(offset, inputs); }
         }
-        const auto matrices = graph.CreateParameterBuffer(std::move(transforms), "DrawTransforms", sizeof(SceneShader::DrawTransform));
-        for (uint32 start = 0; start < records.words.size() * sizeof(uint32); start += sizeof(Data))
-        { records.Bind(start + offsetof(Data, transformsBufferIndex), matrices); }
-        return graph.CreateParameterBuffer(std::move(records), "DrawData", sizeof(Data));
+        if (!transforms.words.empty())
+        {
+            const auto matrices = graph.CreateParameterBuffer(std::move(transforms), "DrawTransforms", sizeof(SceneShader::DrawTransform));
+            for (const auto offset : transformBindings) { records.Bind(offset, matrices); }
+        }
+        if (!particles.Build(graph, library, uniforms, inputs, records, indirect)) { return false; }
+        // The GPU copies attribute descriptors into its output. Retain their original dependencies for raster passes.
+        if (indirect) { sourceInputs = inputs; }
+        data = graph.CreateParameterBuffer(std::move(records), "DrawData", sizeof(SceneShader::DrawData));
+        return graph.IsValid();
     }
 }

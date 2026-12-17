@@ -1,5 +1,6 @@
 """Fold immutable capture constants without changing shader calculations or live resources."""
 import argparse
+from ConversionFiles import work_directory
 from pathlib import Path
 import re
 
@@ -79,8 +80,11 @@ def main():
     parser.add_argument('directory', type=Path)
     parser.add_argument('--backup', required=True, type=Path)
     args = parser.parse_args()
+    args.directory = work_directory(args.directory)
+    args.backup = work_directory(args.backup)
     changes = []
     for file in sorted(args.directory.rglob('Generated/*.hlsli')):
+        work_directory(file)
         source = file.read_text(encoding='utf-8')
         optimized = fold(source)
         if optimized != source:

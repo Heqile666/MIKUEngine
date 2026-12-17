@@ -27,11 +27,12 @@ namespace MIKU
         float varianceGamma = 1.25f;
         float depthThreshold = 0.01f;
         std::uint32_t sampleCount = 8;
+        float renderScale = 1.0f;
 
         bool operator==(const TemporalAASettings& other) const
         {
             return historyWeight == other.historyWeight && varianceGamma == other.varianceGamma &&
-                   depthThreshold == other.depthThreshold && sampleCount == other.sampleCount;
+                   depthThreshold == other.depthThreshold && sampleCount == other.sampleCount && renderScale == other.renderScale;
         }
     };
 

@@ -1,5 +1,6 @@
 #pragma once
 #include "Rendering/Renderer/Mesh/MeshBatch.h"
+#include "Rendering/Renderer/Passes/ParticlePass.h"
 #include "MeshDrawCommand.h"
 #include "Rendering/RenderGraph/RenderGraphParameters.h"
 #include <map>
@@ -37,6 +38,7 @@ namespace MIKU
         {
             glm::mat4 world;
             bool mirrored;
+            uint32 particleRange = UINT32_MAX;
         };
         struct Section
         {
@@ -49,17 +51,20 @@ namespace MIKU
         {
             glm::vec3 center, extent;
             uint32 record = UINT32_MAX;
+            uint32 argumentIndex = UINT32_MAX;
         };
         std::vector<Instance> instances;
         std::vector<Section> sections;
         std::vector<Bounds> bounds;
-        std::vector<uint32> transformIndices, meshInputBindings;
+        std::vector<uint32> transformIndices, meshInputBindings, transformBindings;
         RenderGraphParameters transforms, records, meshInputs;
+        ParticlePass particles;
         MeshPassBindings shadowBindings;
         RenderGraphBufferHandle shadowPass;
 
         bool Gather();
-        bool GetRecord(RenderGraph& graph, Section& section, uint32 first, uint32& index);
-        RenderGraphBufferHandle Upload(RenderGraph& graph);
+        bool GetRecord(RenderGraph& graph, Section& section, uint32 first, uint32 end, uint32& index);
+        bool Upload(RenderGraph& graph, ShaderLibrary& library, RenderGraphBufferHandle uniforms,
+                    RenderGraphBufferHandle& data, RenderGraphBufferHandle& indirect, RenderGraphBufferHandle& sourceInputs);
     };
 }

@@ -435,13 +435,13 @@ namespace MIKU
         D3D12Shader* d3d12Shader = device->GetShader(computerShader);
         D3D12ComputePipelineState* pipelineState = device->FindOrCreateComputePipelineState(d3d12Shader);
         if (!pipelineState) { return false; }
-        if (pipelineState->GetID3D12PipelineState() != activeComputePipeline)
+        if (pipelineState->GetID3D12PipelineState() != activePipeline)
         {
             ID3D12RootSignature* rootSignature = device->GetID3D12RootSignature();
 
             commandList->GetID3D12GraphicsCommandList6()->SetPipelineState(pipelineState->GetID3D12PipelineState());
 
-            activeComputePipeline = pipelineState->GetID3D12PipelineState();
+            activePipeline = pipelineState->GetID3D12PipelineState();
         }
 
         if (RenderBackendPushConstantsBytes > 0)
@@ -709,7 +709,7 @@ namespace MIKU
     {
         assert(insideRenderPass);
         D3D12GraphicsPipelineState* pipelineState = device->FindOrCreateGraphicsPipelineState(device->GetShader(vertexShader), device->GetShader(pixelShader), nullptr, nullptr, pipelineStateDesc, &activeRenderPass, topology);
-        if (pipelineState->GetID3D12PipelineState() != activeGraphicsPipeline)
+        if (pipelineState->GetID3D12PipelineState() != activePipeline)
         {
             ID3D12RootSignature* rootSignature = device->rootSignature.Get();
             commandList->GetID3D12GraphicsCommandList6()->SetPipelineState(pipelineState->GetID3D12PipelineState());
@@ -717,7 +717,7 @@ namespace MIKU
             D3D_PRIMITIVE_TOPOLOGY primitiveTopology = ConvertToD3D12PrimitiveTopology(topology);
             commandList->GetID3D12GraphicsCommandList6()->IASetPrimitiveTopology(primitiveTopology);
 
-            activeGraphicsPipeline = pipelineState->GetID3D12PipelineState();
+            activePipeline = pipelineState->GetID3D12PipelineState();
         }
 
         if (indexBuffer)

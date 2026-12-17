@@ -235,7 +235,7 @@ namespace MIKU
             }
             if (target == FrameTarget::Scene && !registry.TryGet<VisibilityComponent>(entity)->visible) { continue; }
             const MeshComponent* mesh = registry.GetMesh(entity);
-            if (target == FrameTarget::Scene && mesh && (mesh->isSky || !mesh->includeInSceneBounds)) { continue; }
+            if (target == FrameTarget::Scene && mesh && (mesh->isSky || mesh->shadowOnly || !mesh->includeInSceneBounds)) { continue; }
             glm::vec3 low, high;
             const glm::mat4 matrix = registry.GetWorldTransform(entity);
             if (!world->GetEntityMeshBounds(entity, low, high))

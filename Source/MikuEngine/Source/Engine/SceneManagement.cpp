@@ -3,6 +3,7 @@
 #include "Engine/Animation/SkeletalMeshPose.h"
 #include "Engine/Materials/MaterialBindings.h"
 #include <cmath>
+#include <unordered_set>
 
 namespace MIKU
 {
@@ -17,6 +18,29 @@ namespace MIKU
         return scene.FindPrimitive(entt::to_integral(entity));
     }
 
+    static InstanceFrame SampleParticles(const MeshComponent& mesh, double time)
+    {
+        const auto& emitter = *mesh.particleEmitter;
+        InstanceFrame frame;
+        frame.vectorName = ParticleEmitter::StateInput;
+        const size_t count = mesh.InstanceCount() * emitter.particlesPerSource;
+        frame.transforms.reserve(count);
+        frame.values.reserve(count);
+        for (uint32 i = 0; i < count; ++i)
+        {
+            TransformComponent transform;
+            if (!mesh.instances.empty()) { transform = mesh.instances[i / emitter.particlesPerSource].transform; }
+            const auto sample = emitter.Sample(time, i);
+            transform.position += sample.offset;
+            transform.scale *= sample.scale;
+            if (emitter.faceCamera) { transform.rotationDegrees.x = transform.rotationDegrees.y = 0.f; }
+            transform.rotationDegrees.z += sample.rotationDegrees;
+            frame.transforms.push_back(transform.GetRelativeTransform());
+            frame.values.push_back(sample.state);
+        }
+        return frame;
+    }
+
     bool World::UploadPose(SkeletalMeshPose& pose) const
     {
         if (pose.pendingUpload.Empty()) { return true; }
@@ -28,7 +52,7 @@ namespace MIKU
     }
 
     void World::BuildMeshBatches(PrimitiveSceneProxy& proxy, const MeshAsset& asset, const MeshComponent& mesh,
-                                 const SkeletalMeshPose* pose) const
+                                 const SkeletalMeshPose* pose, bool allowGpuParticles) const
     {
         const bool whole = mesh.sectionIndex == MeshComponent::AllSections;
         const size_t first = whole ? 0 : mesh.sectionIndex;
@@ -36,14 +60,10 @@ namespace MIKU
         proxy.meshBatches.clear();
         proxy.meshBatches.reserve(end - first);
         proxy.instances.clear();
-        proxy.instances.reserve(mesh.instances.size());
-        std::vector<const ShaderParameterValues*> instanceData;
-        instanceData.reserve(mesh.instances.size());
-        for (const auto& instance : mesh.instances)
-        {
-            proxy.instances.push_back(instance.transform.GetRelativeTransform());
-            instanceData.push_back(&instance.customData);
-        }
+        proxy.gpuEmitter.reset();
+        if (mesh.particleEmitter && !mesh.particleEmitter->IsValid(mesh.InstanceCount())) { return; }
+        proxy.cameraFacing = mesh.particleEmitter && mesh.particleEmitter->faceCamera;
+        proxy.preserveParticleOrder = mesh.particleEmitter && mesh.particleEmitter->preserveParticleOrder;
         for (size_t i = first; i < end; ++i)
         {
             const MeshSlotOverrides* override = mesh.FindSectionOverride(asset, i);
@@ -60,12 +80,37 @@ namespace MIKU
             batch.localCenter = (minimum + maximum) * .5f;
             batch.localExtent = (maximum - minimum) * .5f;
             batch.surface = MaterialBindings::BindSurface(assetManager, asset, i, override);
-            batch.BindInputs(section.attributes, mesh.primitiveData, instanceData);
         }
         proxy.meshTint = mesh.meshTint;
-        proxy.castsShadow = mesh.castsShadow;
-        proxy.occlusionCapsules = mesh.occlusionCapsules;
+        proxy.castsShadow = mesh.castsShadow && !proxy.cameraFacing;
+        proxy.occlusionCapsules = proxy.cameraFacing ? std::vector<OcclusionCapsule>{} : mesh.occlusionCapsules;
         proxy.isSky = mesh.isSky;
+        proxy.shadowOnly = mesh.shadowOnly;
+        if (allowGpuParticles && mesh.particleEmitter && proxy.SupportsGpuParticles())
+        {
+            const auto& emitter = *mesh.particleEmitter;
+            proxy.gpuEmitter = ParticleEmitterProxy{emitter, emitter.Cycles(worldTimeSeconds)};
+        }
+        const bool cpuParticles = mesh.particleEmitter && !proxy.gpuEmitter;
+        const auto copies = cpuParticles ? mesh.particleEmitter->particlesPerSource : 1u;
+        std::vector<const ShaderParameterValues*> instanceData;
+        if (cpuParticles) { proxy.instances.resize(mesh.InstanceCount() * copies); }
+        else { proxy.instances.reserve(mesh.instances.size()); }
+        instanceData.reserve(mesh.instances.size() * copies);
+        for (const auto& source : mesh.instances)
+        {
+            if (!cpuParticles)
+            {
+                auto transform = source.transform;
+                if (proxy.cameraFacing) { transform.rotationDegrees.x = transform.rotationDegrees.y = 0.f; }
+                proxy.instances.push_back(transform.GetRelativeTransform());
+            }
+            instanceData.insert(instanceData.end(), copies, &source.customData);
+        }
+        if (cpuParticles && mesh.instances.empty()) { instanceData.resize(copies, nullptr); }
+        for (auto& batch : proxy.meshBatches)
+        { batch.BindInputs(asset.sections[batch.sectionIndex].attributes, mesh.primitiveData, instanceData); }
+        if (cpuParticles) { proxy.ApplyInstanceFrame(SampleParticles(mesh, worldTimeSeconds)); }
     }
 
     void World::CollectPrimitiveUpdate(SceneUpdateBatch& updates, SceneEntity entity, PrimitiveRegistration& previous,
@@ -83,9 +128,22 @@ namespace MIKU
             BuildMeshBatches(info.proxy, asset, mesh, pose);
             info.proxy.localToWorld = localToWorld;
             info.proxy.visible = visible;
+            previous.gpuEmitter = info.proxy.gpuEmitter.has_value();
+            previous.sortedGroups.clear();
+            previous.particleGroups.clear();
+            for (const auto& batch : info.proxy.meshBatches)
+            {
+                if (!batch.surface) { continue; }
+                const auto& state = batch.surface->renderState;
+                if (mesh.shadowOnly || state.alphaMode != SurfaceBlendMode::Blend) { continue; }
+                const auto group = state.TranslucencySortGroup(info.proxy.isSky);
+                if (!state.IsOrderIndependentAdditive()) { previous.sortedGroups.push_back(group); }
+                else if (previous.gpuEmitter && !info.proxy.preserveParticleOrder) { previous.particleGroups.push_back(group); }
+            }
             updates.addedOrChanged.push_back(std::move(info));
             previous.mesh = mesh;
             previous.meshAsset = &asset;
+            previous.sampledParticleTime = worldTimeSeconds;
         }
         else
         {
@@ -99,6 +157,45 @@ namespace MIKU
         previous.visible = visible;
         previous.poseBuffer = poseBuffer;
         previous.poseRevision = poseRevision;
+    }
+
+    void World::CollectParticleUpdates(SceneUpdateBatch& updates)
+    {
+        // Additive particles only commute with other additive draws. Reconsider
+        // the affected groups after all visibility and material edits are known.
+        const bool orderChanged = !updates.addedOrChanged.empty() || !updates.removed.empty() || !updates.visibility.empty();
+        std::unordered_set<uint64> sorted;
+        if (orderChanged)
+        {
+            for (const auto& [entity, p] : primitives)
+            { if (p.visible) { sorted.insert(p.sortedGroups.begin(), p.sortedGroups.end()); } }
+        }
+        for (auto& [entity, p] : primitives)
+        {
+            const auto& mesh = p.mesh;
+            if (!p.visible || !mesh.particleEmitter || !mesh.particleEmitter->IsValid(mesh.InstanceCount())) { continue; }
+            const PrimitiveId id = entt::to_integral(entity);
+            if (orderChanged && !p.particleGroups.empty())
+            {
+                const bool useGpu = std::none_of(p.particleGroups.begin(), p.particleGroups.end(),
+                                                [&](uint64 group) { return sorted.count(group); });
+                if (p.gpuEmitter != useGpu)
+                {
+                    auto& changes = updates.addedOrChanged;
+                    auto it = std::find_if(changes.begin(), changes.end(), [id](const auto& info) { return info.id == id; });
+                    auto& proxy = it == changes.end() ? changes.emplace_back(PrimitiveSceneInfo{id, {}}).proxy : it->proxy;
+                    BuildMeshBatches(proxy, *p.meshAsset, mesh, p.poseBuffer ? GetPose(entity, *p.meshAsset) : nullptr, useGpu);
+                    proxy.localToWorld = p.localToWorld;
+                    proxy.visible = true;
+                    p.gpuEmitter = proxy.gpuEmitter.has_value();
+                    p.sampledParticleTime = worldTimeSeconds;
+                }
+            }
+            if (mesh.particleEmitter->playbackRate <= 0.f || p.sampledParticleTime == worldTimeSeconds) { continue; }
+            if (p.gpuEmitter) { updates.emitterTimes.push_back({id, mesh.particleEmitter->Cycles(worldTimeSeconds)}); }
+            else { updates.instanceUpdates.push_back({id, SampleParticles(mesh, worldTimeSeconds)}); }
+            p.sampledParticleTime = worldTimeSeconds;
+        }
     }
 
     template<class T>
@@ -226,6 +323,9 @@ namespace MIKU
                                   point->intensity, point->range, 0};
                 light.sourceRadius = point->sourceRadius;
                 light.sourceLength = point->sourceLength;
+                light.softSourceRadius = point->softSourceRadius;
+                light.sourceTangent = node.rotation * (point->sourceTangent == glm::vec3(0.f)
+                    ? glm::vec3(1, 0, 0) : point->sourceTangent);
                 light.falloffExponent = point->falloffExponent;
                 light.inverseSquaredFalloff = point->inverseSquaredFalloff;
                 setResponse(light, *point);
@@ -243,6 +343,8 @@ namespace MIKU
                     light.innerConeCosine = glm::cos(glm::radians(spot->innerAngleDegrees));
                     light.sourceRadius = spot->sourceRadius;
                     light.sourceLength = spot->sourceLength;
+                    light.softSourceRadius = spot->softSourceRadius;
+                    light.sourceTangent = node.rotation * spot->sourceTangent;
                     light.falloffExponent = spot->falloffExponent;
                     light.inverseSquaredFalloff = spot->inverseSquaredFalloff;
                     setResponse(light, *spot);
@@ -302,6 +404,7 @@ namespace MIKU
                 it = primitives.erase(it);
             }
         }
+        CollectParticleUpdates(updates);
         assetManager.ClearChanges();
         renderResourcesDirty = false;
         return updates;

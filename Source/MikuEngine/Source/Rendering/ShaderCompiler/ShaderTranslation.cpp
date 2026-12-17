@@ -46,12 +46,17 @@ namespace MIKU
 
     // Both stages share VertexFields. The vertex factory owns all fixed inputs and
     // transforms. Only the typed loads below depend on the shader's requested fields.
-    std::string MeshVertexTranslationUnit(const MeshInputLayout& inputs, const fs::path& includes)
+    std::string MeshVertexTranslationUnit(const ShaderLayout& layout, bool standalone, const fs::path& source, const fs::path& includes)
     {
         std::ostringstream code;
-        code << VertexFields(inputs)
-             << "#include \"" << (includes / "MeshSurface.hlsli").generic_u8string() << "\"\n"
-             << "#include \"" << (includes / "LocalVertexFactory.hlsli").generic_u8string() << "\"\n"
+        const auto& inputs = layout.inputs;
+        if (layout.vertexModifier) { code << SurfaceTranslationUnit(layout, standalone, source, includes); }
+        else
+        {
+            code << VertexFields(inputs)
+                 << "#include \"" << (includes / "MeshSurface.hlsli").generic_u8string() << "\"\n";
+        }
+        code << "#include \"" << (includes / "LocalVertexFactory.hlsli").generic_u8string() << "\"\n"
              << "VertexOutput VSMain(uint vertexID : SV_VertexID, uint instanceID : SV_InstanceID) {\n"
              << "    VertexOutput result = BuildVertexOutput(vertexID, instanceID);\n"
              << "    ByteAddressBuffer data = ResourceDescriptorHeap[draw.meshInputBufferIndex];\n"
@@ -80,6 +85,12 @@ namespace MIKU
                 code << "    result." << field.name << " = result.worldPosition + mul((float3x3)GetDrawTransform(result).localToWorld, result."
                      << field.name << ");\n";
             }
+        }
+        if (layout.vertexModifier)
+        {
+            // BuildVertexOutput has already applied firstInstance for this draw range.
+            code << MeshDataAssignments(inputs, "result", "data")
+                 << "    ModifySurfaceVertex(result);\n";
         }
         code << "    return result;\n}\n";
         return code.str();

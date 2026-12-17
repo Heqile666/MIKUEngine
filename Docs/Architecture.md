@@ -23,6 +23,17 @@ Premake 分别生成 `MikuFoundation`、`MikuRendering`、`MikuEngine` 和 `Miku
 
 例如，编辑器绘制动画预览时，通过 `Renderer` 提交 `SceneView`。新增场景 Pass 时，从 `SceneRenderer` 和 `RenderGraphBuilder` 入手。调查 DX12 如何分配描述符时，再进入 `Direct3D12RenderBackend/`。运行时的渲染路径依次为 `World → Scene → SceneRenderer → RenderGraph → RenderBackend → DX12`。
 
+## 与 UE 5.8 的对应关系
+
+对照本地 UE 源码时，以下文件相对 `Engine/Source/Runtime/`。这里参考的是数据归属和提交顺序，保留本项目的 EnTT、单线程调用和现有 RHI。
+
+| UE 源码入口 | 本工程的对应职责 |
+| --- | --- |
+| `Engine/Private/Components/PrimitiveComponent.cpp`、`LightComponent.cpp` 和 `Renderer/Private/RendererScene.cpp` | `World::SyncScene` 汇总组件变化，`Scene::ApplyUpdates` 更新图元、灯光和环境代理。 |
+| `Engine/Classes/Engine/Scene.h`、`Engine/Private/World.cpp`、`Engine/Private/SceneView.cpp` | 游戏侧保存可编辑字段及体积，按相机混合。每个 `SceneView` 持有自己的后处理数值和显示变换绑定。 |
+| `Engine/Private/LocalPlayer.cpp`、`GameViewportClient.cpp` 和 `Renderer/Private/SceneRendering.cpp` | 游戏层构建视图族，渲染服务校验场景版本、组织绘制并提交。 |
+| `Engine/Private/PreviewScene.cpp` | [PreviewScene](../Source/MikuEngine/Source/Engine/PreviewScene.cpp) 管理独立的预览灯光和场景版本，从世界取得选中网格的姿势。 |
+
 ## 编辑器的模块入口和实现
 
 编辑器以 `MikuEditor` 为入口。`Editor/` 包含具体工具，`Framework/` 提供跨工具复用的界面与平台服务。
@@ -71,6 +82,17 @@ Premake 分别生成 `MikuFoundation`、`MikuRendering`、`MikuEngine` 和 `Miku
 1. [LevelAssets.cpp](../Source/MikuEngine/Source/Engine/World/LevelAssets.cpp) 检查关卡内的网格实例及其引用。[AssetManager](../Source/MikuEngine/Source/Engine/AssetManagement/AssetManager.h) 加载网格和纹理，按项目 Shader 描述编译程序、校验参数资源。替换网格时，只有新数据和所有受影响的实例都通过校验后，才会发布新版本。
 2. [World::SyncScene()](../Source/MikuEngine/Source/Engine/World/World.cpp) 调用 [SceneManagement.cpp](../Source/MikuEngine/Source/Engine/SceneManagement.cpp) 中的组件收集逻辑，向渲染场景提交更新。`World::BuildViewFamily()` 为各视图组装最终的后处理参数。[MeshMaterialBindings.cpp](../Source/MikuEngine/Source/Engine/Materials/MeshMaterialBindings.cpp) 合并材质槽默认值与实例覆盖，[MaterialBindings.cpp](../Source/MikuEngine/Source/Engine/Materials/MaterialBindings.cpp) 解析环境和后处理引用。
 3. 渲染器的 [ShaderBindings](../Source/MikuEngine/Source/Rendering/Renderer/Resources/ShaderBindings.cpp) 按 Shader 布局填入数值、纹理和缓冲引用。[RenderResources](../Source/MikuEngine/Source/Rendering/Renderer/Resources/RenderResources.h) 负责上传数据和复用资源。渲染器只需读取代理与视图，无须访问组件注册表。
+
+### 添加一种资产格式
+
+[Godot 的 ResourceLoader](https://github.com/godotengine/godot/blob/master/core/io/resource_loader.cpp#L126-L148) 从格式加载器收集支持的扩展名。本项目格式数量较少，由 [AssetFileExtensions](../Source/MikuEngine/Source/Engine/AssetManagement/AssetFileExtensions.h) 集中定义后缀和识别规则，供导入器、内容浏览器、文件对话框和引用扫描复用。
+
+1. 先定义格式及识别规则。glTF 和 GLB 可直接放入场景。只有符合 FBX 场景清单结构的 JSON 才能作为模型，原始 FBX 仅支持预览。
+2. 实现 CPU 读取和校验。需要 GPU 数据时由 [ShaderResourceLoader.cpp](../Source/MikuEngine/Source/Engine/AssetManagement/ShaderResourceLoader.cpp) 或对应的网格加载路径请求资源。上传成功后才替换旧版本。
+3. 如果格式含有外部路径，在 [ContentReferences.cpp](../Source/MikuEditor/Source/Editor/AssetTools/ContentReferences.cpp) 中处理依赖收集和路径改写。[ProjectContent.cpp](../Source/MikuEditor/Source/Editor/AssetTools/ProjectContent.cpp) 负责暂存、检查占用、提交与回滚。
+4. 在内容浏览器声明显示类别和允许的操作。对可拖拽的格式，同时验证正确类型能赋值，错误类型会被拒绝，保存重开后绑定仍有效。
+
+地图中的直接光来自关卡的灯光组件。单模型和动画预览自行设置预览光。空场景按空灯光列表提交，是否投影由各灯光决定。
 
 ## 静态网格、骨骼网格与材质槽
 
@@ -122,6 +144,31 @@ Premake 分别生成 `MikuFoundation`、`MikuRendering`、`MikuEngine` 和 `Miku
 命名参考 UE 的 `UWorld`、`FScene`、`FPrimitiveSceneProxy`、`FMeshBatch` 和 `FSceneRenderer`。本项目延续现有 C++ 命名与 EnTT 组件模型，渲染场景称为 `Scene`。[代理更新实现](../Source/MikuEngine/Source/Engine/SceneManagement.cpp) · [按相机位置混合后处理体积](../Source/MikuEngine/Source/Engine/World/WorldPostProcess.cpp) · [模型预览](../Source/MikuEngine/Source/Engine/PreviewScene.cpp)
 
 `Renderer/View/` 管理相机、视锥和历史状态。阴影配置与图集数据位于 `Renderer/Shadows/`。`Passes/PostProcess/` 的 `PostProcessing.cpp` 决定效果顺序，`Shaders/PostProcess/` 中的文件与各效果同名。着色器入口由 `Rendering/Shader/BuiltinShaders.inc` 统一登记。
+
+### GPU 粒子
+
+发射器复用网格组件、材质系统和绘制命令。每个源实例提供局部变换与自定义属性。没有源实例时，以组件原点作为唯一发射点。一个组件最多生成 16,384 个粒子。
+
+1. [SceneManagement.cpp](../Source/MikuEngine/Source/Engine/SceneManagement.cpp) 解析可见网格槽和混合状态。GPU 路径只向场景代理提交运动配置与源实例，播放时只更新周期时间。按种子、发射点、粒子序号和代次计算随机数。拖动播放时间、切换相机、恢复隐藏实体都能直接采样目标时刻。
+2. [ParticlePass.cpp](../Source/MikuEngine/Source/Rendering/Renderer/Passes/ParticlePass.cpp) 按连续且绕序一致的发射点分组，同一网格的各段共享模拟与可见性。每个视图在 RenderGraph 中申请临时缓冲。CPU 将双精度时间拆为整数代次和小数相位，减少长时间播放的精度损失。
+3. [Particles.hlsl](../Source/MikuEngine/Shaders/Particles/Particles.hlsl) 的 `ParticleSimulate` 阶段每组处理 128 个粒子，求解局部运动、朝向与寿命，使用当前视锥和网格包围盒生成可见位图。`ParticleBuildDraws` 阶段按位图前缀计数保持粒子顺序，写出变换、实例属性及各段的间接绘制参数。
+4. 光栅阶段沿用已有的顶点着色器和表面材质，通过 `DrawIndirect` 消费可见实例。图中显式声明写入、着色器读取和间接参数读取依赖，CPU 无需回读可见数量。没有 GPU 发射器时跳过两个计算阶段。
+
+默认 GPU 路径支持不投射阴影的不透明、遮罩与可交换的加法混合表面。面向相机的发射器自动关闭投影。需要投影或逐粒排序时使用 CPU 采样。相同绘制阶段和优先级内若需穿插排序，受影响的加法粒子随之切换。启用 `preserveParticleOrder` 后，整个发射器以实体原点决定排序深度。GPU 前缀计数保留源顺序，稳定排序使镜像分组维持相对次序。不同透明阶段的同一优先级相互独立。
+
+分离模拟和视图数据准备的设计参考 [Godot 粒子存储与视图处理](https://github.com/godotengine/godot/blob/master/servers/rendering/renderer_rd/storage_rd/particles_storage.cpp#L1100-L1230)。计算着色器与间接绘制的衔接参考 [Wicked Engine 粒子渲染](https://github.com/turanszkij/WickedEngine/blob/master/WickedEngine/wiEmittedParticle.cpp#L696-L831)。当前循环发射器采用固定容量的解析运动，适合在编辑器中反复定位时间。历史轨迹和碰撞响应需要跨帧状态，当前尚未实现。
+
+### 透明表面效果
+
+[MeshDrawList](../Source/MikuEngine/Source/Rendering/Renderer/Mesh/MeshDrawList.cpp) 从可见网格的材质状态收集需要反射或接触信息的表面、透明颜色命令和独立的扰动命令。渲染器仅为有对应需求的视图创建临时纹理和 Pass。[材质接入与参数](CharacterRendering.md#透明表面渲染)
+
+1. 不透明颜色和深度就绪后，`TranslucentSurfaceData` 使用材质的深度法线入口，只读测试场景深度，将世界空间法线与表面自身的反向深度写入 RGBA16F。透明表面共享一层数据，同一像素无法表达多个重叠的反射面。
+2. 当接收材质请求 `reflectTranslucency` 时，渲染器对不透明颜色副本执行可用的 `ReflectionFog` 和 `ReflectionTranslucency`，后者只读场景深度与模板。普通透明和景深后透明分别保留原排序，跳过依赖活动颜色、反射、接触或写深度模板的绘制。`ScreenSpaceReflections` 在不透明深度上确定交点，从该副本或默认不透明颜色中取样，输出颜色和置信度。分层模式使用三级深度金字塔。`SurfaceContact` 独立控制，在半分辨率视图沿八个方向查找相邻的不透明几何。
+3. [TranslucencyPass](../Source/MikuEngine/Source/Rendering/Renderer/Passes/TranslucencyPass.cpp) 在请求场景颜色的优先级组开始前插入 `TranslucencySceneColor`。复制目标由各组顺序复用，绘制时只采样已完成的副本。未请求快照的相邻组可合并绘制。
+4. `DistortionVectors` 只读测试深度，累加加权位移和深度。`DistortionApply` 重采样普通透明层合成后的场景，遇到更近的前景时保留原像素。
+5. HDR 视图执行远景景深。`AfterFocusTranslucency` 在此之后处理带 `afterDepthOfField` 的材质，按本阶段的优先级分组和复制场景色。没有此类绘制时跳过该 Pass。后续泛光与调色读取合成结果。
+
+[Pass 实现](../Source/MikuEngine/Source/Rendering/Renderer/Passes/SurfaceEffects.cpp) · [屏幕空间 Shader](../Source/MikuEngine/Shaders/ScreenPass/SurfaceEffects.hlsl) · [覆盖分层采样、反射、接触距离与前景遮挡的测试](../Tests/EditorSceneDocumentTests.cpp)
 
 ## 帧槽与资源回收
 

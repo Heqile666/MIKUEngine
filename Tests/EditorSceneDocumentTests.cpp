@@ -18,6 +18,7 @@
 #include "Engine/Core/MikuEngine.h"
 #include "Rendering/Renderer/Renderer.h"
 #include "Engine/World/World.h"
+#include "Engine/Materials/MaterialBindings.h"
 #include "Engine/Project/ProjectDescriptor.h"
 #include "Engine/Serialization/MapFile.h"
 #include "Foundation/Log/Log.h"
@@ -227,6 +228,7 @@ public:
         desc.verticalFOV = pose ? glm::radians(pose->verticalFovDegrees) : camera.verticalFOV;
         desc.nearClippingPlane = pose ? pose->nearClip : camera.nearClippingPlane;
         desc.farClippingPlane = pose ? pose->farClip : camera.farClippingPlane;
+        desc.infiniteFarPlane = pose ? pose->infiniteFarPlane : camera.infiniteFarPlane;
         desc.aspectRatio = float(Width) / Height;
         desc.displayWidth = Width;
         desc.displayHeight = Height;
@@ -640,7 +642,7 @@ static void CheckShaderPixels(const fs::path& shaders, const fs::path& output, R
     const std::string model = CreateTestMesh(content);
     const fs::path lit = "Surfaces/Lit.hlsl", toon = "Surfaces/Toon.hlsl", unlit = "Surfaces/Unlit.hlsl";
     const fs::path ramp = "Ramp", flipped = "Flipped", custom = "Surfaces/Custom.hlsl";
-    const auto templates = StarterShaders(shaders);
+    const auto templates = StarterShaders(shaders) / "Surfaces";
     for (const auto& file : {lit, toon, unlit, custom})
     { Check(fs::copy_file(templates / (file == custom ? unlit : file).filename(), content / file, ec), "Cannot copy HLSL fixture: " + templates.u8string()); }
     const std::array<uint8, 4> top{245, 180, 85, 255}, bottom{24, 52, 200, 255}, reflection{105, 82, 126, 255};
@@ -1790,6 +1792,7 @@ static void CheckNamedMeshData(const fs::path& content, const fs::path& output, 
     gltf["meshes"][0]["primitives"][1]["attributes"]["_WindWeight"] = 2;
     WriteJson(content / model, gltf);
     std::ofstream(content / shader) << R"HLSL(// @domain Surface
+// @vertexModifier ModifySurfaceVertex
 // @vertexAttribute("WindWeight")
 float Weight = 1.0;
 // @vertexAttribute("WindWeight")
@@ -1800,7 +1803,12 @@ float HitStrength = 0.0; // @range(0, 1)
 float2 Channels = float2(0, 1);
 float Gain = 1.0;
 float4 ReadColor(float weight) { return float4(HitStrength, Channels.x, weight * Channels.y * Gain, 1); }
-float4 PSMain(VertexOutput Input) : SV_Target { return ReadColor(Input.Weight * Input.IncompatibleWidth.z); }
+// Red and green must come from the vertex stage. Blue still uses instance data in the pixel stage.
+void ModifySurfaceVertex(inout VertexOutput v) { v.color.xy = float2(HitStrength, Channels.x); }
+float4 PSMain(VertexOutput Input) : SV_Target
+{
+    return float4(Input.color.xy, ReadColor(Input.Weight * Input.IncompatibleWidth.z).zw);
+}
 float4 DepthNormalsPSMain(VertexOutput v) : SV_Target { return ReadColor(v.Weight); }
 void ShadowDepthPSMain(VertexOutput v) { clip(v.Weight + HitStrength + Channels.x); }
 )HLSL";
@@ -1893,6 +1901,360 @@ void ShadowDepthPSMain(VertexOutput v) { clip(v.Weight + HitStrength + Channels.
     std::cout << "Verified named vertex interpolation, material sharing, instancing, picking, shadows and scene history.\n";
 }
 
+static void CheckTranslucentSceneColor(const fs::path& content, RenderFixture& viewport)
+{
+    RuntimeAssetDatabase database;
+    World world("Layered translucency", TestRenderResources());
+    EditorSceneDocument document(world, database, content);
+    const auto add = [&](int priority, const char* body, bool afterFocus = false) {
+        const auto model = CreateTestMesh(content);
+        auto gltf = ReadJson(content / model);
+        for (auto& material : gltf["materials"])
+        {
+            material["alphaMode"] = "BLEND";
+            material["extras"]["mikuShader"] = "Layer.hlsl";
+            material["extras"]["mikuRenderState"] = {
+                {"translucencySortPriority", priority}, {"sampleSceneColor", priority > 0}};
+            if (afterFocus) { material["extras"]["mikuRenderState"]["afterDepthOfField"] = true; }
+        }
+        WriteJson(content / model, gltf);
+        std::ofstream shader(content / fs::u8path(model).parent_path() / "Layer.hlsl");
+        shader << "// @domain Surface\nfloat4 PSMain(VertexOutput v) : SV_Target {\n";
+        if (priority > 0)
+        {
+            shader << R"(
+                if (scenePass.sceneColorTextureIndex == 0xffffffffu) return float4(0,0,0,1);
+                Texture2D<float4> bg = ResourceDescriptorHeap[scenePass.sceneColorTextureIndex];
+                float3 previous = bg.Load(int3(v.position.xy, 0)).rgb;
+            )";
+        }
+        shader << body << "\n}\n";
+        shader.close();
+        const auto actor = document.AddModel(model, {});
+        Check(actor != NullSceneEntity, document.GetLastError());
+        return actor;
+    };
+    // Register in reverse order. Each color channel depends on the preceding priority.
+    add(2, "return float4(previous.g, 0, GetViewUniforms().worldTimeSeconds, 1);");
+    const auto middle = add(1, "return float4(0, previous.r, 0, 1);");
+    add(-1, "return float4(1,0,0,1);");
+    const SceneCameraPose camera{{0,0,4}, {0,0,-1}, {0,1,0}, 55, .01f, 100};
+    const auto capture = [&]() { return viewport.Capture(world, {}, SceneViewEnvironment::None, 2.f, &camera); };
+    constexpr size_t pixel = 4 * ((RenderFixture::Height / 2 + 10) * RenderFixture::Width + RenderFixture::Width / 2);
+    auto frame = capture();
+    Check(frame[pixel] > 200 && frame[pixel+1] < 20 && frame[pixel+2] < 20, "Translucent background copy lost a layer");
+    world.Tick(1.f);
+    frame = capture();
+    Check(frame[pixel] > 200 && frame[pixel+2] > 200, "Shader time did not follow the world clock");
+    world.GetEntityRegistry().TryGet<VisibilityComponent>(middle)->visible = false;
+    frame = capture();
+    Check(frame[pixel] < 20 && frame[pixel+2] > 200, "An obsolete scene color snapshot survived a visibility change");
+    // The late layer has a lower priority than the blue writer. It can read blue
+    // only if the regular pass has finished and the late pass takes a fresh copy.
+    add(1, "return float4(0, previous.b, 0, 1);", true);
+    frame = capture();
+    Check(frame[pixel] < 20 && frame[pixel+1] > 200 && frame[pixel+2] < 20,
+          "After-DOF translucency did not sample the completed regular layers");
+
+    // Cover blue with green, then let a second priority sample the
+    // accumulated green. The same draw list must work in direct and separate modes.
+    const auto environment = world.SpawnActor("Separate translucency");
+    environment.AddComponent<WorldEnvironmentComponent>()->settings.separateTranslucency = true;
+    frame = capture();
+    Check(frame[pixel + 1] > 200 && frame[pixel + 2] < 20, "Separate layer failed to read the regular scene");
+    add(2, "return float4(previous.g, 0, 0, 0.5);", true);
+    frame = capture();
+    Check(frame[pixel] > 110 && frame[pixel] < 145 && frame[pixel + 1] > 110 &&
+          frame[pixel + 1] < 145 && frame[pixel + 2] < 20,
+          "A separate layer lost its prior priority or used opacity instead of transmittance");
+    environment.FindComponent<WorldEnvironmentComponent>()->settings.separateTranslucency = false;
+    const auto direct = capture();
+    for (size_t channel = 0; channel < 3; ++channel)
+    {
+        Check(std::abs(int(direct[pixel + channel]) - int(frame[pixel + channel])) <= 2,
+              "Separate composition disagreed with direct blending");
+    }
+}
+
+static void CheckSurfaceFields(const fs::path& content, RenderFixture& viewport)
+{
+    RuntimeAssetDatabase database;
+    World world("Surface fields", TestRenderResources());
+    EditorSceneDocument document(world, database, content);
+    auto& registry = world.GetEntityRegistry();
+    const auto add = [&](const Json& state, const char* code, float z) {
+        const auto model = CreateTestMesh(content);
+        auto gltf = ReadJson(content / model);
+        for (auto& material : gltf["materials"])
+        {
+            if (!state.empty())
+            {
+                material["alphaMode"] = "BLEND";
+                material["extras"]["mikuRenderState"] = state;
+            }
+            material["extras"]["mikuShader"] = "Field.hlsl";
+        }
+        WriteJson(content / model, gltf);
+        std::ofstream(content / fs::u8path(model).parent_path() / "Field.hlsl") << "// @domain Surface\n" << code;
+        const auto actor = document.AddModel(model, {});
+        Check(actor != NullSceneEntity, document.GetLastError());
+        registry.TryGet<TransformComponent>(actor)->position.z = z;
+        return actor;
+    };
+    const SceneCameraPose camera{{0,0,4}, {0,0,-1}, {0,1,0}, 55, .01f, 100};
+    const auto capture = [&]() { return viewport.Capture(world, {}, SceneViewEnvironment::None, 2.f, &camera); };
+    constexpr size_t pixel = 4 * ((RenderFixture::Height / 2 + 6) * RenderFixture::Width + RenderFixture::Width / 2 - 12);
+    const auto plane = add({}, R"(float4 PSMain(VertexOutput v) : SV_Target {
+        return v.position.x < GetViewUniforms().viewportSize.x * 0.5 ? float4(1,0,0,1) : float4(0,0,1,1);
+    })", 0.f);
+    const auto original = capture();
+    Check(original[pixel] > 200 && original[pixel + 2] < 20, "Missing reference plane");
+    const auto heat = add({{"distortion", true}}, R"(float4 PSMain(VertexOutput v) : SV_Target {
+        return DistortionVector(v, float2(0.08,0), 1);
+    })", .12f);
+    auto frame = capture();
+    Check(frame[pixel] < 20 && frame[pixel + 2] > 200, "Distortion did not sample across the color boundary");
+    const auto foreground = add({}, "float4 PSMain(VertexOutput v) : SV_Target { return float4(0,1,0,1); }", 1.f);
+    auto& transform = *registry.TryGet<TransformComponent>(foreground);
+    transform.position.x = .22f;
+    transform.scale = {.18f, .18f, 1.f};
+    frame = capture();
+    Check(frame[pixel] > 200 && frame[pixel + 1] < 20, "Distortion pulled a foreground object across its silhouette");
+    registry.TryGet<VisibilityComponent>(foreground)->visible = false;
+    registry.TryGet<VisibilityComponent>(heat)->visible = false;
+    const auto environment = world.SpawnActor("Additive refraction");
+    environment.AddComponent<WorldEnvironmentComponent>()->settings.additiveDistortion = true;
+    const auto offset = R"(float4 PSMain(VertexOutput v) : SV_Target {
+        return DistortionVector(v, float2(7 * GetViewUniforms().viewportSize.z, 0), 1);
+    })";
+    const auto first = add({{"distortion", true}}, offset, .12f);
+    frame = capture();
+    Check(frame[pixel] > 200, "A single seven-pixel offset crossed a twelve-pixel gap");
+    const auto second = add({{"distortion", true}}, offset, .14f);
+    frame = capture();
+    Check(frame[pixel + 2] > 200, "Overlapping distortion vectors were averaged instead of added");
+    const auto third = add({{"distortion", true}}, R"(float4 PSMain(VertexOutput v) : SV_Target {
+        return DistortionVector(v, float2(-7 * GetViewUniforms().viewportSize.z, 0), 1);
+    })", .16f);
+    frame = capture();
+    Check(frame[pixel] > 200, "Negative distortion did not cancel the positive displacement");
+    for (const auto entity : {first, second, third}) { registry.TryGet<VisibilityComponent>(entity)->visible = false; }
+    const auto mirror = add({{"screenSpaceReflections", true}, {"surfaceContact", true}}, R"(
+        float4 DepthNormalsPSMain(VertexOutput v) : SV_Target { return ReflectionSurface(v, float3(0.88,0,0.475)); }
+        float4 PSMain(VertexOutput v) : SV_Target {
+            if (scenePass.sceneReflectionTextureIndex == 0xffffffffu) return float4(0,0,0,1);
+            Texture2D<float4> reflections = ResourceDescriptorHeap[scenePass.sceneReflectionTextureIndex];
+            float4 hit = reflections.Load(int3(v.position.xy,0));
+            if (scenePass.surfaceContactTextureIndex == 0xffffffffu) return float4(0,0,0,1);
+            Texture2D<float> contact = ResourceDescriptorHeap[scenePass.surfaceContactTextureIndex];
+            float distance = contact.SampleLevel(linearClamp, v.position.xy * GetViewUniforms().viewportSize.zw, 0);
+            return float4(hit.r * hit.a, distance, hit.b * hit.a, 1);
+        })", .12f);
+    registry.TryGet<TransformComponent>(mirror)->scale = {.6f, .6f, 1.f};
+    frame = capture();
+    Check(frame[pixel] < 20 && frame[pixel + 2] > 180, "Screen reflection missed the second half of the opaque plane");
+    Check(frame[pixel + 1] > 42 && frame[pixel + 1] < 94, "Surface contact did not reconstruct a metric edge distance");
+    registry.TryGet<VisibilityComponent>(mirror)->visible = false;
+    // The oblique ray reaches x = 0.62 m on the plane. Keep the plane
+    // wider than the intersection plus a full step of the ray march.
+    registry.TryGet<TransformComponent>(plane)->scale = {4, 1, 1};
+    const auto roughMirror = add({{"screenSpaceReflections", "hierarchical"}}, R"(
+        float4 DepthNormalsPSMain(VertexOutput v) : SV_Target {
+            return HierarchicalReflectionSurface(float3(0.88,0,0.475), 0.2, v.position.z);
+        }
+        float4 PSMain(VertexOutput v) : SV_Target {
+            if (scenePass.sceneReflectionTextureIndex == 0xffffffffu) return float4(0,0,0,1);
+            Texture2D<float4> reflections = ResourceDescriptorHeap[scenePass.sceneReflectionTextureIndex];
+            float4 hit = reflections.Load(int3(v.position.xy, 0));
+            return float4(hit.rgb * hit.a, 1);
+        })", .45f);
+    frame = capture();
+    Check(frame[pixel] < 20 && frame[pixel + 2] > 180, "Hierarchical reflection missed the blue half of the plane");
+    registry.TryGet<VisibilityComponent>(roughMirror)->visible = false;
+    registry.TryGet<TransformComponent>(plane)->scale = {1, 1, 1};
+    Check(capture() == original, "Hidden surface effects changed scene color");
+
+    // Both producers are behind the opaque plane. Their independent depth
+    // order and masked stencil replacements must survive a subsequent read.
+    const auto writer = [&](int order, int bit, float z) {
+        const Json stencil = {{"reference", bit}, {"writeMask", bit}, {"pass", "replace"}};
+        return add({{"customDepth", {{"priority", order}, {"doubleSided", true}, {"stencil", stencil}}}}, R"(
+            // @vertexModifier ModifySurfaceVertex
+            void ModifySurfaceVertex(inout VertexOutput v) {
+                if (!GetViewUniforms().customDepthPass) { v.position.x += 8 * v.position.w; }
+            }
+            void CustomDepthPSMain(VertexOutput v) { clip(v.position.x); }
+            float4 PSMain(VertexOutput v) : SV_Target { return 0; })", z);
+    };
+    const auto nearMask = writer(2, 32, -.2f);
+    const auto farMask = writer(1, 64, -.4f);
+    add({{"translucencySortPriority", 4}}, R"(
+        float4 PSMain(VertexOutput v) : SV_Target {
+            if (GetViewUniforms().customDepthPass) return 0;
+            if (scenePass.customDepthTextureIndex == 0xffffffffu ||
+                scenePass.customStencilTextureIndex == 0xffffffffu) return float4(0,0,1,1);
+            Texture2D<float> depth = ResourceDescriptorHeap[scenePass.customDepthTextureIndex];
+            Texture2D<uint2> stencil = ResourceDescriptorHeap[scenePass.customStencilTextureIndex];
+            int3 coord = int3(v.position.xy, 0);
+            uint mask = stencil.Load(coord).y;
+            return float4((mask & 32u) != 0, (mask & 64u) != 0, depth.Load(coord) > 0, 1);
+        })", .2f);
+    frame = capture();
+    Check(frame[pixel] > 200 && frame[pixel+1] > 200 && frame[pixel+2] > 200, "Missing masked custom depth or stencil plane");
+    registry.TryGet<VisibilityComponent>(nearMask)->visible = false;
+    frame = capture();
+    Check(frame[pixel] < 20 && frame[pixel+1] > 200 && frame[pixel+2] > 200, "Hidden custom stencil was retained");
+    registry.TryGet<VisibilityComponent>(farMask)->visible = false;
+    frame = capture();
+    Check(frame[pixel] < 20 && frame[pixel+1] < 20 && frame[pixel+2] > 200, "Unused custom depth was not removed");
+}
+
+static void CheckParticleInstances(const fs::path& content, RenderFixture& viewport)
+{
+    const auto model = CreateTestMesh(content);
+    const auto directory = fs::u8path(model).parent_path();
+    auto gltf = ReadJson(content / model);
+    for (auto& material : gltf["materials"])
+    {
+        material["alphaMode"] = "BLEND";
+        material["extras"]["mikuShader"] = "Emitter.hlsl";
+        material["extras"]["mikuRenderState"]["blend"] = Json::parse(R"({
+            "enabled":true,"color":{"source":"srcAlpha","destination":"one","operation":"add"},
+            "alpha":{"source":"zero","destination":"one","operation":"add"}})");
+    }
+    WriteJson(content / model, gltf);
+    std::ofstream(content / directory / "Emitter.hlsl") << R"(// @domain Surface
+// @vertexModifier ModifySurfaceVertex
+// @instanceData
+float4 ParticleState = float4(0,0,1,0);
+// @instanceData
+float Blue = 0;
+void ModifySurfaceVertex(inout VertexOutput v) { v.color.b = Blue; }
+float4 PSMain(VertexOutput v) : SV_Target { return float4(ParticleState.y, ParticleState.w, v.color.b, 0.25); }
+)";
+    RuntimeAssetDatabase database;
+    World world("Particle sources", TestRenderResources());
+    EditorSceneDocument document(world, database, content);
+    const auto actor = document.AddModel(model, {});
+    Check(actor != NullSceneEntity, document.GetLastError());
+    auto& mesh = *world.GetEntityRegistry().GetMesh(actor);
+    mesh.instances.resize(2);
+    mesh.instances[0].transform.position.x = -.65f;
+    mesh.instances[1].transform.position.x = .65f;
+    mesh.instances[1].customData["Blue"] = {ShaderParameterType::Float, {1.f}};
+    auto& emitter = mesh.particleEmitter.emplace();
+    emitter.velocity = {};
+    const SceneCameraPose camera{{0,0,4}, {0,0,-1}, {0,1,0}, 55, .01f, 100};
+    const auto capture = [&]() { return viewport.Capture(world, {}, SceneViewEnvironment::None, 2.f, &camera); };
+    capture();
+    const auto calls = viewport.LastFrameDrawCalls();
+    emitter.particlesPerSource = 3;
+    const auto authored = mesh;
+    const auto initial = capture();
+    const auto& scene = world.GetScene();
+    const auto builds = scene.GetPrimitiveBuildCount();
+    Check(scene.GetPrimitives().size() == 1 && scene.GetPrimitives().front()->gpuEmitter &&
+          scene.GetPrimitives().front()->InstanceCount() == 2 && scene.GetPrimitives().front()->DrawInstanceCapacity() == 6 &&
+          viewport.LastFrameDrawCalls() == calls, "GPU particles expanded on the host or lost instance batching");
+    world.Tick(.25f);
+    const auto advanced = capture();
+    Check(initial != advanced && mesh == authored && scene.GetPrimitiveBuildCount() == builds,
+          "Per-instance age did not update in place or modified the authored sources");
+    emitter.playbackRate = 0.f;
+    emitter.startTime = .25f;
+    world.Tick(1.f);
+    Check(capture() == advanced, "Seeking the emitter failed to reproduce the rendered state");
+    auto& sourceData = mesh.instances[1].customData;
+    sourceData["Blue"] = {ShaderParameterType::Float, {0.f}};
+    Check(capture() != advanced, "Vertex modifier did not receive the particle source's custom field");
+    sourceData["Blue"] = {ShaderParameterType::Float, {1.f}};
+    // The first tile is entirely outside the view. The next tiles straddle source
+    // boundaries, and the reflected source starts a second draw range.
+    mesh.instances.resize(3);
+    mesh.instances[0].transform.position.x = -100.f;
+    mesh.instances[1].transform.position.x = -.65f;
+    mesh.instances[2].transform.position.x = .65f;
+    mesh.instances[2].transform.scale.x = -1.f;
+    mesh.castsShadow = false;
+    emitter.faceCamera = false;
+    emitter.particlesPerSource = 129;
+    emitter.spawnExtent = {.48f, .7f, 0.f};
+    emitter.startScale = emitter.endScale = .045f;
+    const auto packed = capture();
+    Check(viewport.LastFrameDrawCalls() == calls + 2 && packed == capture(),
+          "Mirrored particle ranges were merged or compaction was unstable");
+    // Shadow casters use the host reference path. With no lights this produces
+    // the same view, including the custom Blue channel on just the second source.
+    mesh.castsShadow = true;
+    const auto reference = capture();
+    Check(!scene.GetPrimitives().front()->gpuEmitter && scene.GetPrimitives().front()->InstanceCount() == 387,
+          "Shadow-casting particles lost the sorted host fallback");
+    size_t differences = 0;
+    for (size_t i = 0; i < packed.size(); ++i)
+    { differences += std::abs(int(packed[i]) - int(reference[i])) > 1; }
+    Check(differences < 16, "Packed particles lost source transforms, state or instance colors");
+    mesh.castsShadow = false;
+    mesh.instances.resize(1);
+    emitter.particlesPerSource = ParticleEmitter::MaxParticles;
+    const auto empty = capture();
+    Check(empty != packed && scene.GetPrimitives().front()->InstanceCount() == 1 &&
+          scene.GetPrimitives().front()->DrawInstanceCapacity() == ParticleEmitter::MaxParticles,
+          "A fully culled emitter expanded its sources on the host");
+    mesh.instances[0].transform.position.x = 0.f;
+    Check(capture() != empty && viewport.LastFrameDrawCalls() == calls,
+          "Indirect draw count failed to recover after zero visible particles");
+    mesh.instances.clear();
+    Check(capture() != empty && scene.GetPrimitives().front()->gpuEmitter,
+          "Implicit origin did not generate a GPU particle stream");
+    emitter.particlesPerSource = 3;
+    const auto glass = CreateTestMesh(content);
+    auto glassMesh = ReadJson(content / glass);
+    for (auto& material : glassMesh["materials"]) { material["alphaMode"] = "BLEND"; }
+    WriteJson(content / glass, glassMesh);
+    const auto pane = document.AddModel(glass, {});
+    Check(pane != NullSceneEntity, document.GetLastError());
+    capture();
+    Check(scene.GetPrimitives().size() == 2 && !scene.GetPrimitives().front()->gpuEmitter &&
+          scene.GetPrimitives().front()->InstanceCount() == 3,
+          "A sorted alpha surface did not split a shared additive priority");
+    auto& layer = *world.GetEntityRegistry().GetMesh(pane);
+    layer.castsShadow = false;
+    auto& layerEmitter = layer.particleEmitter.emplace();
+    layerEmitter.particlesPerSource = 5;
+    layerEmitter.preserveParticleOrder = true;
+    const auto layerFrame = capture();
+    Check(scene.GetPrimitives().back()->gpuEmitter && scene.GetPrimitives().back()->DrawInstanceCapacity() == 5 &&
+          !scene.GetPrimitives().front()->gpuEmitter && capture() == layerFrame,
+          "An ordered alpha emitter lost its GPU batch or incorrectly reordered a different emitter");
+    layerEmitter.preserveParticleOrder = false;
+    capture();
+    Check(!scene.GetPrimitives().back()->gpuEmitter && scene.GetPrimitives().back()->InstanceCount() == 5,
+          "Disabling source order did not restore depth sorting");
+    world.GetEntityRegistry().TryGet<VisibilityComponent>(pane)->visible = false;
+    capture();
+    Check(scene.GetPrimitives().size() == 1 && scene.GetPrimitives().front()->gpuEmitter,
+          "Removing the alpha sorting constraint did not restore indirect draws");
+    // At the same priority, a separate color pass cannot interleave with this
+    // emitter. Check both the host fallback decision and the raster batch count.
+    const auto lateGlass = CreateTestMesh(content);
+    auto lateMesh = ReadJson(content / lateGlass);
+    for (auto& material : lateMesh["materials"])
+    {
+        material["alphaMode"] = "BLEND";
+        material["extras"]["mikuRenderState"]["afterDepthOfField"] = true;
+    }
+    WriteJson(content / lateGlass, lateMesh);
+    Check(document.AddModel(lateGlass, {}) != NullSceneEntity, document.GetLastError());
+    capture();
+    const auto lateCalls = viewport.LastFrameDrawCalls();
+    world.GetEntityRegistry().GetMesh(actor)->instances.resize(2);
+    capture();
+    Check(scene.GetPrimitives().size() == 2 && scene.GetPrimitives().front()->gpuEmitter &&
+          scene.GetPrimitives().front()->DrawInstanceCapacity() == 6 && viewport.LastFrameDrawCalls() == lateCalls,
+          "An alpha layer in a separate pass split an additive emitter at the same priority");
+    std::cout << "Verified GPU particle seeking, compaction, mirrored sources, host parity and maximum capacity.\n";
+}
+
 static void CheckDirectSurfaceBinding(const fs::path& content, RenderFixture& viewport)
 {
     const auto model = CreateTestMesh(content);
@@ -1906,6 +2268,10 @@ static void CheckDirectSurfaceBinding(const fs::path& content, RenderFixture& vi
     data["materials"][0]["alphaCutoff"] = .3;
     data["materials"][0]["extras"]["mikuRenderState"]["translucencySortPriority"] = 2;
     data["materials"][1]["extras"]["mikuRenderState"]["translucencySortPriority"] = 5;
+    data["materials"][0]["extras"]["mikuRenderState"]["castsDirectionalShadow"] = false;
+    data["materials"][0]["extras"]["mikuRenderState"]["directionalShadowLayer"] = 2;
+    data["materials"][0]["extras"]["mikuRenderState"]["directionalShadowMask"] = 5;
+    data["materials"][1]["extras"]["mikuRenderState"]["castsLocalShadow"] = false;
     data["materials"][0]["extras"]["mikuRenderState"]["depthPrepass"] = false;
     WriteJson(content / model, data);
     const auto authored = (folder / "Tint.hlsl").generic_u8string();
@@ -1968,12 +2334,20 @@ float4 PSMain(VertexOutput input) : SV_Target
     const auto inherited = binding(world);
     Check(inherited->renderState.translucencySortPriority == 2 && binding(world, 1)->renderState.translucencySortPriority == 5,
           "Per-section sort priorities leaked between materials");
+    Check(!inherited->renderState.castsDirectionalShadow && inherited->renderState.castsLocalShadow &&
+          binding(world, 1)->renderState.castsDirectionalShadow && !binding(world, 1)->renderState.castsLocalShadow,
+          "Per-section shadow participation leaked between materials");
     Check(inherited->renderState.alphaMode == SurfaceBlendMode::Mask && inherited->renderState.alphaCutoff == .3f &&
           inherited->renderState.depthPrepass == false, "Missing shader state did not inherit the source slot");
     Check(doc.AssignSlotShader(compatible, selection, "Front"), doc.GetLastError());
     const auto same = binding(world);
     Check(same->renderState.translucencySortPriority == 0 && binding(world, 1)->renderState.translucencySortPriority == 5,
           "A blend preset must reset only the selected section's imported sort priority");
+    Check(same->renderState.directionalShadowLayer == 2 && same->renderState.directionalShadowMask == 5 &&
+          binding(world, 1)->renderState.directionalShadowLayer == 0 && binding(world, 1)->renderState.directionalShadowMask == UINT32_MAX,
+          "The shadow layer did not survive a shader change or affected other sections");
+    Check(!same->renderState.castsDirectionalShadow && same->renderState.castsLocalShadow,
+          "Changing the color blend mode reset shadow participation");
     Check(same->renderState.alphaMode == SurfaceBlendMode::Opaque && !same->renderState.depthPrepass &&
           same->parameters.textures.at(0).owner == inherited->parameters.textures.at(0).owner &&
           same->parameters.words == inherited->parameters.words && capture(world) == tinted,
@@ -2176,6 +2550,186 @@ float4 PSMain(VertexOutput v) : SV_Target
     std::cout << "Verified shared coverage in color, depth and shadow passes.\n";
 }
 
+static void CheckPassAssets(const fs::path& content, const fs::path& output, const fs::path& shaders)
+{
+    const std::string display = "Shaders/PostProcess/DisplayTransform/DisplayTransform.hlsl";
+    if (!Exists(content / display)) { return; }
+    const std::string lighting = "Shaders/Lighting/StudioLighting/StudioLighting.hlsl";
+    const std::string mask = "Shaders/Lighting/CharacterShadows/CharacterShadows.hlsl";
+    const std::string dds = "Environments/StudioLighting/SourceData/OcclusionVisibility.dds";
+    RuntimeAssetDatabase database;
+    World world("Pass editing", TestRenderResources());
+    EditorSceneDocument doc(world, database, content);
+    auto& registry = world.GetEntityRegistry();
+    const auto id = registry.CreateEntity("Volume");
+    auto& volume = registry.Add<PostProcessVolumeComponent>(id);
+    volume.unbound = true;
+    bool changed = false;
+    Check(doc.AssignPassShader(ShaderTarget::PostProcess, display, {id}, changed) && changed, doc.GetLastError());
+    const auto environment = registry.CreateEntity("Environment");
+    registry.Add<WorldEnvironmentComponent>(environment);
+    Check(!doc.AssignPassShader(ShaderTarget::SceneLighting, lighting, {}, changed) && !changed &&
+          !doc.AssignPassShader(ShaderTarget::SceneLighting, lighting, {id}, changed) && !changed,
+          "Scene lighting was assigned without an environment target");
+    Check(doc.AssignPassShader(ShaderTarget::SceneLighting, lighting, {environment}, changed) && changed, doc.GetLastError());
+    Check(doc.AssignPassShader(ShaderTarget::ShadingMask, mask, {environment}, changed) && changed, doc.GetLastError());
+    Check(!doc.AssignPassShader(ShaderTarget::PostProcess, lighting, {id}, changed) && !changed &&
+          volume.settings.postProcessShader == display, "Rejected shader changed the destination");
+    Check(doc.SetShaderParameter({id}, {}, display, "DisplayNeighborWeight",
+          ShaderParameterValue{ShaderParameterType::Float, {.4f}}, changed, ShaderTarget::PostProcess) && changed, doc.GetLastError());
+    const auto* resource = world.GetAssetManager().GetShaderLayout(lighting)->Find("VisibilityLUT");
+    Check(resource != nullptr, "Missing reflected lighting texture");
+    auto texture = resource->defaultValue;
+    texture.resourceKey = dds;
+    Check(doc.SetShaderParameter({environment}, {}, lighting, "VisibilityLUT", texture, changed, ShaderTarget::SceneLighting) && changed,
+          doc.GetLastError());
+    const DecodedImage preview(content / dds);
+    Check(preview.Data() && preview.GetWidth() == 256 && preview.GetHeight() == 1 &&
+          preview.Data()[0] == 0 && preview.Data()[255 * 4] == 255, "Cannot preview the lighting DDS lookup");
+    registry.TryGet<VisibilityComponent>(environment)->visible = false;
+    world.DiscardUnusedShaderAsset(lighting);
+    world.DiscardUnusedShaderResource(dds);
+    Check(world.GetAssetManager().HasShaderAsset(lighting) && world.GetAssetManager().HasShaderResource(dds),
+          "Hiding an environment discarded its shader or texture");
+    auto& dormant = registry.TryGet<WorldEnvironmentComponent>(environment)->settings.sceneLighting.parameters;
+    dormant["Unregistered"] = {ShaderParameterType::Texture2D, {}, "Missing.png"};
+    Check(!world.ValidateLevelAssets(registry), "Inactive screen-pass override accepted a missing texture");
+    dormant.erase("Unregistered");
+    registry.TryGet<VisibilityComponent>(environment)->visible = true;
+    const auto path = fs::path("Scenes/PassAssets.map");
+    Check(doc.SaveAs(path), doc.GetLastError());
+    Check(doc.AssignPassShader(ShaderTarget::SceneLighting, {}, {environment}, changed) && changed &&
+          registry.GetRenderSettings().sceneLighting.parameters.empty(), "Cleared lighting retained stale bindings");
+    Check(doc.OpenWorld(path), doc.GetLastError());
+    world.SyncScene();
+    Check(registry.GetRenderSettings().sceneLighting.parameters.at("VisibilityLUT").resourceKey == dds &&
+          world.ResolvePostProcess({}).postProcessParameters.at("DisplayNeighborWeight").numbers[0] == .4f,
+          "Pass program or parameter did not survive map reload");
+    const auto overlay = registry.CreateEntity("Overlay");
+    auto& box = registry.Add<PostProcessVolumeComponent>(overlay);
+    box.unbound = true;
+    box.priority = 5;
+    box.blendWeight = .5f;
+    Check(doc.AssignPassShader(ShaderTarget::PostProcess, display, {overlay}, changed) && changed, doc.GetLastError());
+    Check(doc.SetShaderParameter({overlay}, {}, display, "DisplayNeighborWeight",
+          ShaderParameterValue{ShaderParameterType::Float, {.8f}}, changed, ShaderTarget::PostProcess) && changed, doc.GetLastError());
+    world.SyncScene();
+    const auto blended = world.ResolvePostProcess({});
+    const auto packed = MaterialBindings::BindPostProcess(world.GetAssetManager(), blended);
+    const auto* weight = world.GetAssetManager().GetShaderLayout(display)->Find("DisplayNeighborWeight");
+    float gpuValue = 0.f;
+    Check(weight && weight->byteOffset / 4 < packed.words.size(), "Lost post-process shader layout");
+    std::memcpy(&gpuValue, packed.words.data() + weight->byteOffset / 4, sizeof(gpuValue));
+    Check(std::abs(gpuValue - .6f) < .0001f && gpuValue == blended.postProcessParameters.at(weight->name).numbers[0],
+          "Blended post-process value was not written into the bound parameter buffer");
+    const auto root = output / "PassImports";
+    fs::create_directories(root);
+    ProjectContent target(root, shaders);
+    fs::path imported;
+    std::string error;
+    Check(target.Import(content / dds, root, imported, error) && Exists(imported), error);
+    Check(target.Import(content / lighting, root, imported, error), error);
+    const auto program = ShaderAsset::Load(imported, &error);
+    Check(program && program->standalone && Exists(root / program->standalone->lightParameterFile),
+          "Imported shader retained a reference to the old Content root");
+    Check(!target.Change(ContentChange::Delete, root / program->standalone->lightParameterFile, {}, {}, error),
+          "The dependency scanner allowed deleting a referenced light layout");
+    const auto programOnly = root / "LightOnly.hlsl";
+    std::ofstream(programOnly) << "// @domain ScreenPass\n// @pass SceneLighting\n// @lightParameters Layout.hlsli\n"
+        "float4 PSMain(VertexOutput Input) : SV_Target { return 0; }\n";
+    std::ofstream(root / "Layout.hlsli") << "struct LightParameters { float Energy; };\n";
+    std::vector<fs::path> dependencies;
+    Check(target.Dependencies(programOnly, dependencies, error) &&
+          std::find(dependencies.begin(), dependencies.end(), root / "Layout.hlsli") != dependencies.end(),
+          "A lighting layout without a textual include was not tracked");
+    const auto folder = root / *imported.lexically_relative(root).begin();
+    const auto moved = root / "MovedLighting";
+    Check(folder.parent_path() == root && target.Change(ContentChange::Move, folder, moved, {}, error), error);
+    const auto relocated = ShaderAsset::Load(moved / imported.lexically_relative(folder), &error);
+    Check(relocated && relocated->standalone && Exists(root / relocated->standalone->lightParameterFile),
+          "Moving a shader bundle lost its Content-relative layout");
+    std::cout << "Verified pass assignment, sparse overrides, texture import and light layout ownership.\n";
+}
+
+static void CheckSurfaceShaderDrops(const fs::path& content, const fs::path& output, RenderFixture& viewport)
+{
+    const std::string hair = "Characters/Laevatein/Shaders/Hair.hlsl";
+    if (!Exists(content / hair)) { return; }
+    const auto model = CreateTestMesh(content); // Two slots, POSITION only, no normals or UVs.
+    RuntimeAssetDatabase database;
+    World world("Surface shader portability", TestRenderResources());
+    EditorSceneDocument document(world, database, content);
+    const auto target = document.AddModel(model, {0, 0, 0});
+    Check(target != NullSceneEntity, document.GetLastError());
+    const auto* info = world.GetAssetManager().FindMeshAsset(model);
+    Check(info && info->slots.size() == 2, "Missing fixture slots");
+    const std::string slot = info->slots.front().name;
+    EntityRegistry& registry = world.GetEntityRegistry();
+    auto& sun = registry.Add<DirectionalLightComponent>(registry.CreateEntity("Key"));
+    sun.direction = {0, 0, 1};
+    sun.intensity = 0.35f;
+    sun.castsShadow = false;
+    Check(viewport.camera.FrameBounds({-.55f,-.55f,-.1f}, {.55f,.55f,.1f}, RenderFixture::Width, RenderFixture::Height),
+        "Cannot frame material test");
+    ViewportTools tools;
+    tools.SetView(glm::lookAtRH(glm::vec3(0,0,1), glm::vec3(0), glm::vec3(0,1,0)),
+        glm::orthoRH_ZO(-.5f, .5f, -.5f, .5f, .1f, 5.f), {0,0}, {160,160});
+    std::string status;
+    const ImVec2 point(120,120);
+    std::vector<std::string> surfaces;
+    for (const auto* folder : {"Characters/Laevatein", "Characters/LaevateinLayers", "Environments", "Shaders/Surfaces"})
+    {
+        for (const auto& file : fs::recursive_directory_iterator(content / folder))
+        {
+            if (file.path().extension() != ".hlsl") { continue; }
+            Check(ReadShaderTarget(file.path()) == ShaderTarget::Surface, "Unexpected domain " + file.path().u8string());
+            surfaces.push_back(file.path().lexically_relative(content).generic_u8string());
+        }
+    }
+    std::sort(surfaces.begin(), surfaces.end());
+    for (const auto& key : surfaces)
+    {
+        const bool assigned = tools.ApplyShaderDrop(document, world, point, key, status);
+        Check(assigned, key + " did not drop on a position-only mesh: " + status);
+        const auto& overrides = registry.GetMesh(target)->slotOverrides;
+        Check(overrides.size() == 1 && overrides.at(slot).shaderAsset == key, "Drop edited another section: " + key);
+        viewport.Capture(world, {});
+        Check(viewport.LastFrameDrawCalls() >= 3, "Shader removed a draw: " + key);
+    }
+
+    Check(document.AssignSlotShader(hair, {target}, slot), document.GetLastError());
+    const auto* layout = world.GetAssetManager().GetShaderLayout(hair);
+    Check(layout && layout->Find("HairBaseColor") && layout->Find("HairNormalPairs") && layout->Find("PrimaryShift") &&
+        layout->Find("SecondaryTint") && layout->Find("CoverageCutoff") && layout->Find("CoverageCutoff")->usedByEntry &&
+        layout->Find("HairBaseColor")->fallback == TextureFallback::BaseColor &&
+        layout->Find("HairNormalPairs")->fallback == TextureFallback::Gray &&
+        layout->Find("PrimaryShift")->range && layout->Find("SecondaryTint")->color,
+        "Missing shader defaults, range or color metadata");
+    const auto initial = viewport.Capture(world, output / "material-original.png");
+    const auto compiles = GetShaderCompilationCount();
+    bool changed = false;
+    std::vector<SceneEntity> selection{target};
+    EditorSceneHistory history;
+    Check(history.Reset(registry, selection, true), "Cannot initialize slot history");
+    Check(document.SetShaderParameter(selection, slot, hair, "CharacterExposure",
+        ShaderParameterValue{ShaderParameterType::Float, {.05f}}, changed) && changed, document.GetLastError());
+    history.NotifyEdit();
+    Check(history.Commit(registry, selection), "Cannot commit slot parameter edit");
+    const auto edited = viewport.Capture(world, output / "material-edited.png");
+    Check(edited != initial && GetShaderCompilationCount() == compiles, "Uniform edit failed or recompiled a shader");
+    Check(history.Undo(world, selection) && viewport.Capture(world, {}) == initial &&
+        history.Redo(world, selection) && viewport.Capture(world, {}) == edited, "Slot undo or redo changed the image");
+    const auto saved = fs::u8path(model).parent_path() / "Material.map";
+    Check(document.SaveAs(saved), document.GetLastError());
+    RuntimeAssetDatabase fresh;
+    World restored("Reopened material", TestRenderResources());
+    EditorSceneDocument reopened(restored, fresh, content);
+    Check(reopened.OpenWorld(saved) && viewport.Capture(restored, {}) == edited, "Reopened slot lost its parameters");
+    Check(document.SetShaderParameter(selection, slot, hair, "CharacterExposure", std::nullopt, changed) && changed &&
+        viewport.Capture(world, {}) == initial, "Reset did not restore the inherited value");
+    std::cout << "Verified " << surfaces.size() << " Surface shader drops on a POSITION-only mesh and slot edit/undo/reopen.\n";
+}
+
 static void CheckTrianglePicking(const fs::path& content)
 {
     SceneAsset asset;
@@ -2239,20 +2793,20 @@ static void CheckProjectCreation(const fs::path& workspace, const fs::path& shad
     { Check(!GetNewProjectPath(workspace, invalid, preview, error) && !error.empty(), "Invalid project name accepted"); }
     const std::optional<ProjectDescriptor> created = CreateBlankProject(proposed, templates, &error);
     Check(created && created->rootDirectory == workspace / name && created->name == name.u8string() &&
-          created->descriptorPath == workspace / name / proposed.filename() && Exists(created->contentDirectory / "Shaders/Lit.hlsl") &&
-          created->editorStartupMap.extension() == ".map" && ReadShaderTarget(created->contentDirectory / "Shaders/Lit.hlsl") == ShaderTarget::Surface,
+          created->descriptorPath == workspace / name / proposed.filename() && Exists(created->contentDirectory / "Shaders/Surfaces/Lit.hlsl") &&
+          created->editorStartupMap.extension() == ".map" && ReadShaderTarget(created->contentDirectory / "Shaders/Surfaces/Lit.hlsl") == ShaderTarget::Surface,
           "New project must own its descriptor, starter shaders and content. " + error);
     const fs::path shaders = created->contentDirectory / "Shaders";
     Check(Exists(shaders / "Extras/Glow.hlsl") && Exists(shaders / "Extras/Rim.hlsl"),
           "The starter shader subdirectory was lost");
     for (const std::string name : {"Lit", "Toon", "Unlit"})
     {
-        const auto asset = ShaderAsset::Load(shaders / (name + ".shader"), &error);
-        Check(asset && !asset->standalone && asset->target == ShaderTarget::Surface &&
-              asset->source == name + ".hlsl" && Exists(shaders / asset->source),
+        const auto asset = ShaderAsset::Load(shaders / "Surfaces" / (name + ".hlsl"), &error);
+        Check(asset && asset->standalone && asset->target == ShaderTarget::Surface &&
+              !Exists(shaders / "Surfaces" / (name + ".shader")),
               "New project has an invalid starter shader " + name + ": " + error);
     }
-    const auto dissolve = ShaderAsset::Load(shaders / "Dissolve.hlsl", &error);
+    const auto dissolve = ShaderAsset::Load(shaders / "Surfaces/Dissolve.hlsl", &error);
     Check(dissolve && dissolve->standalone && dissolve->layout.Find("Progress"), "Missing standalone Dissolve shader: " + error);
     EntityRegistry registry;
     Check(!GetNewProjectPath(workspace, name, preview, error) && !error.empty(), "Existing project location was not flagged before Create");
@@ -2361,9 +2915,14 @@ static void Run(const fs::path& descriptor, const std::string& primaryKey, std::
     CheckMeshThumbnails(*MikuEngine::GetInstance()->GetSubsystem<Renderer>(), second);
     CheckSkeletalEditing(project, output, viewport);
     CheckNamedMeshData(project.contentDirectory, output, viewport);
+    CheckParticleInstances(project.contentDirectory, viewport);
+    CheckTranslucentSceneColor(project.contentDirectory, viewport);
+    CheckSurfaceFields(project.contentDirectory, viewport);
     CheckDirectSurfaceBinding(project.contentDirectory, viewport);
     CheckOcclusionCapsules(project.contentDirectory, viewport);
     CheckSharedCoverage(project.contentDirectory, viewport);
+    CheckSurfaceShaderDrops(project.contentDirectory, output, viewport);
+    CheckPassAssets(project.contentDirectory, output, shaders);
     std::vector<uint8> editedPixels;
     size_t savedEntities = 0;
     {

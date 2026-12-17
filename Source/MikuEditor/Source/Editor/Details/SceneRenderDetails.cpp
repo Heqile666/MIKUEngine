@@ -103,6 +103,13 @@ namespace MIKU::Inspector
         {
             group.Float("Range", "##Range", &T::range, .1f, .001f, (std::numeric_limits<float>::max)());
             group.Float("Source radius", "##LightRadius", &T::sourceRadius, .01f, 0, (std::numeric_limits<float>::max)());
+            group.Float("Soft source radius", "##SoftSourceRadius", &T::softSourceRadius, .01f, 0, (std::numeric_limits<float>::max)());
+            if (group.Shows("Source axis (local)"))
+            {
+                Property("Source axis (local)", "Axis of the line emitter and spotlight projection. Zero uses the default orientation.");
+                glm::vec3 tangent = group.primary.sourceTangent;
+                if (ImGui::DragFloat3("##SourceTangent", &tangent.x, .01f)) { group.Set(&T::sourceTangent, tangent); }
+            }
             group.Float("Source length", "##LightLength", &T::sourceLength, .01f, 0, (std::numeric_limits<float>::max)());
             if (group.Shows("Inverse squared falloff"))
             {
@@ -138,8 +145,20 @@ namespace MIKU::Inspector
                 {
                     int size = static_cast<int>(shadow.resolution);
                     constexpr int limit = std::is_same_v<T, PointLightComponent> ? 4096 : 8192;
-                    if (ImGui::DragInt("##ShadowResolution", &size, 16.f, 256, limit, "%d", ImGuiSliderFlags_AlwaysClamp))
+                    const int minimum = (std::max)(256, int(shadow.borderTexels * 2 + 1));
+                    if (ImGui::DragInt("##ShadowResolution", &size, 16.f, minimum, limit, "%d", ImGuiSliderFlags_AlwaysClamp))
                     { group.SetNested(&T::shadow, &LightShadowSettings::resolution, static_cast<std::uint32_t>(size)); }
+                }
+            }
+            if constexpr (std::is_same_v<T, SpotLightComponent>)
+            {
+                if (group.Shows("Shadow border"))
+                {
+                    Property("Shadow border", "Texels reserved on each side of the projected light cone.");
+                    int border = static_cast<int>(shadow.borderTexels);
+                    if (ImGui::DragInt("##ShadowBorder", &border, 1.f, 0, int((shadow.resolution - 1) / 2),
+                                       "%d", ImGuiSliderFlags_AlwaysClamp))
+                    { group.SetNested(&T::shadow, &LightShadowSettings::borderTexels, static_cast<std::uint32_t>(border)); }
                 }
             }
             bool inheritedBias = true;
@@ -377,6 +396,20 @@ namespace MIKU::Inspector
             const char* formats[] = {"Auto", "HDR (R11G11B10F)", "HDR (RGBA16F)"};
             if (ImGui::Combo("##SceneColor", &format, formats, IM_ARRAYSIZE(formats)))
             { group.SetNested(&Component::settings, &Settings::sceneColor, static_cast<SceneColorFormat>(format)); }
+        }
+        if (group.Shows("Separate translucency"))
+        {
+            Property("Separate translucency", "Accumulate after-DOF color and transmittance in a separate half-float layer.");
+            bool enabled = settings.separateTranslucency;
+            if (ImGui::Checkbox("##SeparateTranslucency", &enabled))
+            { group.SetNested(&Component::settings, &Settings::separateTranslucency, enabled); }
+        }
+        if (group.Shows("Additive distortion"))
+        {
+            Property("Additive distortion", "Sum signed UV offsets and point-sample the scene. Materials supply visibility.");
+            bool enabled = settings.additiveDistortion;
+            if (ImGui::Checkbox("##AdditiveDistortion", &enabled))
+            { group.SetNested(&Component::settings, &Settings::additiveDistortion, enabled); }
         }
         if (group.Shows("Clear color"))
         {

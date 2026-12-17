@@ -3,6 +3,19 @@
 
 namespace MIKU
 {
+    bool PrimitiveSceneProxy::SupportsGpuParticles() const
+    {
+        // Shadow bounds, capsule occlusion and interleaved alpha sorting need CPU instance positions.
+        if (castsShadow || meshBatches.empty()) { return false; }
+        for (const auto& batch : meshBatches)
+        {
+            if (!batch.surface) { return false; }
+            const auto& state = batch.surface->renderState;
+            if (!preserveParticleOrder && state.alphaMode == SurfaceBlendMode::Blend && !state.IsOrderIndependentAdditive()) { return false; }
+        }
+        return true;
+    }
+
     void Scene::Reset()
     {
         frameResources.reset();
@@ -57,12 +70,16 @@ namespace MIKU
             auto [it, added] = byId.try_emplace(info.id);
             if (added) { it->second = registered.insert(registered.end(), std::move(info)); }
             else { *it->second = std::move(info); }
-            ++primitiveBuildCount;
+            it->second->proxy.registration = ++primitiveBuildCount;
         }
         for (const auto& change : updates.transforms)
         { byId.at(change.id)->proxy.localToWorld = change.localToWorld; }
         for (const auto& change : updates.visibility)
         { byId.at(change.id)->proxy.visible = change.visible; }
+        for (auto& change : updates.instanceUpdates)
+        { byId.at(change.id)->proxy.ApplyInstanceFrame(std::move(change.frame)); }
+        for (const auto& change : updates.emitterTimes)
+        { byId.at(change.id)->proxy.gpuEmitter->cycles = change.cycles; }
         if (registrationChanged)
         {
             primitives.clear();
@@ -74,7 +91,9 @@ namespace MIKU
         }
         for (const auto& change : updates.dynamicData)
         {
-            for (MeshBatch& batch : byId.at(change.id)->proxy.meshBatches)
+            auto& proxy = byId.at(change.id)->proxy;
+            ++proxy.poseRevision;
+            for (MeshBatch& batch : proxy.meshBatches)
             {
                 const auto& bounds = change.sectionBounds.at(batch.sectionIndex);
                 batch.deformation = change.deformation;

@@ -33,7 +33,7 @@ project "RenderSmokeTests"
     kind "ConsoleApp"
     language "C++"
     location(vsprojectdir)
-    files { "RenderSmokeTests.cpp" }
+    files { "RenderSmokeTests.cpp", "RayTracingTests.cpp" }
     includedirs {
         sourcepath("MikuEditor/Source"),
         sourcepath("MikuEngine/Source"),

@@ -1,0 +1,8 @@
+float3 LightingPivot = float3(0, 0, 0); // @group("Lighting") @label("Pivot (local)")
+float CharacterExposure = 1.05; // @range(0, 4) @label("Light gain")
+float AmbientStrength = 0.28772247; // @range(0, 2) @label("Ambient strength")
+float3 SkyTint = float3(0.87830687, 0.9302293, 1.1216931); // @color @label("Sky tint")
+float DiffuseReflectance = 0.96; // @range(0, 1) @label("Diffuse reflectance")
+float HalfToneScale = 0.55; // @range(0, 1) @label("Half tone")
+float DarkToneScale = 0.65; // @range(0, 1) @label("Dark tone")
+float DarkSaturation = 1.2; // @range(0, 3) @label("Dark saturation")

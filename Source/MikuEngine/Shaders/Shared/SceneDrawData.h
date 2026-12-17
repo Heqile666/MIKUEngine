@@ -40,6 +40,18 @@ struct SceneLight
     float shadowStrength;
     float4x4 shadowMatrix;
     float4 shadowRect;
+    uint shadowRegionStart;
+    uint shadowRegionCount;
+    uint defaultShadowMask;
+    float3 sourceTangent;
+    float softSourceRadius;
+};
+
+struct SceneShadowRegion
+{
+    float4x4 projection;
+    float4 rect;
+    uint mask;
 };
 
 struct DrawData
@@ -57,6 +69,7 @@ struct DrawData
     uint firstInstance;
     uint meshInputBufferIndex;
     uint meshInputOffset;
+    uint directionalShadowMask;
 };
 
 struct SceneOcclusionCapsule
@@ -67,6 +80,9 @@ struct SceneOcclusionCapsule
     float range;
     float strength;
 };
+
+static const uint SurfaceLayerBase = 1u;
+static const uint SurfaceLayerColor = 2u;
 
 struct ScenePassData
 {
@@ -83,6 +99,20 @@ struct ScenePassData
     uint lightParametersIndex;
     uint occlusionCapsulesIndex;
     uint occlusionCapsuleCount;
+    uint sceneReflectionTextureIndex;
+    uint surfaceContactTextureIndex;
+    uint localExposureGridTextureIndex;
+    uint logLuminanceTextureIndex;
+    uint shadowRegionsIndex;
+    uint customDepthTextureIndex;
+    uint customStencilTextureIndex;
+    uint surfaceLayerPass;
+    uint surfaceMaskTextureIndex;
+    uint layerDepthTextureIndex;
+    uint lightWrapTextureIndex;
+    uint velocityDrawsIndex;
+    uint previousTransformsIndex;
+    uint previousPositionsIndex;
 };
 
 struct ViewUniforms
@@ -92,7 +122,7 @@ struct ViewUniforms
     float shadowReceiverBias;
     float shadowStrength;
     float shadowFilterRadius;
-    float reserved;
+    float worldTimeSeconds;
     float4 viewportSize;
     uint hasShadows;
     uint linearOutput;
@@ -115,14 +145,21 @@ struct ViewUniforms
     uint shadowDepthPass;
     float4x4 worldToReference;
     float4x4 referenceToWorld;
+    float4 displaySize;
+    uint additiveDistortion;
+    uint customDepthPass;
+    uint sampleIndex;
+    uint hasScreenFog;
+    float4 rasterViewport; // Pixel origin and extent of this draw, including shadow atlas subviews.
 };
 
 #ifdef __cplusplus
     static_assert(sizeof(DrawTransform) == 256);
-    static_assert(sizeof(SceneLight) == 176);
-    static_assert(sizeof(DrawData) == 64);
+    static_assert(sizeof(SceneLight) == 204);
+    static_assert(sizeof(SceneShadowRegion) == 84);
+    static_assert(sizeof(DrawData) == 68);
     static_assert(sizeof(SceneOcclusionCapsule) == 36);
-    static_assert(sizeof(ScenePassData) == 52);
-    static_assert(sizeof(ViewUniforms) == 832);
+    static_assert(sizeof(ScenePassData) == 108);
+    static_assert(sizeof(ViewUniforms) == 880);
 }
 #endif

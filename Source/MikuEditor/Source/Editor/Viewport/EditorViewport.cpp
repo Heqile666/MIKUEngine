@@ -60,6 +60,7 @@ namespace MIKU
         desc.verticalFOV = sceneCamera ? glm::radians(sceneCamera->verticalFovDegrees) : camera.verticalFOV;
         desc.nearClippingPlane = sceneCamera ? sceneCamera->nearClip : camera.nearClippingPlane;
         desc.farClippingPlane = sceneCamera ? sceneCamera->farClip : camera.farClippingPlane;
+        desc.infiniteFarPlane = sceneCamera ? sceneCamera->infiniteFarPlane : camera.infiniteFarPlane;
         desc.projectionOffset = sceneCamera ? sceneCamera->projectionOffset : camera.projectionOffset;
         desc.orthographicHeight = sceneCamera ? 0.f : camera.OrthographicHeight();
         desc.viewMode = mode;
