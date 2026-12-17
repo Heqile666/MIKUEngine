@@ -11,6 +11,7 @@
 #include "Rendering/RenderBackend/RenderBackendCommandList.h"
 #include "Rendering/RenderGraph/RenderGraphModule.h"
 #include "Rendering/Renderer/Resources/RenderTarget.h"
+#include "Rendering/Renderer/View/SceneViewState.h"
 #include "Foundation/Memory/Memory.h"
 #include <GLFW/glfw3.h>
 #include <d3d12.h>
@@ -1158,6 +1159,9 @@ int wmain(int argc, wchar_t** argv)
         RenderTarget secondTarget;
         bool testMultipleViews = true;
         bool testVolumeViews = false;
+        float temporalPan = 0;
+        float temporalYaw = 0;
+        bool cameraCut = false;
         const auto frame = [&](const char* filename = nullptr, bool shifted = false) {
             window.ProcessEvents();
             if (window.GetState() == WindowState::Minimized)
@@ -1185,8 +1189,11 @@ int wmain(int argc, wchar_t** argv)
             SceneViewDescription desc{};
             world->SyncScene();
             desc.cameraPosition = camera.position;
+            desc.cameraPosition.x += temporalPan;
+            desc.cameraCut = cameraCut;
             if (shifted) { desc.cameraPosition.x += glm::length(asset->boundsMax - asset->boundsMin) * 0.1f; }
             desc.cameraForwardVector = camera.forward;
+            desc.cameraForwardVector.x += temporalYaw;
             desc.verticalFOV = camera.verticalFOV;
             desc.aspectRatio = float(width) / height;
             desc.farClippingPlane = camera.farClippingPlane;
@@ -1383,6 +1390,24 @@ int wmain(int argc, wchar_t** argv)
         frame("temporal-history.png");
         CheckImage(captured, window.GetWidth(), window.GetHeight());
         Check(captured != coldStart, "Temporal reconstruction did not advance");
+        SceneViewDescription temporalView;
+        temporalView.SetRenderTarget(display);
+        const auto& history = *temporalView.viewState;
+        const auto stationaryFrame = history.GetFrameIndex();
+        temporalPan = (std::min)(0.25f, sceneExtent / window.GetWidth());
+        frame("temporal-camera.png");
+        CheckImage(captured, window.GetWidth(), window.GetHeight());
+        Check(history.GetFrameIndex() == stationaryFrame + 1 && history.GetClipToPreviousClip(),
+              "A camera pan dropped the history or failed to provide a reprojection");
+        temporalPan = 0;
+        cameraCut = true;
+        frame("temporal-camera-cut.png");
+        cameraCut = false;
+        Check(captured == coldStart && history.GetFrameIndex() == 1 && !history.GetClipToPreviousClip(),
+              "Camera cut retained temporal history");
+        frame();
+        frame("temporal-camera-settled.png");
+        Check(!history.GetClipToPreviousClip(), "Previous pan persisted while stationary");
         // Translate an existing proxy without rebuilding it. This also exercises
         // the depth-equal velocity draw and the history vote grid at an odd size.
         const auto stationary = captured;
@@ -1392,7 +1417,14 @@ int wmain(int argc, wchar_t** argv)
         CheckImage(captured, window.GetWidth(), window.GetHeight());
         Check(captured != stationary && world->GetScene().GetPrimitiveBuildCount() == buildsBeforeVolume,
               "Temporal mesh motion was lost or rebuilt the primitive");
+        temporalYaw = 1.f / window.GetWidth();
+        const auto beforeTurn = history.GetFrameIndex();
         moving = meshes.front().transform;
+        frame("temporal-camera-and-mesh.png");
+        CheckImage(captured, window.GetWidth(), window.GetHeight());
+        Check(history.GetFrameIndex() == beforeTurn + 1 && history.GetClipToPreviousClip(),
+              "Turning during mesh motion dropped the temporal history");
+        temporalYaw = 0;
         frame("temporal-return.png");
         CheckImage(captured, window.GetWidth(), window.GetHeight());
         temporal.temporalAA->renderScale = 1.f;

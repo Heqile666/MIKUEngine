@@ -3,6 +3,7 @@
 #include "SceneView.h"
 #include <glm/glm.hpp>
 #include <map>
+#include <optional>
 #include <vector>
 
 namespace MIKU
@@ -62,6 +63,7 @@ namespace MIKU
         }
         DepthOfFieldHistory& PrepareDepthOfField(const SceneView& view, const PostProcessValues& settings);
         TemporalAAHistory& PrepareTemporalAA();
+        const std::optional<glm::mat4>& GetClipToPreviousClip() const { return clipToPreviousClip; }
         MeshMotionHistory& GetMeshMotion() { return motion; }
         // Only a parameter-independent color grading entry may opt into this cache.
         RenderGraphPersistentTexture*& PrepareColorGrading(std::uint64_t shaderVersion);
@@ -79,6 +81,8 @@ namespace MIKU
         const Scene* scene = nullptr;
         std::uint64_t sceneGeneration = 0;
         glm::mat4 worldToClip{1.0f};
+        glm::mat4 projection{1.0f};
+        std::optional<glm::mat4> clipToPreviousClip;
         FarDepthOfFieldSettings focus;
         bool highPrecisionColor = true;
         bool depthOfFieldPending = false;

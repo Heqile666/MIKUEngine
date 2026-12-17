@@ -164,7 +164,9 @@ foreach ($binding in $draw.psres) {
 
 - [MeshVelocity](../Source/MikuEngine/Source/Rendering/Renderer/Passes/MeshVelocity.cpp) 按视图保存实例变换。变形网格在下一次上传覆盖顶点缓冲之前，由 `SaveMeshPositions` 单独保存位置。深度相等的可见面复用深度预通道的顶点程序与剔除状态。像素程序用外扩后的设备深度和逆投影恢复裁剪空间 W，按原帧编码保存屏幕位移及设备深度差。代理重新注册时丢弃旧对应关系。
 - [TemporalMotion](../Source/MikuEngine/Shaders/PostProcess/TemporalMotion.hlsl) 对应灰姑娘 E11412、E11420、E11428 和菲斯 E9882、E9890、E9898。先清零，再比较 3×3 内四组相对深度，向上一帧网格投票并保留最近的候选表面。累加和取最大值的 UAV 使用 `ReadWriteUAV` 声明，保证渲染图保留清零步骤。在遮挡边缘，低分辨率颜色参考使用扩张后的速度，显示分辨率历史使用经过遮挡校正的速度。
-- 历史样本以五次双线性采样重建。运动一致性同时进入当帧的历史保留判断和下一帧的颜色参考。只有重投影可信时才缩窄重建核。相机改变会重置历史，正交视图、原生分辨率抗锯齿和 GPU 发射器未接入网格速度通道。当前无位移且姿势未更新的视图可跳过速度绘制。
+- 历史样本以五次双线性采样重建。运动一致性同时进入当帧的历史保留判断和下一帧的颜色参考。只有重投影可信时才缩窄重建核。正交视图、原生分辨率抗锯齿和 GPU 发射器未接入网格速度通道。实例和姿势没有更新时可跳过网格速度绘制。
+- 透视视图使用时序升采样时，[SceneViewState](../Source/MikuEngine/Source/Rendering/Renderer/View/SceneViewState.cpp) 跨平移和旋转保留历史。即使没有网格速度纹理，[TemporalMotionDilateCS](../Source/MikuEngine/Shaders/PostProcess/TemporalMotion.hlsl) 也可单独计算相机运动。它从深度选中的像素去掉投影抖动，先扣除物体位移，再通过上一帧和当前帧的无抖动矩阵投到上一帧。天空只跟随旋转。上帧位于相机背后或视口外的样本不能用于积累。
+- 切换镜头或重新取景时，编辑器通过 `SceneViewDescription::cameraCut` 重新开始采样。视图投影、渲染比例或场景变化仍会重置历史。景深预滤波没有运动补偿，在相机移动时单独丢弃旧样本。
 
 用两份截帧的顶点数据在隔离测试场景中保持上一帧姿势，再用引擎的变形上传接口切到当前姿势。灰姑娘用采样序号 23，菲斯用 17。每人的两次对照在切换前的 PNG 哈希一致。下表只统计切换帧，误差口径与静态表相同。两组测试的输入历史不同，不能用运动表和静态表直接计算改进幅度。
 

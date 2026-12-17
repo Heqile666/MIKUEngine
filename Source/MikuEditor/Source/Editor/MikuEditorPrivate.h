@@ -1,6 +1,7 @@
 #pragma once
 #include "Framework/Diagnostics/FrameTimings.h"
 #include "Editor/MikuEditor.h"
+#include "Engine/Components/Components.h"
 #include "Foundation/FundamentalTypes.h"
 #include "Rendering/Renderer/Resources/RenderTarget.h"
 #include "Editor/Viewport/EditorViewport.h"
@@ -104,6 +105,8 @@ namespace MIKU
         std::unique_ptr<AnimationPreview> animationPreview;
         ViewportTools viewportTools;
         bool cameraFramePending = true;
+        SceneEntity previousViewportCamera = NullSceneEntity;
+        bool hadViewportHistory = false;
         ImVec2 viewportImageMin{}, viewportImageSize{};
         bool viewportEditing = false;
         uint64 lastViewportDrawCalls = 0;

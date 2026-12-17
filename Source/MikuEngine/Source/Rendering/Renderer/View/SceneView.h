@@ -31,6 +31,7 @@ namespace MIKU
         SceneViewState* viewState = nullptr;
         SceneViewEnvironment environment = SceneViewEnvironment::None;
         float worldTimeSeconds = 0.f;
+        bool cameraCut = false; // Discontinuous change even if the lens and target are unchanged.
     };
 
     // Frozen by the view producer. The renderer never reads volume components or resolves project keys.
@@ -71,6 +72,7 @@ namespace MIKU
         RenderGraphPersistentTexture* displayTexture;
         SceneViewEnvironment environment;
         float worldTimeSeconds;
+        bool cameraCut;
     private:
         friend class Renderer;
         void BeginRender();

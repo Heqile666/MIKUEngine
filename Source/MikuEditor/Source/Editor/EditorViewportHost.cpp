@@ -153,11 +153,16 @@ namespace MIKU
     {
         const uint32 width = displayTexture.GetWidth();
         const uint32 height = displayTexture.GetHeight();
+        const bool reframed = cameraFramePending;
         if (!ApplyPendingCameraFrame(width, height)) { return false; }
         SceneCameraPose camera{};
         const EntityRegistry& registry = world->GetEntityRegistry();
         const SceneEntity selectedCamera = scenePanels ? scenePanels->GetViewportCamera() : registry.GetActiveCamera();
         bool useSceneCamera = registry.TryGetCameraPose(selectedCamera,camera);
+        // Compare before navigation adopts the active camera. The first drag is
+        // continuous even when control passes to the free viewport camera.
+        const SceneEntity startingCamera = useSceneCamera ? selectedCamera : NullSceneEntity;
+        const bool cameraCut = reframed || !hadViewportHistory || startingCamera != previousViewportCamera;
         const glm::vec3 focus = (boundsMin+boundsMax)*0.5f;
         glm::vec2 cursorOffset{};
         if (acceptCameraInput)
@@ -183,8 +188,10 @@ namespace MIKU
         const bool useHistory = (studio && viewportTools.realtime) || !presentation->HasUi();
         const auto view = viewport.Draw(*renderer, *world, displayTexture,
                                         useSceneCamera ? &camera : nullptr, mode, environment, useHistory,
-                                        studio ? &lastViewportDrawCalls : nullptr, !studio || viewportTools.realtime);
+                                        studio ? &lastViewportDrawCalls : nullptr, !studio || viewportTools.realtime, cameraCut);
         if (!view) { return false; }
+        previousViewportCamera = useSceneCamera ? selectedCamera : NullSceneEntity;
+        hadViewportHistory = useHistory;
         if (rotation)
         {
             *rotation = view->GetWorldToViewRotation();
