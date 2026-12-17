@@ -7,16 +7,18 @@ namespace MIKU
     template<size_t OutputCount>
     static void SubmitScreenPass(RenderGraph& graph, const char* name, const ShaderArguments& arguments,
         RenderBackendShaderHandle vertex, RenderBackendShaderHandle pixel,
-        const std::array<RenderGraphTextureHandle, OutputCount>& outputs, uint32 width, uint32 height)
+        const std::array<RenderGraphTextureHandle, OutputCount>& outputs, uint32 width, uint32 height,
+        RenderBackendGraphicsPipelineStateDescription pipeline = {},
+        RenderBackendRenderPassLoadOperation load = RenderBackendRenderPassLoadOperation::Discard)
     {
         graph.AddPass(name, RenderGraphPassFlags::Graphics, [=](RenderGraphBuilder& builder) {
             arguments.Declare(builder);
             builder.SetRenderArea(0, 0, width, height);
             for (uint32 index = 0; index < OutputCount; ++index)
-            { builder.SetRenderTargetBinding(index, outputs[index], RenderBackendRenderPassLoadOperation::Discard, RenderBackendRenderPassStoreOperation::Store); }
+            { builder.SetRenderTargetBinding(index, outputs[index], load, RenderBackendRenderPassStoreOperation::Store); }
             return [=](RenderBackendCommandList& commands, const RenderGraphResourceRegistry& registry) {
                 SetSceneViewport(commands, width, height);
-                commands.Draw(vertex, pixel, {}, arguments.Resolve(registry), 3, 1, 0, 0, RenderBackendPrimitiveTopology::TriangleList);
+                commands.Draw(vertex, pixel, pipeline, arguments.Resolve(registry), 3, 1, 0, 0, RenderBackendPrimitiveTopology::TriangleList);
             };
         });
     }
@@ -25,7 +27,11 @@ namespace MIKU
         const ScenePassInputs& inputs, RenderGraphTextureHandle output, ScreenPassEntry passEntry)
     {
         if (!bindings.shader || !output) { return Log::Error("Missing screen-pass shader or output"); }
-        const auto& entry = passEntry == ScreenPassEntry::Main ? bindings.shader->primary : bindings.shader->colorGrading;
+        const auto& entry = passEntry == ScreenPassEntry::ScreenFog ? bindings.shader->screenFog :
+                            passEntry == ScreenPassEntry::LightWrapSetup ? bindings.shader->lightWrapSetup :
+                            passEntry == ScreenPassEntry::LightWrapComposite ? bindings.shader->lightWrapComposite :
+                            passEntry == ScreenPassEntry::LocalExposure ? bindings.shader->localExposure :
+                            passEntry == ScreenPassEntry::ColorGrading ? bindings.shader->colorGrading : bindings.shader->primary;
         const auto vertexShader = shaders.GetOrLoadShader(ShaderID::ScreenSurfaceVS);
         if (!entry || !entry->GetHandle() || !vertexShader) { return Log::Error("Missing screen-pass entry"); }
 
@@ -34,14 +40,32 @@ namespace MIKU
         uint32 offset = 0;
         if (!AppendShaderParameters(graph, bindings, block, offset, &entry->GetUsage())) { return false; }
         if (!block.words.empty()) { args.parameters = graph.CreateParameterBuffer(std::move(block), "ScreenParameters"); }
-        args.view = meshDraws->GetViewUniforms();
+        const bool displayPass = bindings.shader->target == ShaderTarget::PostProcess &&
+            passEntry != ScreenPassEntry::ScreenFog && passEntry != ScreenPassEntry::LightWrapSetup && passEntry != ScreenPassEntry::LightWrapComposite &&
+            (view.renderWidth != view.displayWidth || view.renderHeight != view.displayHeight);
+        args.view = displayPass ? BuildViewUniforms(graph, view, &shadows, nullptr, ViewUniformPass::Display) : meshDraws->GetViewUniforms();
         ScenePassInputs scene = inputs;
+        scene.customDepth = textures.customDepth;
         scene.lightParameters = meshDraws->GetLightParameters();
+        if (scene.shadowDepth) { scene.shadowRegions = meshDraws->GetShadowRegions(); }
         scene.lights = meshDraws->GetLightBuffer();
         scene.lightCount = meshDraws->GetLightCount();
         args.pass = scene.Build(graph);
         const auto& desc = graph.GetTextureDesc(output);
-        SubmitScreenPass<1>(graph, name, args, vertexShader, entry->GetHandle(), {output}, desc.width, desc.height);
+        RenderBackendGraphicsPipelineStateDescription pipeline{};
+        auto load = RenderBackendRenderPassLoadOperation::Discard;
+        if (passEntry == ScreenPassEntry::ScreenFog)
+        {
+            // In-scattering + transmittance * scene. Preserve the scene alpha.
+            auto& blend = pipeline.colorBlendState.targetBlends[0];
+            blend.blendEnable = true;
+            blend.srcColorBlendFactor = RenderBackendBlendFactor::One;
+            blend.dstColorBlendFactor = RenderBackendBlendFactor::SrcAlpha;
+            blend.srcAlphaBlendFactor = RenderBackendBlendFactor::Zero;
+            blend.dstAlphaBlendFactor = RenderBackendBlendFactor::One;
+            load = RenderBackendRenderPassLoadOperation::Load;
+        }
+        SubmitScreenPass<1>(graph, name, args, vertexShader, entry->GetHandle(), {output}, desc.width, desc.height, pipeline, load);
         return graph.IsValid();
     }
 
@@ -73,10 +97,17 @@ namespace MIKU
         input(offsetof(Data, cocIndex), inputs.coc);
         input(offsetof(Data, historyColorIndex), inputs.historyColor);
         input(offsetof(Data, historyCocIndex), inputs.historyCoc);
+        input(offsetof(Data, historyConfidenceIndex), inputs.historyConfidence);
         input(offsetof(Data, realIndex), inputs.real);
         input(offsetof(Data, imaginaryIndex), inputs.imaginary);
         input(offsetof(Data, blurredIndex), inputs.blurred);
+        input(offsetof(Data, quarterDepthIndex), inputs.quarterDepth);
+        input(offsetof(Data, eighthDepthIndex), inputs.eighthDepth);
+        input(offsetof(Data, rejectionIndex), inputs.rejection);
+        input(offsetof(Data, spatialOffsetIndex), inputs.spatialOffset);
+        input(offsetof(Data, motionIndex), inputs.motion);
         ShaderArguments args;
+        args.view = inputs.view;
         args.pass = graph.CreateParameterBuffer(std::move(block), name, sizeof(Data));
         SubmitScreenPass(graph, name, args, vertex, pixel, outputs, width, height);
         return graph.IsValid();

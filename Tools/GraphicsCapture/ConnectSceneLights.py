@@ -1,9 +1,4 @@
-"""Connect a capture-study shader's light records to the engine's live light interface.
-
-The source light table is used only to create editable scene components. It is
-removed from HLSL along with the captured cluster lists, not uploaded as a frozen
-lighting buffer. The adapter stays in project assets; the engine knows no capture IDs.
-"""
+"""Inspect the capture lighting rig offline. The editor owns the actual map and shaders."""
 import argparse
 import json
 import math
@@ -13,7 +8,7 @@ import struct
 
 import numpy as np
 
-from SpecializeShader import read_json
+from ConversionFiles import read_json, work_directory
 
 
 LIGHT_TABLE = re.compile(r"static const float4 (\w+)_m6\[2048\] = \{(.*?)\n\};", re.S)
@@ -22,93 +17,6 @@ LIGHT_TABLE = re.compile(r"static const float4 (\w+)_m6\[2048\] = \{(.*?)\n\};",
 def float_words(source):
     words = [int(value, 16) for value in re.findall(r"asfloat\(0x([0-9a-fA-F]{8})u\)", source)]
     return np.array(struct.unpack("<{}f".format(len(words)), struct.pack("<{}I".format(len(words)), *words)))
-
-
-def replace_access(source, name, function):
-    pattern = re.compile(r"\b" + re.escape(name) + r"\s*\[")
-    output, cursor = [], 0
-    while True:
-        match = pattern.search(source, cursor)
-        if not match:
-            output.append(source[cursor:])
-            return "".join(output)
-        end, depth = match.end(), 1
-        while depth:
-            if end == len(source):
-                raise ValueError("Unclosed array index: " + name)
-            depth += (source[end] == "[") - (source[end] == "]")
-            end += 1
-        output.extend([source[cursor:match.start()], function, "(", source[match.end():end-1], ")"])
-        cursor = end
-
-
-def connect_shader(source):
-    table = LIGHT_TABLE.search(source)
-    if not table:
-        return source, False
-    prefix = table[1]
-    source = source[:table.start()] + source[table.end():]
-    has_lights = re.search(r"\b" + prefix + r"_m6\s*\[", source) is not None
-    source = replace_access(source, prefix + "_m6", "SourceLightRecord")
-    for field, value in {0: "-SourcePhysicalMainLightDirection()", 1: "SourcePhysicalMainLightColor()",
-                         2: "SourcePhysicalMainLightRadiance()", 3: "SourcePhysicalMainLightDiffuseRadiance()"}.items():
-        source = re.sub(r"static const float4 " + prefix + "_m{} = .*?;".format(field),
-                        "#define {}_m{} ({})".format(prefix, field, value), source)
-    # The original loop intersects spatial and depth cluster masks. For this small
-    # scene, evaluate the live local lights; their range/cone attenuation rejects
-    # irrelevant lights without retaining a view-dependent captured cluster list.
-    mask = re.compile(r"uint (\w+) = .*?\? \(\w+\.Load<uint>\(.*?\+ (\w+)\) \* 4 \+ 0\) & \w+\.Load<uint>\(.*?\)\) : 0u;")
-    source, replacements = mask.subn(lambda match: "uint {} = SourceLightMask(uint({}));".format(match[1], match[2]), source)
-    if has_lights and not replacements:
-        raise ValueError("Could not identify the captured cluster lookup")
-    source = re.sub(r"for \(int (\w+) = 0; \1 <= 7;", r"for (int \1 = 0; \1 < int(SourceLightWordCount());", source)
-    return source, has_lights
-
-
-def connect_main_light(source):
-    # View shader blocks keep the artist's main-light override in members 87/93.
-    for prefix in re.findall(r"static const float4 (\w+)_m93 = .*?;", source):
-        if re.search(r"static const float4 " + prefix + r"_m87 =", source):
-            source = re.sub(r"static const float4 " + prefix + r"_m87 = .*?;",
-                            "#define {}_m87 SourceMainLightRadiance()".format(prefix), source)
-            source = re.sub(r"static const float4 " + prefix + r"_m93 = .*?;",
-                            "#define {}_m93 SourceMainLightDirection()".format(prefix), source)
-    return source
-
-
-def remove_unused_buffers(source, wrapper):
-    removed = []
-    for alias, name in re.findall(r"#define (\w+) (DataBinding\w+)\s*\n", source):
-        if len(re.findall(r"\b" + re.escape(alias) + r"\b", source)) != 1:
-            continue
-        source = re.sub(r"#define " + re.escape(alias) + " " + re.escape(name) + r"\s*\n", "", source)
-        wrapper = re.sub(r"ByteAddressBuffer " + re.escape(name) + r";\s*\n", "", wrapper)
-        removed.append(name)
-    return source, wrapper, removed
-
-
-def connect_program(source, wrapper, rig):
-    """Adapt a newly imported program; keep project coordinates out of engine code."""
-    converted, has_lights = connect_shader(source)
-    converted = connect_main_light(converted)
-    if converted == source:
-        return source, wrapper, [], False
-    converted, wrapper, removed = remove_unused_buffers(converted, wrapper)
-    include = next((line for line in wrapper.splitlines() if 'SourceBridge/SceneInputs.hlsli' in line), None)
-    if not include:
-        raise ValueError('Missing live scene bridge')
-    transform = np.array(rig['sourceWorldFromProject'])
-    if transform.shape != (4, 4) or not np.isfinite(transform).all():
-        raise ValueError('Expected a finite project-to-source light transform')
-    matrix = '#define SOURCE_LIGHT_FROM_WORLD float4x4(' + ', '.join('{:.12g}'.format(value) for value in transform.flat) + ')\n'
-    for role, macro, default in [('character', 'SOURCE_CHARACTER_LIGHT_SLOT', 0), ('physical', 'SOURCE_PHYSICAL_LIGHT_SLOT', 1)]:
-        slot = rig.get('directionalLightSlots', {}).get(role, default)
-        if not isinstance(slot, int) or isinstance(slot, bool) or slot < 0:
-            raise ValueError('Expected a nonnegative directional light slot')
-        matrix += '#define ' + macro + ' ' + str(slot) + 'u\n'
-    light_include = include.replace('SceneInputs.hlsli', 'SceneLights.hlsli')
-    wrapper = matrix + wrapper.replace(include, include + '\n' + light_include)
-    return converted, wrapper, removed, has_lights
 
 
 def extract_lights(source, basis):
@@ -135,9 +43,10 @@ def extract_lights(source, basis):
         model = struct.unpack('<I', struct.pack('<f', record[3, 3]))[0]
         if model >= len(models):
             raise ValueError("Unsupported source light response")
-        component["shading"] = {"model": models[model], "diffuseScale": float(record[3, 2]),
-            "specularScale": float(record[3, 1]), "threshold": float(record[4, 0]), "albedoBlend": float(record[4, 1]),
-            "materialMask": bool(record[4, 2]), "normalInfluence": float(record[4, 3])}
+        component["diffuseScale"] = float(record[3, 2])
+        component["specularScale"] = float(record[3, 1])
+        component["parameters"] = {"model": model, "threshold": float(record[4, 0]), "albedoBlend": float(record[4, 1]),
+            "materialMask": int(bool(record[4, 2])), "normalInfluence": float(record[4, 3])}
         spot = kind == 0
         rotation = [0, 0, 0]
         if spot or record[2, 2] > 0:
@@ -155,7 +64,7 @@ def extract_lights(source, basis):
         elif record[2, 2] > 0:
             component["sourceLength"] = float(record[2, 2])
             # A capsule point light's local +Z is its source axis, not an emission cone.
-            # Preserve it in the ordinary entity transform used by World::UpdateScene.
+            # Preserve it in the ordinary entity transform used by World::SyncScene.
             rotation = [math.degrees(math.asin(float(np.clip(-direction[1], -1, 1)))),
                         math.degrees(math.atan2(float(direction[0]), float(direction[2]))), 0]
         entities.append({"name": "{} {:02d}".format("Portrait spot" if spot else "Portrait point", index + 1), "visible": True,
@@ -196,90 +105,25 @@ def extract_directional_lights(source, basis):
         'name': 'Environment sun', 'visible': True,
         'transform': {'position': [0, 0, 0], 'rotationDegrees': [0, 0, 0], 'scale': [1, 1, 1]},
         'directionalLight': {'direction': sun_direction.tolist(), 'color': color.tolist(), 'intensity': float(intensity),
-                             'castsShadow': False, 'shading': {'diffuseScale': float(physical[3][3] / intensity)}}}
+                             'castsShadow': False, 'diffuseScale': float(physical[3][3] / intensity)}}
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("project", type=Path)
-    parser.add_argument("--scene", required=True, type=Path)
-    parser.add_argument("--record", required=True, type=Path)
-    parser.add_argument("--source", required=True, type=Path)
-    parser.add_argument("--backup", required=True, type=Path)
+    parser.add_argument('--record', required=True, type=Path)
+    parser.add_argument('--source', required=True, type=Path)
+    parser.add_argument('--output', required=True, type=Path)
     args = parser.parse_args()
-    content = args.project.resolve().parent / "Content"
-    scene_file = content / args.scene
-    scene = read_json(scene_file)
+    output = work_directory(args.output)
     source = args.source.read_text(encoding='utf-8')
-    basis = np.array(read_json(args.record)["basis"])
+    basis = np.array(read_json(args.record)['basis'])
     lights, transform = extract_lights(source, basis)
-    artist, physical = extract_directional_lights(source, basis)
-    args.backup.mkdir(parents=True, exist_ok=True)
-    converted, changes = [], []
-    matrix = "#define SOURCE_LIGHT_FROM_WORLD float4x4(" + ", ".join("{:.12g}".format(value) for value in transform.flat) + ")\n"
-    for wrapper in sorted(content.rglob('*.hlsl')):
-        text = wrapper.read_text(encoding='utf-8-sig')
-        generated = wrapper.parent / 'Generated' / (wrapper.stem + '.hlsli')
-        if not generated.exists():
-            continue
-        old = generated.read_text(encoding='utf-8')
-        updated, has_lights = connect_shader(old)
-        updated = connect_main_light(updated)
-        if updated == old:
-            continue
-        updated, text, removed = remove_unused_buffers(updated, text)
-        include = next((line for line in text.splitlines() if 'SourceBridge/SceneInputs.hlsli' in line), None)
-        if not include:
-            raise ValueError("Missing live scene bridge for " + str(wrapper))
-        light_include = include.replace('SceneInputs.hlsli', 'SceneLights.hlsli')
-        text = matrix + text.replace(include, include + '\n' + light_include)
-        changes.append((wrapper, text, generated, updated))
-        converted.append({"shader": wrapper.relative_to(content).as_posix(), "localLights": has_lights, "removedParameters": removed})
-    # Validate every source before making any project changes.
-    for wrapper, text, generated, updated in changes:
-        for file in (wrapper, generated):
-            backup = args.backup / file.relative_to(content)
-            backup.parent.mkdir(parents=True, exist_ok=True)
-            backup.write_bytes(file.read_bytes())
-        generated.write_text(updated, encoding='utf-8')
-        wrapper.write_text(text, encoding='utf-8')
-    removed_by_shader = {item['shader']: item['removedParameters'] for item in converted}
-    for model in content.rglob('*.gltf'):
-        document = read_json(model)
-        changed = False
-        for material in document.get('materials', []):
-            extras = material.get('extras', {})
-            key = (model.parent / extras.get('mikuShader', '')).resolve().relative_to(content).as_posix()
-            parameters = extras.get('mikuSurface', {}).get('parameters', {})
-            for name in removed_by_shader.get(key, []):
-                if name in parameters:
-                    del parameters[name]
-                    changed = True
-        if changed:
-            backup = args.backup / model.relative_to(content)
-            backup.parent.mkdir(parents=True, exist_ok=True)
-            backup.write_bytes(model.read_bytes())
-            model.write_text(json.dumps(document, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
-    (args.backup / 'scene.json').write_bytes(scene_file.read_bytes())
-    # Replace the former illustrative fill light without renumbering cameras or parent references.
-    fill = next(index for index, entity in enumerate(scene['entities']) if entity.get('name') == 'Soft fill')
-    scene['entities'][fill] = lights[0]
-    scene['entities'].extend(lights[1:])
-    key = next(entity['directionalLight'] for entity in scene['entities'] if 'directionalLight' in entity)
-    direction = basis[:3, :3] @ np.array(artist['direction'])
-    direction /= np.linalg.norm(direction)
-    key.update({**artist, 'direction': direction.tolist()})
-    scene['entities'].append(physical)
-    if 'shadowProjection' in scene.get('renderSettings', {}):
-        scene['renderSettings']['shadowProjection']['referenceDirection'] = direction.tolist()
-    for field in ('postProcess', 'shadingMask', 'lighting'):
-        for name in removed_by_shader.get(scene.get('renderSettings', {}).get(field + 'Shader', ''), []):
-            scene['renderSettings'].get(field + 'Parameters', {}).pop(name, None)
-    scene_file.write_text(json.dumps(scene, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
-    report = {"shaders": converted, "localLights": lights, "sourceWorldFromProject": transform.tolist(),
-              "mainLight": artist, "physicalLight": physical, "directionalLightSlots": {"character": 0, "physical": 1}}
-    (args.backup / 'report.json').write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding='utf-8')
-    print('Connected {} shaders; imported {} editable local lights'.format(len(converted), len(lights)))
+    key, sun = extract_directional_lights(source, basis)
+    direction = basis[:3, :3] @ np.array(key['direction'])
+    key['direction'] = (direction / np.linalg.norm(direction)).tolist()
+    report = {'worldFromProject': transform.tolist(), 'key': key, 'sun': sun, 'localLights': lights}
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
 
 
 if __name__ == '__main__':

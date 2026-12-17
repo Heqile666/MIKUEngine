@@ -192,12 +192,12 @@ namespace MIKU
             {
                 const cgltf_material& source = data.materials[i];
                 MeshSlot material;
-                if (!ReadMaterialExtras(source.extras, material, scene, directory, error)) { return false; }
                 material.renderState.doubleSided = source.double_sided != 0;
                 material.name = source.name ? source.name : "Material " + std::to_string(i + 1);
                 if (source.alpha_mode == cgltf_alpha_mode_mask) { material.renderState.alphaMode = SurfaceBlendMode::Mask; }
                 if (source.alpha_mode == cgltf_alpha_mode_blend) { material.renderState.alphaMode = SurfaceBlendMode::Blend; }
                 material.renderState.alphaCutoff = source.alpha_cutoff;
+                if (!ReadMaterialExtras(source.extras, material, scene, directory, error)) { return false; }
                 const cgltf_pbr_metallic_roughness& pbr = source.pbr_metallic_roughness;
                 if (source.has_pbr_metallic_roughness) { material.baseColorFactor = glm::make_vec4(pbr.base_color_factor); }
                 if (!std::isfinite(material.renderState.alphaCutoff) || !glm::all(glm::isfinite(material.baseColorFactor)))
@@ -375,8 +375,13 @@ namespace MIKU
             for (cgltf_size i = 0; i < primitive.attributes_count; ++i)
             {
                 const auto& attribute = primitive.attributes[i];
-                if (!attribute.name || attribute.name[0] != '_') { continue; }
-                const std::string name(attribute.name + 1);
+                // Keep the fixed vertex format small. Materials can request additional
+                // UV sets by their glTF semantic, including on mirrored sections.
+                const bool extraUV = attribute.type == cgltf_attribute_type_texcoord && attribute.index >= 2;
+                if (!attribute.name || (!extraUV && attribute.name[0] != '_')) { continue; }
+                const std::string name(extraUV ? attribute.name : attribute.name + 1);
+                if (extraUV && (!attribute.data || attribute.data->type != cgltf_type_vec2))
+                { return error.Fail("Invalid glTF texture coordinate: " + name); }
                 if (name == "MIKU_SDEF_C" || name == "MIKU_SDEF_R0" || name == "MIKU_SDEF_R1") { continue; }
                 if (name.empty() || !attribute.data || attributes.count(name) ||
                     attribute.data->type < cgltf_type_scalar || attribute.data->type > cgltf_type_vec4)

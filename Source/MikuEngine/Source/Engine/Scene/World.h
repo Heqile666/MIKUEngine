@@ -132,6 +132,9 @@ namespace MIKU
             std::uint64_t lastSeen = 0, poseRevision = 0;
             bool visible = false;
             uint64 poseBuffer = 0;
+            double sampledParticleTime = 0.0;
+            bool gpuEmitter = false;
+            std::vector<uint64> sortedGroups, particleGroups;
         };
         using PrimitiveMap = std::map<SceneEntity, PrimitiveRegistration>;
 
@@ -186,17 +189,19 @@ namespace MIKU
         };
         void UpdatePostProcessVolumes();
         SceneUpdateBatch CollectSceneUpdates();
+        void CollectParticleUpdates(SceneUpdateBatch& updates);
         void CollectPrimitiveUpdate(SceneUpdateBatch& updates, SceneEntity entity, PrimitiveRegistration& registration,
                                     const MeshAsset& asset, const MeshComponent& mesh, const glm::mat4& localToWorld,
                                     bool visible, PosedMesh* pose);
         void BuildMeshBatches(PrimitiveSceneProxy& proxy, const MeshAsset& asset, const MeshComponent& mesh,
-                              const PosedMesh* pose) const;
+                              const PosedMesh* pose, bool allowGpuParticles = true) const;
         void ClearPrimitives();
 
         std::string name;
         std::filesystem::path animationCacheDirectory;
         Level persistentLevel;
         SceneAssets sceneAssets;
+        double worldTimeSeconds = 0.0;
         std::uint64_t collectionIndex = 0;
         bool renderResourcesDirty = true;
         std::unordered_map<SceneEntity, SceneNode> sceneNodes;

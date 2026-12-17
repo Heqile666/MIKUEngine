@@ -63,14 +63,14 @@ namespace MIKU
     struct ShaderProgramCode
     {
         std::filesystem::path vertex;
-        PixelShaderCode primary, depthNormals, shadowDepth, colorGrading;
+        PixelShaderCode primary, depthNormals, shadowDepth, customDepth, colorGrading, localExposure, screenFog, lightWrapSetup, lightWrapComposite;
     };
 
     struct ShaderResource : ResourceVersion
     {
         ShaderTarget target = ShaderTarget::Surface;
         ShaderLayout layout;
-        std::shared_ptr<const CompiledShader> vertex, primary, depthNormals, shadowDepth, colorGrading;
+        std::shared_ptr<const CompiledShader> vertex, primary, depthNormals, shadowDepth, customDepth, colorGrading, localExposure, screenFog, lightWrapSetup, lightWrapComposite;
     };
 
     struct SurfaceBinding : ResourceVersion

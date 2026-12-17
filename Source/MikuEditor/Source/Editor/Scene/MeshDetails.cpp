@@ -467,9 +467,19 @@ namespace MIKU::Inspector
         }
         if (group.Shows("Cast shadows") && !mesh.isSky)
         {
-            Property("Cast shadows", "Include this mesh in the shadow maps of lights that cast shadows.");
-            bool castsShadow = mesh.castsShadow;
+            const bool billboard = group.targets.size() == 1 && mesh.particleEmitter && mesh.particleEmitter->faceCamera;
+            Property("Cast shadows", billboard ? "Camera-facing particles do not cast shadows." :
+                "Include this mesh in the shadow maps of lights that cast shadows.");
+            bool castsShadow = !billboard && mesh.castsShadow;
+            ImGui::BeginDisabled(billboard);
             if (ImGui::Checkbox("##MeshShadows", &castsShadow)) { group.Set(&MeshComponent::castsShadow, castsShadow); }
+            ImGui::EndDisabled();
+        }
+        if (group.Shows("Shadow only") && !mesh.isSky)
+        {
+            Property("Shadow only", "Hide this mesh from the camera and retain its configured shadow casts.");
+            bool only = mesh.shadowOnly;
+            if (ImGui::Checkbox("##MeshShadowOnly", &only)) { group.Set(&MeshComponent::shadowOnly, only); }
         }
         if (group.Shows("Mesh tint"))
         {
@@ -482,12 +492,15 @@ namespace MIKU::Inspector
                 ImGui::EndPopup();
             }
         }
-        const bool searchingInstances = !group.filter.empty() && Matches("Instances", group.filter);
-        if (group.targets.size() == 1 && group.Shows("Instances") && (!mesh.instances.empty() || searchingInstances))
+        const bool searchingInstances = !group.filter.empty() &&
+            (Matches("Instances", group.filter) || Matches("Particle emitter", group.filter));
+        if (group.targets.size() == 1 && (searchingInstances || (group.Shows("Instances") &&
+            (!mesh.instances.empty() || mesh.particleEmitter))))
         {
             Property("Instances", "Copies share the same mesh, shader bindings and skeletal pose.");
             const size_t count = mesh.InstanceCount();
-            const std::string label = "Edit " + std::to_string(count) + (count == 1 ? " instance" : " instances");
+            const std::string label = mesh.particleEmitter ? "Edit particle emitter" :
+                "Edit " + std::to_string(count) + (count == 1 ? " instance" : " instances");
             openInstances = ImGui::SmallButton((label + "###EditInstances").c_str());
             if (count > 1 && std::all_of(mesh.instances.begin() + 1, mesh.instances.end(), [&](const MeshInstance& item)
                 { return item.transform == mesh.instances.front().transform; }))

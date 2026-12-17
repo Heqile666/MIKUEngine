@@ -5,7 +5,7 @@
 
 namespace MIKU
 {
-    enum class MeshPass { Base, Translucent, ShadowDepth, DepthNormals };
+    enum class MeshPass { Base, Translucent, ShadowDepth, CustomDepth, DepthNormals, SurfaceField, Distortion };
 
     struct MeshPassProcessor
     {
@@ -13,6 +13,10 @@ namespace MIKU
         SceneViewMode viewMode;
         bool depthPrimed;
         const SceneShadowProjection* shadow;
+        bool separateTranslucency = false;
+        bool directionalShadow = false;
+
+        static bool CanCastShadow(const MeshBatch& batch, SceneViewMode mode);
 
         MeshDrawCommand* Add(std::vector<MeshDrawCommand>& list, MeshPass pass, const MeshBatch& batch,
                  bool sky, bool mirrored, float distance, uint32 index) const;

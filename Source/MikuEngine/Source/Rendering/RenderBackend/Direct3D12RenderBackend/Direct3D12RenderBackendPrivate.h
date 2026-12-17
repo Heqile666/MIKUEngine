@@ -240,6 +240,7 @@ namespace MIKU
 		D3D12ShaderResourceView* shaderResourceView;
 		std::vector<D3D12RenderTargetView*> renderTargetViews;
 		D3D12DepthStencilView* depthStencilViews[4];
+		D3D12ShaderResourceView* stencilResourceView = nullptr;
 		std::vector<D3D12ShaderResourceView*> shaderResourceViews;
 		std::vector<D3D12UnorderedAccessView*> unorderedAccessViews;
 
@@ -1577,22 +1578,31 @@ namespace MIKU
 				}break;
 				}
 				
-				{
-					//创建资源描述符
-					texture->shaderResourceView = new D3D12ShaderResourceView();
-					//先临时分配一个资源描述符句柄
-					texture->shaderResourceView->descriptor = resourceDescriptorAllocator.Allocate();
-					device->CreateShaderResourceView(texture->GetID3D12Resource(), &srvDesc, texture->shaderResourceView->descriptor);
-					//获取bindless index
-					texture->shaderResourceView->bindlessIndex = AllocateResourceDescriptorIndex();
-					if (texture->shaderResourceView->bindlessIndex >= 0)
+				// Stencil lives in plane one of a packed depth-stencil surface.
+				auto createPlaneView = [&](const D3D12_SHADER_RESOURCE_VIEW_DESC& description) {
+					auto* view = new D3D12ShaderResourceView();
+					view->descriptor = resourceDescriptorAllocator.Allocate();
+					device->CreateShaderResourceView(texture->GetID3D12Resource(), &description, view->descriptor);
+					view->bindlessIndex = AllocateResourceDescriptorIndex();
+					if (view->bindlessIndex >= 0)
 					{
-						assert(texture->shaderResourceView->bindlessIndex < D3D12_RENDER_BACKEND_BINDLESS_MAX_NUM_RESOURCE_DESCRIPTORS);
-						D3D12_CPU_DESCRIPTOR_HANDLE rangeStart = resourceDescriptorHeap->cpuDescriptorHandle;
-						rangeStart.ptr += texture->shaderResourceView->bindlessIndex * device->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
-						//将获取的临时资源描述符句柄拷贝到bindless句柄中
-						device->CopyDescriptorsSimple(1, rangeStart, texture->shaderResourceView->descriptor, D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
+						assert(view->bindlessIndex < D3D12_RENDER_BACKEND_BINDLESS_MAX_NUM_RESOURCE_DESCRIPTORS);
+						auto dst = resourceDescriptorHeap->cpuDescriptorHandle;
+						dst.ptr += view->bindlessIndex * device->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
+						device->CopyDescriptorsSimple(1, dst, view->descriptor, D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
 					}
+					return view;
+				};
+				texture->shaderResourceView = createPlaneView(srvDesc);
+				if (desc->type == RenderBackendTextureType::Texture2D &&
+					(texture->format == DXGI_FORMAT_D32_FLOAT_S8X24_UINT || texture->format == DXGI_FORMAT_D24_UNORM_S8_UINT))
+				{
+					auto stencil = srvDesc;
+					stencil.Format = texture->format == DXGI_FORMAT_D32_FLOAT_S8X24_UINT ?
+						DXGI_FORMAT_X32_TYPELESS_G8X24_UINT : DXGI_FORMAT_X24_TYPELESS_G8_UINT;
+					if (texture->arraySize == 1) { stencil.Texture2D.PlaneSlice = 1; }
+					else { stencil.Texture2DArray.PlaneSlice = 1; }
+					texture->stencilResourceView = createPlaneView(stencil);
 				}
 
 				//给每个mipmap生成描述符
@@ -2357,6 +2367,7 @@ namespace MIKU
 		//RenderBackendTextureSRVHandle CreateTextureSRV(const RenderBackendTextureSRVDesc* desc, const char* name) override;
 		//RenderBackendTextureUAVHandle CreateTextureUAV(const RenderBackendTextureUAVDesc* desc, const char* name) override;
 		int32 GetTextureSRVBindlessResourceDescriptorIndex(RenderBackendTextureHandle srv) override;
+		int32 GetStencilSRVBindlessResourceDescriptorIndex(RenderBackendTextureHandle handle) override;
 		int32 GetTextureSRVBindlessResourceDescriptorIndex(RenderBackendTextureHandle srv, uint32 mipLevel) override;
 		int32 GetTextureUAVBindlessResourceDescriptorIndex(RenderBackendTextureHandle uav, uint32 mipLevel) override;
 		int32 GetBufferCBVBindlessResourceDescriptorIndex(RenderBackendBufferHandle uav) override;
@@ -2367,7 +2378,7 @@ namespace MIKU
 		void DestroySampler(RenderBackendSamplerHandle sampler) override;
 		RenderBackendShaderHandle CreateShader(const RenderBackendShaderDesc* desc, const char* name) override;
         bool ValidateGraphicsShaders(RenderBackendShaderHandle vertex, RenderBackendShaderHandle pixel,
-                                     RenderBackendTextureFormat color, RenderBackendTextureFormat depth) override;
+                                     std::initializer_list<RenderBackendTextureFormat> colors, RenderBackendTextureFormat depth) override;
 		void DestroyShader(RenderBackendShaderHandle shader) override;
 
 		RenderBackendTimingQueryHeapHandle CreateTimingQueryHeap(const RenderBackendTimingQueryHeapDesc* desc, const char* name) override;
@@ -2427,8 +2438,7 @@ namespace MIKU
 			: device(device)
 			, queueType(family)
 			, commandList(commandList)
-			, activeComputePipeline(nullptr)
-			, activeGraphicsPipeline(nullptr)
+			, activePipeline(nullptr)
 
 			, insideRenderPass(false) {}
 		virtual ~D3D12RenderBackendCommandListContext() = default;
@@ -2492,8 +2502,8 @@ namespace MIKU
 		D3D12CommandQueueType queueType;
 		D3D12CommandList* commandList;
 		D3D12RenderPass activeRenderPass;
-		ID3D12PipelineState* activeComputePipeline;
-		ID3D12PipelineState* activeGraphicsPipeline;
+		// SetPipelineState replaces the current pipeline for both draw and dispatch.
+		ID3D12PipelineState* activePipeline;
 
 		bool insideRenderPass;
 

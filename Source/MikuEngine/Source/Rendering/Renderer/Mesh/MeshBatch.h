@@ -14,6 +14,7 @@ namespace MIKU
 
         void BindInputs(const std::map<std::string, MeshAttributeStream>& attributes,
                         const ShaderParameterValues& primitive, const std::vector<const ShaderParameterValues*>& instances);
+        void UpdateInstanceVectors(const std::string& name, const std::vector<glm::vec4>& values);
         RenderGraphPersistentBuffer* Vertices() const
         { return deformation ? deformation->vertices : geometry->vertices; }
     };

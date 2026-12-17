@@ -17,5 +17,21 @@ VertexOutput BuildVertexOutput(uint vertexID, uint instanceID)
     float parity = determinant(localToWorld) < 0.0 ? -1.0 : 1.0;
     result.tangent = float4(tangent * rsqrt(max(dot(tangent, tangent), 1e-16)), vertex.tangent.w * parity);
     result.color = vertex.color;
+    // Both samples use the current vertex modifier (including silhouette expansion).
+    // Differencing the unmodified positions cancels the shared offset and camera jitter.
+    if (scenePass.velocityDrawsIndex != 0xffffffffu)
+    {
+        StructuredBuffer<uint2> ranges = ResourceDescriptorHeap[scenePass.velocityDrawsIndex];
+        StructuredBuffer<float4x4> previous = ResourceDescriptorHeap[scenePass.previousTransformsIndex];
+        uint2 range = ranges[bindings.drawIndex];
+        float3 local = vertex.position;
+        if (range.y != 0xffffffffu)
+        {
+            StructuredBuffer<float3> positions = ResourceDescriptorHeap[scenePass.previousPositionsIndex];
+            local = positions[range.y + vertexID];
+        }
+        float3 world = mul(previous[range.x + result.instanceID], float4(local, 1)).xyz;
+        result.previousClipDelta = mul(GetViewUniforms().worldToClip, float4(world - result.worldPosition, 0));
+    }
     return result;
 }

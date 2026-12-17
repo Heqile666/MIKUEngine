@@ -67,7 +67,7 @@ namespace MIKU
             // MeshSurface.hlsli supplies these bindings through the shared mesh root signature.
             if ((binding.Type == D3D_SIT_CBUFFER && name == "bindings" && binding.BindPoint == 999 && binding.Space == 0) ||
                 (binding.Type == D3D_SIT_SAMPLER && binding.Space == 0 && binding.BindCount == 1 &&
-                 binding.BindPoint >= 100 && binding.BindPoint <= 110)) { continue; }
+                 binding.BindPoint >= 100 && binding.BindPoint <= 113)) { continue; }
             const ShaderParameter* texture = layout.Find(name);
             if (texture && binding.BindCount == 1)
             {

@@ -61,10 +61,16 @@ namespace MIKU
             {
                 if (binding.access == RenderGraphParameters::Access::ReadOnlyDepth)
                 { ReadTexture(binding.texture, RenderBackendResourceState::DepthStencilReadOnly); }
-                else if (binding.access == RenderGraphParameters::Access::SRV)
+                else if (binding.access == RenderGraphParameters::Access::SRV ||
+                         binding.access == RenderGraphParameters::Access::StencilSRV)
                 {
                     if (binding.texture) { ReadTexture(binding.texture, RenderBackendResourceState::ShaderResource); }
                     else { ReadBuffer(binding.buffer, RenderBackendResourceState::ShaderResource); }
+                }
+                else if (binding.access == RenderGraphParameters::Access::ReadWriteUAV)
+                {
+                    if (binding.texture) { ReadWriteTexture(binding.texture, RenderBackendResourceState::UnorderedAccess); }
+                    else { ReadWriteBuffer(binding.buffer, RenderBackendResourceState::UnorderedAccess); }
                 }
                 else
                 {

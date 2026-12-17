@@ -26,6 +26,8 @@ namespace MIKU
     {
         struct Transform { PrimitiveId id; glm::mat4 localToWorld; };
         struct Visibility { PrimitiveId id; bool visible; };
+        struct InstanceUpdate { PrimitiveId id; InstanceFrame frame; };
+        struct EmitterTime { PrimitiveId id; double cycles; };
         struct DynamicData
         {
             PrimitiveId id;
@@ -36,13 +38,15 @@ namespace MIKU
         std::vector<PrimitiveSceneInfo> addedOrChanged;
         std::vector<Transform> transforms;
         std::vector<Visibility> visibility;
+        std::vector<InstanceUpdate> instanceUpdates;
+        std::vector<EmitterTime> emitterTimes;
         std::vector<DynamicData> dynamicData;
         std::optional<std::vector<LightSceneProxy>> lights;
         std::optional<SceneEnvironmentProxy> environment;
         bool IsEmpty() const
         {
             return removed.empty() && addedOrChanged.empty() && transforms.empty() && visibility.empty() &&
-                   dynamicData.empty() && !lights && !environment;
+                   dynamicData.empty() && instanceUpdates.empty() && emitterTimes.empty() && !lights && !environment;
         }
     };
 

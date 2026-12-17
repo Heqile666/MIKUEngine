@@ -15,10 +15,10 @@
 
 ## 一次视图绘制
 
-1. `World::Load` 已将静态顶点上传到持久缓冲。绘制前，`World::UpdateScene()` 将 ECS 的可见性、实体变换、网格 Section 和方向光同步到 RenderScene。每个网格实体拥有一个代理，各实例共享源资产的 GPU 资源。导入 glTF 的基础颜色因子与纹理一起传给网格。
+1. `SceneAssets` 经 `RenderResources` 共享静态顶点的持久缓冲。绘制前，`World::SyncScene()` 将 ECS 的可见性、实体变换、网格 Section 和方向光同步到 Scene。Scene 为每个网格实例持有一个代理，各实例共享源资产的 GPU 资源。导入 glTF 的基础颜色因子与纹理一起传给网格。
 2. `SceneRenderer::Render` 导入显示纹理、顶点缓冲及材质纹理，组装逐绘制的变换，并创建 SceneColor、SceneDepth。ViewProjection 和实体变换共同决定裁剪空间位置，法线使用对应的法线矩阵。
-3. BasePass 清理颜色与深度附件，按 Section 读取结构化顶点缓冲、基础颜色、视图灯光以及当前实例 Shader 声明的色阶或球面贴图。Lit 视图为每条绘制命令选择该实例的像素着色器。Shader 通过 `firstVertex + SV_VertexID` 寻址顶点，使用 bindless 描述符访问资源。CPU 和 HLSL 的数据布局共同定义在 `Source/MikuEngine/Shaders/SceneDrawData.h`。
-4. OutputToDisplay 将 SceneColor 复制到离屏显示目标。图按 Pass 声明顺序插入屏障并执行，RenderSystem 提交命令。编辑器将结果用于交互视口、纯场景截图或交换链复制。
+3. BasePass 清理颜色与深度附件，按 Section 读取结构化顶点缓冲、基础颜色、视图灯光以及当前实例 Shader 声明的色阶或球面贴图。Lit 视图为每条绘制命令选择该实例的像素着色器。Shader 通过 `firstVertex + SV_VertexID` 寻址顶点，使用 bindless 描述符访问资源。CPU 和 HLSL 的数据布局共同定义在 `Source/MikuEngine/Shaders/Shared/SceneDrawData.h`。
+4. OutputToDisplay 将 SceneColor 复制到离屏显示目标。图按资源版本裁剪无用 Pass，为存活 Pass 分配资源并回填参数，再按声明顺序插入屏障并执行，Renderer 提交命令。编辑器将结果用于交互视口、纯场景截图或交换链复制。
 5. `--capture` 读回场景，`--capture-ui` 读回编辑器工作区。GPU 读回用于截图和验证。正常帧在 Present 后登记队列完成值。
 
 SceneColor 使用 RGBA8，SceneDepth 使用 D32。基础颜色纹理按 sRGB 读取，着色器处理方向光、环境项及输出编码。渲染的是静态场景，glTF 的完整金属度/粗糙度着色和骨骼动画尚未接入。
@@ -33,7 +33,7 @@ SceneColor 使用 RGBA8，SceneDepth 使用 D32。基础颜色纹理按 sRGB 读
 
 ## 输入资产和验证
 
-`ProjectDescriptor` 找到启动场景。示例描述文件在 `Projects/HatsuneMiku/HatsuneMiku.project`，启动场景相对其内容目录为 `Scenes/Miku.scene`，网格组件引用 `Characters/BreathYou/BreathYou.gltf`。导入器根据扩展名分发到 cgltf 的 glTF/GLB 路径或 ufbx 的 FBX 清单路径。外部贴图与嵌入图像在 CPU 端解码，材质无图像时使用白色纹理。
+`ProjectDescriptor` 找到启动场景。示例描述文件在 `Projects/HatsuneMiku/HatsuneMiku.project`，启动场景相对其内容目录为 `Scenes/BreathYou.map`，网格组件引用 `Characters/BreathYou/BreathYou-Skeletal.gltf`。导入器根据扩展名分发到 cgltf 的 glTF/GLB 路径或 ufbx 的 FBX 清单路径。外部贴图与嵌入图像在 CPU 端解码，材质无图像时使用白色纹理。
 
 | 测试目标 | 实际检查 |
 | --- | --- |

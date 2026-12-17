@@ -1,0 +1,219 @@
+{
+  "asset": {
+    "version": "2.0",
+    "generator": "MIKUEngine"
+  },
+  "scene": 0,
+  "scenes": [
+    {
+      "nodes": [
+        0
+      ]
+    }
+  ],
+  "nodes": [
+    {
+      "name": "灰姑娘备用链条",
+      "mesh": 0
+    }
+  ],
+  "meshes": [
+    {
+      "name": "CinderellaChainReserve",
+      "primitives": [
+        {
+          "attributes": {
+            "POSITION": 0,
+            "NORMAL": 1,
+            "TEXCOORD_0": 2,
+            "TEXCOORD_1": 3,
+            "TEXCOORD_2": 4,
+            "_CAPTURE_COLOR": 5,
+            "TANGENT": 6
+          },
+          "indices": 7,
+          "material": 0,
+          "mode": 4
+        }
+      ]
+    }
+  ],
+  "materials": [
+    {
+      "name": "ParkedChains",
+      "pbrMetallicRoughness": {
+        "baseColorFactor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "metallicFactor": 0.0,
+        "roughnessFactor": 0.75,
+        "baseColorTexture": {
+          "index": 0
+        }
+      },
+      "doubleSided": false,
+      "alphaMode": "OPAQUE",
+      "extras": {
+        "mikuShader": "Shaders/Gilding.hlsl",
+        "mikuSurface": {
+          "parameters": {
+            "BaseColorMap": "Textures/Chains_BaseColor.dds",
+            "NormalMap": "Textures/Chains_Normal.dds",
+            "SurfaceMasks": "Textures/Chains_SurfaceMasks.dds",
+            "HighlightMatCap": "Textures/Surface_HighlightMatCap.dds",
+            "MetalTint": [
+              0.53,
+              0.56,
+              0.59
+            ],
+            "SpecularStrength": 0.36,
+            "RampStrength": 0,
+            "EmberStrength": 0.74,
+            "RimStrength": 0.6,
+            "AmbientStrength": 0.5,
+            "DiffuseStrength": 0.47,
+            "ContourInfluence": 0.58
+          }
+        }
+      }
+    }
+  ],
+  "accessors": [
+    {
+      "bufferView": 0,
+      "componentType": 5126,
+      "type": "VEC3",
+      "count": 3048,
+      "min": [
+        -2.208108425140381,
+        -2.1832401752471924,
+        -0.06471482664346695
+      ],
+      "max": [
+        0.2772683799266815,
+        -2.143827438354492,
+        -0.031178303062915802
+      ]
+    },
+    {
+      "bufferView": 1,
+      "componentType": 5126,
+      "type": "VEC3",
+      "count": 3048
+    },
+    {
+      "bufferView": 2,
+      "componentType": 5126,
+      "type": "VEC2",
+      "count": 3048
+    },
+    {
+      "bufferView": 3,
+      "componentType": 5126,
+      "type": "VEC2",
+      "count": 3048
+    },
+    {
+      "bufferView": 4,
+      "componentType": 5126,
+      "type": "VEC2",
+      "count": 3048
+    },
+    {
+      "bufferView": 5,
+      "componentType": 5126,
+      "type": "VEC4",
+      "count": 3048
+    },
+    {
+      "bufferView": 6,
+      "componentType": 5126,
+      "type": "VEC4",
+      "count": 3048
+    },
+    {
+      "bufferView": 7,
+      "componentType": 5123,
+      "type": "SCALAR",
+      "count": 4998
+    }
+  ],
+  "bufferViews": [
+    {
+      "buffer": 0,
+      "byteOffset": 0,
+      "byteLength": 36576,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 36576,
+      "byteLength": 36576,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 73152,
+      "byteLength": 24384,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 97536,
+      "byteLength": 24384,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 121920,
+      "byteLength": 24384,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 146304,
+      "byteLength": 48768,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 195072,
+      "byteLength": 48768,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 243840,
+      "byteLength": 9996,
+      "target": 34963
+    }
+  ],
+  "buffers": [
+    {
+      "uri": "CinderellaChainReserve.bin",
+      "byteLength": 253836
+    }
+  ],
+  "samplers": [
+    {
+      "magFilter": 9729,
+      "minFilter": 9987,
+      "wrapS": 10497,
+      "wrapT": 10497
+    }
+  ],
+  "images": [
+    {
+      "uri": "Textures/Chains_BaseColor.png"
+    }
+  ],
+  "textures": [
+    {
+      "sampler": 0,
+      "source": 0
+    }
+  ]
+}

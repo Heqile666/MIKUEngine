@@ -97,29 +97,57 @@ namespace MIKU
         return result;
     }
 
+    bool MeshPassProcessor::CanCastShadow(const MeshBatch& batch, SceneViewMode mode)
+    {
+        const auto& state = batch.surface->renderState;
+        if (state.alphaMode != SurfaceBlendMode::Blend && state.depthPrepass.value_or(true)) { return true; }
+        // Implicit coverage clips eligible casters, it does not opt a translucent layer into casting.
+        const auto& program = batch.surface->parameters.shader;
+        return mode == SceneViewMode::Lit && program && program->shadowDepth && program->layout.hasShadowDepthEntry;
+    }
+
     MeshDrawCommand* MeshPassProcessor::Add(std::vector<MeshDrawCommand>& list, MeshPass pass, const MeshBatch& batch,
              bool sky, bool mirrored, float distance, uint32 index) const
     {
         const bool translucent = batch.surface->renderState.alphaMode == SurfaceBlendMode::Blend;
         const bool normals = pass == MeshPass::DepthNormals;
+        const bool receiver = pass == MeshPass::SurfaceField;
+        const bool distortion = pass == MeshPass::Distortion;
         const bool caster = pass == MeshPass::ShadowDepth;
-        const bool color = !normals && !caster;
+        const bool custom = pass == MeshPass::CustomDepth;
+        const bool color = !normals && !caster && !custom;
         const auto& state = batch.surface->renderState;
         const auto& program = batch.surface->parameters.shader;
         const bool lit = viewMode == SceneViewMode::Lit;
+        if (custom && !state.customDepth) { return nullptr; }
+        if (receiver && (!lit || !program || !program->depthNormals || !program->layout.hasDepthNormalsEntry)) { return nullptr; }
+        if (distortion && (!lit || !program || !program->primary)) { return nullptr; }
         const bool customShadow = lit && program && program->shadowDepth;
         if (normals && !state.depthPrepass.value_or(!translucent)) { return nullptr; }
-        // An implicit coverage shader clips eligible casters, it does not opt a translucent layer into shadow casting.
-        if (caster && (translucent || !state.depthPrepass.value_or(true)) &&
-            (!customShadow || !program->layout.hasShadowDepthEntry)) { return nullptr; }
+        if (caster && !CanCastShadow(batch, viewMode)) { return nullptr; }
 
         auto& draw = list.emplace_back();
         draw.vertexCount = batch.vertexCount;
         draw.drawIndex = index;
         draw.sortPriority = state.translucencySortPriority;
+        draw.sampleSceneColor = translucent && state.sampleSceneColor;
+        draw.independentTranslucency = translucent && !state.sampleSceneColor &&
+            !state.screenSpaceReflections && !state.surfaceContact;
         draw.viewDepth = distance;
-        if (caster) { draw.pixelShader = customShadow ? program->shadowDepth->GetHandle() : shaders.GetShader(ShaderID::DepthOnlyPS); }
-        else if (normals)
+        if (custom)
+        {
+            draw.sortPriority = state.customDepth->priority;
+            draw.sampleSceneColor = false;
+            const auto* entry = program ? program->customDepth.get() : nullptr;
+            if (!entry && program && program->layout.hasCoverage) { entry = program->shadowDepth.get(); }
+            draw.pixelShader = entry ? entry->GetHandle() : shaders.GetShader(ShaderID::DepthOnlyPS);
+        }
+        else if (caster)
+        {
+            if (directionalShadow && state.opaqueDirectionalShadow) { draw.pixelShader = shaders.GetShader(ShaderID::OpaqueShadowPS); }
+            else { draw.pixelShader = customShadow ? program->shadowDepth->GetHandle() : shaders.GetShader(ShaderID::DepthOnlyPS); }
+        }
+        else if (normals || receiver)
         {
             draw.pixelShader = program && program->depthNormals
                 ? program->depthNormals->GetHandle() : shaders.GetShader(ShaderID::DepthNormalsPS);
@@ -131,7 +159,8 @@ namespace MIKU
         if (caster && shadow) { raster.depthBiasConstantFactor = static_cast<float>(shadow->casterDepthBias); }
         raster.fillMode = viewMode == SceneViewMode::Wireframe ? RenderBackendRasterizationFillMode::Wireframe : RenderBackendRasterizationFillMode::Solid;
         raster.frontFaceCounterClockwise = !mirrored;
-        const bool twoSided = state.doubleSided || (caster && shadow && shadow->twoSidedCasters);
+        bool twoSided = custom ? state.customDepth->doubleSided : state.doubleSided || (caster && shadow && shadow->twoSidedCasters);
+        if (caster && directionalShadow) { twoSided = state.directionalShadowDoubleSided.value_or(twoSided); }
         raster.cullMode = twoSided ? RenderBackendRasterizationCullMode::None : RenderBackendRasterizationCullMode::Back;
 
         auto& blend = draw.pipeline.colorBlendState.targetBlends[0];
@@ -139,7 +168,18 @@ namespace MIKU
         blend.srcColorBlendFactor = RenderBackendBlendFactor::SrcAlpha;
         blend.dstColorBlendFactor = RenderBackendBlendFactor::OneMinusSrcAlpha;
         blend.dstAlphaBlendFactor = RenderBackendBlendFactor::OneMinusSrcAlpha;
+        // Separate translucency stores remaining background transmittance, starting at one.
+        // An explicit material blend still controls both color and alpha (e.g. additive lights).
+        if (color && state.afterDepthOfField && separateTranslucency)
+        { blend.srcAlphaBlendFactor = RenderBackendBlendFactor::Zero; }
         if (color && state.colorBlend) { blend = Convert(*state.colorBlend); }
+        if (receiver) { blend = {}; }
+        if (distortion)
+        {
+            blend = {};
+            blend.blendEnable = true;
+            blend.dstColorBlendFactor = blend.dstAlphaBlendFactor = RenderBackendBlendFactor::One;
+        }
         if (normals && !state.prepassNormalWrite) { blend.writeMask = RenderBackendColorComponentFlags::None; }
 
         auto& depth = draw.pipeline.depthStencilState;
@@ -147,8 +187,14 @@ namespace MIKU
         depth.depthWriteEnable = !sky && (!color || (!translucent && !depthPrimed));
         depth.depthCompareFunction = sky || (color && depthPrimed) ? SceneDepth::TestOrEqual : SceneDepth::Test;
         if (color && state.depthStencil) { depth = Convert(*state.depthStencil); }
+        if (receiver || distortion) { depth.depthWriteEnable = false; }
         if (normals && state.prepassDepthStencil) { depth = Convert(*state.prepassDepthStencil); }
         draw.stencilReference = state.stencilReference;
+        if (custom)
+        {
+            depth = Convert(state.customDepth->depthStencil);
+            draw.stencilReference = state.customDepth->stencilReference;
+        }
         if (normals && state.prepassStencilReference)
         {
             if (!state.prepassDepthStencil)

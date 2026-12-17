@@ -1,6 +1,6 @@
 #include "Engine/Animation/AnimationClip.h"
 #include "Engine/Animation/AnimationFrameGrid.h"
-#include "Engine/Scene/MeshSkinning.h"
+#include "Engine/Animation/MeshSkinning.h"
 #include "Foundation/IO/Sha256.h"
 #include <glm/gtc/matrix_transform.hpp>
 #include <cmath>

@@ -1,0 +1,11 @@
+{
+  "assetDirectory": "Environments/StudioBackdrop",
+  "shaderDomain": "PostProcess",
+  "shaderDirectory": "Shaders/PostProcess/DisplayTransform",
+  "sceneInputs": {
+    "ResourceId::63978": "SceneColor",
+    "ResourceId::83354": "Bloom",
+    "ResourceId::63981": "ColorGrading"
+  },
+  "sourceSpace": "SourceSpace.json"
+}

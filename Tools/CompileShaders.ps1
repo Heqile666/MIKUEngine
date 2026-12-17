@@ -34,7 +34,7 @@ if ($EditorBytecodeDirectory) {
 
 $registry = Join-Path $PSScriptRoot '../Source/MikuEngine/Source/Rendering/Shader/BuiltinShaders.inc'
 $declaration = '^MIKU_BUILTIN_SHADER\(\s*(?<id>\w+)\s*,\s*(?<stage>\w+)\s*,\s*"(?<source>[^"]+\.hlsl)"\s*,\s*(?<entry>\w+)\s*\)$'
-$profiles = @{ Vertex = 'vs_6_6'; Pixel = 'ps_6_6' }
+$profiles = @{ Vertex = 'vs_6_6'; Pixel = 'ps_6_6'; Compute = 'cs_6_6' }
 foreach ($line in Get-Content -LiteralPath $registry) {
     $line = $line.Trim()
     if (!$line -or $line.StartsWith('//')) { continue }

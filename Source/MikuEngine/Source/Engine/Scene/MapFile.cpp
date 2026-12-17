@@ -43,6 +43,51 @@ namespace MIKU
 
         Json WriteVector(const glm::vec3& value) { return {value.x, value.y, value.z}; }
 
+        bool ReadEmitter(const Json& data, ParticleEmitter& value)
+        {
+            if (!data.is_object()) { return false; }
+            const auto number = [&](const char* key, float& field) {
+                return !data.contains(key) || ReadFloat(data[key], field);
+            };
+            const auto vector = [&](const char* key, glm::vec3& field) {
+                return !data.contains(key) || ReadVector(data[key], field);
+            };
+            const auto integer = [&](const char* key, std::uint32_t& field) {
+                if (!data.contains(key)) { return true; }
+                if (!data[key].is_number_unsigned() || data[key].get<std::uint64_t>() > UINT32_MAX) { return false; }
+                field = data[key].get<std::uint32_t>();
+                return true;
+            };
+            if (data.contains("faceCamera"))
+            {
+                if (!data["faceCamera"].is_boolean()) { return false; }
+                value.faceCamera = data["faceCamera"].get<bool>();
+            }
+            if (data.contains("preserveParticleOrder"))
+            {
+                if (!data["preserveParticleOrder"].is_boolean()) { return false; }
+                value.preserveParticleOrder = data["preserveParticleOrder"].get<bool>();
+            }
+            return integer("particlesPerSource", value.particlesPerSource) && integer("seed", value.seed) &&
+                number("lifetime", value.lifetime) && number("playbackRate", value.playbackRate) && number("startTime", value.startTime) &&
+                vector("spawnExtent", value.spawnExtent) && vector("velocity", value.velocity) &&
+                vector("velocitySpread", value.velocitySpread) && vector("acceleration", value.acceleration) &&
+                number("startScale", value.startScale) && number("endScale", value.endScale) &&
+                number("spinDegreesPerSecond", value.spinDegreesPerSecond) && number("fadeIn", value.fadeIn) &&
+                number("fadeOut", value.fadeOut);
+        }
+
+        Json WriteEmitter(const ParticleEmitter& value)
+        {
+            return {{"particlesPerSource", value.particlesPerSource}, {"seed", value.seed}, {"faceCamera", value.faceCamera},
+                    {"preserveParticleOrder", value.preserveParticleOrder},
+                    {"lifetime", value.lifetime}, {"playbackRate", value.playbackRate}, {"startTime", value.startTime},
+                    {"spawnExtent", WriteVector(value.spawnExtent)}, {"velocity", WriteVector(value.velocity)},
+                    {"velocitySpread", WriteVector(value.velocitySpread)}, {"acceleration", WriteVector(value.acceleration)},
+                    {"startScale", value.startScale}, {"endScale", value.endScale},
+                    {"spinDegreesPerSecond", value.spinDegreesPerSecond}, {"fadeIn", value.fadeIn}, {"fadeOut", value.fadeOut}};
+        }
+
         bool ReadTransform(const Json& data, TransformComponent& transform)
         {
             return ReadVector(Field(data, "position"), transform.position) &&
@@ -247,6 +292,10 @@ namespace MIKU
             {
                 if (data.contains("shadowProjection")) { return false; }
             }
+            if constexpr (!std::is_same_v<Light, SpotLightComponent>)
+            {
+                if (data.contains("shadowBorderTexels")) { return false; }
+            }
             return ReadRenderSetting(data, "castsShadow", light.castsShadow) && ReadLightShadowSettings(data, light.shadow) &&
                    (!std::is_same_v<Light, PointLightComponent> || light.shadow.resolution <= 4096);
         }
@@ -296,10 +345,14 @@ namespace MIKU
                 if (!key || key->empty() || !IsValidAssetKey(*key)) { return "Expected a Content-relative mesh asset"; }
                 mesh.asset = *key;
                 if (!ReadMeshData(component, mesh)) { return "Invalid mesh inputs, occlusion capsules or instances"; }
+                if (component.contains("particleEmitter") &&
+                    (!ReadEmitter(component["particleEmitter"], mesh.particleEmitter.emplace()) ||
+                     !mesh.particleEmitter->IsValid(mesh.InstanceCount()))) { return "Invalid particle emitter"; }
                 if (component.contains("meshTint") && !ReadTint(component["meshTint"], mesh.meshTint))
                 { return "Invalid mesh tint"; }
                 for (const std::pair<const char*, bool*> flag : {std::pair<const char*, bool*>{"castsShadow", &mesh.castsShadow},
-                                                                {"isSky", &mesh.isSky}, {"includeInSceneBounds", &mesh.includeInSceneBounds}})
+                                                                {"isSky", &mesh.isSky}, {"shadowOnly", &mesh.shadowOnly},
+                                                                {"includeInSceneBounds", &mesh.includeInSceneBounds}})
                 {
                     if (!component.contains(flag.first)) { continue; }
                     if (!component[flag.first].is_boolean()) { return "Expected a boolean mesh rendering flag"; }
@@ -356,6 +409,11 @@ namespace MIKU
             {
                 const Json& component = data["camera"];
                 CameraComponent camera;
+                if (component.contains("infiniteFarPlane"))
+                {
+                    if (!component["infiniteFarPlane"].is_boolean()) { return "Invalid camera far plane mode"; }
+                    camera.infiniteFarPlane = component["infiniteFarPlane"].get<bool>();
+                }
                 if (component.contains("projectionOffset"))
                 {
                     const Json& offset = component["projectionOffset"];
@@ -416,8 +474,14 @@ namespace MIKU
                     {"sectionIndex", mesh->sectionIndex == StaticMeshComponent::AllSections ? Json("all") : Json(mesh->sectionIndex)}};
                 if (!mesh->castsShadow) { component["castsShadow"] = false; }
                 if (mesh->isSky) { component["isSky"] = true; }
+                if (mesh->shadowOnly) { component["shadowOnly"] = true; }
                 if (!mesh->includeInSceneBounds) { component["includeInSceneBounds"] = false; }
                 if (!WriteMeshData(*mesh, component)) { return "Invalid mesh inputs, occlusion capsules or instances"; }
+                if (mesh->particleEmitter)
+                {
+                    if (!mesh->particleEmitter->IsValid(mesh->InstanceCount())) { return "Invalid particle emitter"; }
+                    component["particleEmitter"] = WriteEmitter(*mesh->particleEmitter);
+                }
                 const glm::vec4& tint = mesh->meshTint;
                 if (!ValidTint(tint)) { return "Invalid mesh tint"; }
                 if (tint != glm::vec4(1)) { component["meshTint"] = {tint.r, tint.g, tint.b, tint.a}; }
@@ -456,6 +520,7 @@ namespace MIKU
                 if (!camera->HasValidProjection()) { return "Invalid camera projection"; }
                 data["camera"] = {{"verticalFovDegrees", camera->verticalFovDegrees}, {"nearClip", camera->nearClip},
                                   {"farClip", camera->farClip}};
+                if (camera->infiniteFarPlane) { data["camera"]["infiniteFarPlane"] = true; }
                 if (camera->projectionOffset != glm::vec2(0.0f))
                 { data["camera"]["projectionOffset"] = {camera->projectionOffset.x, camera->projectionOffset.y}; }
             }

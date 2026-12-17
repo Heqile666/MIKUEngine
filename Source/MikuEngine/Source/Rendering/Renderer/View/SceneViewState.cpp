@@ -29,6 +29,10 @@ namespace MIKU
         if (depthOfField.color) { pool.ReleaseTexture(depthOfField.color); }
         if (depthOfField.circleOfConfusion) { pool.ReleaseTexture(depthOfField.circleOfConfusion); }
         if (temporalAA.color) { pool.ReleaseTexture(temporalAA.color); }
+        if (temporalAA.confidence) { pool.ReleaseTexture(temporalAA.confidence); }
+        if (temporalAA.guide) { pool.ReleaseTexture(temporalAA.guide); }
+        if (motion.positions) { pool.ReleaseBuffer(motion.positions); }
+        motion = {};
         depthOfField = {};
         temporalAA = {};
         depthOfFieldPending = false;
@@ -42,7 +46,7 @@ namespace MIKU
         const PostProcessValues& settings = view.GetPostProcessSettings();
         const bool nextTemporalAA = settings.antiAliasing && settings.temporalAA.has_value();
         const bool nextDepthOfField = settings.farDepthOfField && settings.farDepthOfField->maxBlurRadius > 0;
-        // Without motion vectors, a changed camera starts fresh instead of reusing unrelated pixels.
+        // Object velocities use the same unjittered camera for both samples. A camera cut starts fresh.
         bool matchingView = scene == view.GetScene() && sceneGeneration == scene->GetGeneration() &&
             highPrecisionColor == view.GetScene()->GetEnvironment().HighPrecisionColor() &&
             viewMode == view.GetViewMode() && environment == view.environment &&
@@ -54,8 +58,7 @@ namespace MIKU
         if (nextTemporalAA)
         {
             const TemporalAASettings& next = *settings.temporalAA;
-            matchingView &= temporalSettings.historyWeight == next.historyWeight && temporalSettings.varianceGamma == next.varianceGamma &&
-                temporalSettings.depthThreshold == next.depthThreshold && temporalSettings.sampleCount == next.sampleCount;
+            matchingView &= temporalSettings == next;
             temporalSettings = next;
         }
         if (!matchingView) { Reset(); }
@@ -67,8 +70,8 @@ namespace MIKU
         environment = view.environment;
         depthOfFieldEnabled = nextDepthOfField;
         temporalAAEnabled = nextTemporalAA;
-        if (!nextTemporalAA || temporalSettings.sampleCount < 2 || temporalSettings.sampleCount > 32) { return glm::vec2(0); }
-        const std::uint32_t sample = frameIndex % temporalSettings.sampleCount + 1;
+        if (!nextTemporalAA || temporalSettings.sampleCount < 2 || temporalSettings.sampleCount > 64) { return glm::vec2(0); }
+        const std::uint32_t sample = GetSampleIndex() + 1;
         return {RadicalInverse(sample, 2) - 0.5f, RadicalInverse(sample, 3) - 0.5f};
     }
 
@@ -115,10 +118,18 @@ namespace MIKU
             if (depthOfField.circleOfConfusion) { pool.ReleaseTexture(depthOfField.circleOfConfusion); }
             depthOfField = {};
         }
+        if (!temporalAAPending || motion.sections.empty())
+        {
+            if (motion.positions) { pool.ReleaseBuffer(motion.positions); }
+            motion.positions = nullptr;
+            if (!temporalAAPending) { motion = {}; }
+        }
         if (temporalAAPending) { temporalAA.valid = temporalAA.color != nullptr; ++frameIndex; }
         else
         {
             if (temporalAA.color) { pool.ReleaseTexture(temporalAA.color); }
+            if (temporalAA.confidence) { pool.ReleaseTexture(temporalAA.confidence); }
+            if (temporalAA.guide) { pool.ReleaseTexture(temporalAA.guide); }
             temporalAA = {};
             frameIndex = 0;
         }

@@ -1,7 +1,7 @@
 {
   "asset": {
     "version": "2.0",
-    "generator": "MIKUEngine capture adapter / RenderDocBread"
+    "generator": "MIKUEngine"
   },
   "scene": 0,
   "scenes": [
@@ -42,15 +42,11 @@
         {
           "attributes": {
             "POSITION": 0,
-            "_CUSTOM0": 2
+            "NORMAL": 2
           },
           "indices": 1,
           "material": 0,
-          "mode": 4,
-          "extras": {
-            "event": 694,
-            "name": "StudioBackdrop"
-          }
+          "mode": 4
         }
       ]
     }
@@ -70,9 +66,9 @@
     },
     {
       "buffer": 0,
+      "target": 34962,
       "byteOffset": 1464,
-      "byteLength": 672,
-      "target": 34962
+      "byteLength": 504
     }
   ],
   "accessors": [
@@ -101,10 +97,10 @@
       "type": "SCALAR"
     },
     {
-      "bufferView": 2,
       "componentType": 5126,
       "count": 42,
-      "type": "VEC4"
+      "type": "VEC3",
+      "bufferView": 2
     }
   ],
   "materials": [
@@ -117,46 +113,19 @@
         "roughnessFactor": 1.0
       },
       "extras": {
-        "mikuShader": "../../Shaders/Environments/StudioBackdrop/StudioBackdrop.hlsl",
+        "mikuShader": "Shaders/StudioBackdrop.hlsl",
         "mikuSurface": {
           "parameters": {
-            "TextureBinding1_1": "SourceData/texture_71359.dds"
+            "BackdropMap": "SourceData/texture_71359.dds"
           }
         }
       }
     }
   ],
-  "images": [
-    {
-      "uri": "Textures/texture_165.png"
-    }
-  ],
-  "textures": [
-    {
-      "source": 0,
-      "sampler": 0
-    }
-  ],
-  "samplers": [
-    {
-      "magFilter": 9729,
-      "minFilter": 9729,
-      "wrapS": 10497,
-      "wrapT": 10497
-    }
-  ],
-  "extras": {
-    "captureSha256": "ba4f8b272aab5d6a26b098feecd3e15b0be7f9b988fd50e74f96219ba3309b9e",
-    "frame": 6532,
-    "pose": "captured static pose",
-    "limitations": [
-      "Background mesh, original source shader and cube texture."
-    ]
-  },
   "buffers": [
     {
       "uri": "StudioBackdrop.bin",
-      "byteLength": 2136
+      "byteLength": 1968
     }
   ]
 }

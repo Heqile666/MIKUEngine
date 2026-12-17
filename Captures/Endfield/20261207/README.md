@@ -9,13 +9,13 @@
 
 同名前缀的 `.png` 是捕获内的参考缩略图，`.replayed.png` 是此前离线 GPU 回放输出的 3840 × 2160 图像。`CaptureFiles.json` 与 `manifest.json` 保存文件大小和 SHA-256，`ReplayVerification.json` 及每帧的 `.replay.json` 保存此前的回放结果；文件路径已改为可迁移的相对路径。这些回放报告是已有证据，本次归档重新检查文件哈希，没有重新运行游戏或捕获。
 
-`manifest.json` 还列出研究场景使用的 100 份导入资源及其哈希。它们位于项目 Content，对应 Shader、场景和导入配方已经由代码提交维护。`Selections/` 保存各组资源导出的选择文件，绑定同一原始捕获的哈希；可重新生成 `Build/Exports/Endfield/` 中的资源包。
+`manifest.json` 还记录项目中角色和环境运行资源的哈希。`Selections/` 保存各组导出所需的绘制选择，`Conversion/` 保存离线适配规则及坐标变换。导出、绑定报告和着色器转换中间文件位于 `Build/`。编辑器只需项目运行资产，实体与渲染设置以 `Content/Scenes/Laevatein.map` 为准。
 
 ```powershell
 git lfs install
 git lfs pull
 git lfs fsck
-.\Build\Bin\Dist\MikuEditorLauncher.exe --project Projects/HatsuneMiku/HatsuneMiku.project --scene Scenes/Laevatein.scene
+.\Build\Bin\Dist\MikuEditorLauncher.exe --project Projects/HatsuneMiku/HatsuneMiku.project --map Scenes/Laevatein.map
 ```
 
 使用匹配的 RenderDocBread v1.46.145 离线回放。当前游戏人物是固定帧姿势导入的静态网格，归档不代表完整骨架、动画或原始游戏工程。[完整流程](../../../Docs/GraphicsCapture.md) · [角色渲染实现](../../../Docs/CharacterRendering.md)。

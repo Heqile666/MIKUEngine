@@ -442,6 +442,11 @@ namespace MIKU
         linearPointWrap.filter = RenderBackendTextureFilter::MinMagLinearMipPoint;
         RenderBackendSamplerDesc linearPointClamp = RenderBackendSamplerDesc::CreateLinearClamp(0.0f, -FLT_MAX, FLT_MAX, 1);
         linearPointClamp.filter = RenderBackendTextureFilter::MinMagLinearMipPoint;
+        RenderBackendSamplerDesc anisotropicWrap = RenderBackendSamplerDesc::CreateLinearWarp(0.0f, 0.0f, FLT_MAX, 4);
+        RenderBackendSamplerDesc anisotropicClamp = RenderBackendSamplerDesc::CreateLinearClamp(0.0f, 0.0f, FLT_MAX, 4);
+        anisotropicWrap.filter = anisotropicClamp.filter = RenderBackendTextureFilter::Anisotropic;
+        auto linearPointCylinder = linearPointClamp;
+        linearPointCylinder.addressModeU = linearPointWrap.addressModeU;
         const RenderBackendSamplerDesc samplerPresets[] = {
             RenderBackendSamplerDesc::CreatePointWarp(0.0f, -FLT_MAX, FLT_MAX, 1),
             RenderBackendSamplerDesc::CreatePointClamp(0.0f, -FLT_MAX, FLT_MAX, 1),
@@ -452,7 +457,7 @@ namespace MIKU
             RenderBackendSamplerDesc::CreateLinearMirror(0.0f, -FLT_MAX, FLT_MAX, 1),
             RenderBackendSamplerDesc::CreateComparisonLinearClamp(0.0f, -FLT_MAX, FLT_MAX, 0, RenderBackendCompareOp::Greater),
             RenderBackendSamplerDesc::CreateComparisonLinearClamp(0.0f, -FLT_MAX, FLT_MAX, 1, RenderBackendCompareOp::Less),
-            linearPointWrap, linearPointClamp
+            linearPointWrap, linearPointClamp, anisotropicWrap, anisotropicClamp, linearPointCylinder
         };
         D3D12_STATIC_SAMPLER_DESC staticSamplers[std::size(samplerPresets)]{};
         for (uint32 index = 0; index < std::size(samplerPresets); ++index)
@@ -496,8 +501,13 @@ namespace MIKU
             std::to_string(adapter->desc.SubSysId) + ":" + std::to_string(adapter->desc.Revision) + ":" +
             std::to_string(driverVersion.QuadPart) + ":" + std::to_string(backend->useDebugLayers) + ":" +
             std::to_string(backend->useGPUBasedValidation);
-        pipelineCache.Initialize(backend->pipelineCacheDirectory, cacheIdentity,
-                                serializedRootSignature->GetBufferPointer(), serializedRootSignature->GetBufferSize());
+        // Instrumented pipeline blobs can pass driver validation but produce
+        // different pixels outside the capture runtime (and vice versa).
+        if (!GetModuleHandleW(L"renderdoc.dll"))
+        {
+            pipelineCache.Initialize(backend->pipelineCacheDirectory, cacheIdentity,
+                                     serializedRootSignature->GetBufferPointer(), serializedRootSignature->GetBufferSize());
+        }
 
         D3D12MA::ALLOCATOR_DESC allocatorDesc = {};
 

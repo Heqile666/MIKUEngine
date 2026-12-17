@@ -1,0 +1,404 @@
+{
+  "asset": {
+    "version": "2.0",
+    "generator": "MIKUEngine"
+  },
+  "scene": 0,
+  "scenes": [
+    {
+      "nodes": [
+        0
+      ]
+    }
+  ],
+  "nodes": [
+    {
+      "name": "菲斯配件箱",
+      "mesh": 0
+    }
+  ],
+  "meshes": [
+    {
+      "name": "FeisiProps",
+      "primitives": [
+        {
+          "attributes": {
+            "POSITION": 0,
+            "NORMAL": 1,
+            "TEXCOORD_0": 2,
+            "TEXCOORD_1": 3,
+            "TEXCOORD_2": 4,
+            "_CAPTURE_COLOR": 5,
+            "TANGENT": 6
+          },
+          "indices": 7,
+          "material": 0,
+          "mode": 4
+        },
+        {
+          "attributes": {
+            "POSITION": 8,
+            "NORMAL": 9,
+            "TEXCOORD_0": 10,
+            "TEXCOORD_1": 11,
+            "TEXCOORD_2": 12,
+            "_CAPTURE_COLOR": 13,
+            "TANGENT": 14
+          },
+          "indices": 15,
+          "material": 1,
+          "mode": 4
+        }
+      ]
+    }
+  ],
+  "materials": [
+    {
+      "name": "Case",
+      "pbrMetallicRoughness": {
+        "baseColorFactor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "metallicFactor": 0.0,
+        "roughnessFactor": 0.75,
+        "baseColorTexture": {
+          "index": 0
+        }
+      },
+      "doubleSided": false,
+      "alphaMode": "MASK",
+      "alphaCutoff": 0.335,
+      "extras": {
+        "mikuShader": "../../Shaders/Surfaces/Portrait/Fabric.hlsl",
+        "mikuSurface": {
+          "parameters": {
+            "BaseColorMap": "Textures/Case_BaseColor.dds",
+            "NormalMap": "Textures/Case_Normal.dds",
+            "SurfaceMasks": "Textures/Case_SurfaceMasks.dds",
+            "HighlightMatCap": "Textures/Surface_HighlightMatCap.dds",
+            "SpecularStrength": 0.08,
+            "ReflectionStrength": 0.12,
+            "ShadeTint": [
+              0.67,
+              0.62,
+              0.71
+            ],
+            "AmbientStrength": 0.46,
+            "DiffuseStrength": 0.4,
+            "OcclusionStrength": 0.15,
+            "ContourInfluence": 0.59,
+            "CastBias": [
+              0.002613872056826949,
+              0.007841615937650204
+            ]
+          }
+        },
+        "mikuRenderState": {
+          "directionalShadowMask": 15,
+          "directionalShadowLayer": 2,
+          "opaqueDirectionalShadow": true
+        }
+      }
+    },
+    {
+      "name": "CaseAccessories",
+      "pbrMetallicRoughness": {
+        "baseColorFactor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "metallicFactor": 0.0,
+        "roughnessFactor": 0.75,
+        "baseColorTexture": {
+          "index": 1
+        }
+      },
+      "doubleSided": false,
+      "alphaMode": "MASK",
+      "alphaCutoff": 0.335,
+      "extras": {
+        "mikuShader": "../../Shaders/Surfaces/Portrait/Fabric.hlsl",
+        "mikuSurface": {
+          "parameters": {
+            "BaseColorMap": "Textures/CaseAccessories_BaseColor.dds",
+            "NormalMap": "Textures/CaseAccessories_Normal.dds",
+            "SurfaceMasks": "Textures/CaseAccessories_SurfaceMasks.dds",
+            "HighlightMatCap": "Textures/Surface_HighlightMatCap.dds",
+            "SpecularStrength": 0.08,
+            "ReflectionStrength": 0.12,
+            "ShadeTint": [
+              0.67,
+              0.62,
+              0.71
+            ],
+            "AmbientStrength": 0.46,
+            "DiffuseStrength": 0.4,
+            "OcclusionStrength": 0.15,
+            "ContourInfluence": 0.59,
+            "CastBias": [
+              0.002613872056826949,
+              0.007841615937650204
+            ]
+          }
+        },
+        "mikuRenderState": {
+          "directionalShadowMask": 15,
+          "castsDirectionalShadow": false
+        }
+      }
+    }
+  ],
+  "accessors": [
+    {
+      "bufferView": 0,
+      "componentType": 5126,
+      "type": "VEC3",
+      "count": 4893,
+      "min": [
+        -0.788467288017273,
+        0.9733684659004211,
+        -0.6961938738822937
+      ],
+      "max": [
+        -0.009029053151607513,
+        1.873942494392395,
+        -0.14845794439315796
+      ]
+    },
+    {
+      "bufferView": 1,
+      "componentType": 5126,
+      "type": "VEC3",
+      "count": 4893
+    },
+    {
+      "bufferView": 2,
+      "componentType": 5126,
+      "type": "VEC2",
+      "count": 4893
+    },
+    {
+      "bufferView": 3,
+      "componentType": 5126,
+      "type": "VEC2",
+      "count": 4893
+    },
+    {
+      "bufferView": 4,
+      "componentType": 5126,
+      "type": "VEC2",
+      "count": 4893
+    },
+    {
+      "bufferView": 5,
+      "componentType": 5126,
+      "type": "VEC4",
+      "count": 4893
+    },
+    {
+      "bufferView": 6,
+      "componentType": 5126,
+      "type": "VEC4",
+      "count": 4893
+    },
+    {
+      "bufferView": 7,
+      "componentType": 5123,
+      "type": "SCALAR",
+      "count": 12630
+    },
+    {
+      "bufferView": 8,
+      "componentType": 5126,
+      "type": "VEC3",
+      "count": 7692,
+      "min": [
+        -0.639089047908783,
+        1.1757384538650513,
+        -0.6837267875671387
+      ],
+      "max": [
+        -0.15635265409946442,
+        1.8776789903640747,
+        -0.36266908049583435
+      ]
+    },
+    {
+      "bufferView": 9,
+      "componentType": 5126,
+      "type": "VEC3",
+      "count": 7692
+    },
+    {
+      "bufferView": 10,
+      "componentType": 5126,
+      "type": "VEC2",
+      "count": 7692
+    },
+    {
+      "bufferView": 11,
+      "componentType": 5126,
+      "type": "VEC2",
+      "count": 7692
+    },
+    {
+      "bufferView": 12,
+      "componentType": 5126,
+      "type": "VEC2",
+      "count": 7692
+    },
+    {
+      "bufferView": 13,
+      "componentType": 5126,
+      "type": "VEC4",
+      "count": 7692
+    },
+    {
+      "bufferView": 14,
+      "componentType": 5126,
+      "type": "VEC4",
+      "count": 7692
+    },
+    {
+      "bufferView": 15,
+      "componentType": 5123,
+      "type": "SCALAR",
+      "count": 26082
+    }
+  ],
+  "bufferViews": [
+    {
+      "buffer": 0,
+      "byteOffset": 0,
+      "byteLength": 58716,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 58716,
+      "byteLength": 58716,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 117432,
+      "byteLength": 39144,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 156576,
+      "byteLength": 39144,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 195720,
+      "byteLength": 39144,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 234864,
+      "byteLength": 78288,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 313152,
+      "byteLength": 78288,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 391440,
+      "byteLength": 25260,
+      "target": 34963
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 416700,
+      "byteLength": 92304,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 509004,
+      "byteLength": 92304,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 601308,
+      "byteLength": 61536,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 662844,
+      "byteLength": 61536,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 724380,
+      "byteLength": 61536,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 785916,
+      "byteLength": 123072,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 908988,
+      "byteLength": 123072,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 1032060,
+      "byteLength": 52164,
+      "target": 34963
+    }
+  ],
+  "buffers": [
+    {
+      "uri": "FeisiProps.bin",
+      "byteLength": 1084224
+    }
+  ],
+  "samplers": [
+    {
+      "magFilter": 9729,
+      "minFilter": 9987,
+      "wrapS": 10497,
+      "wrapT": 10497
+    }
+  ],
+  "images": [
+    {
+      "uri": "Textures/Case_BaseColor.png"
+    },
+    {
+      "uri": "Textures/CaseAccessories_BaseColor.png"
+    }
+  ],
+  "textures": [
+    {
+      "sampler": 0,
+      "source": 0
+    },
+    {
+      "sampler": 0,
+      "source": 1
+    }
+  ]
+}

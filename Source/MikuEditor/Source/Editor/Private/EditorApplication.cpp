@@ -28,6 +28,7 @@
 #include <algorithm>
 #include <charconv>
 #include <chrono>
+#include <cmath>
 #include <future>
 #include <optional>
 #include <thread>
@@ -157,6 +158,7 @@ namespace MIKU
         if (engine || glfwInitialized) { return Log::Error("Editor is already initialized"); }
         uint32 framesInFlight = DefaultFramesInFlight;
         bool renderDocCapture = false;
+        std::optional<float> fixedFps;
         WindowCreateInfo launchWindow{};
         std::filesystem::path projectFile;
         std::filesystem::path inspectAsset;
@@ -180,6 +182,15 @@ namespace MIKU
                     (configuringFramesInFlight && count == 0))
                 { return Log::Error("Invalid frame count for " + option); }
             }
+            else if (option == "--fixed-fps")
+            {
+                float rate = 0.f;
+                const auto parsed = std::from_chars(value.data(), value.data() + value.size(), rate);
+                if (parsed.ec != std::errc() || parsed.ptr != value.data() + value.size() ||
+                    !(rate > 0.f) || !std::isfinite(rate) || !std::isnormal(1.f / rate))
+                { return Log::Error("Invalid frame rate for --fixed-fps"); }
+                fixedFps = rate;
+            }
             else if (option == "--width" || option == "--height")
             {
                 uint32& dimension = option == "--width" ? launchWindow.width : launchWindow.height;
@@ -197,6 +208,8 @@ namespace MIKU
             else if (option == "--inspect") { inspectAsset = std::filesystem::u8path(value); }
             else { return Log::Error("Unknown option: " + option); }
         }
+        if (fixedFps && !frameLimit) { return Log::Error("--fixed-fps requires a positive --frames count"); }
+        fixedDeltaSeconds = 1.f / fixedFps.value_or(60.f);
         std::error_code ec;
         for (std::filesystem::path* path : {&capturePath, &uiCapturePath})
         {
@@ -360,7 +373,7 @@ namespace MIKU
         const float elapsed = previousFrameTime == std::chrono::steady_clock::time_point{} ? 0.f :
             std::chrono::duration<float>(now - previousFrameTime).count();
         previousFrameTime = now;
-        const float deltaSeconds = frameLimit ? 1.f / 60.f : elapsed;
+        const float deltaSeconds = frameLimit ? fixedDeltaSeconds : elapsed;
         frameTimings.Begin();
         if (!engine->BeginFrame()) { return FrameResult::Failed; }
         frameTimings.Mark("Wait for frame / renderer tick");

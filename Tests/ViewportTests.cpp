@@ -22,7 +22,7 @@ static void CheckCameraWheel()
     EditorCamera camera;
     camera.FrameBounds({-1, -1, -1}, {1, 1, 1}, 800, 400);
     const EditorCamera initial = camera;
-    const SceneCameraPose portrait{{0, 2, 8}, {0, 0, -1}, {0, 1, 0}, 46.f, .2f, 80.f};
+    const SceneCameraPose portrait{{0, 2, 8}, {0, 0, -1}, {0, 1, 0}, 46.f, .2f, 80.f, {}, true};
     ImGuiIO& io = ImGui::GetIO();
     const auto wheel = [&](float delta, bool acceptInput = true, const SceneCameraPose* preset = nullptr)
     {
@@ -54,6 +54,7 @@ static void CheckCameraWheel()
     io.AddKeyEvent(ImGuiKey_W, true);
     CheckViewport(wheel(0, true, &portrait) && std::abs(portrait.position.z - camera.position.z - faster * io.DeltaTime) < 1.e-5f,
                   "Flying from a scene camera did not use the adjusted speed");
+    CheckViewport(camera.infiniteFarPlane, "Flying from a scene camera dropped the far plane mode");
     io.AddKeyEvent(ImGuiKey_W, false);
     wheel(0);
     camera.SetProjection(ViewportProjection::Front);

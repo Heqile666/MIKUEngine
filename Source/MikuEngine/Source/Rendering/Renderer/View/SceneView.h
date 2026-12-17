@@ -23,12 +23,14 @@ namespace MIKU
         float aspectRatio = 1.0f;
         float nearClippingPlane = 0.01f;
         float farClippingPlane = 100.0f;
+        bool infiniteFarPlane = false; // Perspective only. Orthographic projections keep a finite range.
         glm::vec2 projectionOffset{0.0f};
         uint32 displayWidth = 0;
         uint32 displayHeight = 0;
         RenderGraphPersistentTexture* displayTexture = nullptr;
         SceneViewState* viewState = nullptr;
         SceneViewEnvironment environment = SceneViewEnvironment::None;
+        float worldTimeSeconds = 0.f;
     };
 
     // Frozen by the view producer. The renderer never reads volume components or resolves project keys.
@@ -61,8 +63,14 @@ namespace MIKU
         const Scene* scene;
         uint32 displayWidth;
         uint32 displayHeight;
+        // The scene, depth and screen-space effects share the input grid.
+        // The temporal resolve and subsequent display passes use the output grid.
+        uint32 renderWidth = 0;
+        uint32 renderHeight = 0;
+        glm::vec2 sampleOffset{0};
         RenderGraphPersistentTexture* displayTexture;
         SceneViewEnvironment environment;
+        float worldTimeSeconds;
     private:
         friend class Renderer;
         void BeginRender();

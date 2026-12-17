@@ -112,8 +112,9 @@ namespace MIKU
     SceneViewFamily World::BuildViewFamily(std::initializer_list<SceneViewDescription> views) const
     {
         SceneViewFamily family(scene);
-        for (const auto& view : views)
+        for (SceneViewDescription view : views)
         {
+            view.worldTimeSeconds = static_cast<float>(worldTimeSeconds);
             const auto settings = ResolvePostProcess(view.cameraPosition);
             FinalPostProcessSettings finalSettings{settings, sceneAssets.BindPostProcess(settings)};
             if (!settings.postProcessShader.empty() && !finalSettings.displayTransform.shader)

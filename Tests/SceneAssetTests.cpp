@@ -1,11 +1,16 @@
+#include "Engine/AssetManagement/AssetFileExtensions.h"
+#include "Engine/AssetManagement/Importers/GltfRenderState.h"
 #include "Engine/MikuEngineModule.h"
 #include "Engine/AssetManagement/ImageDecoder.h"
-#include "Engine/Scene/MeshSkinning.h"
+#include "Engine/Animation/MeshSkinning.h"
+#include "Engine/Scene/SceneSettingsJson.h"
+#include "Engine/Scene/LightComponentJson.h"
 #include "Foundation/Mathematics/MathUtility.h"
 #include "mikupch.h"
 #include <fstream>
 #include <random>
 
+namespace fs = std::filesystem;
 bool CheckAnimationClip(const std::filesystem::path& scratch);
 
 #define CHECK(condition, message) do { if (!(condition)) { std::cerr << (message) << '\n'; return false; } } while (false)
@@ -24,6 +29,203 @@ static bool CheckWhiteTextureFallback()
     return true;
 }
 
+static bool CheckRenderSettings()
+{
+    using namespace MIKU;
+    SurfaceRenderState early;
+    early.alphaMode = SurfaceBlendMode::Blend;
+    CHECK(ReadSurfaceRenderState({{"beforeFog", true}, {"depthWrite", true}}, early) &&
+          early.beforeFog && early.depthStencil && early.depthStencil->depthWriteEnable, "Lost pre-fog depth write");
+    SurfaceRenderState mirror;
+    mirror.alphaMode = SurfaceBlendMode::Blend;
+    CHECK(ReadSurfaceRenderState({{"screenSpaceReflections", "hierarchical"}}, mirror) &&
+          mirror.screenSpaceReflections && mirror.hierarchicalReflections, "Lost hierarchical reflection mode");
+    CHECK(ReadSurfaceRenderState({{"screenSpaceReflections", true}}, mirror) &&
+          mirror.screenSpaceReflections && !mirror.hierarchicalReflections, "Legacy reflection mode changed");
+    CHECK(!ReadSurfaceRenderState({{"screenSpaceReflections", "other"}}, mirror), "Invalid reflection mode accepted");
+    SurfaceRenderState reflector;
+    reflector.alphaMode = SurfaceBlendMode::Blend;
+    CHECK(!ReadSurfaceRenderState({{"reflectTranslucency", true}}, reflector),
+          "Reflection color input enabled without a receiver");
+    CHECK(ReadSurfaceRenderState({{"screenSpaceReflections", "hierarchical"}, {"reflectTranslucency", true}}, reflector) &&
+          reflector.hierarchicalReflections && reflector.reflectTranslucency, "Lost translucent reflection scene");
+    CHECK(!ReadSurfaceRenderState({{"reflectTranslucency", 1}}, reflector), "Invalid reflection source flag accepted");
+    SurfaceRenderState opaque;
+    CHECK(!ReadSurfaceRenderState({{"beforeFog", true}}, opaque), "Opaque surface accepted a transparency stage");
+    CHECK(!ReadSurfaceRenderState({{"beforeFog", true}, {"afterDepthOfField", true}}, early),
+          "Accepted conflicting transparency stages");
+    SurfaceRenderState caster;
+    CHECK(!caster.opaqueDirectionalShadow &&
+          ReadSurfaceRenderState({{"opaqueDirectionalShadow", true}, {"directionalShadowLayer", 2}}, caster) &&
+          caster.opaqueDirectionalShadow && caster.directionalShadowLayer == 2 &&
+          !ReadSurfaceRenderState({{"opaqueDirectionalShadow", 1}}, caster), "Invalid directional shadow coverage");
+    CHECK(!caster.directionalShadowDoubleSided.has_value() &&
+          ReadSurfaceRenderState({{"directionalShadowDoubleSided", false}}, caster) &&
+          !caster.directionalShadowDoubleSided.value_or(true) &&
+          !ReadSurfaceRenderState({{"directionalShadowDoubleSided", "false"}}, caster), "Invalid caster sidedness");
+    SurfaceRenderState isolated;
+    CHECK(ReadSurfaceRenderState({{"isolatedLayer", true}, {"layerStencilMask", 32}, {"layerBase", true},
+                                  {"prepassPriority", -3}, {"layerPriority", 4}}, isolated) &&
+          isolated.isolatedLayer && isolated.layerBase && isolated.prepassPriority == -3 &&
+          isolated.layerPriority == 4 && isolated.layerStencilMask == 32, "Lost isolated surface settings");
+    SurfaceRenderState regular;
+    CHECK(!regular.isolatedLayer && regular.TranslucencySortGroup(false) != isolated.TranslucencySortGroup(false),
+          "Layer sorting leaked into regular surfaces");
+    for (const auto& invalid : {nlohmann::json{{"isolatedLayer", true}, {"layerStencilMask", 256}},
+                                nlohmann::json{{"layerBase", true}}, nlohmann::json{{"prepassPriority", 0.25}},
+                                nlohmann::json{{"isolatedLayer", true}, {"sampleSceneColor", true}}})
+    {
+        SurfaceRenderState state;
+        CHECK(!ReadSurfaceRenderState(invalid, state), "Invalid isolated surface settings accepted");
+    }
+    PostProcessSettings settings;
+    CHECK(!settings.UsesHdr(), "Default volume unexpectedly enabled HDR");
+    settings.exposure = 1.5f;
+    CHECK(settings.UsesHdr(), "An exposure-only volume skipped the post-processing stage");
+    settings.farDepthOfField.emplace();
+    settings.farDepthOfField->stabilizePackedHistory = true;
+    nlohmann::json data = WritePostProcessSettings(settings);
+    PostProcessSettings restored;
+    CHECK(ReadPostProcessSettings(data, restored) && !restored.temporalAA, "Unexpected temporal AA settings on load");
+    CHECK(restored.farDepthOfField && restored.farDepthOfField->stabilizePackedHistory,
+          "Packed depth-of-field history setting was lost on save");
+    CHECK(data.size() == 2 && !data.contains("toneMapping"), "Sparse post process mask was expanded");
+    PostProcessSettings explicitDefaults;
+    const nlohmann::json disabled = {{"bloomIntensity", 0.f}, {"farDepthOfField", nullptr}, {"toneMapping", false}};
+    CHECK(ReadPostProcessSettings(disabled, explicitDefaults) && WritePostProcessSettings(explicitDefaults) == disabled,
+          "An explicit zero, false or null override did not round-trip");
+    World layered("Layered volumes");
+    const auto lower = layered.SpawnActor("Base");
+    const auto upper = layered.SpawnActor("Overlay");
+    auto& low = *lower.AddComponent<PostProcessVolumeComponent>();
+    auto& high = *upper.AddComponent<PostProcessVolumeComponent>();
+    low.unbound = high.unbound = true;
+    low.blendWeight = 1.f;
+    high.blendWeight = .25f;
+    low.settings.toneMapping = true;
+    low.settings.bloomIntensity = .4f;
+    low.settings.postProcessShader = high.settings.postProcessShader = "Test.hlsl";
+    low.settings.postProcessParameters["Gain"].numbers[0] = 2.f;
+    low.settings.postProcessParameters["Tint"].numbers[0] = .3f;
+    high.settings.postProcessParameters["Gain"].numbers[0] = 6.f;
+    layered.SyncScene();
+    const auto blend = layered.ResolvePostProcess({});
+    CHECK(blend.toneMapping && blend.bloomIntensity == .4f && blend.postProcessParameters.at("Gain").numbers[0] == 3.f &&
+          blend.postProcessParameters.at("Tint").numbers[0] == .3f, "Same-program volume blend reset inherited values");
+    high.settings = explicitDefaults;
+    high.blendWeight = 1.f;
+    layered.SyncScene();
+    const auto off = layered.ResolvePostProcess({});
+    CHECK(!off.toneMapping && off.bloomIntensity == 0 && off.postProcessShader == "Test.hlsl",
+          "A zero override did not disable bloom or erased an unrelated shader");
+    WorldEnvironmentSettings world;
+    CHECK(!ReadWorldEnvironmentSettings(data, world) && !ReadWorldEnvironmentSettings({{"shadows", true}}, world),
+          "World settings accepted volume or light properties");
+    LightShadowSettings shadow;
+    shadow.projection.emplace();
+    shadow.priority = 7;
+    shadow.filterRadius = 7.5f;
+    shadow.projection->filterScale = {1.f, .5f};
+    shadow.projection->twoSidedCasters = true;
+    shadow.projection->casterDepthBias = -8;
+    shadow.projection->atlasExtent = {4096, 2048};
+    shadow.projection->regions.push_back({3, {-2, 1, 0}, {2, 4, 1}, 25.f, {2048, 0, 1024, 1024}});
+    shadow.projection->regions.push_back({31, {0, -1, 0}, {1, 1, 1}, -35.f, {3072, 0, 1024, 1024}});
+    data = nlohmann::json::object();
+    WriteLightShadowSettings(data, shadow);
+    LightShadowSettings loaded;
+    CHECK(ReadLightShadowSettings(data, loaded) && loaded == shadow, "Light projection was lost");
+    auto& crop = data["shadowProjection"]["regions"][1];
+    crop["layer"] = 3;
+    CHECK(!ReadLightShadowSettings(data, loaded), "Duplicate shadow layer was accepted");
+    crop["layer"] = 31;
+    crop["viewport"][0] = 3071;
+    CHECK(!ReadLightShadowSettings(data, loaded), "Overlapping directional shadow tiles were accepted");
+    crop["viewport"][0] = 3073;
+    CHECK(!ReadLightShadowSettings(data, loaded), "Shadow tile outside its atlas was accepted");
+    crop["viewport"][0] = 3072;
+    crop["size"][2] = 0;
+    CHECK(!ReadLightShadowSettings(data, loaded), "Empty shadow extent was accepted");
+    crop["size"][2] = 1;
+    CHECK(ReadLightShadowSettings(data, loaded) && loaded == shadow, "Recovered projection changed");
+    data["shadowProjection"]["casterDepthBias"] = 0.5;
+    CHECK(!ReadLightShadowSettings(data, loaded), "Non-integral caster bias was accepted");
+    return true;
+}
+
+static bool CheckParticleEmitter()
+{
+    using namespace MIKU;
+    ParticleEmitter emitter;
+    emitter.particlesPerSource = 4;
+    emitter.velocity = {1, 0, 0};
+    emitter.acceleration = {0, -2, 0};
+    emitter.spinDegreesPerSecond = 45;
+    emitter.endScale = .5f;
+    CHECK(emitter.IsValid(2) && !emitter.IsValid(ParticleEmitter::MaxParticles / 4 + 1), "Invalid particle count limits");
+    const auto sample = emitter.Sample(0.0, 0);
+    const float t = sample.state.x;
+    CHECK(t >= 0 && t < .5f && emitter.Sample(0.0, 3).state.y >= .75f &&
+          sample.offset == glm::vec3(t, -t * t, 0.f) && sample.rotationDegrees == 45.f * t &&
+          std::abs(sample.scale - (1.f - .5f * sample.state.y)) < 1.e-5f, "Particle motion or staggering changed");
+    CHECK(emitter.Sample(2.0, 0).state.w != sample.state.w && emitter.Sample(0.0, 0).state == sample.state,
+          "Respawn or reproducible sampling failed");
+    emitter.playbackRate = 0.f;
+    emitter.startTime = 1.f;
+    CHECK(emitter.Sample(17.0, 0).state == emitter.Sample(0.0, 0).state, "A stopped emitter advanced");
+    emitter.velocitySpread.z = -1;
+    CHECK(!emitter.IsValid(1), "Negative velocity spread accepted");
+
+    PrimitiveSceneProxy proxy;
+    proxy.cameraFacing = true;
+    proxy.instances.push_back(TransformComponent{{2, 0, 0}, {}, {2, 3, 1}}.GetRelativeTransform());
+    proxy.localToWorld = TransformComponent{{0, 1, 0}, {0, 90, 0}, {1, 1, 1}}.GetRelativeTransform();
+    const auto a = proxy.InstanceForView(0, glm::mat3(1.f));
+    const auto b = proxy.InstanceForView(0, glm::mat3(proxy.localToWorld));
+    CHECK(a[3] == b[3] && glm::length(glm::vec3(a[3]) - glm::vec3(0, 1, -2)) < 1.e-5f &&
+          std::abs(a[0].x - 2.f) < 1.e-5f && std::abs(b[0].z + 2.f) < 1.e-5f,
+          "View-facing instances lost their source transform or shared a camera");
+    return true;
+}
+
+static bool CheckPrimitiveRegistration()
+{
+    using namespace MIKU;
+    Scene scene;
+    CHECK(scene.GetLights().empty(), "A new scene created a light without a component");
+    SceneUpdateBatch add;
+    for (PrimitiveId id : {19u, 2u, 5u})
+    {
+        PrimitiveSceneInfo info{id, {}};
+        info.proxy.meshBatches.emplace_back();
+        add.addedOrChanged.push_back(std::move(info));
+    }
+    scene.ApplyUpdates(std::move(add));
+    const auto order = scene.GetPrimitives();
+    CHECK(order.size() == 3, "Incomplete registration");
+    const auto frame = scene.GetFrameResources();
+    SceneUpdateBatch move;
+    move.transforms.push_back({2, glm::mat4(2.f)});
+    scene.ApplyUpdates(std::move(move));
+    CHECK(scene.GetFrameResources() == frame && order[1]->localToWorld == glm::mat4(2.f),
+          "Transform update recreated resources or lost insertion order");
+    SceneUpdateBatch hide;
+    hide.visibility.push_back({2, false});
+    scene.ApplyUpdates(std::move(hide));
+    CHECK(scene.GetPrimitives().size() == 2 && scene.GetFrameResources() != frame, "Hidden mesh remained registered");
+    SceneUpdateBatch show;
+    show.visibility.push_back({2, true});
+    scene.ApplyUpdates(std::move(show));
+    CHECK(scene.GetPrimitives() == order, "Hiding and restoring a mesh reordered the scene");
+    SceneUpdateBatch remove;
+    remove.removed = {2, 2};
+    scene.ApplyUpdates(std::move(remove));
+    CHECK(scene.GetPrimitives().size() == 2 && scene.GetPrimitives().back() == order.back(), "Removing one proxy disturbed its neighbor");
+    scene.Reset();
+    CHECK(scene.GetPrimitives().empty() && scene.GetLights().empty(), "Reset retained scene data");
+    return true;
+}
+
 static bool CheckWorldWithoutGraphicsDevice()
 {
     using namespace MIKU;
@@ -38,8 +240,10 @@ static bool CheckWorldWithoutGraphicsDevice()
     DirectionalLightComponent& source = registry.Add<DirectionalLightComponent>(sun);
     source.color = {0.25f, 0.5f, 1.0f};
     source.intensity = 2.0f;
-    RenderScene& scene = world.UpdateScene();
-    const RenderDirectionalLight& light = scene.GetDirectionalLight();
+    const Scene& scene = world.SyncScene();
+    CHECK(scene.GetLights().size() == 1 && scene.GetLights().front().type == RenderLightType::Directional,
+          "CPU world did not publish exactly one sun");
+    const auto& light = scene.GetLights().front();
     SceneCameraPose pose{};
     CHECK(scene.GetPrimitives().empty() && light.color == source.color && light.intensity == source.intensity &&
           registry.TryGetActiveCamera(pose) && pose.position == glm::vec3(1, 2, 3) && pose.verticalFovDegrees == 50.0f,
@@ -53,7 +257,7 @@ static bool CheckWorldWithoutGraphicsDevice()
     glm::quat aim;
     CHECK(registry.AimWorldDirection(sun, source.LocalRay(), desired) &&
           registry.TryGetLightAimRotation(sun, aim) && glm::length(aim * glm::vec3(0, 0, 1) - desired) < .0001f &&
-          glm::length(glm::normalize(world.UpdateScene().GetDirectionalLight().direction) + desired) < .0001f &&
+          glm::length(glm::normalize(world.SyncScene().GetLights().front().direction) + desired) < .0001f &&
           source.direction == authored, "Sun rendering and local gizmo disagree after aiming under a scaled parent");
     CHECK(!registry.AimWorldDirection(sun, source.LocalRay(), glm::vec3(0)) &&
           !registry.AimWorldDirection(sun, source.LocalRay(), desired), "Zero or unchanged direction changed the transform");
@@ -64,7 +268,157 @@ static bool CheckWorldWithoutGraphicsDevice()
           "Spotlight forward axis does not follow its aim");
     CHECK(!registry.TryGetLightAimRotation(camera, aim), "Camera received a light aim gizmo");
     registry.DestroyEntity(sun);
-    CHECK(world.UpdateScene().GetDirectionalLight().intensity == 0.0f, "CPU world retained a deleted light");
+    CHECK(world.SyncScene().GetLights().size() == 1 && scene.GetLights().front().type == RenderLightType::Spot, "CPU world retained a deleted light");
+    return true;
+}
+
+static bool CheckPersistentLevel(const fs::path& directory)
+{
+    using namespace MIKU;
+    World world("Map test");
+    const Actor parent = world.SpawnActor("Rig");
+    const Actor child = world.SpawnActor("Camera");
+    parent.GetRootComponent()->position = {2, 0, 0};
+    child.GetRootComponent()->position = {0, 3, 0};
+    CHECK(child.AttachToActor(parent) && !parent.AttachToActor(child) &&
+          child.GetAttachParentActor().GetId() == parent.GetId() &&
+          glm::vec3(child.GetActorTransform()[3]) == glm::vec3(2, 3, 0), "Actor attachment or transform failed");
+    Actor expired;
+    {
+        World other("Preview");
+        expired = other.SpawnActor();
+        CHECK(!expired.AttachToActor(parent) && !world.DestroyActor(expired), "Cross-level actor reference accepted");
+    }
+    CHECK(!expired.IsValid() && !expired.GetRootComponent(), "Destroyed world left an accessible actor");
+    const Actor deleted = world.SpawnActor();
+    CHECK(world.DestroyActor(deleted) && world.SpawnActor().IsValid() && !deleted.IsValid() &&
+          !deleted.AddComponent<CameraComponent>(), "Recycled actor ID incorrectly revived a handle");
+    CHECK(child.AddComponent<CameraComponent>() && world.GetEntityRegistry().SetActiveCamera(child.GetId()), "Cannot set camera");
+    const Actor global = world.SpawnActor("Global");
+    auto& volume = *global.AddComponent<PostProcessVolumeComponent>();
+    volume.unbound = true;
+    volume.settings.exposure = 1.75f;
+    volume.settings.bloomIntensity = .35f;
+    const Actor environment = world.SpawnActor("Environment");
+    auto& settings = environment.AddComponent<WorldEnvironmentComponent>()->settings;
+    settings.worldToReference[3].x = 457.612345;
+    settings.sceneColor = SceneColorFormat::R11G11B10Float;
+    settings.separateTranslucency = true;
+    settings.additiveDistortion = true;
+    CHECK(world.GetEntityRegistry().GetActiveEnvironment() == environment.GetId(), "Environment was not selected");
+    const auto& scene = world.SyncScene();
+    CHECK(scene.GetEnvironment().separateTranslucency && scene.GetEnvironment().additiveDistortion,
+          "Environment lost translucency settings during sync");
+    const auto revision = scene.GetRevision();
+    const auto generation = scene.GetGeneration();
+    volume.settings.exposure = 2.f;
+    CHECK(world.GetScene().GetRevision() == revision && world.ResolvePostProcess({}).exposure == 1.75f,
+          "Reading the render scene performed an implicit sync");
+    world.SyncScene();
+    CHECK(scene.GetRevision() == revision && world.ResolvePostProcess({}).exposure == 2.f,
+          "Volume edit changed persistent render proxies or was not applied to the next view");
+
+    const Actor local = world.SpawnActor("Local");
+    local.GetRootComponent()->position = {3, 0, 0};
+    local.GetRootComponent()->rotationDegrees = {0, 0, 90};
+    local.GetRootComponent()->scale = {2, 1, 1};
+    auto& box = *local.AddComponent<PostProcessVolumeComponent>();
+    box.priority = 2;
+    box.halfExtent = {2, 1, 1};
+    box.blendRadius = 2;
+    box.settings.exposure = 4;
+    world.SyncScene();
+    CHECK(world.ResolvePostProcess({3, 3, 0}).exposure == 4 && world.ResolvePostProcess({4, 0, 0}).exposure == 4 &&
+          std::abs(world.ResolvePostProcess({3, 5, 0}).exposure - 3.f) < .001f &&
+          world.ResolvePostProcess({3, 7, 0}).exposure == 2, "Box transform or blend distance was ignored");
+    CHECK(world.ResolvePostProcess({3, 3, 0}).bloomIntensity == .35f, "Local exposure reset global bloom");
+    const auto stableRevision = scene.GetRevision();
+    CHECK(world.SyncScene().GetRevision() == stableRevision, "Stationary scene submitted redundant updates");
+    const auto backup = world.SpawnActor("Fallback");
+    backup.AddComponent<WorldEnvironmentComponent>()->settings.sceneColor = SceneColorFormat::RGBA16Float;
+    CHECK(world.SyncScene().GetEnvironment().sceneColor == SceneColorFormat::R11G11B10Float,
+          "Duplicating an environment replaced the active one");
+    environment.FindComponent<VisibilityComponent>()->visible = false;
+    CHECK(world.SyncScene().GetEnvironment().sceneColor == SceneColorFormat::RGBA16Float,
+          "A hidden environment still supplied the scene format");
+    CHECK(world.DestroyActor(backup) && !world.SyncScene().GetEnvironment().UsesHdr(),
+          "A removed environment retained its settings");
+    environment.FindComponent<VisibilityComponent>()->visible = true;
+    box.priority = -2;
+    world.SyncScene();
+    CHECK(world.ResolvePostProcess({3, 0, 0}).exposure == 2, "Priority did not override actor order");
+    box.priority = 2;
+    box.blendWeight = .25f;
+    world.SyncScene();
+    CHECK(world.ResolvePostProcess({3, 0, 0}).exposure == 2.5f, "Volume ignored blend weight");
+    box.enabled = false;
+    world.SyncScene();
+    CHECK(world.ResolvePostProcess({3, 0, 0}).exposure == 2, "Disabled volume affected camera");
+    box.enabled = true;
+    const Actor lights = world.SpawnActor("Lights");
+    auto& sun = *lights.AddComponent<DirectionalLightComponent>();
+    sun.castsShadow = false;
+    sun.shadow.projection.emplace();
+    CHECK(lights.AttachToActor(child), "Cannot parent the directional light");
+    parent.GetRootComponent()->position.x = 4;
+    CHECK(glm::vec3(world.SyncScene().GetLights().front().shadow.projection->matrix[3]) == glm::vec3(-4, -3, 0),
+          "Parent movement did not reach the light's local projection");
+    parent.GetRootComponent()->position.x = 2;
+    auto& point = *lights.AddComponent<PointLightComponent>();
+    point.castsShadow = true;
+    point.shadow.strength = .45f;
+    auto& spot = *lights.AddComponent<SpotLightComponent>();
+    spot.castsShadow = true;
+    spot.shadow.resolution = 1024;
+    SpotLightComponent invalidEmitter;
+    CHECK(!LightComponentJson::ReadLocalOptions({{"sourceTangent", {1, 2}}}, invalidEmitter) &&
+          !LightComponentJson::ReadLocalOptions({{"sourceTangent", {1, "y", 3}}}, invalidEmitter) &&
+          !LightComponentJson::ReadLocalOptions({{"softSourceRadius", -1}}, invalidEmitter),
+          "Invalid emitter shape accepted");
+    point.softSourceRadius = .5f;
+    spot.softSourceRadius = .02f;
+    spot.sourceTangent = {2, 1, 0};
+    spot.shadow.borderTexels = 512;
+    CHECK(!SaveMap(directory / "EmptyCone.map", world.GetEntityRegistry()), "Shadow border consumed the full cone");
+    spot.shadow.borderTexels = 4;
+    const fs::path file = directory / "Camera.map";
+    EntityRegistry loaded;
+    CHECK(SaveMap(file, world.GetEntityRegistry()) && LoadMap(file, loaded), "Cannot round-trip actor map");
+    CHECK(loaded.GetActiveEnvironment() != NullSceneEntity &&
+          loaded.GetRenderSettings().separateTranslucency && loaded.GetRenderSettings().additiveDistortion &&
+          loaded.GetRenderSettings().worldToReference[3].x == 457.612345, "Environment or lighting basis lost on map reload");
+    CHECK(!SaveMap(directory / "Camera.scene", loaded) && !SaveMap(directory / "Camera.mikuscene", loaded),
+          "Obsolete scene suffix accepted");
+    const SceneEntity cameraId = child.GetId();
+    CHECK(world.ReplacePersistentLevel(std::move(loaded)) && !child.IsValid() && !parent.IsValid() &&
+          scene.GetGeneration() != generation, "Map swap did not invalidate handles and history");
+    world.SyncScene();
+    const Actor restored = world.GetPersistentLevel().GetActor(world.GetWorldSettings().activeCamera);
+    CHECK(restored.IsValid() && restored.GetId() == cameraId && restored.FindComponent<CameraComponent>() &&
+          glm::vec3(restored.GetActorTransform()[3]) == glm::vec3(2, 3, 0) &&
+          world.ResolvePostProcess({}).exposure == 2.f, "Map lost components, attachments or world settings");
+    CHECK(scene.GetLights().front().shadow.projection &&
+          glm::vec3(scene.GetLights().front().shadow.projection->matrix[3]) == glm::vec3(-2, -3, 0),
+          "Relative shadow projection ignored the actor attachment");
+    const auto& renderLights = scene.GetLights();
+    CHECK(renderLights.size() == 3 && !renderLights[0].castsShadow && renderLights[0].shadow.projection &&
+          renderLights[1].castsShadow && renderLights[1].shadow.strength == .45f &&
+          renderLights[2].castsShadow && renderLights[2].shadow.resolution == 1024 && renderLights[2].shadow.borderTexels == 4 &&
+          world.ResolvePostProcess({3, 0, 0}).exposure == 2.5f, "Map lost light or volume settings");
+    CHECK(renderLights[1].softSourceRadius == .5f && renderLights[2].softSourceRadius == .02f &&
+          renderLights[2].sourceTangent == glm::vec3(2, 1, 0) &&
+          renderLights[2].GetSourceTangent() == glm::vec3(1, 0, 0), "Lost local emitter frame after round trip");
+    auto rotated = renderLights[2];
+    rotated.direction = {0, 0, -1};
+    rotated.sourceTangent = {0, 3, 1};
+    CHECK(glm::length(rotated.GetSourceTangent() - glm::vec3(0, 1, 0)) < 1e-5f &&
+          !(rotated == renderLights[2]), "Spotlight source axis did not follow its orientation");
+    rotated.sourceTangent = rotated.direction;
+    CHECK(glm::length(glm::cross(rotated.direction, rotated.GetSourceTangent())) > .9999f,
+          "Degenerate spotlight tangent lost the fallback orientation");
+    CHECK(restored.DetachFromActor() && !restored.GetAttachParentActor().IsValid() &&
+          restored.RemoveComponent<CameraComponent>() && world.GetWorldSettings().activeCamera == NullSceneEntity &&
+          !restored.RemoveComponent<TransformComponent>(), "Invalid root or active camera after component removal");
     return true;
 }
 
@@ -81,7 +435,7 @@ static bool CheckEntityRegistry()
     transform.position = {1.0f, 2.0f, 3.0f};
     transform.rotationDegrees.z = 90.0f;
     transform.scale.x = 2.0f;
-    const glm::vec3 point(transform.LocalToWorld() * glm::vec4(1, 0, 0, 1));
+    const glm::vec3 point(transform.GetRelativeTransform() * glm::vec4(1, 0, 0, 1));
     CHECK(glm::length(point - glm::vec3(1, 4, 3)) < 0.0001f, "Transform does not compose scale, rotation and translation");
     CHECK(!world.Remove<TransformComponent>(entity) && world.TryGet<VisibilityComponent>(entity)->visible,
           "Required entity components were lost");
@@ -113,7 +467,6 @@ static bool CheckEntityRegistry()
     return true;
 }
 
-namespace fs = std::filesystem;
 
 class TemporaryProjectDirectory
 {
@@ -168,7 +521,7 @@ static bool CheckShaderParameters(const fs::path& directory)
     const std::vector<ShaderParameter>& parameters = shader->layout.parameters;
     CHECK(parameters[0].defaultValue.numbers[0] == .5f && parameters[0].range && (*parameters[0].range)[1] == 1 &&
           parameters[1].defaultValue.numbers[1] == 2 && parameters[2].color &&
-          parameters[3].defaultValue.numbers[2] == .5f && parameters[4].defaultValue.texture == ShaderDefaultWhiteTexture,
+          parameters[3].defaultValue.numbers[2] == .5f && parameters[4].defaultValue.resourceKey == ShaderDefaultWhiteTexture,
           "Shader descriptor lost its defaults or editor hints");
     const char* invalid[] = {
         R"([{"name":"A","type":"float"},{"name":"A","type":"float4"}])",
@@ -205,32 +558,126 @@ static bool CheckShaderParameters(const fs::path& directory)
     CHECK(progress && mask && edge && surface->layout.Find("Unused") &&
           progress->defaultValue.numbers[0] == .125f && progress->displayName == "Dissolve amount" &&
           progress->range && (*progress->range)[0] == 0 && (*progress->range)[1] == 1 &&
-          mask->defaultValue.type == ShaderParameterType::Texture2D && mask->defaultValue.texture == ShaderDefaultWhiteTexture &&
+          mask->defaultValue.type == ShaderParameterType::Texture2D && mask->defaultValue.resourceKey == ShaderDefaultWhiteTexture &&
           edge->color && edge->defaultValue.type == ShaderParameterType::Float3 && edge->defaultValue.numbers[1] == .25f,
           "Standalone HLSL lost authoring metadata or the unused public parameter");
+    SurfaceRenderState imported;
+    imported.alphaMode = SurfaceBlendMode::Blend;
+    imported.depthPrepass = true;
+    imported.prepassStencilReference = 42;
+    CHECK(ResolveSurfaceState(imported, &surface->layout).prepassStencilReference == 42,
+          "Default shader did not inherit the custom slot state");
+    std::ofstream(standalone) << "// @domain Surface\n// @blend Masked\n// @twoSided false\n"
+        "float4 PSMain(VertexOutput input) : SV_Target { return 1; }\n";
+    const auto masked = ShaderAsset::Load(standalone, &error);
+    CHECK(masked && masked->layout.blendMode == SurfaceBlendMode::Mask && masked->layout.twoSided == false,
+          "Missing surface state directives: " + error);
+    const auto state = ResolveSurfaceState(imported, &masked->layout);
+    CHECK(!state.depthPrepass && !state.prepassStencilReference && !state.doubleSided && state.alphaMode == SurfaceBlendMode::Mask,
+          "An explicit surface preset inherited incompatible pass state");
+    for (const auto* header : {"// @blend Unknown", "// @blend Opaque\n// @blend Masked", "// @twoSided yes",
+                               "// @domain PostProcess\n// @blend Translucent", "// @domain ScreenPass\n// @pass SceneLighting\n// @twoSided true"})
+    {
+        std::ofstream(standalone) << header << "\nfloat4 PSMain(VertexOutput input) : SV_Target { return 1; }\n";
+        CHECK(!ShaderAsset::Load(standalone, &error) && !error.empty(), "Invalid surface metadata was accepted");
+    }
+    const auto shared = directory / "SharedParameters.hlsli";
+    std::ofstream(shared) << "Texture2D Albedo; // @group(\"Textures\") @default(baseColor)\n"
+                         << "Texture2D Detail; // @default(normal)\n";
+    std::ofstream(standalone) << "#include \"SharedParameters.hlsli\" // @parameters\n"
+                              << "float4 PSMain(VertexOutput p) : SV_Target { return 1; }\n";
+    const auto linked = ShaderAsset::Load(standalone, &error);
+    CHECK(linked && linked->standalone->parameterFiles.size() == 1 &&
+          linked->layout.parameters.size() == 2 && linked->layout.parameters[0].group == "Textures" &&
+          linked->layout.parameters[0].fallback == TextureFallback::BaseColor &&
+          linked->layout.parameters[1].fallback == TextureFallback::Normal, "Shared parameter metadata lost: " + error);
+    for (const auto* invalidField : {"float x; // @default(gray)", "TextureCube T; // @default(baseColor)",
+        "Texture2D T; // @default(missing)", "Texture2D T; // @default(normal) @default(black)",
+        "float x; // @group(3)", "float x; float x;", "#include \"SharedParameters.hlsli\""})
+    {
+        std::ofstream(shared) << invalidField;
+        CHECK(!ShaderAsset::Load(standalone, &error) && !error.empty(), "Invalid shared parameter block accepted");
+    }
     std::ofstream(standalone) << "float Progress;\nfloat3 Progress;\n"
                                  "float4 PSMain(VertexOutput input) : SV_Target { return 1; }\n";
     CHECK(!ShaderAsset::Load(standalone, &error) && !error.empty(), "Duplicate standalone HLSL parameters were accepted");
+    std::ofstream(standalone) << "// @vertexAttribute(\"WindWeight\")\nfloat Strength = 0.25;\n"
+        "float3 HitColor = float3(1,0,0); // @primitiveData @color\n"
+        "// @instanceData\nfloat2 Phase = float2(0.5,0.25); // @range(0, 1)\n"
+        "float Gain = 2;\nfloat4 PSMain(VertexOutput input) : SV_Target { return float4(HitColor * input.Strength, Phase.x); }";
+    const auto custom = ShaderAsset::Load(standalone, &error);
+    CHECK(custom && custom->standalone && custom->layout.parameters.size() == 1 && custom->layout.Find("Gain"),
+        "Mesh inputs leaked into the material layout: " + error);
+    // Bulk per-draw data is independent of vertex output register limits.
+    {
+        std::ofstream declarations(standalone);
+        for (int i = 0; i != 40; ++i) { declarations << "float4 PerDraw" << i << "; // @primitiveData\n"; }
+        declarations << "float4 PSMain(VertexOutput v) : SV_Target { return PerDraw39; }\n";
+    }
+    const auto many = ShaderAsset::Load(standalone, &error);
+    CHECK(many && !many->layout.inputs.HasVertexAttributes() && many->layout.inputs.headerBytes == 40 * 16,
+          "Primitive fields were limited by vertex interpolator capacity");
+    const auto& inputs = custom->layout.inputs;
+    CHECK(inputs.fields.size() == 3 && inputs.headerBytes == 16 && inputs.instanceStride == 8 &&
+          inputs.fields[0].attribute == "WindWeight" && inputs.fields[0].field.defaultValue.numbers[0] == .25f &&
+          inputs.fields[1].kind == MeshInputKind::PrimitiveData && inputs.fields[1].field.color &&
+          inputs.fields[2].kind == MeshInputKind::InstanceData && inputs.fields[2].field.range &&
+          inputs.fields[2].field.byteOffset == 0, "Inconsistent typed mesh input layout");
+    for (const auto* header : {"// @instanceData\nuint Index;\n", "// @primitiveData\nTexture2D Map;\n", "// @instanceData\nfloat MyField;\nfloat MyField;\n",
+            "// @domain PostProcess\n// @vertexAttribute\nfloat Weight;\n", "float x; // @instanceData @primitiveData\n",
+            "// @vertexAttribute(\"A\", positionFromOffset)\nfloat2 A;\n", "float uv; // @vertexAttribute\n",
+            "float x; // @vertexAttribute(0)\n", "// @vertexAttribute(\"\")\nfloat A;\n",
+            "// @domain Surface\n// @pass SceneLighting\n", "// @domain ScreenPass\n",
+            "// @domain ScreenPass\n// @pass Lighting\n", "// @domain PostProcess\n// @domain Surface\n",
+            "// @domain Surface\n// @lightParameters Params.hlsli\n", "float A; // @srgb\n"})
+    {
+        std::ofstream(standalone) << header << "float4 PSMain(VertexOutput input) : SV_Target { return 1; }\n";
+        CHECK(!ShaderAsset::Load(standalone, &error) && !error.empty(), "Invalid shader target or resource metadata accepted");
+    }
+    std::ofstream(standalone) << "// @domain ScreenPass\n// @pass ShadingMask\nfloat4 PSMain(VertexOutput p) : SV_Target { return 0; }";
+    CHECK(ReadShaderTarget(standalone) == ShaderTarget::ShadingMask, "Screen pass target lost");
+    std::ofstream(file) << R"({"version":2,"program":"toon"})";
+    CHECK(!ShaderAsset::Load(file, &error), "Retired shader alias accepted");
+    const auto lights = directory / "Params.hlsli";
+    ShaderParameterLayout fields;
+    std::ofstream(lights) << "struct LightParameters { uint tag; float a; };";
+    CHECK(LoadLightParameterLayout(lights, fields, &error) && fields.byteSize == 8 && fields.parameters[0].unsignedInteger &&
+          fields.parameters[1].byteOffset == 4, "Per-light HLSL layout is not tightly packed");
+    std::ofstream(lights) << "struct LightParameters { uint tag; float tag; };";
+    CHECK(!LoadLightParameterLayout(lights, fields, &error) && fields.byteSize == 8, "Invalid layout replaced a working version");
     return true;
 }
 
-static bool CheckSceneWorldFile(const fs::path& directory)
+static bool CheckMapFile(const fs::path& directory)
 {
     using namespace MIKU;
-    const fs::path file = directory / "scene.scene";
+    const fs::path file = directory / "scene.map";
     EntityRegistry source;
     const SceneEntity discarded = source.CreateEntity();
     const SceneEntity model = source.CreateEntity("Edited mesh");
     source.DestroyEntity(discarded);
     const SceneEntity camera = source.CreateEntity("Camera and light");
-    source.Add<StaticMeshComponent>(model).sectionIndex = 2;
-    source.TryGet<StaticMeshComponent>(model)->materialTint = {0.2f, 0.4f, 0.8f, 1};
+    source.Add<StaticMeshComponent>(model) = {2, "Models/Edited.glb"};
+    source.TryGet<StaticMeshComponent>(model)->meshTint = {0.2f, 0.4f, 0.8f, 1};
     MeshComponent& authored = *source.GetMesh(model);
-    authored.shaderParameters["Progress"] = {ShaderParameterType::Float, {0.35f}, {}};
-    authored.materialOverrides["Coat"].shaderParameters["Mask"] = {ShaderParameterType::Texture2D, {}, "Textures/Spots.png"};
-    authored.materialOverrides["Coat"].shaderParameters["Glow"] = {ShaderParameterType::Float3, {0.25f, 1.5f, -0.5f}, {}};
-    authored.materialOverrides["Coat"].textures[MeshTextureChannel::BaseColor] = "Textures/衣料.png";
-    authored.materialOverrides["Coat"].textures[MeshTextureChannel::ToonRamp] = "";
+    authored.shadowOnly = true;
+    authored.primitiveData["HitStrength"] = {ShaderParameterType::Float, {.7f}};
+    authored.occlusionCapsules.push_back({{1,2,3}, {4,5,6}, .11f, 2.f, .6f});
+    authored.occlusionCapsules.emplace_back();
+    authored.instances.resize(2);
+    authored.instances[1].transform = {{1, 2, 3}, {-20, 40, 90}, {-1, 2, 1}};
+    authored.instances[1].customData["Wind"] = {ShaderParameterType::Float2, {.1f, .8f}};
+    auto& emitter = authored.particleEmitter.emplace();
+    emitter.particlesPerSource = 7;
+    emitter.seed = 0xf1234567;
+    emitter.velocitySpread = {.3f, .5f, 0};
+    emitter.spinDegreesPerSecond = -15.f;
+    emitter.faceCamera = false;
+    authored.slotOverrides["Lining"].shaderParameters["Progress"] = {ShaderParameterType::Float, {0.35f}, {}};
+    authored.slotOverrides["Coat"].shaderParameters["Mask"] = {ShaderParameterType::Texture2D, {}, "Textures/Spots.png"};
+    authored.slotOverrides["Coat"].shaderParameters["Glow"] = {ShaderParameterType::Float3, {0.25f, 1.5f, -0.5f}, {}};
+    authored.slotOverrides["Coat"].baseColorTexture = "Textures/衣料.png";
+    authored.slotOverrides["Coat"].shaderParameters["ToonRamp"] = {ShaderParameterType::Texture2D, {}, "white"};
     source.Add<FolderComponent>(camera);
     CHECK(source.SetParent(model, camera), "Cannot attach a child to a later entity");
     source.Add<PointLightComponent>(camera).range = 14;
@@ -238,17 +685,27 @@ static bool CheckSceneWorldFile(const fs::path& directory)
     source.TryGet<VisibilityComponent>(model)->visible = false;
     *source.TryGet<TransformComponent>(model) = {{1, 2, 3}, {-12, 34, 56}, {2, 3, -1}};
     source.Add<CameraComponent>(camera) = {61, 0.2f, 200};
+    CHECK(!source.TryGet<CameraComponent>(camera)->infiniteFarPlane, "Existing perspective cameras should keep a finite far plane");
+    source.TryGet<CameraComponent>(camera)->infiniteFarPlane = true;
     source.Add<DirectionalLightComponent>(camera) = {{-1, 2, 3}, {1, 0.5f, 0.25f}, 2.0f};
     source.SetActiveCamera(camera);
     EntityRegistry loaded;
-    CHECK(SaveSceneWorld(file, source) && LoadSceneWorld(file, loaded, 3), "Scene round-trip failed");
+    CHECK(SaveMap(file, source) && LoadMap(file, loaded), "Scene round-trip failed");
     const std::vector<SceneEntity>& entities = loaded.GetEntities();
     const MeshComponent* restored = loaded.GetMesh(entities.front());
-    CHECK(restored && restored->shaderParameters == authored.shaderParameters &&
-          restored->materialOverrides.count("Coat") &&
-          restored->materialOverrides.at("Coat").shaderParameters == authored.materialOverrides.at("Coat").shaderParameters &&
-          restored->materialOverrides.at("Coat").textures == authored.materialOverrides.at("Coat").textures,
-          "Mesh and slot shader parameters or texture overrides did not survive scene reload");
+    CHECK(restored && restored->shadowOnly && restored->occlusionCapsules == authored.occlusionCapsules &&
+          restored->primitiveData == authored.primitiveData && restored->instances == authored.instances &&
+          restored->slotOverrides == authored.slotOverrides && restored->particleEmitter == authored.particleEmitter,
+        "Primitive data, instances or slot overrides did not survive scene reload");
+    emitter.lifetime = 0.f;
+    CHECK(!SaveMap(file, source), "An invalid particle lifetime was saved");
+    authored.particleEmitter.reset();
+    authored.occlusionCapsules[0].radius = -1.f;
+    CHECK(!SaveMap(file, source), "A negative capsule radius was saved");
+    authored.occlusionCapsules.clear();
+    authored.instances[0].customData["Bad"] = {ShaderParameterType::Texture2D, {}, "white"};
+    CHECK(!SaveMap(file, source), "Per-instance data accepted a material texture");
+    authored.instances[0].customData.clear();
     CHECK(entities.size() == 2 && loaded.GetActiveCamera() == entities[1] &&
           loaded.TryGet<NameComponent>(entities[0])->name == "Edited mesh" &&
           loaded.TryGet<NameComponent>(entities[1])->name == "Camera and light", "Entity order, names or camera binding changed");
@@ -259,111 +716,111 @@ static bool CheckSceneWorldFile(const fs::path& directory)
           "Mesh components did not round-trip");
     CHECK(loaded.GetParent(entities[0]) == entities[1] && loaded.TryGet<FolderComponent>(entities[1]) &&
           loaded.TryGet<PointLightComponent>(entities[1])->range == 14 && loaded.TryGet<SpotLightComponent>(entities[0])->angleDegrees == 24 &&
-          loaded.TryGet<StaticMeshComponent>(entities[0])->materialTint == glm::vec4(0.2f, 0.4f, 0.8f, 1),
+          loaded.TryGet<StaticMeshComponent>(entities[0])->meshTint == glm::vec4(0.2f, 0.4f, 0.8f, 1),
           "Hierarchy, light parameters or instance material tint changed after reopening");
     const CameraComponent& lens = *loaded.TryGet<CameraComponent>(entities[1]);
     const DirectionalLightComponent& light = *loaded.TryGet<DirectionalLightComponent>(entities[1]);
+    SceneCameraPose savedPose{};
+    CHECK(lens.infiniteFarPlane && loaded.TryGetActiveCamera(savedPose) && savedPose.infiniteFarPlane,
+          "Camera infinite far plane setting was lost");
     CHECK(lens.verticalFovDegrees == 61.0f && lens.nearClip == 0.2f && lens.farClip == 200.0f &&
           light.direction == glm::vec3(-1, 2, 3) && light.color == glm::vec3(1, 0.5f, 0.25f) &&
           light.intensity == 2.0f && !loaded.TryGet<StaticMeshComponent>(entities[1]), "Camera or light edit was lost");
 
     source.SetActiveCamera(NullSceneEntity);
     source.TryGet<NameComponent>(model)->name = "Second revision";
-    CHECK(SaveSceneWorld(file, source) && LoadSceneWorld(file, loaded, 3), "Cannot read the second revision");
+    CHECK(SaveMap(file, source) && LoadMap(file, loaded), "Cannot read the second revision");
     CHECK(loaded.GetActiveCamera() == NullSceneEntity &&
           loaded.TryGet<NameComponent>(loaded.GetEntities().front())->name == "Second revision", "Scene replacement was not saved");
     source.TryGet<CameraComponent>(camera)->nearClip = -1.0f;
     std::string error;
-    CHECK(!SaveSceneWorld(file, source, {}, &error) && !error.empty(), "Invalid edits were accepted");
+    CHECK(!SaveMap(file, source, &error) && !error.empty(), "Invalid edits were accepted");
     EntityRegistry preserved;
-    CHECK(LoadSceneWorld(file, preserved, 3) && preserved.GetEntities().size() == 2 &&
+    CHECK(LoadMap(file, preserved) && preserved.GetEntities().size() == 2 &&
           preserved.TryGet<NameComponent>(preserved.GetEntities().front())->name == "Second revision",
           "Invalid edits damaged the previous save");
-    CHECK(!LoadSceneWorld(file, loaded, 2, &error) && !error.empty() && loaded.GetEntities().size() == 2,
-          "Invalid section reference was accepted");
+    CHECK(loaded.GetMesh(loaded.GetEntities().front())->asset == "Models/Edited.glb", "Map lost its mesh key");
 
     for (const char* invalid : {R"({"version":3,"entities":[],"activeCamera":null})",
+                                R"({"version":2,"entities":[],"activeCamera":null})",
+                                R"({"version":4,"persistentLevel":{"worldSettings":{"activeCamera":0},"actors":[]}})",
+                                R"({"version":4,"persistentLevel":{"worldSettings":{"activeCamera":null},"actors":[{}]}})",
                                 R"({"version":1,"entities":[],"activeCamera":0})", "{ damaged"})
     {
         std::ofstream(file) << invalid;
-        CHECK(!LoadSceneWorld(file, loaded, 3, &error) && !error.empty() && loaded.GetEntities().size() == 2, "Broken scene replaced the current world");
+        CHECK(!LoadMap(file, loaded, &error) && !error.empty() && loaded.GetEntities().size() == 2, "Broken scene replaced the current world");
     }
     const fs::path existing = directory / "existing-directory";
     fs::create_directory(existing);
-    CHECK(!SaveSceneWorld(existing, loaded, {}, &error) && !error.empty() && fs::is_directory(existing), "Failed replacement changed the destination");
+    CHECK(!SaveMap(existing, loaded, &error) && !error.empty() && fs::is_directory(existing), "Failed replacement changed the destination");
     for (const fs::directory_entry& entry : fs::directory_iterator(directory))
     { CHECK(entry.path().extension() != ".tmp", "Failed scene replacement left a temporary file"); }
 
-    std::ofstream(file) << R"({"version":1,"activeCamera":null,"entities":[{"name":"Legacy","visible":true,
-        "transform":{"position":[0,0,0],"rotationDegrees":[0,0,0],"scale":[1,1,1]},"meshRenderer":{"sectionIndex":0}}]})";
-    EntityRegistry legacy;
-    CHECK(LoadSceneWorld(file, legacy, 1), "Cannot load legacy scene");
-    StaticMeshComponent& mesh = *legacy.TryGet<StaticMeshComponent>(legacy.GetEntities().front());
-    CHECK(mesh.asset.empty() && mesh.sectionIndex == 0, "Legacy mesh failed to bind the startup section");
-    mesh.sectionIndex = 15;
-    EntityRegistry unbound;
-    CHECK(SaveSceneWorld(file, legacy) && LoadSceneWorld(file, unbound), "Cannot round-trip mesh reference");
-    const StaticMeshComponent* reference = unbound.TryGet<StaticMeshComponent>(unbound.GetEntities().front());
-    CHECK(reference->asset.empty() && reference->sectionIndex == 15, "Reading the world required a preloaded startup mesh");
-    EntityRegistry portable;
-    CHECK(SaveSceneWorld(file, legacy, "Characters/Startup.glb") && LoadSceneWorld(file, portable, 0), "Cannot round-trip mesh reference");
-    reference = portable.TryGet<StaticMeshComponent>(portable.GetEntities().front());
-    CHECK(mesh.asset.empty() && reference->asset == "Characters/Startup.glb" && reference->sectionIndex == 15,
-          "Saving a standalone world did not expand its startup asset or mutated the live component");
+    std::ofstream(file) << R"({"version":4,"persistentLevel":{"worldSettings":{"activeCamera":null},"actors":[{"name":"Legacy","visible":true,"components":{
+        "transform":{"position":[0,0,0],"rotationDegrees":[0,0,0],"scale":[1,1,1]},"staticMesh":{"sectionIndex":0}}}]}})";
+    EntityRegistry explicitMesh;
+    CHECK(!LoadMap(file, explicitMesh, &error) && !error.empty(), "Map accepted a missing mesh key");
+    auto& mesh = explicitMesh.Add<StaticMeshComponent>(explicitMesh.CreateEntity("Model"));
+    CHECK(!SaveMap(file, explicitMesh, &error) && !error.empty(), "Map wrote an anonymous mesh");
+    std::ofstream(file) << R"({"version":4,"persistentLevel":{"worldSettings":{"activeCamera":null},"actors":[{"name":"Empty","visible":true,"components":{
+        "transform":{"position":[0,0,0],"rotationDegrees":[0,0,0],"scale":[1,1,1]},"staticMesh":{"asset":"","sectionIndex":"all"}}}]}})";
+    CHECK(!LoadMap(file, explicitMesh, &error) && explicitMesh.GetEntities().size() == 1, "Map guessed a model for an empty key");
     mesh = {StaticMeshComponent::AllSections, "Props/Second.gltf"};
     EntityRegistry external;
-    CHECK(SaveSceneWorld(file, legacy) && LoadSceneWorld(file, external, 0), "Cannot round-trip mesh reference");
+    CHECK(SaveMap(file, explicitMesh) && LoadMap(file, external), "Cannot round-trip mesh reference");
     StaticMeshComponent* imported = external.TryGet<StaticMeshComponent>(external.GetEntities().front());
     CHECK(imported->asset == mesh.asset && imported->sectionIndex == StaticMeshComponent::AllSections,
           "A full external mesh did not round-trip before asset registration");
     mesh.sectionIndex = 7;
-    CHECK(SaveSceneWorld(file, legacy) && LoadSceneWorld(file, external, 1), "Cannot round-trip external section");
+    CHECK(SaveMap(file, explicitMesh) && LoadMap(file, external), "Cannot round-trip external section");
     imported = external.TryGet<StaticMeshComponent>(external.GetEntities().front());
-    CHECK(imported->asset == mesh.asset && imported->sectionIndex == 7, "External section used the startup mesh range");
+    CHECK(imported->asset == mesh.asset && imported->sectionIndex == 7, "The asset section was not preserved");
     for (const char* unsafe : {"../outside.glb", "Models/../outside.glb", "/outside.glb", "C:/outside.glb",
                                "Models\\outside.glb", "Models/.. /outside.glb"})
     {
         mesh.asset = unsafe;
-        CHECK(!SaveSceneWorld(file, legacy, {}, &error) && !error.empty(), "A non-project-relative mesh key was saved");
+        CHECK(!SaveMap(file, explicitMesh, &error) && !error.empty(), "A non-project-relative mesh key was saved");
     }
-    std::ofstream(file) << R"({"version":2,"activeCamera":null,"entities":[{"name":"Invalid","visible":true,
+    std::ofstream(file) << R"({"version":4,"persistentLevel":{"worldSettings":{"activeCamera":null},"actors":[{"name":"Invalid","visible":true,"components":{
         "transform":{"position":[0,0,0],"rotationDegrees":[0,0,0],"scale":[1,1,1]},
-        "meshRenderer":{"asset":"../outside.gltf","sectionIndex":"all"}}]})";
-    CHECK(!LoadSceneWorld(file, external, 0, &error) && !error.empty() && external.TryGet<StaticMeshComponent>(external.GetEntities().front())->asset == "Props/Second.gltf",
+        "staticMesh":{"asset":"../outside.gltf","sectionIndex":"all"}}}]}})";
+    CHECK(!LoadMap(file, external, &error) && !error.empty() && external.TryGet<StaticMeshComponent>(external.GetEntities().front())->asset == "Props/Second.gltf",
           "An escaping asset key replaced the loaded world");
     EntityRegistry pose;
     const SceneEntity actor = pose.CreateEntity("Rig");
     SkeletalMeshComponent& rig = pose.Add<SkeletalMeshComponent>(actor);
     rig.asset = "Model/Rig.gltf";
     rig.boneRotations["Palm"] = {10, 20, -30};
-    rig.materialOverrides["Silk"] = {"Shaders/Cloth.shader", {0.25f, 0.5f, 1.f, 1.f}, false};
-    rig.materialOverrides["Silk"].textures[MeshTextureChannel::SphereMap] = "Textures/Silk.png";
-    rig.materialOverrides["Inherited"] = {};
-    CHECK(SaveSceneWorld(file, pose, {}, &error) && LoadSceneWorld(file, external, 0, &error), error);
+    rig.slotOverrides["Silk"] = {"Shaders/Cloth.shader", {0.25f, 0.5f, 1.f, 1.f}, false};
+    rig.slotOverrides["Silk"].shaderParameters["SphereMap"] = {ShaderParameterType::Texture2D, {}, "Textures/Silk.png"};
+    rig.slotOverrides["Inherited"] = {};
+    CHECK(SaveMap(file, pose, &error) && LoadMap(file, external, &error), error);
     const SkeletalMeshComponent* savedRig = external.TryGet<SkeletalMeshComponent>(external.GetEntities().front());
-    CHECK(savedRig && savedRig->boneRotations == rig.boneRotations && savedRig->materialOverrides.size() == 1 &&
-          savedRig->materialOverrides.at("Silk").shaderAsset == "Shaders/Cloth.shader" &&
-          savedRig->materialOverrides.at("Silk").tint == rig.materialOverrides.at("Silk").tint &&
-          !savedRig->materialOverrides.at("Silk").visible &&
-          savedRig->materialOverrides.at("Silk").textures == rig.materialOverrides.at("Silk").textures,
+    CHECK(savedRig && savedRig->boneRotations == rig.boneRotations && savedRig->slotOverrides.size() == 1 &&
+          savedRig->slotOverrides.at("Silk").shaderAsset == "Shaders/Cloth.shader" &&
+          savedRig->slotOverrides.at("Silk").tint == rig.slotOverrides.at("Silk").tint &&
+          !savedRig->slotOverrides.at("Silk").visible &&
+          savedRig->slotOverrides.at("Silk").shaderParameters == rig.slotOverrides.at("Silk").shaderParameters,
           "Skeletal mesh pose or named material slot did not round-trip");
-    const std::string entity = R"({"version":2,"activeCamera":null,"entities":[{"name":"Rig","visible":true,
+    const std::string entity = R"({"version":4,"persistentLevel":{"worldSettings":{"activeCamera":null},"actors":[{"name":"Rig","visible":true,"components":{
       "transform":{"position":[0,0,0],"rotationDegrees":[0,0,0],"scale":[1,1,1]},"skeletalMesh":{"asset":"Model/Rig.gltf")";
-    for (const char* field : {R"("materialOverrides":[])", R"("materialOverrides":{"":{"visible":false}})",
-          R"("materialOverrides":{"Silk":{"visible":1}})", R"("materialOverrides":{"Silk":{"unknown":1}})",
-          R"("materialOverrides":{"Silk":{"tint":[0,2,0,1]}})", R"("materialOverrides":{"Silk":{"shaderAsset":"../bad.shader"}})",
-          R"("materialOverrides":{"Silk":{"textures":{"baseColor":"../bad.png"}}})",
-          R"("materialOverrides":{"Silk":{"textures":{"toonRamp":1}}})",
-          R"("materialOverrides":{"Silk":{"textures":{"unknown":""}}})",
-          R"("materialOverrides":{"Silk":{"textures":[]}})",
+    for (const char* field : {R"("shaderAsset":"Shaders/Cloth.hlsl")", R"("shaderParameters":{"Energy":1})",
+                              R"("occlusionCapsules":[{"start":[0,0,0],"end":[0,1,0],"radius":-1}])",
+                              R"("slotOverrides":[])", R"("slotOverrides":{"":{"visible":false}})",
+          R"("slotOverrides":{"Silk":{"visible":1}})", R"("slotOverrides":{"Silk":{"unknown":1}})",
+          R"("slotOverrides":{"Silk":{"tint":[0,2,0,1]}})", R"("slotOverrides":{"Silk":{"shaderAsset":"../bad.shader"}})",
+          R"("slotOverrides":{"Silk":{"baseColorTexture":"../bad.png"}})",
+          R"("slotOverrides":{"Silk":{"textures":{"toonRamp":1}}})",
+          R"("slotOverrides":{"Silk":{"textures":{"unknown":""}}})",
+          R"("slotOverrides":{"Silk":{"textures":[]}})",
           R"("boneRotations":{"Palm":[0,1]})", R"("boneRotations":["Palm"])", R"("sectionIndex":null)"})
     {
-        std::ofstream(file) << entity << ',' << field << "}}]}";
-        CHECK(!LoadSceneWorld(file, external, 0, &error) && !error.empty() && external.GetEntities().size() == 1 &&
+        std::ofstream(file) << entity << ',' << field << "}}}]}}";
+        CHECK(!LoadMap(file, external, &error) && !error.empty() && external.GetEntities().size() == 1 &&
               external.TryGet<SkeletalMeshComponent>(external.GetEntities().front()) == savedRig, "Invalid material or pose replaced a live scene");
     }
-    std::ofstream(file) << entity << "}}]}";
-    CHECK(LoadSceneWorld(file, external, 0) && external.GetMesh(external.GetEntities().front())->sectionIndex == MeshComponent::AllSections,
+    std::ofstream(file) << entity << "}}}]}}";
+    CHECK(LoadMap(file, external) && external.GetMesh(external.GetEntities().front())->sectionIndex == MeshComponent::AllSections,
           "Omitted sectionIndex did not select the whole mesh");
     return true;
 }
@@ -378,20 +835,25 @@ static bool CheckExternalProject(const fs::path& directory)
     fs::create_directories(scene.parent_path());
     std::ofstream(scene) << "{}";
     const fs::path descriptor = root / "External.project";
-    std::ofstream(descriptor) << R"({"version":1,"name":"External Game","contentDirectory":"Game Data","startupScene":"Scenes/Intro.json"})";
+    std::ofstream(root / "Outside.map") << "{}";
+    std::ofstream(descriptor) << R"({"version":1,"name":"Outside","contentDirectory":"Game Data","editorStartupMap":"../Outside.map"})";
+    CHECK(!MIKU::ProjectDescriptor::Load(descriptor, &error) && !error.empty(), "Accepted a startup map outside Content");
+    CHECK(MIKU::ProjectDescriptor::IsProjectFile("Example.PROJECT") &&
+          !MIKU::ProjectDescriptor::IsProjectFile("Example.map"), "Project file recognition is inconsistent");
+    std::ofstream(descriptor) << R"({"version":1,"name":"External Game","contentDirectory":"Game Data","editorStartupMap":"Scenes/Intro.json"})";
     const std::optional<MIKU::ProjectDescriptor> result = MIKU::ProjectDescriptor::Load(descriptor);
     CHECK(result.has_value(), "Cannot load external project descriptor");
     const MIKU::ProjectDescriptor& project = *result;
     CHECK(project.name == "External Game" && project.descriptorPath == descriptor && project.rootDirectory == root &&
-          project.contentDirectory == content && project.startupScene == scene && project.startupScene.is_absolute(),
+          project.contentDirectory == content && project.editorStartupMap == scene && project.editorStartupMap.is_absolute(),
           "Project paths must resolve relative to the descriptor and its content directory");
     const fs::path old = root / "External.mikuproject";
     const std::optional<MIKU::ProjectDescriptor> migrated = MIKU::ProjectDescriptor::Load(old);
     CHECK(migrated && migrated->descriptorPath == descriptor, "Old project path did not resolve its renamed descriptor");
-    std::ofstream(content / "Scenes" / "Preserved.scene") << "{}";
-    std::ofstream(old) << R"({"version":1,"name":"Legacy Game","contentDirectory":"Game Data","startupScene":"Scenes/Preserved.mikuscene"})";
+    std::ofstream(content / "Scenes" / "Preserved.map") << "{}";
+    std::ofstream(old) << R"({"version":1,"name":"Legacy Game","contentDirectory":"Game Data","editorStartupMap":"Scenes/Preserved.map"})";
     const std::optional<MIKU::ProjectDescriptor> legacy = MIKU::ProjectDescriptor::Load(old);
-    CHECK(legacy && legacy->name == "Legacy Game" && legacy->startupScene.extension() == ".scene",
+    CHECK(legacy && legacy->name == "Legacy Game" && legacy->editorStartupMap.extension() == ".map",
           "Explicit legacy project should retain its own data and find the renamed startup scene");
     for (const fs::path& search : {root, directory})
     {
@@ -461,18 +923,76 @@ static bool CheckGltfImport(const fs::path& project)
           "glTF hierarchy or primitive import lost geometry");
     CHECK(asset.vertices.front().normal == glm::vec3(0,0,1) && asset.vertices.back().uv == glm::vec2(0,1),
           "glTF normal generation or texture coordinates are incorrect");
-    const MIKU::SceneMaterial& material = asset.materials.at(asset.sections[0].material);
+    for (const auto& v : asset.vertices)
+    {
+        CHECK(v.uv1 == v.uv && v.color == glm::vec4(1) && asset.sections.front().attributes.empty() &&
+              v.tangent == glm::vec4(1,0,0,1), "Missing UVs, color, empty attribute set or generated tangent fallback");
+    }
+    // A mirrored node must reverse the handedness of an authored tangent.
+    const auto framed = directory / "Framed.gltf";
+    {
+        const float attributes[][15] = {
+            {0,0,0, 1,0,0,-1, 1,0,0, .1f,.2f, 0,0,1},
+            {1,0,0, 1,0,0,-1, 0,1,0, .3f,.4f, 1,0,1},
+            {0,1,0, 1,0,0,-1, 0,0,1, .5f,.6f, 0,1,1}
+        };
+        std::ofstream stream(directory / "Frame.bin", std::ios::binary);
+        stream.write(reinterpret_cast<const char*>(attributes), sizeof(attributes));
+        std::ofstream(framed) << R"({
+            "asset":{"version":"2.0"},"scene":0,"scenes":[{"nodes":[0]}],"nodes":[{"mesh":0,"scale":[-2,1,3]}],
+            "buffers":[{"uri":"Frame.bin","byteLength":180}],
+            "bufferViews":[{"buffer":0,"byteLength":180,"byteStride":60}],
+            "accessors":[{"bufferView":0,"componentType":5126,"count":3,"type":"VEC3","min":[0,0,0],"max":[1,1,0]},
+                         {"bufferView":0,"byteOffset":12,"componentType":5126,"count":3,"type":"VEC4"},
+                         {"bufferView":0,"byteOffset":28,"componentType":5126,"count":3,"type":"VEC3"},
+                         {"bufferView":0,"byteOffset":40,"componentType":5126,"count":3,"type":"VEC2"},
+                         {"bufferView":0,"byteOffset":48,"componentType":5126,"count":3,"type":"VEC3"}],
+            "meshes":[{"primitives":[{"attributes":{"POSITION":0,"TANGENT":1,"COLOR_0":2,"TEXCOORD_1":3,
+                       "TEXCOORD_2":3,"_SmoothNormal":4}}]}]})";
+    }
+    const auto* framedMesh = database.ImportAsset(framed, &error);
+    CHECK(framedMesh && framedMesh->vertices.size() == 3, "Missing typed glTF inputs: " + error);
+    const auto& v = framedMesh->vertices.front();
+    CHECK(v.tangent == glm::vec4(-1,0,0,1) && framedMesh->sections[0].attributes.at("SmoothNormal").components == 3 &&
+          framedMesh->sections[0].attributes.at("SmoothNormal").values == std::vector<float>({1,0,1, 0,0,1, 0,1,1}) &&
+          framedMesh->sections[0].attributes.at("TEXCOORD_2").components == 2 &&
+          framedMesh->sections[0].attributes.at("TEXCOORD_2").values == std::vector<float>({.3f,.4f, .1f,.2f, .5f,.6f}) &&
+          v.color.a == 1 && v.uv1 != v.uv && v.color != glm::vec4(1), "Mirrored glTF vertex lost semantic inputs");
+    const MIKU::MeshSlot& material = asset.slots.at(asset.sections[0].slotIndex);
     CHECK(material.baseColorFactor == glm::vec4(0.25f,0.5f,1,1) && material.embeddedBaseColor &&
-          material.alphaMode == MaterialAlphaMode::Mask && material.alphaCutoff == 0.35f, "glTF material is incomplete");
+          material.renderState.alphaMode == SurfaceBlendMode::Mask && material.renderState.alphaCutoff == 0.35f, "glTF material is incomplete");
     const DecodedImage pixel(material.embeddedBaseColor->data(), material.embeddedBaseColor->size());
     CHECK(pixel.Data() && pixel.GetWidth() == 1 && pixel.GetHeight() == 1 && pixel.Data()[0] == 32 && pixel.Data()[1] == 64 &&
           pixel.Data()[2] == 128 && pixel.Data()[3] == 255, "Embedded glTF PNG decoded incorrectly");
-    std::ofstream(project / "Fixture.project") << R"({"version":1,"name":"Slot fixture","contentDirectory":"Content","startupScene":"triangle.gltf"})";
-    writeTriangle(R"({"mikuShader":"Shaders/Toon.shader","mikuSurface":{"rampTexture":"Maps/Cool%20ramp.png","sphereTexture":"Maps/Jade.png","sphereMode":"multiply"}})");
+    std::ofstream(project / "Fixture.project") << R"({"version":1,"name":"Slot fixture","contentDirectory":"Content","editorStartupMap":"triangle.gltf"})";
+    writeTriangle(R"({"mikuSurface":{"parameters":{"Env":"white_cube","Fog":"white_volume","Data":"zero_buffer","Mask":"white"}}})");
+    const auto defaults = SceneAsset::Load(path, &error);
+    CHECK(defaults && !defaults->slots.empty(), "Built-in shader resources were treated as external files: " + error);
+    const auto& values = defaults->slots[0].shaderParameters;
+    CHECK(values.at("Env").type == ShaderParameterType::TextureCube && values.at("Fog").type == ShaderParameterType::Texture3D &&
+          values.at("Data").type == ShaderParameterType::ByteAddressBuffer && values.at("Mask").type == ShaderParameterType::Texture2D,
+          "Imported defaults lost their resource dimensions");
+    writeTriangle(R"({"mikuSurface":{"parameters":{"Weights":"Data/Rig.BUFFER"}}})");
+    const auto rawBuffer = SceneAsset::Load(path, &error);
+    CHECK(rawBuffer && rawBuffer->slots[0].shaderParameters.at("Weights").type == ShaderParameterType::ByteAddressBuffer &&
+          rawBuffer->slots[0].shaderParameters.at("Weights").resourceKey == "Data/Rig.BUFFER",
+          "A file-backed buffer was interpreted as a texture in the CPU importer");
+    const auto sampleManifest = directory / "Asset.JSON";
+    std::ofstream(sampleManifest) << R"({"materials":[],"meshes":[]})";
+    CHECK(AssetFileExtensions::IsMeshAssetFile(sampleManifest), "FBX manifest was not recognized");
+    std::ofstream(sampleManifest) << R"({"materials":[],"meshes":[],"attachments":false})";
+    CHECK(!AssetFileExtensions::IsMeshAssetFile(sampleManifest) && !SceneAsset::Load(sampleManifest, &error),
+          "A malformed manifest was offered for placement");
+    const auto other = directory / "Asset.txt";
+    std::ofstream(other) << R"({"materials":[],"meshes":[]})";
+    CHECK(!SceneAsset::Load(other, &error) && error.find("Unsupported mesh") != std::string::npos,
+          "A file of an unknown format reached the FBX manifest loader");
+
+    writeTriangle(R"({"mikuShader":"Shaders/Toon.hlsl","mikuSurface":{"parameters":{"ToonRamp":"Maps/Cool%20ramp.png","SphereMap":"Maps/Jade.png","SphereMode":1}}})");
     const std::optional<SceneAsset> surface = SceneAsset::Load(path, &error);
-    CHECK(surface && surface->materials[0].defaultShader == "Shaders/Toon.shader" &&
-          surface->materials[0].rampTexture == directory / "Maps/Cool ramp.png" &&
-          surface->materials[0].sphereTexture == directory / "Maps/Jade.png" && surface->materials[0].sphereMode == SphereMapMode::Multiply,
+    CHECK(surface && surface->slots[0].defaultShader == "Shaders/Toon.hlsl" &&
+          surface->slots[0].shaderParameters.at("ToonRamp").resourceKey == "Maps/Cool ramp.png" &&
+          surface->slots[0].shaderParameters.at("SphereMap").resourceKey == "Maps/Jade.png" && surface->slots[0].shaderParameters.at("SphereMode").numbers[0] == 1,
           "glTF did not resolve the program and slot-owned texture URIs independently");
     for (const char* invalid : {R"({"rampTexture":"%2e%2e/outside.png"})", R"({"sphereTexture":"map.png"})",
                                 R"({"sphereTexture":"map.png","sphereMode":"unknown"})", R"({"rampTexture":"data:text/plain,invalid"})",
@@ -589,7 +1109,7 @@ static bool CheckSkinImport(const fs::path& directory)
     const fs::path project = directory / "SkeletonTest";
     const fs::path content = project / "Content";
     fs::create_directories(content);
-    std::ofstream(project / "Rig.project") << R"({"version":1,"name":"Rig","contentDirectory":"Content","startupScene":"rig.gltf"})";
+    std::ofstream(project / "Rig.project") << R"({"version":1,"name":"Rig","contentDirectory":"Content","editorStartupMap":"rig.gltf"})";
     fs::copy_file(binary, content / "rig.bin");
     const std::optional<SceneAsset> original = SceneAsset::Load(file, &error);
     CHECK(original && original->skeleton && original->skeletonAsset.empty(), "Unlinked glTF lost its embedded skeleton");
@@ -648,20 +1168,20 @@ static fs::path ResolveScene(int argc, char** argv, const fs::path& engineRoot)
         if (!project && error.empty() && argc == 1 && input != engineRoot)
         { project = ProjectDescriptor::Discover(engineRoot, &error); }
         if (!project) { return {}; }
-        scene = project->startupScene;
+        scene = project->editorStartupMap;
     }
-    else if (MIKU::AssetFileExtensions::IsProject(input.extension().u8string()))
+    else if (MIKU::ProjectDescriptor::IsProjectFile(input))
     {
         project = ProjectDescriptor::Load(input);
         if (!project) { return {}; }
-        scene = project->startupScene;
+        scene = project->editorStartupMap;
     }
     else { scene = input; }
-    if (!MIKU::AssetFileExtensions::IsScene(scene.extension().u8string())) { return scene; }
+    if (!MIKU::AssetFileExtensions::IsMap(scene.extension().u8string())) { return scene; }
     if (!project) { project = ProjectDescriptor::FindOwner(scene, &error); }
     if (!project) { return {}; }
     EntityRegistry registry;
-    if (!LoadSceneWorld(scene, registry)) { return {}; }
+    if (!LoadMap(scene, registry)) { return {}; }
     for (const SceneEntity entity : registry.GetEntities())
     {
         const MeshComponent* mesh = registry.GetMesh(entity);
@@ -687,10 +1207,12 @@ static bool RunTests(int argc, char** argv)
             !CheckAnimationClip(temporary.CreateDirectory("animation")) ||
             !CheckExternalProject(temporary.CreateDirectory("project")) ||
             !CheckShaderParameters(temporary.CreateDirectory("parameters")) ||
-            !CheckSceneWorldFile(temporary.CreateDirectory("world"))) { return false; }
+            !CheckPersistentLevel(temporary.CreateDirectory("level")) ||
+            !CheckMapFile(temporary.CreateDirectory("world"))) { return false; }
     }
     CHECK(!fs::exists(scratch), "Test fixture cleanup failed");
-    if (!CheckWorldWithoutGraphicsDevice() || !CheckEntityRegistry() || !CheckWhiteTextureFallback()) { return false; }
+    if (!CheckParticleEmitter()) { return false; }
+    if (!CheckPrimitiveRegistration() || !CheckWorldWithoutGraphicsDevice() || !CheckEntityRegistry() || !CheckWhiteTextureFallback() || !CheckRenderSettings()) { return false; }
     const std::optional<MIKU::SceneAsset> result = MIKU::SceneAsset::Load(manifest);
     CHECK(result.has_value(), "Model load failed");
     const MIKU::SceneAsset& asset = *result;
@@ -700,8 +1222,8 @@ static bool RunTests(int argc, char** argv)
     for (const MIKU::SceneMeshSection& section : asset.sections)
     {
         CHECK(std::size_t(section.firstVertex) + section.vertexCount <= asset.vertices.size(), "Section range out of bounds");
-        CHECK(section.vertexCount > 0 && section.vertexCount % 3 == 0 && section.material < asset.materials.size(), "Invalid section");
-        const MIKU::SceneMaterial& material = asset.materials[section.material];
+        CHECK(section.vertexCount > 0 && section.vertexCount % 3 == 0 && section.slotIndex < asset.slots.size(), "Invalid section");
+        const MIKU::MeshSlot& material = asset.slots[section.slotIndex];
         size_t nondegenerate = 0;
         for (size_t i = section.firstVertex; i < section.firstVertex + section.vertexCount; i += 3)
         {
@@ -729,7 +1251,9 @@ static bool RunTests(int argc, char** argv)
     for (const MIKU::SceneVertex& vertex : asset.vertices)
     {
         CHECK(glm::all(glm::isfinite(vertex.position)) && glm::all(glm::isfinite(vertex.normal)), "Non-finite vertex");
-        CHECK(glm::all(glm::isfinite(vertex.uv)), "Non-finite UV");
+        CHECK(glm::all(glm::isfinite(vertex.uv)) && glm::all(glm::isfinite(vertex.uv1)) &&
+              glm::all(glm::isfinite(vertex.color)) &&
+              glm::all(glm::isfinite(vertex.tangent)) && std::abs(vertex.tangent.w) == 1, "Invalid vertex frame");
         measuredMin = glm::min(measuredMin, vertex.position);
         measuredMax = glm::max(measuredMax, vertex.position);
     }

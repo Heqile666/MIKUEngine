@@ -4,6 +4,7 @@ This produces an intermediate HLSL file for a capture port. It is not a replacem
 for the runtime shader importer: textures and the mesh interface still need binding.
 """
 import argparse
+from ConversionFiles import work_directory
 import json
 from pathlib import Path
 import re
@@ -91,6 +92,7 @@ class ConstantTypes:
 
 
 def specialize(export, event, output, cross):
+    output = work_directory(output)
     bindings = read_json(export / ("Bindings/EID_{}/bindings.json".format(event)))
     shader = next(name for name in bindings["shaders"] if "_pixel." in name)
     output.parent.mkdir(parents=True, exist_ok=True)
@@ -133,7 +135,7 @@ def specialize(export, event, output, cross):
             source = source.replace(name + " = stage_input." + name + ";", name + " = " + str(values.pop()) + "u;")
     output.write_text(source, encoding="utf-8")
     output.with_suffix(".constants.json").write_text(json.dumps(receipts, indent=2), encoding="utf-8")
-    print(json.dumps({"event": event, "output": str(output), "constantBuffers": len(receipts)}))
+    return len(receipts)
 
 
 if __name__ == "__main__":
@@ -143,4 +145,5 @@ if __name__ == "__main__":
     parser.add_argument("output", type=Path)
     parser.add_argument("--spirv-cross", required=True, type=Path)
     args = parser.parse_args()
-    specialize(args.export.resolve(), args.event, args.output.resolve(), args.spirv_cross.resolve())
+    count = specialize(args.export.resolve(), args.event, args.output.resolve(), args.spirv_cross.resolve())
+    print(json.dumps({"event": args.event, "output": str(args.output), "constantBuffers": count}))

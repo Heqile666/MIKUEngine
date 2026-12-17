@@ -1,5 +1,5 @@
-#include "Editor/Scene/EditorSceneHistory.h"
-#include "Editor/Content/ContentDirectoryHistory.h"
+#include "Editor/Document/EditorSceneHistory.h"
+#include "Editor/ContentBrowser/ContentDirectoryHistory.h"
 #include "Engine/Scene/World.h"
 #include <cstdlib>
 #include <iostream>
@@ -46,6 +46,7 @@ void CheckEditorHistory()
     EntityRegistry& entities = world.GetEntityRegistry();
     const SceneEntity subject = entities.CreateEntity("Camera");
     entities.Add<CameraComponent>(subject);
+    entities.Add<WorldEnvironmentComponent>(subject);
     entities.SetActiveCamera(subject);
     std::vector<SceneEntity> selection{subject};
     EditorSceneHistory history(4);
@@ -56,6 +57,7 @@ void CheckEditorHistory()
         history.NotifyEdit();
     }
     ExpectHistory(history.Commit(entities, selection) && history.IsDirty(), "Continuous edit was not committed");
+    ExpectHistory(history.GetSnapshotCount() == 1, "A transform edit copied the entire scene");
     ExpectHistory(history.Undo(world, selection) && !history.IsDirty() && selection.front() == subject &&
                   entities.TryGet<TransformComponent>(subject)->position.x == 0 && !history.CanUndo(), "Drag did not undo as one edit");
     ExpectHistory(history.Redo(world, selection) && entities.TryGet<TransformComponent>(subject)->position.x == 8, "Redo lost transform");
@@ -69,23 +71,40 @@ void CheckEditorHistory()
     history.NotifyEdit();
     ExpectHistory(history.Commit(entities, selection) && !history.CanRedo() && history.IsDirty(), "An alternate edit resurrected discarded redo");
 
+    const auto before = world.GetScene().GetGeneration();
+    for (int i = 1; i <= 6; ++i)
+    {
+        entities.TryGet<WorldEnvironmentComponent>(subject)->settings.lightingDownsample = static_cast<std::uint32_t>(i);
+        entities.TryGet<TransformComponent>(subject)->position.y = float(i);
+        history.NotifyEdit();
+        ExpectHistory(history.Commit(entities, selection), "Failed to commit a bounded history delta");
+    }
+    ExpectHistory(history.GetSnapshotCount() == 1 && history.Undo(world, selection) && history.Undo(world, selection) &&
+                  history.Undo(world, selection) && !history.CanUndo() && entities.GetRenderSettings().lightingDownsample == 3 &&
+                  entities.TryGet<TransformComponent>(subject)->position.y == 3 &&
+                  world.GetScene().GetGeneration() == before && history.Redo(world, selection) &&
+                  entities.GetRenderSettings().lightingDownsample == 4, "Delta eviction or world settings replay failed");
+
     EntityRegistry sparse;
     const SceneEntity first = sparse.CreateEntity("Expired");
     const SceneEntity parent = sparse.CreateEntity("Folder");
     sparse.Add<FolderComponent>(parent);
     const SceneEntity child = sparse.CreateEntity("Child");
     StaticMeshComponent& material = sparse.Add<StaticMeshComponent>(child);
-    material.materialTint = {0.1f, 0.2f, 0.3f, 0.4f};
-    material.shaderAsset = "Shaders/Blue.shader";
+    material.meshTint = {0.1f, 0.2f, 0.3f, 0.4f};
+    material.SetSlotShader("Body", "Shaders/Blue.shader");
     sparse.SetParent(child, parent);
+    sparse.Add<PostProcessVolumeComponent>(child).settings.exposure = 2.5f;
+    sparse.Add<WorldEnvironmentComponent>(parent).settings.sceneColor = SceneColorFormat::RGBA16Float;
     sparse.DestroyEntity(first);
     const SceneEntity second = sparse.CreateEntity("Expired again");
     sparse.DestroyEntity(second);
     EntityRegistry clone;
     ExpectHistory(sparse.CloneTo(clone) && clone.GetEntities() == sparse.GetEntities() &&
                   clone.GetParent(child) == parent && clone.TryGet<FolderComponent>(parent) &&
-                  clone.TryGet<StaticMeshComponent>(child)->materialTint == glm::vec4(0.1f, 0.2f, 0.3f, 0.4f) &&
-                  clone.TryGet<StaticMeshComponent>(child)->shaderAsset == material.shaderAsset,
+                  clone.GetRenderSettings().UsesHdr() && clone.TryGet<PostProcessVolumeComponent>(child)->settings.exposure == 2.5f &&
+                  clone.TryGet<StaticMeshComponent>(child)->meshTint == glm::vec4(0.1f, 0.2f, 0.3f, 0.4f) &&
+                  clone.TryGet<StaticMeshComponent>(child)->slotOverrides == material.slotOverrides,
                   "Snapshot changed sparse handles, hierarchy or material properties");
     const SceneEntity reused = clone.CreateEntity("New");
     ExpectHistory(reused == sparse.CreateEntity("New") && !clone.IsValid(first) && !clone.IsValid(second),
@@ -96,7 +115,7 @@ void CheckEditorHistory()
     const std::vector<SceneEntity> result = clipboard.CopyEntitiesTo(cut, pasted);
     ExpectHistory(cut.size() == 2 && result.size() == 2 && pasted.GetParent(result[0]) == result[1] &&
                   pasted.GetParent(result[1]) == NullSceneEntity && pasted.TryGet<FolderComponent>(result[1]) &&
-                  pasted.TryGet<StaticMeshComponent>(result[0])->materialTint == material.materialTint &&
-                  pasted.TryGet<StaticMeshComponent>(result[0])->shaderAsset == material.shaderAsset,
+                  pasted.TryGet<StaticMeshComponent>(result[0])->meshTint == material.meshTint &&
+                  pasted.TryGet<StaticMeshComponent>(result[0])->slotOverrides == material.slotOverrides,
                   "Clipboard paste did not remap a child listed before its parent");
 }

@@ -32,24 +32,42 @@ namespace MIKU
         bool BuildMeshDrawLists(RenderGraph& graph);
         void RenderShadowDepths(RenderGraph& graph);
         void RenderPrePass(RenderGraph& graph);
+        bool BuildVelocity(RenderGraph& graph, const MeshViewData& shared, MeshDrawList& meshes);
+        void RenderVelocity(RenderGraph& graph);
+        bool AddTemporalMotionPasses(RenderGraph& graph, ScreenPassInputs& inputs,
+            SceneShader::ScreenPassConstants& constants, RenderGraphTextureHandle& dilatedVelocity);
+        void RenderCustomDepth(RenderGraph& graph);
         void RenderScreenSpaceShadows(RenderGraph& graph);
         void RenderScreenSpaceLighting(RenderGraph& graph);
         void RenderBasePass(RenderGraph& graph);
+        void RenderSurfaceLayers(RenderGraph& graph);
         void RenderEditorPrimitives(RenderGraph& graph);
-        void RenderTranslucency(RenderGraph& graph);
+        RenderGraphTextureHandle RenderReflectionColor(RenderGraph& graph);
+        void RenderScreenSpaceReflections(RenderGraph& graph);
+        void RenderSurfaceContact(RenderGraph& graph);
+        void RenderDistortion(RenderGraph& graph);
+        RenderGraphTextureHandle RenderSurfaceField(RenderGraph& graph, const char* name,
+            const std::vector<MeshDrawCommand>& draws, const ShaderArguments& arguments,
+            RenderBackendTextureFormat format = RenderBackendTextureFormat::R16G16B16A16Float);
+        enum class TranslucencyPass { BeforeFog, Regular, AfterFocus };
+        void RenderTranslucency(RenderGraph& graph, TranslucencyPass stage);
+        void ResolveSceneDepth(RenderGraph& graph);
         void RenderPostProcessing(RenderGraph& graph);
         void ResolveSceneColor(RenderGraph& graph);
 
         RenderGraphTextureHandle AddFarDepthOfFieldPasses(RenderGraph& graph, RenderGraphTextureHandle color);
         RenderGraphTextureHandle AddOutlinePass(RenderGraph& graph, RenderGraphTextureHandle color);
         RenderGraphTextureHandle AddBloomPasses(RenderGraph& graph, RenderGraphTextureHandle color);
+        void AddLightWrapPasses(RenderGraph& graph);
+        void AddLocalExposurePasses(RenderGraph& graph, ScenePassInputs& inputs);
+        RenderGraphTextureHandle AddConvolutionBloom(RenderGraph& graph, RenderGraphTextureHandle color, const ShaderBindings& bindings);
         RenderGraphTextureHandle AddTonemapPass(RenderGraph& graph, RenderGraphTextureHandle color, RenderGraphTextureHandle bloom);
         RenderGraphTextureHandle AddAntiAliasingPass(RenderGraph& graph, RenderGraphTextureHandle color);
         RenderGraphTextureHandle AddTemporalAntiAliasingPass(RenderGraph& graph, RenderGraphTextureHandle color);
         RenderGraphTextureHandle AddBloomPyramid(RenderGraph& graph, RenderGraphTextureHandle color);
 
         // Shared fullscreen draw helpers for the view.
-        enum class ScreenPassEntry { Main, ColorGrading };
+        enum class ScreenPassEntry { Main, ColorGrading, LocalExposure, ScreenFog, LightWrapSetup, LightWrapComposite };
         bool AddScreenPass(RenderGraph& graph, const char* name, const ShaderBindings& bindings,
             const ScenePassInputs& inputs, RenderGraphTextureHandle output, ScreenPassEntry entry = ScreenPassEntry::Main);
 
@@ -75,6 +93,8 @@ namespace MIKU
             glm::uvec4 viewport;
             glm::mat4 worldToClip;
             const SceneShadowProjection* projection;
+            bool directional;
+            uint32 layerMask;
             std::shared_ptr<MeshDrawList> meshes;
         };
         std::vector<ShadowDraw> shadowDraws;

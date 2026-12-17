@@ -22,6 +22,7 @@ namespace MIKU
         RenderBackendTextureHandle GetRenderBackendTextureHandle(RenderGraphTextureHandle handle) const;
         RenderBackendBufferHandle GetRenderBackendBufferHandle(RenderGraphBufferHandle handle) const;
         int32 GetTextureSRVBindlessResourceDescriptorIndex(RenderGraphTextureHandle handle) const;
+        int32 GetStencilSRVBindlessResourceDescriptorIndex(RenderGraphTextureHandle handle) const;
         int32 GetTextureSRVBindlessResourceDescriptorIndex(RenderGraphTextureHandle handle, uint32 mipLevel) const;
         int32 GetTextureUAVBindlessResourceDescriptorIndex(RenderGraphTextureHandle handle, uint32 mipLevel) const;
         int32 GetBufferCBVBindlessResourceDescriptorIndex(RenderGraphBufferHandle handle) const;

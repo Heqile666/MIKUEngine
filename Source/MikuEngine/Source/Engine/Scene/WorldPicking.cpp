@@ -48,7 +48,8 @@ namespace MIKU
         for (SceneEntity entity : GetEntityRegistry().GetEntities())
         {
             const MeshComponent* mesh = GetEntityRegistry().GetMesh(entity);
-            if (!mesh || !GetEntityRegistry().TryGet<VisibilityComponent>(entity)->visible)
+            // Transient particles must not intercept clicks on the subject behind them. Select the source in the Outliner.
+            if (!mesh || mesh->shadowOnly || mesh->particleEmitter || !GetEntityRegistry().TryGet<VisibilityComponent>(entity)->visible)
             {
                 continue;
             }

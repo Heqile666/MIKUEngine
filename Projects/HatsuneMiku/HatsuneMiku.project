@@ -2,5 +2,5 @@
   "version": 1,
   "name": "Hatsune Miku · Breath You",
   "contentDirectory": "Content",
-  "startupScene": "Scenes/BreathYou.scene"
+  "editorStartupMap": "Scenes/BreathYou.map"
 }

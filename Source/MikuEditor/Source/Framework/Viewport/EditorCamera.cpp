@@ -38,6 +38,7 @@ namespace MIKU
         pivot = center;
         orbitDistance = glm::length(forward);
         farClippingPlane = distance + 100.0f;
+        infiniteFarPlane = false;
         projectionOffset = glm::vec2(0.0f);
         return true;
     }
@@ -56,6 +57,7 @@ namespace MIKU
         verticalFOV = glm::radians(pose.verticalFovDegrees);
         nearClippingPlane = pose.nearClip;
         farClippingPlane = pose.farClip;
+        infiniteFarPlane = pose.infiniteFarPlane;
         projectionOffset = pose.projectionOffset;
         orbitDistance = Math::Max(glm::length(focus - position), 0.05f);
         pivot = position + forward * orbitDistance;

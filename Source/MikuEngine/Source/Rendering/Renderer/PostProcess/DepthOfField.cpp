@@ -15,7 +15,7 @@ namespace MIKU
             focus.startDistance < 0 || focus.endDistance <= focus.startDistance || focus.maxBlurRadius < 0 || focus.maxBlurRadius > 128)
         { valid = Log::Error("Invalid far depth-of-field settings"); return color; }
 
-        const uint32 width = view.displayWidth, height = view.displayHeight;
+        const uint32 width = view.renderWidth, height = view.renderHeight;
         const uint32 halfWidth = (width + 1) / 2, halfHeight = (height + 1) / 2;
         const bool highPrecision = view.GetScene()->GetEnvironment().HighPrecisionColor();
         const RenderBackendTextureFormat hdrFormat = highPrecision

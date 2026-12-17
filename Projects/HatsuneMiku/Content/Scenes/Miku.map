@@ -1,0 +1,516 @@
+{
+  "version": 4,
+  "persistentLevel": {
+    "worldSettings": {
+      "activeCamera": 15
+    },
+    "actors": [
+      {
+        "name": "Body",
+        "visible": true,
+        "components": {
+          "staticMesh": {
+            "asset": "Characters/BreathYou/BreathYou.gltf",
+            "sectionIndex": 0,
+            "slotOverrides": {
+              "Body": {
+                "shaderAsset": "Shaders/Surfaces/Toon.hlsl"
+              }
+            }
+          },
+          "transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotationDegrees": [
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          }
+        }
+      },
+      {
+        "name": "Face",
+        "visible": true,
+        "components": {
+          "staticMesh": {
+            "asset": "Characters/BreathYou/BreathYou.gltf",
+            "sectionIndex": 1
+          },
+          "transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotationDegrees": [
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          }
+        }
+      },
+      {
+        "name": "Eyes and lashes",
+        "visible": true,
+        "components": {
+          "staticMesh": {
+            "asset": "Characters/BreathYou/BreathYou.gltf",
+            "sectionIndex": 2
+          },
+          "transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotationDegrees": [
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          }
+        }
+      },
+      {
+        "name": "Iris",
+        "visible": true,
+        "components": {
+          "staticMesh": {
+            "asset": "Characters/BreathYou/BreathYou.gltf",
+            "sectionIndex": 3
+          },
+          "transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotationDegrees": [
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          }
+        }
+      },
+      {
+        "name": "Eye highlights",
+        "visible": true,
+        "components": {
+          "staticMesh": {
+            "asset": "Characters/BreathYou/BreathYou.gltf",
+            "sectionIndex": 4
+          },
+          "transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotationDegrees": [
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          }
+        }
+      },
+      {
+        "name": "Hair",
+        "visible": true,
+        "components": {
+          "staticMesh": {
+            "asset": "Characters/BreathYou/BreathYou.gltf",
+            "sectionIndex": 5,
+            "slotOverrides": {
+              "Hair": {
+                "shaderAsset": "Shaders/Surfaces/Toon.hlsl"
+              }
+            }
+          },
+          "transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotationDegrees": [
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          }
+        }
+      },
+      {
+        "name": "Dark fabric",
+        "visible": true,
+        "components": {
+          "staticMesh": {
+            "asset": "Characters/BreathYou/BreathYou.gltf",
+            "sectionIndex": 6,
+            "slotOverrides": {
+              "Dark fabric": {
+                "shaderAsset": "Shaders/Surfaces/Toon.hlsl"
+              }
+            }
+          },
+          "transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotationDegrees": [
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          }
+        }
+      },
+      {
+        "name": "Crimson fabric",
+        "visible": true,
+        "components": {
+          "staticMesh": {
+            "asset": "Characters/BreathYou/BreathYou.gltf",
+            "sectionIndex": 7,
+            "slotOverrides": {
+              "Crimson fabric": {
+                "shaderAsset": "Shaders/Surfaces/Toon.hlsl"
+              }
+            }
+          },
+          "transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotationDegrees": [
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          }
+        }
+      },
+      {
+        "name": "Crimson trim",
+        "visible": true,
+        "components": {
+          "staticMesh": {
+            "asset": "Characters/BreathYou/BreathYou.gltf",
+            "sectionIndex": 8,
+            "slotOverrides": {
+              "Crimson trim": {
+                "shaderAsset": "Shaders/Surfaces/Toon.hlsl"
+              }
+            }
+          },
+          "transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotationDegrees": [
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          }
+        }
+      },
+      {
+        "name": "White fabric",
+        "visible": true,
+        "components": {
+          "staticMesh": {
+            "asset": "Characters/BreathYou/BreathYou.gltf",
+            "sectionIndex": 9,
+            "slotOverrides": {
+              "White fabric": {
+                "shaderAsset": "Shaders/Surfaces/Toon.hlsl"
+              }
+            }
+          },
+          "transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotationDegrees": [
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          }
+        }
+      },
+      {
+        "name": "Flowers",
+        "visible": true,
+        "components": {
+          "staticMesh": {
+            "asset": "Characters/BreathYou/BreathYou.gltf",
+            "sectionIndex": 10,
+            "slotOverrides": {
+              "Flowers": {
+                "shaderAsset": "Shaders/Surfaces/Lit.hlsl"
+              }
+            }
+          },
+          "transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotationDegrees": [
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          }
+        }
+      },
+      {
+        "name": "Arm marking",
+        "visible": true,
+        "components": {
+          "staticMesh": {
+            "asset": "Characters/BreathYou/BreathYou.gltf",
+            "sectionIndex": 11
+          },
+          "transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotationDegrees": [
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          }
+        }
+      },
+      {
+        "name": "Hair shadow",
+        "visible": true,
+        "components": {
+          "staticMesh": {
+            "asset": "Characters/BreathYou/BreathYou.gltf",
+            "sectionIndex": 12
+          },
+          "transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotationDegrees": [
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          }
+        }
+      },
+      {
+        "name": "Blush",
+        "visible": true,
+        "components": {
+          "staticMesh": {
+            "asset": "Characters/BreathYou/BreathYou.gltf",
+            "sectionIndex": 13
+          },
+          "transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotationDegrees": [
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          }
+        }
+      },
+      {
+        "name": "Studio key light",
+        "visible": true,
+        "components": {
+          "directionalLight": {
+            "color": [
+              1,
+              0.98,
+              0.97
+            ],
+            "direction": [
+              -0.32,
+              0.65,
+              0.74
+            ],
+            "intensity": 1.05,
+            "castsShadow": false
+          },
+          "transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotationDegrees": [
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          }
+        }
+      },
+      {
+        "name": "Portrait",
+        "visible": true,
+        "components": {
+          "camera": {
+            "farClip": 100,
+            "nearClip": 0.01,
+            "verticalFovDegrees": 34
+          },
+          "transform": {
+            "position": [
+              -0.112,
+              1.37,
+              1.32
+            ],
+            "rotationDegrees": [
+              0,
+              -5,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          }
+        }
+      },
+      {
+        "name": "Three-quarter",
+        "visible": true,
+        "components": {
+          "camera": {
+            "farClip": 100,
+            "nearClip": 0.01,
+            "verticalFovDegrees": 33
+          },
+          "transform": {
+            "position": [
+              0.787,
+              0.818,
+              2.937
+            ],
+            "rotationDegrees": [
+              0,
+              15,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          }
+        }
+      }
+    ]
+  }
+}

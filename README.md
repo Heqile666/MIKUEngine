@@ -2,7 +2,7 @@
 
 MIKUEngine 是一个 C++17 / Direct3D 12 渲染引擎。编辑器打开独立的 `.project` 内容项目，导入静态网格及带蒙皮的 glTF/GLB，在可停靠的窗口中浏览资源、编辑实体并保存场景。仓库附带的初音未来项目位于 [Projects/HatsuneMiku](Projects/HatsuneMiku/HatsuneMiku.project)。
 
-本轮架构、渲染功能、目录整理、验证范围及未完成事项见 [开发收尾记录（2026-12-09）](Docs/DevelopmentHandoff-2026-12-09.md)。莱万汀研究场景的 Shader、场景描述、导入配方及运行资源均已归档；原始截帧位于 [Captures/Endfield/20261207](Captures/Endfield/20261207/README.md)。RDC 和研究资源的二进制文件通过 Git LFS 保存。
+当前场景架构见 [World、地图与渲染路径](Docs/HorizonArchitecture.md)。之前的目录整理与验证记录见 [开发收尾记录（2026-12-09）](Docs/DevelopmentHandoff-2026-12-09.md)。莱万汀场景的灯光、机位与渲染设置保存在 [Laevatein.map](Projects/HatsuneMiku/Content/Scenes/Laevatein.map)。原始截帧和离线转换规则另存于 [Captures/Endfield/20261207](Captures/Endfield/20261207/README.md)。RDC 和研究资源的二进制文件通过 Git LFS 保存。
 
 **示例模型署名**　Breath You 模型由 Sour暄制作，服装设计为しらこむぎ，角色初音未来属于 Crypton Future Media, INC.。模型用于非商业展示，项目随附原作者 ReadMe、参考姿势与蒙皮转换说明。[模型署名与规约](Projects/HatsuneMiku/Content/Characters/BreathYou/MODEL-NOTICE.md)
 
@@ -50,7 +50,7 @@ cd MIKUEngine
 | --- | --- |
 | `Build/VS/` | Premake 生成的 `.vcxproj` 和 `.vcxproj.filters`。工程设置在源码对应的 `premake5.lua` 中维护。 |
 | `Build/Bin/<配置>/` | 编辑器和测试 EXE、配套 PDB，以及共用的 `D3D12/`、`Shaders/`、`EditorContent/` 和可选的 `Tools/`。 |
-| `Build/Lib/<配置>/` | 链接时使用的 `MikuEngine.lib`、`MikuEditor.lib`、`imgui.lib` 和 `ufbx.lib`，以及 MSBuild 随库输出的符号文件。 |
+| `Build/Lib/<配置>/` | 运行时的 `MikuFoundation.lib`、`MikuRendering.lib` 和 `MikuEngine.lib`，编辑器的 `MikuEditor.lib`，以及 `imgui.lib`、`ufbx.lib` 和符号文件。 |
 | `Build/Intermediate/<配置>/<项目>/` | 每个项目独立的 `.obj`、`.pch`、编译器符号数据库和增量构建记录。 |
 | `Build/Intermediate/Generated/imgui/` | 应用本仓库补丁后参与编译的 ImGui DX12 源文件。 |
 | `Build/Shaders/` | 内置 Shader 字节码及编译依赖，供开发和测试使用。启动器同时将运行所需文件放入 `Build/Bin/<配置>/Shaders/`。 |
@@ -66,35 +66,41 @@ cd MIKUEngine
 
 | 路径 | 缓存内容与失效条件 |
 | --- | --- |
-| `<项目>/Saved/ShaderCache/` | 项目 HLSL 编译后的 DXIL。键包含预处理后的完整源码、入口、目标版本、编译选项和编译器标识；修改引用的 `.hlsli` 也会产生新缓存。 |
+| `<项目>/Saved/ShaderCache/` | 项目 HLSL 的 DXIL 和各入口的 `.bindings` 使用记录。缓存键覆盖编译器、选项、用途、入口和预处理源码。包含文件变化后按新键重建。读取时检查 DXIL 容器和参数掩码，损坏的入口单独重编译。 |
 | `<引擎>/Saved/PipelineCache/` | DX12 驱动生成的图形管线 PSO 数据。按显卡、驱动、验证模式及根签名隔离，再按 Shader 字节码和完整图形管线状态索引。安装版保存在编辑器所在目录的 `Saved/PipelineCache/`。 |
 
 首次使用或缓存失效时需要编译、创建管线；正常重开直接复用。PSO 缓存损坏或被驱动拒绝时会记录日志并重新创建。上述目录都是可重新生成的本机数据，不提交到仓库。缓存命中后仍需读取模型、解码贴图及上传 GPU 资源，不能将场景加载时间视为 Shader 编译时间。
 
-启动时加 `--profile` 可记录场景加载阶段耗时、帧内 CPU 耗时和退出时的 PSO 缓存命中统计。例如：
+启动时加 `--profile` 可记录加载阶段、CPU 帧内分项、场景视图 GPU 时间、渲染图缓冲上传量、项目 Shader 编译次数和退出时的 PSO 缓存命中率。前八帧用于预热。GPU 计时覆盖每帧首个场景视图的图命令，排除 UI、截图回读和 Present。
 
 ```powershell
-.\Build\Bin\Dist\MikuEditorLauncher.exe --project .\Projects\HatsuneMiku\HatsuneMiku.project --scene Scenes/Laevatein.scene --profile
+.\Build\Bin\Dist\MikuEditorLauncher.exe --project .\Projects\HatsuneMiku\HatsuneMiku.project --map Scenes/Laevatein.map --profile
 ```
 
 ## 打开和保存项目
 
 主项目完整保存在 `Projects/HatsuneMiku/`。目录中的 `HatsuneMiku.project` 是编辑器入口，`Content/` 保存场景和运行资源，`SourceAssets/` 保存重新导入动作所需的原始模型与许可。备份或迁移时可直接复制整个项目目录。
 
-示例的启动场景是 `Content/Scenes/BreathYou.scene`，场景通过骨骼网格组件引用 `Characters/BreathYou/BreathYou-Skeletal.gltf`。项目内的资源采用相对路径，引擎也能从仓库外打开项目。
+示例的启动地图是 `Content/Scenes/BreathYou.map`，场景通过骨骼网格组件引用 `Characters/BreathYou/BreathYou-Skeletal.gltf`。项目内的资源采用相对路径，引擎也能从仓库外打开项目。
 
 ```json
 {
   "version": 1,
   "name": "Hatsune Miku · Breath You",
   "contentDirectory": "Content",
-  "startupScene": "Scenes/BreathYou.scene"
+  "editorStartupMap": "Scenes/BreathYou.map"
 }
 ```
 
 直接启动编辑器会打开 **Project Browser**。在 **Recent Projects** 里选一个项目并点 **Open project**，或用 **Browse** 选择磁盘上的文件。进入 **New Project** 后，选择 **Blank**，填写名称和位置，核对最终路径，再点 **Create project**。新项目自带空场景和基础 Shader。编辑中的项目也可从 **File → New project / Open project** 进入同一界面，另开项目会保留当前窗口。
 
-`contentDirectory` 相对描述文件，`startupScene` 相对内容目录。命令行可用 `--project` 指定项目，或把 `.project` 路径作为第一个参数直接打开。使用 `--scene` 可指定已保存的场景（`.scene`）、glTF、GLB 或静态 FBX 导入清单。`--shaders` 可指定已编译的着色器目录。
+`contentDirectory` 相对描述文件，`editorStartupMap` 必须是内容目录内的相对路径。命令行可用 `--project` 指定项目，或把 `.project` 路径作为第一个参数直接打开。使用 `--map` 可指定已保存的场景（`.map`）、glTF、GLB 或静态 FBX 导入清单。`--shaders` 可指定已编译的着色器目录。
+
+在内容浏览器的 `Scenes` 目录双击 [Cinderella.map](Projects/HatsuneMiku/Content/Scenes/Cinderella.map) 或 [Feisi.map](Projects/HatsuneMiku/Content/Scenes/Feisi.map)，可查看灰姑娘或菲斯及各自的夜景舞台。两张地图均提供原机位、全身和肖像视角。启动命令与材质说明见[灰姑娘和菲斯](Docs/CharacterRendering.md#灰姑娘和菲斯)。
+
+两张地图的火焰、火星、气泡和夜空碎片使用 [GPU 粒子](Docs/HorizonArchitecture.md#gpu-粒子)。在 Outliner 选中 `Flame plumes` 或 `Floating bubbles`，打开 **Details → Instances → Emission and motion**。把 **Playback rate** 设为 0 后，拖动 **Start time (s)** 可逐帧查看。其他网格也可在 **Instances** 开启 **Particle emitter**。详见[粒子发射器](Docs/CharacterRendering.md#粒子发射器)。
+
+舞台水面通过透明材质开启背景折射、屏幕空间反射与接触泡沫。灰姑娘的火焰使用独立的热扰动网格。详见[透明表面渲染](Docs/CharacterRendering.md#透明表面渲染)和 [Pass 顺序](Docs/HorizonArchitecture.md#透明表面效果)。
 
 日常使用的 Dist 和 Release 编辑器默认关闭 D3D12 验证，Debug 编辑器默认开启 CPU 调试层。排查描述符、资源状态等绘制问题时，启动参数 `--gpu-validation` 会同时开启 CPU 调试层和 GPU 验证。比较实际帧率时各次运行应采用相同的验证设置。
 
@@ -102,31 +108,38 @@ cd MIKUEngine
 - 底部状态栏的 **DC** 是上一帧提交的 Draw Call 总数，包含场景、资源预览和编辑器 UI。旁边的 **Viewport** 单列主视口的场景、背景与网格线绘制。每次实例化绘制计一次，间接绘制按其中的绘制条数计数。
 - **方向光和聚光灯**的黄色箭头表示光线传播方向。在 Details 里编辑 **Aim direction (world)** 会更新灯的旋转。视口切到 **Local** 时，蓝色 Z 轴沿光线方向；**World** 模式保留世界轴。
 - **Viewport** 可点选网格或拖框多选，W / E / R 切换移动、旋转、缩放。工具栏支持世界和局部坐标、步进吸附、正交视图及 Lit、Unlit、Wireframe 显示。按 F 取景，使用右键和 WASD 移动编辑相机。项目的默认相机单独保存。
-- **Outliner / Details** 支持多选、复制粘贴、文件夹、父子挂接、组件属性和可见性编辑。可按组件类别筛选属性。Transform 的 Location、Rotation、Scale 分行显示，各行可独立恢复默认值。收起网格组件后，Materials 中的槽位仍可单独编辑。
+- **Outliner / Details** 支持多选、复制粘贴、文件夹、父子挂接、组件属性和可见性编辑。可按组件类别筛选属性。Transform 的 Location、Rotation、Scale 分行显示，各行可独立恢复默认值。收起网格组件后，Surface Shaders 中的槽位仍可单独编辑。
 - **Content Browser** 单击文件可选中，双击或按 Enter 可在 **Asset Viewer** 打开。路径栏可创建或导入资源，搜索栏旁的 **Filters** 可筛选类型或收藏。在 **View settings → Thumbnail size** 中可调整缩略图大小，编辑器会记住设置。网格缩略图使用统一的预览 Shader 和灯光，骨骼网格以参考姿势显示。**Details** 的模型属性使用同一张预览。模型可从资源浏览器拖入视口，或在查看器中添加到场景。
 - 在 **Content Browser** 中右键文件或文件夹，选择 **Show in File Explorer** 可在 Windows 资源管理器的上一级目录中定位它。如果 Windows 拒绝请求，诊断会显示在内容浏览器和 Output Log。右键文件可用 **Copy folder path** 复制所在目录，也可复制文件的绝对路径或相对 Content 的路径。在资源区空白处右键可导入资源、新建文件夹或 Shader。
 - 内容浏览器支持目录后退和前进。默认快捷键为 **F2** 重命名、**Ctrl+D** 复制到同目录、**Delete** 打开删除确认、**F5** 刷新文件列表。
 - 按 **Ctrl+Space** 或点底栏的 **Content Drawer** 打开资源抽屉。拖动面板分隔线时抽屉保持打开，按 **Esc** 或点回视口可收起。拖动抽屉标题或选择 **Dock in Layout** 可将它固定为 **Content Browser**，继续使用同一目录、筛选和选中项。内容浏览器和 **Output Log** 默认共用底部标签栏。将标签拖到面板中心可合并，拖到边缘可左右或上下分栏，拖出主窗口可作为独立窗口放到另一块显示器。编辑器会按项目记住固定面板的布局。
 - 底栏的 **Output Log** 可查看日志、筛选级别和输入编辑器命令。主工具栏可撤销、重做，保存按钮旁的文件夹图标可定位当前场景。选中模型后按 **Ctrl+B** 可定位模型资源。在视口按 **G** 可隐藏编辑辅助线和图标，便于观察材质，再按一次恢复。
-- 从 **Content Browser** 把表面 Shader（`.hlsl` 或 `.shader`）拖到视口中的网格，或拖到 **Details → Materials** 的指定部位。在 Lit 视图里可调节实例参数，支持撤销、重做、恢复默认值和场景保存。示例角色使用的原作贴图见 [Breath You 的 Shader 目录](Projects/HatsuneMiku/Content/Characters/BreathYou/Shaders)。
-- Outliner 中一个网格实例占一行。Details 的 **Static Mesh** 或 **Skeletal Mesh** 取决于模型是否带 glTF skin。材质槽沿用源模型的材质名，给某个槽拖入 Shader 可覆盖该实例的局部材质。骨骼组件还可编辑骨骼的局部旋转，姿势随场景保存。
+- 从 **Content Browser** 把表面 Shader（`.hlsl` 或 `.shader`）拖到视口中的网格，或拖到 **Details → Surface Shaders** 的指定部位。在 Lit 视图里可调节实例参数，支持撤销、重做、恢复默认值和场景保存。示例角色使用的原作贴图见 [Breath You 的 Shader 目录](Projects/HatsuneMiku/Content/Characters/BreathYou/Shaders)。
+- Outliner 中每个 Actor 占一行。Details 的 **Static Mesh** 或 **Skeletal Mesh** 取决于模型是否带 glTF skin。网格槽沿用源模型的材质名，往槽上拖入 Shader 只影响这个实例对应的部位。骨骼组件还可编辑骨骼的局部旋转，姿势随场景保存。
+- **World Settings**　在 Outliner 中点击 **Persistent Level**，设置打开地图时使用的默认相机。
+- **World Environment**　从 **Add entity → World Environment** 创建环境，或直接选中莱万汀地图中的 **Studio environment**。可设置场景颜色格式、清屏颜色、阴影遮罩和屏幕空间光照。按关卡顺序使用第一个可见环境。没有可见环境时，引擎自动选择场景颜色格式并跳过这两个自定义阶段。
+- **胶囊遮蔽**　选中角色，在 **Mesh → Occlusion capsules** 中添加或编辑局部胶囊。场景光照程序负责计算遮蔽。移动、复制、隐藏网格或关闭 **Cast shadows** 时同步更新。选中 **Character key** 可单独调整方向光的 **Shadow filter radius**。
+- **后处理体积**　从工具栏的 **Add entity → Post Process Volume** 添加盒子。选中后设置曝光、Bloom、景深、描边和 FXAA。勾选 **Infinite extent (Unbound)** 使其全图生效。局部体积依据相机位置、盒子范围、优先级和混合权重生效。每项前的勾选框控制是否覆盖。清除勾选会继承下层设置，勾选后填 0 可明确关闭该效果。**Post process shader** 可更换显示变换并调整自定义参数。
+- **阴影**　选中方向光、点光或聚光，在 **Details → Light → Cast shadows** 中单独控制投影。网格组件上的同名开关控制该物体是否投下阴影。修改可撤销或重做，随地图保存。
 - **File / Edit** 提供新建、打开、另存为、重新载入、撤销和重做。文件名上的星号表示存在未保存的编辑。切换场景或关闭窗口时可以保存、放弃或取消。
 - 自动保存副本位于项目的 `Saved/Autosaves`。启动时，恢复窗口按时间从新到旧显示待恢复的场景、原目录和本地备份时间。**Restore scene** 将副本打开供检查，手动保存时写回场景。**Later** 留到下次打开项目，**Discard copy** 删除当前副本。文件夹按钮可定位该副本。布局和截图分别位于 `Saved/Editor` 和 `Saved/Screenshots`。编辑器偏好可调整自动保存、布局恢复和键盘快捷键。
 
 从命令行直接打开示例的实体场景。
 
 ```powershell
-.\Build\Bin\Dist\MikuEditorLauncher.exe --project Projects\HatsuneMiku\HatsuneMiku.project --scene Scenes/BreathYou.scene
+.\Build\Bin\Dist\MikuEditorLauncher.exe --project Projects\HatsuneMiku\HatsuneMiku.project --map Scenes/BreathYou.map
 ```
 
-v2 场景以 Content 相对路径记录网格资产，`sectionIndex` 可为整数或 `"all"`。v1 文件仍可按启动模型分段加载。多个实例共用顶点和材质资源，实体各自保存变换与可见性。对于 VRM 0.x / 1.0 人形资产，可以使用离线工具 `python Tools/BakeVrmAvatar.py input.vrm output.glb`（依赖 NumPy）。
+地图使用项目自己的 `.map` 格式。`persistentLevel.worldSettings` 保存默认相机，`persistentLevel.actors` 依次保存 Actor 的名称、可见性、父级和组件。每个 `staticMesh` 或 `skeletalMesh` 必须在 `asset` 中写明相对 Content 的资源路径，`sectionIndex` 可为整数或 `"all"`。项目已直接迁移到地图版本 4，旧场景格式不再加载。详见[地图结构与帧执行顺序](Docs/HorizonArchitecture.md#地图格式)。
+
+对于 VRM 0.x / 1.0 人形资产，可以使用离线工具 `python Tools/BakeVrmAvatar.py input.vrm output.glb`（依赖 NumPy）。
 
 ## 骨骼动画
 
-打开初音项目的 [MotionStudy.scene](Projects/HatsuneMiku/Content/Scenes/MotionStudy.scene) 可以同时预览两段动作。两个角色引用同一份骨骼网格，一个播放从 VMD 烘焙的[抬脚重心转移](Projects/HatsuneMiku/Content/Animations/WeightShift.anim)，另一个播放用三个关键时刻制作的[挥手](Projects/HatsuneMiku/Content/Animations/Wave.anim)。
+打开初音项目的 [MotionStudy.map](Projects/HatsuneMiku/Content/Scenes/MotionStudy.map) 可以同时预览两段动作。两个角色引用同一份骨骼网格，一个播放从 VMD 烘焙的[抬脚重心转移](Projects/HatsuneMiku/Content/Animations/WeightShift.anim)，另一个播放用三个关键时刻制作的[挥手](Projects/HatsuneMiku/Content/Animations/Wave.anim)。
 
 ```powershell
-.\Build\Bin\Dist\MikuEditorLauncher.exe --project Projects\HatsuneMiku\HatsuneMiku.project --scene Scenes/MotionStudy.scene
+.\Build\Bin\Dist\MikuEditorLauncher.exe --project Projects\HatsuneMiku\HatsuneMiku.project --map Scenes/MotionStudy.map
 ```
 
 - **指定骨架**　在 Content Browser 右键骨骼网格，选 **Create or assign skeleton** 创建或选用项目里的 `.skeleton`。这份资产保存骨名、父骨和局部参考姿势。网格保留各自的权重与逆绑定矩阵，动作按骨名记录关键帧。共享骨架允许网格增加配饰骨。
@@ -154,46 +167,86 @@ v2 场景以 Content 相对路径记录网格资产，`sectionIndex` 可为整�
 | `Source/MikuEditor/Source/Editor/` | 编辑器公开接口、具体工具和应用流程，`Private/` 持有宿主状态及命令实现 |
 | `Source/MikuEditor/Source/Framework/` | 由各工具共用的窗口、UI、相机、日志和呈现支撑 |
 | `Framework/Presentation/`、`Framework/Platform/` | 前者管理窗口呈现、UI 合成和回读，后者封装 GLFW 窗口与原生文件对话框 |
-| `Editor/` 下的 `Content/`、`Project/`、`Scene/`、`Animation/`、`Viewport/`、`Workspace/` | 内容浏览、项目流程、场景文档与详情、动画编辑、视口操纵和工作区 |
+| `Editor/Content/`、`Editor/ContentBrowser/` | 文件操作与引用维护、内容浏览与预览 |
+| `Editor/Document/`、`Editor/Scene/` | 地图读写、历史和 Shader 赋值、场景树和详情面板 |
+| `Editor/Project/`、`Animation/`、`Viewport/`、`Workspace/` | 项目流程、动画编辑、视口操纵和工作区 |
 | `Framework/UI/`、`Framework/Viewport/`、`Framework/Diagnostics/` | 共用的图像接口和控件、预览相机与骨架绘制、日志窗口 |
 | `Source/MikuEngine/Source/Engine/Project/` | 解析项目描述、发现项目及解析内容路径 |
-| `Source/MikuEngine/Source/Engine/AssetManagement/` | glTF/GLB、FBX 清单、材质、图像解码及场景缓存 |
-| `Source/MikuEngine/Source/Engine/Animation/` | 可编辑的动画片段、骨骼轨道绑定与运行时采样 |
-| `Source/MikuEngine/Source/Engine/Scene/` | 运行时 World、EnTT 实体和组件、渲染代理更新及场景文件 |
-| `Source/MikuEngine/Source/Engine/Core/` | 子系统生命周期、帧调度和渲染提交 |
-| `Source/MikuEngine/Source/Rendering/` | Renderer、RenderGraph、RHI 和 Direct3D 12 实现 |
-| `Source/MikuEngine/Source/Foundation/` | 公共类型、数学、内存和日志 |
-| `Source/MikuEngine/Shaders/` | HLSL 源码和 CPU/GPU 共用绘制数据定义 |
+| `Source/MikuEngine/Source/Engine/AssetManagement/` | glTF/GLB 和 FBX 清单导入、模型槽位、图像解码与 CPU 资产缓存 |
+| `Source/MikuEngine/Source/Engine/Animation/` | 动画片段、骨骼轨道绑定、运行时采样和蒙皮 |
+| `Source/MikuEngine/Source/Engine/Scene/` | World、EnTT 组件、地图、场景增量、预览场景和逐相机的后处理体积混合 |
+| `Source/MikuEngine/Source/Engine/Scene/Assets/` | 按世界登记模型、Shader 和贴图，解析资源引用及参数覆盖 |
+| `Source/MikuEngine/Source/Engine/Core/` | 子系统生命周期与帧入口，将帧开始和结束交给渲染服务 |
+| `Source/MikuEngine/Source/Rendering/` | `Renderer` 管理帧槽与命令提交，`ShaderCompiler` 处理 HLSL，`Renderer` 组织资源、视图和绘制，`RenderGraph` 调度依赖，`RenderBackend` 提供 RHI |
+| `Source/MikuEngine/Source/Foundation/` | 公共类型、数学、内存、日志、路径、编码转换和子系统接口 |
+| `Source/MikuEngine/Shaders/` | `Public` 是可供项目引用的接口，`Private` 是引擎内部入口，`Shared` 是 C++ 和 HLSL 共用的布局 |
 | `Projects/`、`Tests/`、`Tools/`、`ThirdParty/` | 内容项目、回归测试、构建工具、第三方依赖 |
+
+运行时按 `MikuFoundation → MikuRendering → MikuEngine` 的顺序构建。游戏和渲染逻辑仍在同一调用线程按顺序执行。使用 Premake 的目标已配置好依赖，手动链接运行时的宿主需同时链接这三个库。`Engine/MikuEngineModule.h` 提供游戏侧入口，`Rendering/RenderingModule.h` 提供渲染入口，`Miku.h` 汇总两者。
 
 源码边界和所有权见[工程架构](Docs/HorizonArchitecture.md)。图资源的状态、帧槽和绘制顺序见[RenderGraph 实现](Docs/RenderGraphMigration.md)。[第三方依赖清单](ThirdParty/RendererDependencies.md)
 
-角色场景、逐阶段渲染入口、HDR 后处理和本地莱万汀资源的导入说明见[角色渲染](Docs/CharacterRendering.md)。
+[Shader 绑定与资源生命周期](Docs/ShaderBindingDesign.md) 说明参数反射、槽位、图依赖和帧资源释放。角色场景、渲染阶段、HDR 后处理和莱万汀导入流程见[角色渲染](Docs/CharacterRendering.md)。
+
+[光线追踪 RHI](Docs/RHIArchitecture.md#光线追踪-rhi) 说明如何使用 Bindless TLAS、构建与更新加速结构、创建光追管线并派发射线。场景默认使用光栅渲染。
 
 ## 模型 Shader 资源
 
-从项目的 **Content → Shaders** 把 **Dissolve** 放到 **Details → Materials** 的 Hair 槽。在 Lit 视图中拖动 **Progress** 查看头发的溶解效果，给 **Mask** 选择贴图可以控制局部溶解，**Edge color** 控制边缘颜色。也可以把同一文件拖到视口中的网格。每个实例和槽可独立编辑、复位，场景以项目相对路径保存 Shader 和纹理引用。[Dissolve.hlsl 完整示例](Projects/HatsuneMiku/Content/Shaders/Dissolve.hlsl)
+带 `ByteAddressBuffer` 参数的 Shader 可以使用项目内的 `.buffer` 文件。文件保存原始二进制数据，长度须为正、能按 4 字节分组，且不超过 32 位无符号字节数。将文件导入内容浏览器后，拖到对应参数或在下拉列表中搜索。**Zero buffer** 显式使用零值缓冲，**Reset to Default** 恢复继承值。选中资源后可用 **Reimport** 更新 GPU 数据。编辑器会拒绝把图片拖到缓冲区字段。
 
-展开材质槽的 **Model textures**，点击文件名下拉框或右击缩略图可搜索替换贴图。候选项显示目录，悬停可放大预览。也可从内容抽屉直接拖入，或先选中贴图再点击属性旁的左箭头。比如把新的肤色贴图赋给 **Body → Base color**，只会改到选中实例的 Body 槽。清空通道会移除该处的采样图，恢复默认会重新使用模型导入的贴图。场景按槽名和通道保存覆盖的 Content 相对路径，支持撤销、重做和保存重开。
+从项目的 **Content → Shaders → Surfaces** 把 **Dissolve** 放到 **Details → Surface Shaders** 的 Hair 槽。在 Lit 视图中拖动 **Progress** 查看头发的溶解效果，给 **Mask** 选择贴图可以控制局部溶解，**Edge color** 控制边缘颜色。也可以把同一文件拖到视口中的网格。每个实例和槽可独立编辑、复位，场景以项目相对路径保存 Shader 和纹理引用。[Dissolve.hlsl 完整示例](Projects/HatsuneMiku/Content/Shaders/Surfaces/Dissolve.hlsl)
+
+展开网格槽的 **Model textures**，点击文件名下拉框或右击缩略图可搜索替换贴图。候选项显示目录，悬停可放大预览。也可从内容抽屉直接拖入，或先选中贴图再点击属性旁的左箭头。比如把新的肤色贴图赋给 **Body → Base color**，只会改到选中实例的 Body 槽。清空通道会移除该处的采样图，恢复默认会重新使用模型导入的贴图。场景按网格槽保存底色覆盖及具名 Shader 参数，支持撤销、重做和保存重开。
 
 单击贴图缩略图可在内容浏览器中定位资源，嵌入图片会定位到源模型。双击缩略图可在 **Asset Viewer** 中查看原图，滚轮以指针位置为中心缩放，双击图像切换适应窗口与原始尺寸。Shader 声明的纹理参数同样支持选图、拖入和恢复继承值。Dissolve 的 Mask 默认是纯白。
 
-材质槽直接显示当前 Shader 的资源名，如 **Lit**、**Toon**、**Dissolve**。悬停名称或缩略图可查看来源，有项目文件时也会显示完整的项目相对路径。点击放大镜可在内容浏览器定位文件。要更换 Shader，可从内容浏览器拖入或在下拉框中选择。单独给槽赋值后，右侧会出现 **Reset to Default** 箭头，点击即可恢复继承。槽先继承组件的 **Model-wide shader override**，其次使用网格资产指定的 Shader，两者都未指定时使用引擎内置的 Lit。
+网格槽直接显示当前 Shader 的资源名，如 **Lit**、**Toon**、**Dissolve**。悬停名称或缩略图可查看来源，有项目文件时也会显示完整的项目相对路径。点击放大镜可在内容浏览器定位文件。要更换 Shader，可从内容浏览器拖入或在下拉框中选择。单独给槽赋值后，右侧会出现 **Reset to Default** 箭头，点击即可恢复继承。槽先继承组件的 **Model-wide shader override**，其次使用网格资产指定的 Shader，两者都未指定时使用引擎内置的 Lit。
 
 每个槽的 **Surface parameters** 同时显示内置底色乘数 **Base color tint** 和当前 Shader 声明的参数。使用 `SampleSurface` 的 Shader 会将这个 RGBA 乘数应用到模型底色。
 
 | Shader 文件 | 用途 |
 | --- | --- |
-| `.shader` | 项目里的 Shader 资源描述，内置 Lit、Toon、Unlit 可以直接从内容浏览器拖入材质槽。旧项目的 `.mikushader` 引用仍可读取。 |
-| `.hlsl` | 可编译的 HLSL 源码。项目里的独立表面 Shader 提供 `PSMain` 后可直接拖入，Dissolve 就是例子。 |
-| `.hlsli` | 供 `#include` 使用的共享 HLSL 代码。CPU 与 Shader 共用的布局保留在 `SceneDrawData.h`。 |
+| `.shader` | 显式指定源码、入口、参数和 `Get…()` 访问器的 v3 描述。已去掉旧预设、内置别名、直接指定 DXIL 和 `.mikushader` 路径。 |
+| `.hlsl` | 可独立使用的着色程序。项目的 Lit、Toon、Unlit、Dissolve 都是实际源码。网格槽只接收 Surface。 |
+| `.hlsli` | HLSL 纯文本头文件。用 `#include` 共享函数和结构体。C++ 与 HLSL 共用的布局在 `Shaders/Shared/`。 |
 | `.dxil` | DXC 编译生成的字节码，内置程序位于构建输出的 `Shaders/` 目录。 |
 
-引擎编译和运行时加载共用一份[内置 Shader 清单](Source/MikuEngine/Source/Rendering/Renderer/BuiltinShaders.inc)。场景、网格缩略图和视口环境的入口都在这里登记。
+引擎编译和运行时加载共用一份[内置 Shader 清单](Source/MikuEngine/Source/Rendering/Shader/BuiltinShaders.inc)。模型专用文件在其资产旁的 `Shaders/`。跨模型的表面 Shader、光照、后处理与共享接口在项目 `Content/Shaders/` 下按用途分组。内容浏览器隐藏 `Generated` 目录。项目材质使用可直接阅读的 HLSL，常用入口见[角色 Shader 阅读索引](Docs/CharacterRendering.md#角色-shader-阅读索引)。
 
-在项目 Content 内新建一个 `.hlsl` 文件，在文件顶层声明可编辑的 `float`、`float2`、`float3`、`float4` 或 `Texture2D`。数值初始值是编辑器的默认值，纹理默认使用白图。可在声明行末用 `@range` 指定滑条范围，用 `@color` 显示颜色选择器，用 `@label` 指定显示名称。例子中的像素入口直接按 HLSL 名称访问参数。
+用文件顶部的 `// @domain Surface` 声明网格程序，省略时默认采用 Surface。`// @domain ScreenPass` 还需声明 `// @pass SceneLighting` 或 `// @pass ShadingMask`，由场景里的 World Environment 组件选择。`// @domain PostProcess` 由后处理体积选择。灯光组件上的 `castsShadow` 控制投影。需要单张方向光阴影的效果优先选用 **Shadow priority** 最高的有效方向光。
+
+内容浏览器支持导入 DDS 作为 Shader 资源。基础色贴图槽要求可解码的 RGBA 图像。参数覆盖、光照布局、调色缓存和帧资源的具体规则见[绑定设计](Docs/ShaderBindingDesign.md#场景参数和后处理)。
+
+在项目 Content 内新建一个 `.hlsl` 文件，在顶层声明可编辑的 `float`、`float2`、`float3`、`float4`、`Texture2D`、`TextureCube`、`Texture3D` 或 `ByteAddressBuffer`。数值初始值是编辑器默认值。纹理以匹配维度的白图回退，原始缓冲以零值回退。声明行末可用 `@range` 指定滑条范围，`@color` 显示 HDR 颜色选择器，`@label` 指定名称。`@group("组名")` 从当前字段开始一组可折叠控件。
+
+把 `Surface` 的 `.hlsl` 拖到视口里的角色上，只会修改命中的槽位。也可以拖到 **Details → Surface Shaders** 下的槽名或 **Shader** 一行。选 **Reset to Default** 恢复该槽的模型默认 Shader，保留手动调整过的参数和贴图。
+
+要批量替换，先选中网格，再在内容浏览器里右键点击表面 Shader，选择 **Apply to all slots**。该操作会替换所选网格当前使用的每个槽位的 Shader，包括之前单独指定的槽位。之后仍可逐槽编辑。
+
+引擎自动检查 Domain、编译入口、匹配参数和网格输入，并按当前入口需要的资源建立 Bindless 绑定。场景只记录 Shader 路径和手动编辑的值。切换时同名同类型的参数继续生效。比如把 `Texture2D Mask` 换成 `TextureCube Mask` 时，引擎会使用新声明的默认立方体。原贴图仍保存在场景中，未改写该字段时，切回原 Shader 就能恢复。
+
+默认沿用模型的混合、深度、模板和单双面设置。需要 Shader 自己决定绘制方式时，可以在入口文件顶部添加以下可选声明。**Pass state** 显示最终状态。
 
 ```hlsl
+// @domain Surface
+// @blend Translucent
+// @twoSided true
+```
+
+`@blend` 支持 `Opaque`、`Masked` 和 `Translucent`。显式选择时使用对应的标准深度和混合规则，清除原槽的自定义模板、排序和预通道设置。遮罩阈值来自模型。单独使用 `@twoSided true` 或 `false` 只改变面剔除。
+
+地图使用 `meshTint` 和 `slotOverrides`。旧的 `materialTint` 和 `materialOverrides` 会触发加载错误，以免保存时遗漏旧设置。外部项目迁移时需要改字段名，将跨模型材质引用改成直接的 Shader 和参数，并把通用 Shader 路径从 `Shaders/Materials/` 更新到 `Shaders/Surfaces/`。
+
+选中 Mesh，在对应槽的 **Surface parameters** 调整数值或替换纹理，点 **Reset** 恢复继承值，保存地图可保留该槽的编辑。常用字段可放在只含声明的 `.hlsli` 中，在入口顶层使用 `#include "MyParameters.hlsli" // @parameters`。该标记只用于直接包含的参数声明，普通函数头文件照常使用 `#include`。
+
+单选带网格的 Actor，点击 **Details → Instances**。用 **Add instance** 在组件原点添加一份，或用 **Duplicate** 复制当前实例及其自定义数据。顶部下拉框选择要编辑的实例。新副本与已有实例重叠时，修改 **Location** 即可分开。回到 **All** 后，点击 **Edit 3 instances** 等实例数量按钮可返回编辑页。
+
+把 [Dissolve.hlsl](Projects/HatsuneMiku/Content/Shaders/Surfaces/Dissolve.hlsl) 拖到模型上，在 **Instance data** 修改单份的 **Instance tint**。所有实例共用的 **Dissolve offset** 在 **Mesh → Primitive data** 中调整。双击模型打开资产查看器，点击 **Mesh info** 查看网格槽与自定义顶点属性。当前 Shader 要求的属性缺失或分量数不匹配时，网格详情会提示使用默认值。详见[命名网格输入](Docs/CharacterRendering.md#命名网格输入)。
+
+`Texture2D` 的 `@default(baseColor)` 继承目标槽的底色贴图，`@default(normal)` 提供平坦法线，`@default(gray)` 提供四通道中灰，`@default(black)` 提供透明黑。显式贴图覆盖优先，清空为白图和重置为继承值有不同效果。参见[角色材质拖放与顶点输入](Docs/CharacterRendering.md#跨模型使用表面材质)。
+
+```hlsl
+// @domain Surface
 float Progress = 0.0; // @range(0, 1)
 Texture2D Mask;
 
@@ -205,11 +258,13 @@ float4 PSMain(VertexOutput input) : SV_Target0
 }
 ```
 
-引擎提供 `VertexOutput`、`SampleSurface` 和 `linearWrap` 等表面接口。显式纹理参数按 UNORM 采样，例如遮罩通道的 128 会读作 128/255；模型自带的 sRGB 底色通过 `SampleSurface(input)` 读取。在资源浏览器对 HLSL 选择 **Reimport** 可重新编译。编译失败时，诊断显示出错位置，场景继续使用上一个有效程序。已有 v3 描述文件继续支持 `source`、`entry`、`parameters` 和 `Get…()` 访问函数。[网格表面接口](Source/MikuEngine/Shaders/MeshSurface.hlsli)
+引擎提供 `VertexOutput`、`SampleSurface` 和 `linearWrap` 等[表面接口](Source/MikuEngine/Shaders/Public/MeshSurface.hlsli)。显式纹理参数默认按数据读取，颜色贴图可标注 `// @srgb`。模型底色经 `SampleSurface(input)` 读取。在内容浏览器选择 **Reimport** 可重新编译。若编译失败、用途冲突或同名参数类型不兼容，保留上一次可用的程序。
 
-需要把法线贴图用于描边或屏幕空间光照时，可在同一独立 HLSL 顶层增加 `DepthNormalsPSMain` 入口，返回编码到 `[0,1]` 的世界法线。它与 `PSMain` 共用参数和 Bindless 资源；未提供时使用网格法线。[材质法线预通道及角色导入](Docs/CharacterRendering.md#材质法线预通道)
+表面需要在多个阶段执行同一裁剪时，在入口文件中定义 `float GetMaterialCoverage(VertexOutput input)`。返回负值的片元会在颜色、深度法线和投影阶段被丢弃。示例见 [Dissolve.hlsl](Projects/HatsuneMiku/Content/Shaders/Surfaces/Dissolve.hlsl)。
 
-数值和贴图索引存放在当帧的原始缓冲中，每次绘制通过共享根签名传入缓冲的描述符索引及该槽的字节偏移。参数按名字和类型匹配，槽级覆盖优先于整模覆盖、模型导入值和 Shader 默认值。glTF 材质可在 `extras.mikuSurface.parameters` 中提供标量、向量或相对模型的贴图 URI。内置 Lit、Toon 和 Unlit 继续使用 v2 程序描述。v1 的预设贴图和已有的自定义 DXIL 描述仍可加载。
+要在描边或屏幕空间光照中使用材质法线，可在同一 Surface 文件提供 `DepthNormalsPSMain`，返回编码到 `[0,1]` 的世界法线。该入口与 `PSMain` 共用布局，按各自使用的参数绑定资源。未提供时使用网格法线。详见[材质法线预通道](Docs/CharacterRendering.md#材质法线预通道)。
+
+参数按名称和类型匹配，优先级从高到低为槽位编辑值、模型导入值、Shader 默认值。glTF 材质在 `extras.mikuSurface.parameters` 中保存数值和相对模型的资源 URI。色阶和球面贴图现在是 [Toon.hlsl](Projects/HatsuneMiku/Content/Shaders/Surfaces/Toon.hlsl) 的 `ToonRamp`、`UseRamp`、`SphereMap` 和 `SphereMode` 参数。渲染图分配资源后才将 Bindless 索引写入本次绘制的参数缓冲。
 
 ## 截图和验证
 
@@ -229,6 +284,6 @@ $run = Join-Path "Build\Evidence" ([Guid]::NewGuid().ToString("N"))
 & "$bin\MikuEditorLauncher.exe" --project $project --frames 6 --capture-ui "$run\editor.png"
 ```
 
-`scene.png` 用于检查渲染结果，`editor.png` 包含编辑器界面。GPU 冒烟测试覆盖连续帧、窗口尺寸变化、最小化恢复、组件编辑及还原后的像素一致性，并检查 D3D12 调试层。
+`scene.png` 用于检查渲染结果，`editor.png` 包含编辑器界面。GPU 冒烟测试覆盖连续帧、窗口尺寸变化、最小化恢复、组件编辑及还原后的像素一致性，并检查 D3D12 调试层。 支持 DXR 的设备还会验证三角形和程序化几何的命中、未命中及实例移动。Tier 1.1 及以上额外验证内联查询与 GPU 间接派发。
 
-`EditorSceneDocumentTests` 在测试副本中生成含两个分段的小网格，验证实例复用、保存、重新打开和项目搬动后的逐像素一致性。也可在主模型参数之后传入项目内自选模型的 Content 相对路径。
+`EditorSceneDocumentTests` 在测试副本中生成含两个分段的小网格，验证命名属性的插值与缺失回退、实例绘制次数、拾取、撤销重做，以及保存、重新打开和项目搬动后的逐像素一致性。也可在主模型参数之后传入项目内自选模型的 Content 相对路径。

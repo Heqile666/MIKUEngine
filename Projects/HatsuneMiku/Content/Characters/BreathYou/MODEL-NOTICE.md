@@ -6,7 +6,7 @@
 
 项目封面 `Preview.png` 是上述模型在 MIKUEngine 中的渲染截图，沿用本页署名及使用规约。
 
-[MotionStudy.scene](../../Scenes/MotionStudy.scene) 使用同一份模型展示两段由本项目制作的示例动作。重心移动作的源文件为 [WeightShift.vmd](../../Animations/WeightShift.vmd)，挥手动作保存在 [Wave.anim](../../Animations/Wave.anim)。演示截图和录屏沿用本页模型署名及使用规约。
+[MotionStudy.map](../../Scenes/MotionStudy.map) 使用同一份模型展示两段由本项目制作的示例动作。重心移动作的源文件为 [WeightShift.vmd](../../Animations/WeightShift.vmd)，挥手动作保存在 [Wave.anim](../../Animations/Wave.anim)。演示截图和录屏沿用本页模型署名及使用规约。
 
 VMD 导入器使用的原始 PMX 和原版 ReadMe 存放在项目的 [SourceAssets/Characters/BreathYou](../../../SourceAssets/Characters/BreathYou)。两份文件按原包字节保留，适用下方相同规约。
 

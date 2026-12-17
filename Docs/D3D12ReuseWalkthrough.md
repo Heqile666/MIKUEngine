@@ -1,6 +1,6 @@
 # D3D12Device 复用机制：从项目代码到原生 API
 
-原分析基于 2026-11-02 的工作树。源码定位已按 2026-12-02 的工作树更新。本文展开 [RHI 架构文档](D:/MIKUEngine/Docs/RHIArchitecture.md) 中的资源、描述符、PSO、队列和复用池。
+原分析基于 2026-11-02 的工作树。源码定位已按 2026-12-02 的工作树更新。本文展开 [RHI 架构文档](../Docs/RHIArchitecture.md) 中的资源、描述符、PSO、队列和复用池。
 
 代码块是当前源码的摘录，省略日志、空行和无关分支；省略位置使用 `// ...` 标记。标为“执行示意”的代码用于解释顺序，不是可直接替换源码的补丁。示例中的编号、容量和 Fence 值均为假设值。底层追踪止于 D3D12 API；驱动内部的机器码生成和物理显存布局不在项目源码中。
 
@@ -36,7 +36,7 @@
 
 `h`、`i`、`j` 来自三个不同的分配器，不要求相等。CPU 描述符 handle 也是不透明位置标识，不能把它当成普通指针去读写描述符字节。
 
-源码：[Buffer 字段](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/Direct3D12RenderBackendPrivate.h:153)、[Handle 定义](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderBackend/RenderBackendHandles.h:8)。
+源码：[Buffer 字段](../Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/Direct3D12RenderBackendPrivate.h#L153)、[Handle 定义](../Source/MikuEngine/Source/Rendering/RenderBackend/RenderBackendHandles.h#L8)。
 
 <a id="slots"></a>
 
@@ -44,7 +44,7 @@
 
 ### 1.1 从上层创建入口进入
 
-[D3D12RenderBackend::CreateBuffer](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/D3D12Resources.cpp:6) 的核心代码：
+[D3D12RenderBackend::CreateBuffer](../Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/D3D12Resources.cpp#L6) 的核心代码：
 
 ```cpp
 RenderBackendBufferHandle handle = handleManager.Allocate<RenderBackendBufferHandle>();
@@ -56,7 +56,7 @@ return handle;
 
 这里依次取得对外编号、创建设备内部资源、记录二者的映射，最后才把 Handle 返回上层。`devices[0]` 表明这条实际路径使用第一个设备。
 
-[HandleManager::Allocate](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/Direct3D12RenderBackendPrivate.h:440) 分配的是整数：
+[HandleManager::Allocate](../Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/Direct3D12RenderBackendPrivate.h#L440) 分配的是整数：
 
 ```cpp
 uint32 index = 0;
@@ -75,7 +75,7 @@ return handle;
 
 ### 1.2 设备内部取一个数组位置
 
-[AllocateBuffer](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/Direct3D12RenderBackendPrivate.h:843)：
+[AllocateBuffer](../Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/Direct3D12RenderBackendPrivate.h#L843)：
 
 ```cpp
 uint32 bufferIndex = 0;
@@ -92,11 +92,11 @@ return bufferIndex;
 
 `freeBuffers` 保存可重新占用的下标，例如 7。即使命中，也会执行 `new D3D12Buffer()`；这里没有保留旧包装对象。
 
-接着 [CreateD3D12Buffer](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/Direct3D12RenderBackendPrivate.h:883) 构造资源描述，调用 `allocator->CreateResource3(...)`，创建 `R_A` 和 Allocation。`new D3D12Buffer()` 分配的是 CPU 管理对象，`CreateResource3()` 才进入 GPU 资源创建路线。
+接着 [CreateD3D12Buffer](../Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/Direct3D12RenderBackendPrivate.h#L883) 构造资源描述，调用 `allocator->CreateResource3(...)`，创建 `R_A` 和 Allocation。`new D3D12Buffer()` 分配的是 CPU 管理对象，`CreateResource3()` 才进入 GPU 资源创建路线。
 
 ### 1.3 使用 Handle 时怎样找到原生资源
 
-[GetBuffer](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/Direct3D12RenderBackendPrivate.h:711)：
+[GetBuffer](../Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/Direct3D12RenderBackendPrivate.h#L711)：
 
 ```cpp
 uint32 index = GetRenderBackendHandleRepresentation(handle.GetIndex());
@@ -107,7 +107,7 @@ return buffers[index];
 
 ### 1.4 销毁时，分别归还什么
 
-[DestroyBuffer](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/D3D12Resources.cpp:107)：
+[DestroyBuffer](../Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/D3D12Resources.cpp#L107)：
 
 ```cpp
 if (!handle || !numDevices) { return; }
@@ -118,7 +118,7 @@ device->handleRepresentations.erase(handle.GetIndex());
 handleManager.Free(handle);
 ```
 
-[ReleaseBuffer](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/D3D12Resources.cpp:448)：
+[ReleaseBuffer](../Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/D3D12Resources.cpp#L448)：
 
 ```cpp
 auto* buffer = buffers[index];
@@ -154,7 +154,7 @@ freeBuffers.push_back(index);
 
 这样可以控制管理容器的增长，同时允许新的资源具有不同大小和用途；它不能消除 `CreateResource3()` 的成本。
 
-Texture 采用相同的下标策略，销毁时额外归还每个 mip/视图对应的 SRV/UAV/RTV/DSV。源码：[AllocateTexture](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/Direct3D12RenderBackendPrivate.h:1256)、[ReleaseTexture](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/D3D12Resources.cpp:464)。
+Texture 采用相同的下标策略，销毁时额外归还每个 mip/视图对应的 SRV/UAV/RTV/DSV。源码：[AllocateTexture](../Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/Direct3D12RenderBackendPrivate.h#L1256)、[ReleaseTexture](../Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/D3D12Resources.cpp#L464)。
 
 当前 Handle 只保存 `index` 与 `deviceMask`，没有代际编号。资源销毁后必须停止使用旧 Handle；`IsValid()` 只检查编号不是无效值，不能证明该编号仍属于原资源。
 
@@ -164,7 +164,7 @@ Texture 采用相同的下标策略，销毁时额外归还每个 mip/视图对�
 
 ### 2.1 `resource` 和 `allocation` 分别管理什么
 
-项目调用 [D3D12MA::Allocator::CreateResource3](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/Direct3D12RenderBackendPrivate.h:924)：
+项目调用 [D3D12MA::Allocator::CreateResource3](../Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/Direct3D12RenderBackendPrivate.h#L924)：
 
 ```cpp
 D3D12_CHECK(allocator->CreateResource3(
@@ -178,7 +178,7 @@ D3D12_CHECK(allocator->CreateResource3(
     IID_PPV_ARGS(&buffer->resource)));
 ```
 
-参数对应关系由 [D3D12MA 的真实签名](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/D3D12MemoryAllocator/D3D12MemAlloc.cpp:9630) 确定：
+参数对应关系由 [D3D12MA 的真实签名](../Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/D3D12MemoryAllocator/D3D12MemAlloc.cpp#L9630) 确定：
 
 | 实参 | 含义 |
 | --- | --- |
@@ -226,13 +226,13 @@ D3D12MA::Allocator::CreateResource3
         -> ID3D12Device10::CreateCommittedResource3
 ```
 
-`SizeInBytes` 是分配所需容量，`Alignment` 是资源起始偏移必须满足的对齐。例如此版本对默认对齐 Buffer 直接按 64 KiB 向上取整计算分配要求；纹理等路径再使用原生 `GetResourceAllocationInfo2()`。资源逻辑大小与分配占用大小可能不同。[大小与对齐计算](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/D3D12MemoryAllocator/D3D12MemAlloc.cpp:7639)
+`SizeInBytes` 是分配所需容量，`Alignment` 是资源起始偏移必须满足的对齐。例如此版本对默认对齐 Buffer 直接按 64 KiB 向上取整计算分配要求；纹理等路径再使用原生 `GetResourceAllocationInfo2()`。资源逻辑大小与分配占用大小可能不同。[大小与对齐计算](../Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/D3D12MemoryAllocator/D3D12MemAlloc.cpp#L7639)
 
-项目没有指定 `PreferredBlockSize`，该版本默认值为 64 MiB，但早期 Heap 可按策略创建得更小。大于首选块一半的分配倾向 Committed；小 Buffer 在相应策略启用时也倾向 Committed；项目启用的 `MSAA_TEXTURES_ALWAYS_COMMITTED` 使 MSAA 纹理走独立分配。因此不能将每次资源创建都解释成共享 Heap 子分配。[策略选择](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/D3D12MemoryAllocator/D3D12MemAlloc.cpp:7407)、[设备初始化配置](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/D3D12Device.cpp:646)
+项目没有指定 `PreferredBlockSize`，该版本默认值为 64 MiB，但早期 Heap 可按策略创建得更小。大于首选块一半的分配倾向 Committed；小 Buffer 在相应策略启用时也倾向 Committed；项目启用的 `MSAA_TEXTURES_ALWAYS_COMMITTED` 使 MSAA 纹理走独立分配。因此不能将每次资源创建都解释成共享 Heap 子分配。[策略选择](../Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/D3D12MemoryAllocator/D3D12MemAlloc.cpp#L7407)、[设备初始化配置](../Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/D3D12Device.cpp#L646)
 
 ### 2.3 已有 Heap 中怎样选空位
 
-[BlockVector::AllocatePage](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/D3D12MemoryAllocator/D3D12MemAlloc.cpp:8287) 先遍历已有块：
+[BlockVector::AllocatePage](../Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/D3D12MemoryAllocator/D3D12MemAlloc.cpp#L8287) 先遍历已有块：
 
 ```cpp
 for (size_t blockIndex = 0; blockIndex < m_Blocks.size(); ++blockIndex) {
@@ -248,7 +248,7 @@ for (size_t blockIndex = 0; blockIndex < m_Blocks.size(); ++blockIndex) {
 }
 ```
 
-`AllocateFromBlock()` 让块的元数据检查是否存在满足容量和对齐的区间。成功后，`CommitAllocationRequest()` 创建 Allocation 管理对象、把该区间记为已占用，并记录它所属的块。[区间申请与登记](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/D3D12MemoryAllocator/D3D12MemAlloc.cpp:8386)
+`AllocateFromBlock()` 让块的元数据检查是否存在满足容量和对齐的区间。成功后，`CommitAllocationRequest()` 创建 Allocation 管理对象、把该区间记为已占用，并记录它所属的块。[区间申请与登记](../Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/D3D12MemoryAllocator/D3D12MemAlloc.cpp#L8386)
 
 ```cpp
 *pAllocation = m_hAllocator->GetAllocationObjectAllocator().Allocate(
@@ -267,11 +267,11 @@ hr = m_hAllocator->CreatePlacedResourceWrap(
     D3D12MA_IID_PPV_ARGS(&res));
 ```
 
-[CreatePlacedResourceWrap](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/D3D12MemoryAllocator/D3D12MemAlloc.cpp:6320) 在当前 `CreateResource3` 路线最终调用 `ID3D12Device10::CreatePlacedResource2()`。如果已有 Heap 没有合适区间，会先经 `MemoryBlock::Init()` 调用 `CreateHeap1()`，或在对应旧接口分支使用 `CreateHeap()`。[Heap 创建](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/D3D12MemoryAllocator/D3D12MemAlloc.cpp:7773)
+[CreatePlacedResourceWrap](../Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/D3D12MemoryAllocator/D3D12MemAlloc.cpp#L6320) 在当前 `CreateResource3` 路线最终调用 `ID3D12Device10::CreatePlacedResource2()`。如果已有 Heap 没有合适区间，会先经 `MemoryBlock::Init()` 调用 `CreateHeap1()`，或在对应旧接口分支使用 `CreateHeap()`。[Heap 创建](../Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/D3D12MemoryAllocator/D3D12MemAlloc.cpp#L7773)
 
 ### 2.4 `ComPtr::Reset()` 怎样走到内存归还
 
-Placed 资源创建后，D3D12MA 把原生引用保存在 Allocation 中，并通过 `QueryInterface()` 给调用者输出另一份引用。[引用建立](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/D3D12MemoryAllocator/D3D12MemAlloc.cpp:8125)
+Placed 资源创建后，D3D12MA 把原生引用保存在 Allocation 中，并通过 `QueryInterface()` 给调用者输出另一份引用。[引用建立](../Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/D3D12MemoryAllocator/D3D12MemAlloc.cpp#L8125)
 
 因此，当前销毁代码中 `buffer->resource.Reset()` 释放外部资源引用；`buffer->allocation.Reset()` 释放分配引用，引用计数归零后进入：
 
@@ -294,7 +294,7 @@ void Allocation::ReleaseThis() {
 }
 ```
 
-这是实际的 [Allocation::ReleaseThis](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/D3D12MemoryAllocator/D3D12MemAlloc.cpp:9333)。`ComPtr::Reset()` 表示释放引用，不天然等同于对象当场消失；是否销毁取决于是否还有其他引用。
+这是实际的 [Allocation::ReleaseThis](../Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/D3D12MemoryAllocator/D3D12MemAlloc.cpp#L9333)。`ComPtr::Reset()` 表示释放引用，不天然等同于对象当场消失；是否销毁取决于是否还有其他引用。
 
 Placed 分配继续执行：
 
@@ -306,11 +306,11 @@ FreePlacedMemory
   -> TLSF 将区间变为空闲，并尝试合并相邻空闲区间
 ```
 
-[TLSF::Free](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/D3D12MemoryAllocator/D3D12MemAlloc.cpp:4897) 会检查前后相邻区间。合并只改变分配元数据的 `offset`、`size` 和链表，不移动仍在使用的其他资源，也不执行 GPU 数据复制。
+[TLSF::Free](../Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/D3D12MemoryAllocator/D3D12MemAlloc.cpp#L4897) 会检查前后相邻区间。合并只改变分配元数据的 `offset`、`size` 和链表，不移动仍在使用的其他资源，也不执行 GPU 数据复制。
 
 例如 `[8,12) MiB` 被 A 使用，`[12,16) MiB` 已空闲；释放 A 后可合并成 `[8,16) MiB`，之后满足对齐要求的 6 MiB 资源可以在其中分配。没有合并时，两个独立的 4 MiB 空闲记录不能直接满足一个连续 6 MiB 请求。
 
-整个 Heap 变空后，D3D12MA 可能保留一个空块供后续使用，也可能根据已有空块、预算等条件删除它。[空块保留与释放](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/D3D12MemoryAllocator/D3D12MemAlloc.cpp:8045)
+整个 Heap 变空后，D3D12MA 可能保留一个空块供后续使用，也可能根据已有空块、预算等条件删除它。[空块保留与释放](../Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/D3D12MemoryAllocator/D3D12MemAlloc.cpp#L8045)
 
 ### 2.5 这一层省掉的工作
 
@@ -326,7 +326,7 @@ D3D12MA 的空闲元数据不查询渲染队列 Fence；调用者必须先保证
 
 `RenderGraphTexture` 是本次图执行中的资源节点，保存该图内的使用关系和状态；`RenderGraphPersistentTexture` 是跨图存在的池对象，保存 RHI Handle、资源描述、租用标志和上次记录的状态。
 
-图节点可以销毁，池对象和它引用的 D3D12 资源继续存在。这是本层能够跨帧复用的前提。[池对象字段](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderGraph/RenderGraphResourcePool.h:68)
+图节点可以销毁，池对象和它引用的 D3D12 资源继续存在。这是本层能够跨帧复用的前提。[池对象字段](../Source/MikuEngine/Source/Rendering/RenderGraph/RenderGraphResourcePool.h#L68)
 
 ```mermaid
 flowchart LR
@@ -342,7 +342,7 @@ flowchart LR
 
 ### 3.2 什么时候申请真实资源
 
-[RenderGraph::Execute](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderGraph/RenderGraph.cpp:378) 在执行 Pass 前，为尚无内部资源的非导入节点申请池资源：
+[RenderGraph::Execute](../Source/MikuEngine/Source/Rendering/RenderGraph/RenderGraph.cpp#L378) 在执行 Pass 前，为尚无内部资源的非导入节点申请池资源：
 
 ```cpp
 RenderGraphPersistentTexture* newTexture =
@@ -354,7 +354,7 @@ texture->finalState = RenderBackendResourceState::ShaderResource;
 
 注意 `newTexture` 这个变量名不意味着新建；它可能是上一次图留下的池对象。`SetObjectName()` 仍可能更新调试名称，但资源池命中时不再创建资源或视图。
 
-[资源池 AllocateTexture](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderGraph/RenderGraphResourcePool.cpp:74)：
+[资源池 AllocateTexture](../Source/MikuEngine/Source/Rendering/RenderGraph/RenderGraphResourcePool.cpp#L74)：
 
 ```cpp
 for (RenderGraphPersistentTexture* texture : allocatedTextures) {
@@ -381,9 +381,9 @@ return persistentTexture;
 
 ### 3.3 “描述相等”具体比较哪些字段
 
-[Texture 描述比较](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderBackend/RenderBackendTypes.h:775) 比较 `width/height/depth`、`mipLevelCount`、`arrayLayerCount`、`sampleCount`、`type`、`format`、`flags`、`clearValue` 和 `initialState`。
+[Texture 描述比较](../Source/MikuEngine/Source/Rendering/RenderBackend/RenderBackendTypes.h#L775) 比较 `width/height/depth`、`mipLevelCount`、`arrayLayerCount`、`sampleCount`、`type`、`format`、`flags`、`clearValue` 和 `initialState`。
 
-[Buffer 描述比较](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderBackend/RenderBackendTypes.h:285) 比较 `size`、`elementSize`、`elementCount` 和 `flags`。
+[Buffer 描述比较](../Source/MikuEngine/Source/Rendering/RenderBackend/RenderBackendTypes.h#L285) 比较 `size`、`elementSize`、`elementCount` 和 `flags`。
 
 名称不参与比较。两张同尺寸纹理也可能因格式、用途、清除值或初始状态不同而无法命中。这个策略保守且容易保证资源兼容；代价是某些实际可兼容的请求也不会共享对象。
 
@@ -391,9 +391,9 @@ return persistentTexture;
 
 ### 3.4 归还租用与再次借出
 
-`ReleaseTexture()` 和 `ReleaseBuffer()` 清除租用标志并保留底层资源和描述符。GPU 专用的 SceneColor/SceneDepth 可按同一 Direct 队列顺序复用。CPU 可写或可读的资源还记录 `reusableAfterSlot`，在释放槽的完成值达到后，由 `BeginFrame(slot)` 清除此限制。例如 CPU 上传缓冲在此期间即使已归还，也不能分给下一次 CPU 写入。[纹理归还](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderGraph/RenderGraphResourcePool.cpp:131)、[缓冲归还](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderGraph/RenderGraphResourcePool.cpp:146)
+`ReleaseTexture()` 和 `ReleaseBuffer()` 清除租用标志并保留底层资源和描述符。GPU 专用的 SceneColor/SceneDepth 可按同一 Direct 队列顺序复用。CPU 可写或可读的资源还记录 `reusableAfterSlot`，在释放槽的完成值达到后，由 `BeginFrame(slot)` 清除此限制。例如 CPU 上传缓冲在此期间即使已归还，也不能分给下一次 CPU 写入。[纹理归还](../Source/MikuEngine/Source/Rendering/RenderGraph/RenderGraphResourcePool.cpp#L131)、[缓冲归还](../Source/MikuEngine/Source/Rendering/RenderGraph/RenderGraphResourcePool.cpp#L146)
 
-[RenderGraph::Clear](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderGraph/RenderGraph.cpp:339) 对自己创建且仍持有的资源进行归还：
+[RenderGraph::Clear](../Source/MikuEngine/Source/Rendering/RenderGraph/RenderGraph.cpp#L339) 对自己创建且仍持有的资源进行归还：
 
 ```cpp
 for (auto& texture : textures) {
@@ -404,9 +404,9 @@ for (auto& texture : textures) {
 }
 ```
 
-在当前 `RenderSceneView()` 中，执行顺序是构建图、录制 RHI 命令、提交，然后局部 Graph 析构并 `Clear()`。此时 GPU 可能尚未执行完，`active=false` 只表示图不再拥有这次租用。后续同队列使用仍需正确排序和 Barrier；它不授权 CPU 随意覆盖 GPU 尚在读取的数据。
+在当前 `RenderViewFamily()` 中，执行顺序是构建图、录制 RHI 命令、提交，然后局部 Graph 析构并 `Clear()`。此时 GPU 可能尚未执行完，`active=false` 只表示图不再拥有这次租用。后续同队列使用仍需正确排序和 Barrier；它不授权 CPU 随意覆盖 GPU 尚在读取的数据。
 
-真正释放原生对象发生在资源池析构等销毁路径中；池中空闲的资源继续保留到析构。[资源池析构](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderGraph/RenderGraphResourcePool.cpp:15)
+真正释放原生对象发生在资源池析构等销毁路径中；池中空闲的资源继续保留到析构。[资源池析构](../Source/MikuEngine/Source/Rendering/RenderGraph/RenderGraphResourcePool.cpp#L15)
 
 ### 3.5 资源状态为什么也必须保留
 
@@ -417,13 +417,13 @@ texture->internalTexture->state = texture->intermediateState;
 buffer->internalBuffer->state = buffer->intermediateState;
 ```
 
-下一次借出时，`SetInternalTexture(newTexture, newTexture->state)` 把这个状态作为下一次图的起点。例如上次结束于 ShaderResource，下次作为颜色附件写入，就需要从 ShaderResource 转到 RenderTarget。资源被重新命名或借出不会自动重置 GPU 状态。[结束状态记录](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderGraph/RenderGraph.cpp:553)
+下一次借出时，`SetInternalTexture(newTexture, newTexture->state)` 把这个状态作为下一次图的起点。例如上次结束于 ShaderResource，下次作为颜色附件写入，就需要从 ShaderResource 转到 RenderTarget。资源被重新命名或借出不会自动重置 GPU 状态。[结束状态记录](../Source/MikuEngine/Source/Rendering/RenderGraph/RenderGraph.cpp#L553)
 
 这些字段记录的是已录制命令建立的状态约定，不是通过 GPU 查询得到的实时状态。Barrier 解决 GPU 访问顺序、可见性和布局问题，Fence 解决 CPU 判断某批 GPU 工作是否完成的问题。
 
 ### 3.6 导出历史资源为什么不会立即归还
 
-[导出处理](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderGraph/RenderGraph.cpp:585)：
+[导出处理](../Source/MikuEngine/Source/Rendering/RenderGraph/RenderGraph.cpp#L585)：
 
 ```cpp
 if (*textureToExport.target != nullptr) {
@@ -443,7 +443,7 @@ textureToExport.source->internalTexture = nullptr;
 
 ### 4.1 CPU 描述符池按类型分开
 
-[设备初始化](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/D3D12Device.cpp:415) 指定每次扩容的槽位数：
+[设备初始化](../Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/D3D12Device.cpp#L415) 指定每次扩容的槽位数：
 
 ```cpp
 resourceDescriptorAllocator.Init(this, D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV, 8192);
@@ -454,7 +454,7 @@ dsvDescriptorAllocator.Init(this, D3D12_DESCRIPTOR_HEAP_TYPE_DSV, 128);
 
 分开是因为 D3D12 Descriptor Heap 的类型固定，RTV、DSV、Sampler 不能作为同一种槽位混用。这里全部使用 `D3D12_DESCRIPTOR_HEAP_FLAG_NONE`，即非 Shader 可见 Heap。
 
-[AllocateBlock](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/Direct3D12RenderBackendPrivate.h:514) 创建一整块 Heap，然后拆成可分配的位置：
+[AllocateBlock](../Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/Direct3D12RenderBackendPrivate.h#L514) 创建一整块 Heap，然后拆成可分配的位置：
 
 ```cpp
 descriptorHeaps.emplace_back();
@@ -471,7 +471,7 @@ for (UINT descriptorIndex = 0; descriptorIndex < desc.NumDescriptors; descriptor
 
 `descriptorHandleIncrementSize` 来自 `GetDescriptorHandleIncrementSize(type)`，不能硬编码。地址计算只在当前 Heap 内定位槽位；不要将它解释为资源数据的地址。
 
-[Allocate/Release](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/Direct3D12RenderBackendPrivate.h:528) 的核心分别是：
+[Allocate/Release](../Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/Direct3D12RenderBackendPrivate.h#L528) 的核心分别是：
 
 ```cpp
 // Allocate
@@ -492,7 +492,7 @@ freeList.push_back(index);
 
 ### 4.2 创建 SRV 的完整数据流
 
-[Buffer SRV 创建](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/Direct3D12RenderBackendPrivate.h:1057)：
+[Buffer SRV 创建](../Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/Direct3D12RenderBackendPrivate.h#L1057)：
 
 ```cpp
 buffer->descriptor = resourceDescriptorAllocator.Allocate();
@@ -532,7 +532,7 @@ flowchart LR
 
 ### 4.3 下标 23 如何真正传到 Shader
 
-Shader 可见资源 Heap 在设备初始化时创建，当前代码请求 1,000,000 个槽位，并用整数空闲表管理可用下标；Sampler Heap 请求 2048 个槽位。[全局 Heap 创建](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/D3D12Device.cpp:420)
+Shader 可见资源 Heap 在设备初始化时创建，当前代码请求 1,000,000 个槽位，并用整数空闲表管理可用下标；Sampler Heap 请求 2048 个槽位。[全局 Heap 创建](../Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/D3D12Device.cpp#L420)
 
 每次原生命令录制开始时，后端调用：
 
@@ -542,7 +542,7 @@ commandList->GetID3D12GraphicsCommandList6()->SetGraphicsRootSignature(
     device->GetID3D12RootSignature());
 ```
 
-Root Signature 带有 `CBV_SRV_UAV_HEAP_DIRECTLY_INDEXED` 标志，使 SM 6.6 Shader 可以直接索引当前绑定的资源 Heap。[绑定代码](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/D3D12Commands.cpp:938)、[Root Signature 标志](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/D3D12Device.cpp:476)
+Root Signature 带有 `CBV_SRV_UAV_HEAP_DIRECTLY_INDEXED` 标志，使 SM 6.6 Shader 可以直接索引当前绑定的资源 Heap。[绑定代码](../Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/D3D12Commands.cpp#L938)、[Root Signature 标志](../Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/D3D12Device.cpp#L476)
 
 当前 Renderer 把两个 Bindless 下标放进每次 Draw 的常量：
 
@@ -551,9 +551,7 @@ drawConstants.vertexBufferIndex = registry.GetBufferSRVBindlessResourceDescripto
 drawConstants.baseColorIndex = registry.GetTextureSRVBindlessResourceDescriptorIndex(draw.albedo);
 ```
 
-Renderer 将 `DrawConstants` 复制进 root constants。顶点 SRV、纹理 SRV 分别占 DWORD 0、1；变换矩阵在单独的 StructuredBuffer 中，常量保存它的 SRV 和本次 Draw 的变换下标。后端的 `PrepareForDraw()` 再通过 `SetGraphicsRoot32BitConstants()` 把这组数值录入命令列表。[Renderer](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/Renderer/RasterizationRenderer/MeshDrawCommand.cpp)、[Root constants 录制](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/D3D12Commands.cpp:723)
-
-Shader 的对应代码：
+Renderer 将 [ShaderRoot](../Source/MikuEngine/Shaders/Shared/ShaderRoot.h) 放入根常量。DWORD 4、5 指定绘制缓冲的 SRV 和元素下标。顶点和底色纹理的 SRV 下标位于这条 `DrawData` 记录。后端的 `PrepareForDraw()` 通过 `SetGraphicsRoot32BitConstants()` 录入命令列表。下面的 `draw` 由 [GetDrawData](../Source/MikuEngine/Shaders/Public/MeshSurface.hlsli) 读取。
 
 ```hlsl
 StructuredBuffer<Vertex> vertices = ResourceDescriptorHeap[draw.vertexBufferIndex];
@@ -565,7 +563,7 @@ Texture2D<float4> albedo = ResourceDescriptorHeap[draw.baseColorIndex];
 float4 color = albedo.Sample(linearWrap, input.uv);
 ```
 
-因此“Shader 按下标查表”的具体含义是：读取常量中的 23，取当前绑定 Heap 的第 23 个资源描述符，再按该描述符访问 A。GPU 执行时不会访问 CPU 的 `freeList`、`buffers` 或 `handleRepresentations`。[实际 Shader](D:/MIKUEngine/Source/MikuEngine/Shaders/Scene.hlsl:21)
+因此“Shader 按下标查表”的具体含义是：读取常量中的 23，取当前绑定 Heap 的第 23 个资源描述符，再按该描述符访问 A。GPU 执行时不会访问 CPU 的 `freeList`、`buffers` 或 `handleRepresentations`。[实际 Shader](../Source/MikuEngine/Shaders/Public/MeshSurface.hlsli)
 
 此场景 Shader 的 `linearWrap` 是 `s103` 静态采样器；不能从资源使用 Bindless 推导出这一次采样也使用了动态 Sampler 下标。
 
@@ -582,7 +580,7 @@ B 存活：后续 Draw 传入 23 时访问 B
 
 CPU-only 的 SRV 源槽位和 Shader 可见目标槽位具有不同的 API 生命周期要求；本项目统一保留源槽位到资源销毁，采用更简单的资源所有权管理。RTV/DSV 留在各自 CPU Heap 中，经相应渲染 API 使用，不复制到 CBV/SRV/UAV Bindless Heap。
 
-当前 Bindless 整数空闲表耗尽时直接返回 `-1`，没有自动迁移或扩容。`DestroySampler()` 仍为空，因此不能认为 `freeSamplers` 和 Sampler 描述符已经具备 Buffer/Texture 那样的归还闭环。[Sampler 销毁入口](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/D3D12Resources.cpp:372)
+当前 Bindless 整数空闲表耗尽时直接返回 `-1`，没有自动迁移或扩容。`DestroySampler()` 仍为空，因此不能认为 `freeSamplers` 和 Sampler 描述符已经具备 Buffer/Texture 那样的归还闭环。[Sampler 销毁入口](../Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/D3D12Resources.cpp#L372)
 
 <a id="pso"></a>
 
@@ -601,11 +599,11 @@ RHI Draw 命令包
   -> DrawInstanced / DrawIndexedInstanced
 ```
 
-`FindOrCreate` 发生在 CPU 翻译 RHI 命令、录制原生命令列表的过程中。PSO 尚未创建时，这一 CPU 路径需要承担创建成本；调用 `DrawIndexedInstanced()` 只是录制绘制命令，GPU 真正执行发生在提交以后。[Draw 翻译](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/D3D12Commands.cpp:737)
+`FindOrCreate` 发生在 CPU 翻译 RHI 命令、录制原生命令列表的过程中。PSO 尚未创建时，这一 CPU 路径需要承担创建成本；调用 `DrawIndexedInstanced()` 只是录制绘制命令，GPU 真正执行发生在提交以后。[Draw 翻译](../Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/D3D12Commands.cpp#L737)
 
 ### 5.2 Graphics PSO 的 key 怎样组成
 
-[FindOrCreateGraphicsPipelineState](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/Direct3D12RenderBackendPrivate.h:2228) 先把引擎状态转换成 D3D12 状态：
+[FindOrCreateGraphicsPipelineState](../Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/Direct3D12RenderBackendPrivate.h#L2228) 先把引擎状态转换成 D3D12 状态：
 
 ```cpp
 D3D12GraphicsPipelineStateDesc pipelineStateDesc = {};
@@ -651,7 +649,7 @@ if (graphicsPipelineStateMap.find(pipelineStateHash) != graphicsPipelineStateMap
 | RenderTarget 的具体对象、分辨率 | 否 | 本结构不保存资源身份和尺寸 |
 | Root Signature | 未单独进入 key | 设备当前统一使用同一个 Root Signature |
 
-当前创建路径将采样数固定为 1、输入布局设为空；当前 Shader 直接从 Bindless StructuredBuffer 取顶点。将来允许这些配置变化时，必须同步考虑 PSO 描述与 key，不能只扩展上层参数。[Shader 哈希](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/Direct3D12RenderBackendPrivate.h:2129)、[RenderPass key 字段](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/Direct3D12RenderBackendPrivate.h:278)
+当前创建路径将采样数固定为 1、输入布局设为空；当前 Shader 直接从 Bindless StructuredBuffer 取顶点。将来允许这些配置变化时，必须同步考虑 PSO 描述与 key，不能只扩展上层参数。[Shader 哈希](../Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/Direct3D12RenderBackendPrivate.h#L2129)、[RenderPass key 字段](../Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/Direct3D12RenderBackendPrivate.h#L278)
 
 ### 5.3 缓存未命中才进入原生创建
 
@@ -665,15 +663,15 @@ graphicsPipelineStateMap.emplace(pipelineStateHash, newGraphicsPipelineState);
 return graphicsPipelineStateMap[pipelineStateHash];
 ```
 
-Mesh Shader 分支使用 pipeline state stream，最终调用 `ID3D12Device2::CreatePipelineState()`。两条分支都将最终对象存入同一个 Graphics Map。[原生创建](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/Direct3D12RenderBackendPrivate.h:2278)
+Mesh Shader 分支使用 pipeline state stream，最终调用 `ID3D12Device2::CreatePipelineState()`。两条分支都将最终对象存入同一个 Graphics Map。[原生创建](../Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/Direct3D12RenderBackendPrivate.h#L2278)
 
-Compute PSO 的逻辑更短：`pipelineStateHash = shader->hash`，查 `computePipelineStateMap`，未命中才调用 `CreateComputePipelineState()`。它比较的是字节码哈希，并不比较 Shader 对象指针。[Compute PSO](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/Direct3D12RenderBackendPrivate.h:2201)
+Compute PSO 的逻辑更短：`pipelineStateHash = shader->hash`，查 `computePipelineStateMap`，未命中才调用 `CreateComputePipelineState()`。它比较的是字节码哈希，并不比较 Shader 对象指针。[Compute PSO](../Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/Direct3D12RenderBackendPrivate.h#L2201)
 
 这些 API 将一组 Shader 和状态交给驱动建立可执行的管线对象。缓存命中省掉重复创建及其可能涉及的驱动验证、编译和组合工作；项目源码不能证明某个驱动每一步具体采用了什么内部算法。
 
 ### 5.4 对象缓存和绑定缓存分别省什么
 
-[PrepareForDraw](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/D3D12Commands.cpp:699) 在取得 PSO 后还做一次指针比较：
+[PrepareForDraw](../Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/D3D12Commands.cpp#L699) 在取得 PSO 后还做一次指针比较：
 
 ```cpp
 if (pipelineState->GetID3D12PipelineState() != activeGraphicsPipeline) {
@@ -692,7 +690,7 @@ PSO 使用期间不修改，因而可以被多个已录制 Draw 共享，不需�
 
 ### 5.5 缓存何时结束
 
-`D3D12Device::Exit()` 先等待 GPU，再删除 Graphics/Compute Map 中的 PSO 包装对象，成员 `ComPtr` 随之释放原生对象。当前没有运行中淘汰策略，也没有这里所管理 PSO 的磁盘持久化；创建描述中的 `CachedPSO` 未提供缓存数据。[设备退出](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/D3D12Device.cpp:676)
+`D3D12Device::Exit()` 先等待 GPU，再删除 Graphics/Compute Map 中的 PSO 包装对象，成员 `ComPtr` 随之释放原生对象。当前没有运行中淘汰策略，也没有这里所管理 PSO 的磁盘持久化；创建描述中的 `CachedPSO` 未提供缓存数据。[设备退出](../Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/D3D12Device.cpp#L676)
 
 当前 Map 只比较哈希 key，没有命中后的完整描述比较。CRC32 存在碰撞可能，因此当前实现不能提供“不同配置绝不会错误命中”的保证；理解缓存原理时必须把这种实现限制与理想的配置相等判断区分开。
 
@@ -713,7 +711,7 @@ PSO 使用期间不修改，因而可以被多个已录制 Draw 共享，不需�
 
 ### 6.2 队列和它自己的 Fence 在初始化时创建
 
-[Direct 队列创建](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/D3D12Device.cpp:283) 的关键调用：
+[Direct 队列创建](../Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/D3D12Device.cpp#L283) 的关键调用：
 
 ```cpp
 D3D12_CHECK(device->CreateCommandQueue(
@@ -732,7 +730,7 @@ Compute、Copy 队列也初始化，但当前普通 `SubmitCommandLists()` 与�
 
 ### 6.3 借出一个可用 CommandAllocator
 
-[AllocateCommandAllocator](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/Direct3D12RenderBackendPrivate.h:744)：
+[AllocateCommandAllocator](../Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/Direct3D12RenderBackendPrivate.h#L744)：
 
 ```cpp
 D3D12CommandAllocator* commandAllocator = nullptr;
@@ -754,7 +752,7 @@ return commandAllocator;
 
 ### 6.4 借出命令列表，用分配器开始录制
 
-空池时调用 `CreateCommandList(..., commandAllocator, ...)`。命中 [列表池](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/Direct3D12RenderBackendPrivate.h:774) 时执行：
+空池时调用 `CreateCommandList(..., commandAllocator, ...)`。命中 [列表池](../Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/Direct3D12RenderBackendPrivate.h#L774) 时执行：
 
 ```cpp
 commandList = commandListPool.back();
@@ -769,7 +767,7 @@ commandList->GetID3D12GraphicsCommandList()->Reset(
 
 ### 6.5 从 RHI 命令到一次队列提交
 
-`SubmitCommandLists()` 借出一对原生对象，依次翻译传入的 RHI 命令，把 Draw、Copy、Barrier 录制到同一个命令列表。列表关闭成功后，后端先在待完成队列登记这对对象，再 Execute 并追加队列 Signal。即使 Signal 报错，已提交的对象仍由设备持有到清理。[提交实现](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/D3D12Commands.cpp:921)
+`SubmitCommandLists()` 借出一对原生对象，依次翻译传入的 RHI 命令，把 Draw、Copy、Barrier 录制到同一个命令列表。列表关闭成功后，后端先在待完成队列登记这对对象，再 Execute 并追加队列 Signal。即使 Signal 报错，已提交的对象仍由设备持有到清理。[提交实现](../Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/D3D12Commands.cpp#L921)
 
 ```cpp
 auto* nativeList = work.commandList->GetID3D12CommandList();
@@ -781,13 +779,13 @@ device.workloads.back().completionFenceValue = queue->SignalFence();
 
 ### 6.6 原生命令对象由哪个完成值保护
 
-队列 Signal 的值单调递增。假设本次提交得到 42，`ExecuteCommandLists()` 返回表示 CPU 已提交，`GetCompletedValue() >= 42` 才表示 GPU 到达该批末尾。`Tick()` 查询一次 Direct 队列进度，按提交顺序取出已完成批次，将列表归池并 Reset、归还 allocator。其余批次继续持有自己的对象。[SignalFence](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/D3D12Commands.cpp:963)、[完成后归池](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/D3D12Commands.cpp:991)
+队列 Signal 的值单调递增。假设本次提交得到 42，`ExecuteCommandLists()` 返回表示 CPU 已提交，`GetCompletedValue() >= 42` 才表示 GPU 到达该批末尾。`Tick()` 查询一次 Direct 队列进度，按提交顺序取出已完成批次，将列表归池并 Reset、归还 allocator。其余批次继续持有自己的对象。[SignalFence](../Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/D3D12Commands.cpp#L963)、[完成后归池](../Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/D3D12Commands.cpp#L991)
 
 D3D12 允许在 GPU 仍执行旧工作时，用另一可用的 allocator 调用 CommandList 的 Reset。本后端选择把录制的一对对象一起保留到提交完成。CPU 可用池中的另一对准备下一批；池为空就创建新对象。allocator 中的存储始终在 GPU 完成后重置。[CommandList Reset](https://learn.microsoft.com/en-us/windows/win32/api/d3d12/nf-d3d12-id3d12graphicscommandlist-reset)、[CommandAllocator Reset](https://learn.microsoft.com/en-us/windows/win32/api/d3d12/nf-d3d12-id3d12commandallocator-reset)
 
 ### 6.7 一帧包含多个提交时如何标记
 
-`RenderSceneView()` 提交场景图，后端为这批工作记录完成值。开启 UI 时，下一个批次在后缓冲绘制面板，并通过共享堆中的 SRV 采样场景。无界面时，由 `CopyDisplayToSwapChain()` 提交显示复制。Editor 可输出纯场景图像或合成后的界面截图。调用 `PresentSwapChain()` 后，再调用 `EndFrame()`，在同一 Direct 队列追加属于帧槽的 Signal。它保护整帧的 CPU 帧资源；设备按各批值回收命令对象，可以更早回收已经完成的批次。DXGI 的 Present 排在创建交换链使用的图形队列上，后端在 Present 末尾直接返回结果。[编辑器帧尾](D:/MIKUEngine/Source/MikuEditor/Source/Framework/Presentation/EditorPresentation.cpp)、[帧完成值](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/Direct3D12RenderBackend.cpp:354)、[DXGI 交换链](https://learn.microsoft.com/en-us/windows/win32/direct3d12/swap-chains)
+`RenderViewFamily()` 提交场景图，后端为这批工作记录完成值。开启 UI 时，下一个批次在后缓冲绘制面板，并通过共享堆中的 SRV 采样场景。无界面时，由 `CopyDisplayToSwapChain()` 提交显示复制。Editor 可输出纯场景图像或合成后的界面截图。调用 `PresentSwapChain()` 后，再调用 `EndFrame()`，在同一 Direct 队列追加属于帧槽的 Signal。它保护整帧的 CPU 帧资源；设备按各批值回收命令对象，可以更早回收已经完成的批次。DXGI 的 Present 排在创建交换链使用的图形队列上，后端在 Present 末尾直接返回结果。[编辑器帧尾](../Source/MikuEditor/Source/Framework/Presentation/EditorPresentation.cpp)、[帧完成值](../Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/Direct3D12RenderBackend.cpp#L354)、[DXGI 交换链](https://learn.microsoft.com/en-us/windows/win32/direct3d12/swap-chains)
 
 ```mermaid
 sequenceDiagram
@@ -806,9 +804,9 @@ sequenceDiagram
 
 ### 6.8 何时只等一个值，何时等待设备
 
-重用帧槽前，调度器先比较它上次的帧尾值。首次使用的槽值为 0。已经完成的槽立即可用，仍在途的槽只等待自己的目标值。DX12 的 `SetEventOnCompletion(value, nullptr)` 阻塞调用线程直至该值达到，设备移除也会唤醒等待，后端检查该错误。[帧槽检查](D:/MIKUEngine/Source/MikuEngine/Source/Engine/Core/RenderSystem.cpp:16)、[等待实现](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/D3D12Commands.cpp:981)、[原生等待语义](https://learn.microsoft.com/en-us/windows/win32/api/d3d12/nf-d3d12-id3d12fence-seteventoncompletion)
+重用帧槽前，调度器先比较它上次的帧尾值。首次使用的槽值为 0。已经完成的槽立即可用，仍在途的槽只等待自己的目标值。DX12 的 `SetEventOnCompletion(value, nullptr)` 阻塞调用线程直至该值达到，设备移除也会唤醒等待，后端检查该错误。[帧槽检查](../Source/MikuEngine/Source/Rendering/Renderer.cpp#L25)、[等待实现](../Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/D3D12Commands.cpp#L981)、[原生等待语义](https://learn.microsoft.com/en-us/windows/win32/api/d3d12/nf-d3d12-id3d12fence-seteventoncompletion)
 
-`WaitIdle()` 用于同步初始化上传、截图读回、resize 以及资源释放。它为每个已创建的队列追加 Signal，分别等待各队列自己的 Fence。日常帧槽回收仅检查 Direct 队列的值。[设备等待](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/D3D12Device.cpp:659)
+`WaitIdle()` 用于同步初始化上传、截图读回、resize 以及资源释放。它为每个已创建的队列追加 Signal，分别等待各队列自己的 Fence。日常帧槽回收仅检查 Direct 队列的值。[设备等待](../Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/D3D12Device.cpp#L659)
 
 <a id="uploads"></a>
 
@@ -825,7 +823,7 @@ sequenceDiagram
 
 ### 7.2 `CopyWorkload` 保存一整套上传工具
 
-[定义](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/Direct3D12RenderBackendPrivate.h:591)：
+[定义](../Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/Direct3D12RenderBackendPrivate.h#L591)：
 
 ```cpp
 struct CopyWorkload {
@@ -842,7 +840,7 @@ std::vector<CopyWorkload> copyWorkLoadFreeList;
 
 ### 7.3 先找容量够用的空闲项
 
-[AllocateCopyWorkload](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/Direct3D12RenderBackendPrivate.h:2152) 的命中分支：
+[AllocateCopyWorkload](../Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/Direct3D12RenderBackendPrivate.h#L2152) 的命中分支：
 
 ```cpp
 CopyWorkload workload;
@@ -889,9 +887,9 @@ D3D12_RANGE readRange = { 0,0 };
 D3D12_CHECK(buffer->resource->Map(0, &readRange, &buffer->mappedData));
 ```
 
-`Map()` 返回 CPU 可访问的地址，`{0,0}` 表示 CPU 不打算读取任何字节，是访问范围提示，不是 CPU/GPU 同步操作。项目保存 `mappedData`，后续初始化上传直接写这块映射内存。[映射路径](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/Direct3D12RenderBackendPrivate.h:958)
+`Map()` 返回 CPU 可访问的地址，`{0,0}` 表示 CPU 不打算读取任何字节，是访问范围提示，不是 CPU/GPU 同步操作。项目保存 `mappedData`，后续初始化上传直接写这块映射内存。[映射路径](../Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/Direct3D12RenderBackendPrivate.h#L958)
 
-目标是 DEFAULT Buffer 时，[初始化上传](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/Direct3D12RenderBackendPrivate.h:970) 依次执行：
+目标是 DEFAULT Buffer 时，[初始化上传](../Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/Direct3D12RenderBackendPrivate.h#L970) 依次执行：
 
 ```cpp
 CopyWorkload copyWorkload = AllocateCopyWorkload(buffer->size);
@@ -925,7 +923,7 @@ sequenceDiagram
 
 ### 7.5 回池的安全依据是 `WaitIdle()`
 
-[SubmitCopyWorkload](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/Direct3D12RenderBackendPrivate.h:2188)：
+[SubmitCopyWorkload](../Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/Direct3D12RenderBackendPrivate.h#L2188)：
 
 ```cpp
 workload.commandList->Close();
@@ -945,7 +943,7 @@ copyWorkLoadFreeList.push_back(workload);
 
 ### 7.6 Texture 上传为什么还需要 footprint
 
-Buffer 按字节区间复制；Texture 的复制还需要子资源编号、行距、行数、层距等布局信息。当前代码先调用 `GetCopyableFootprints1()`，获取 `footprints`、`numRows`、`rowSizesInBytes` 与所需上传容量。[复制布局查询](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/Direct3D12RenderBackendPrivate.h:1358)
+Buffer 按字节区间复制；Texture 的复制还需要子资源编号、行距、行数、层距等布局信息。当前代码先调用 `GetCopyableFootprints1()`，获取 `footprints`、`numRows`、`rowSizesInBytes` 与所需上传容量。[复制布局查询](../Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/Direct3D12RenderBackendPrivate.h#L1358)
 
 ```cpp
 D3D12_MEMCPY_DEST memcpyDest = {
@@ -964,13 +962,13 @@ CPU 按返回的目标行距写入 Upload Buffer，再用 `D3D12_TEXTURE_COPY_LO
 
 例如一行实际有 12 字节像素，返回的上传 `RowPitch` 却可能是 256 字节；下一行应写到前一行起点加 256 的位置。紧密排列的源数据与对齐后的目标数据需要逐行复制。
 
-当前初始化循环明确为 `subresourceIndex < 1`，只上传第一个子资源；已计算全部 footprint 不代表已经上传所有 mip 或数组层。[Texture 上传循环](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/Direct3D12RenderBackendPrivate.h:1466)
+当前初始化循环明确为 `subresourceIndex < 1`，只上传第一个子资源；已计算全部 footprint 不代表已经上传所有 mip 或数组层。[Texture 上传循环](../Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/Direct3D12RenderBackendPrivate.h#L1466)
 
 ### 7.7 RenderGraph Staging 池：上传随图一起执行
 
-`AllocateStagingBuffer()` 将请求的字节数向上对齐到四字节，在当前槽的 `buffers[usedCount..end)` 范围内查找同容量缓冲。未命中时创建新的 Upload Buffer。取出的对象移到已用区并推进 `usedCount`，因此同一槽本轮的后续申请会得到独立的写入空间。[Staging 分配](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderGraph/RenderGraphResourcePool.cpp:163)
+`AllocateStagingBuffer()` 将请求的字节数向上对齐到四字节，在当前槽的 `buffers[usedCount..end)` 范围内查找同容量缓冲。未命中时创建新的 Upload Buffer。取出的对象移到已用区并推进 `usedCount`，因此同一槽本轮的后续申请会得到独立的写入空间。[Staging 分配](../Source/MikuEngine/Source/Rendering/RenderGraph/RenderGraphResourcePool.cpp#L163)
 
-[ExecuteBufferUploadJobs](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderGraph/RenderGraph.cpp:82) 的实际调用链是：
+[ExecuteBufferUploadJobs](../Source/MikuEngine/Source/Rendering/RenderGraph/RenderGraph.cpp#L82) 的实际调用链是：
 
 ```text
 AllocateStagingBuffer(size)
@@ -986,21 +984,21 @@ AllocateStagingBuffer(size)
      -> ID3D12GraphicsCommandList::CopyBufferRegion
 ```
 
-这里 `UpdateBuffer()` 是 CPU 即时写映射内存；`commandList.CopyBuffer()` 是 CPU 生成一个待后端翻译的 RHI 命令包。它们名称相近，但生效时间和工作对象不同。[UpdateBuffer](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderBackend/RenderBackendInterface.h:266)、[RHI CopyBuffer 录制](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderBackend/RenderBackendCommandList.cpp:7)、[原生 CopyBuffer 翻译](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/D3D12Commands.cpp:107)
+这里 `UpdateBuffer()` 是 CPU 即时写映射内存；`commandList.CopyBuffer()` 是 CPU 生成一个待后端翻译的 RHI 命令包。它们名称相近，但生效时间和工作对象不同。[UpdateBuffer](../Source/MikuEngine/Source/Rendering/RenderBackend/RenderBackendInterface.h#L266)、[RHI CopyBuffer 录制](../Source/MikuEngine/Source/Rendering/RenderBackend/RenderBackendCommandList.cpp#L7)、[原生 CopyBuffer 翻译](../Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/D3D12Commands.cpp#L107)
 
 ### 7.8 各槽在什么时候重新开放
 
-`RenderGraphResourcePool` 按配置建立与帧槽数量相同的 staging 容器。帧调度器确认当前槽的 GPU 工作已完成，才调用 `BeginFrame(slot)` 重置该槽的 `usedCount`。其它槽中的内存继续保留给各自在途的帧。GPU 专用临时资源可以依赖同队列顺序和屏障复用；有 CPU 读写用途的池资源还要等记录的释放槽完成。[池的槽位切换](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderGraph/RenderGraphResourcePool.cpp:43)
+`RenderGraphResourcePool` 按配置建立与帧槽数量相同的 staging 容器。帧调度器确认当前槽的 GPU 工作已完成，才调用 `BeginFrame(slot)` 重置该槽的 `usedCount`。其它槽中的内存继续保留给各自在途的帧。GPU 专用临时资源可以依赖同队列顺序和屏障复用；有 CPU 读写用途的池资源还要等记录的释放槽完成。[池的槽位切换](../Source/MikuEngine/Source/Rendering/RenderGraph/RenderGraphResourcePool.cpp#L43)
 
 ### 7.9 非四字节倍数的请求如何分配
 
-`CreateUpload()` 使用四字节元素构造缓冲描述。Staging 在调用它前先校验请求范围，并向上取整。例如 6 字节的请求借用 8 字节的上传空间，图仍按原始 6 字节写入和复制。搜索可复用缓冲时比较对齐后的容量。[缓冲描述](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderBackend/RenderBackendTypes.h:304)、[实际分配](D:/MIKUEngine/Source/MikuEngine/Source/Rendering/RenderGraph/RenderGraphResourcePool.cpp:163)
+`CreateUpload()` 使用四字节元素构造缓冲描述。Staging 在调用它前先校验请求范围，并向上取整。例如 6 字节的请求借用 8 字节的上传空间，图仍按原始 6 字节写入和复制。搜索可复用缓冲时比较对齐后的容量。[缓冲描述](../Source/MikuEngine/Source/Rendering/RenderBackend/RenderBackendTypes.h#L304)、[实际分配](../Source/MikuEngine/Source/Rendering/RenderGraph/RenderGraphResourcePool.cpp#L163)
 
 <a id="frames"></a>
 
 ## 8. 连续两帧：把所有复用放到同一条时间线上
 
-以 3 个帧槽、GPU 仍在执行第一帧为例。场景加载时 `DecodedImage` 解码纹理，`SceneGpuResources` 上传并持有静态纹理和顶点。下表里的 staging 表示每帧另有动态上传的情形。
+以 3 个帧槽、GPU 仍在执行第一帧为例。场景加载时 `DecodedImage` 解码纹理，`ResourceUpload` 上传并持有静态纹理和顶点。下表里的 staging 表示每帧另有动态上传的情形。
 
 | 时刻 | CPU 操作 | 资源状态 |
 | --- | --- | --- |
@@ -1010,7 +1008,7 @@ AllocateStagingBuffer(size)
 | 后端 Tick 发现某批已完成 | 将该批列表和 allocator 归池 | 下次提交可借用相同对象 |
 | 第四帧轮回槽 0 | 如起初保存的帧尾值已到达，直接复用；否则只等这个值 | 重置槽 0 的 Arena 和 staging 游标，再次允许 CPU 写入 |
 
-默认帧槽数为 3，Editor 的 `--frames-in-flight N` 可独立于交换链后缓冲数调整。请从 [帧入口](D:/MIKUEngine/Source/MikuEngine/Source/Engine/Core/MikuEngine.cpp:31)、[帧槽复用](D:/MIKUEngine/Source/MikuEngine/Source/Engine/Core/RenderSystem.cpp:76) 和 [帧尾](D:/MIKUEngine/Source/MikuEngine/Source/Engine/Core/RenderSystem.cpp:26) 跟踪实际调用。
+默认帧槽数为 3，Editor 的 `--frames-in-flight N` 可独立于交换链后缓冲数调整。请从 [帧入口](../Source/MikuEngine/Source/Engine/Core/MikuEngine.cpp#L43)、[帧槽复用](../Source/MikuEngine/Source/Rendering/Renderer.cpp#L183) 和 [帧尾](../Source/MikuEngine/Source/Rendering/Renderer.cpp#L37) 跟踪实际调用。
 
 资源池命中时，不会用到 `freeTextures` 和 D3D12MA 重新分配路径，因为旧资源一直存在。只有真正调用后端 `DestroyTexture()` 后，才会触发下标、描述符和分配区间的归还；下一次创建才可能分别复用它们。
 

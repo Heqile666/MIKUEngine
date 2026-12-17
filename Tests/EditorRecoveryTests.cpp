@@ -1,7 +1,7 @@
 #include "Editor/Workspace/EditorSession.h"
-#include "Editor/Scene/EditorSceneDocument.h"
+#include "Editor/Document/EditorSceneDocument.h"
 #include "Engine/AssetManagement/RuntimeAssetDatabase.h"
-#include "Engine/Scene/SceneWorldFile.h"
+#include "Engine/Scene/MapFile.h"
 #include "Engine/Scene/World.h"
 #include <Windows.h>
 #include <fstream>
@@ -30,9 +30,9 @@ namespace
     {
         const fs::path content = root / "Content";
         const fs::path named = root / "Saved/Autosaves/previous/Named";
-        const fs::path newer = named / "A.scene", older = named / "Z.scene", stale = named / "Stale.scene";
+        const fs::path newer = named / "A.map", older = named / "Z.map", stale = named / "Stale.map";
         if (!WriteDatedScene(newer, 40) || !WriteDatedScene(older, 10) || !WriteDatedScene(stale, 10) ||
-            !WriteDatedScene(content / "Stale.scene", 10)) { return false; }
+            !WriteDatedScene(content / "Stale.map", 10)) { return false; }
         {
             MIKU::EditorSession session;
             session.Open(root, content, {});
@@ -63,13 +63,13 @@ bool CheckEditorRecovery(const std::filesystem::path& parent)
     namespace fs = std::filesystem;
     const fs::path root = parent / "RecoveryTest";
     const fs::path content = root / "Content";
-    const fs::path original = content / "Test.scene";
+    const fs::path original = content / "Test.map";
     std::error_code ec;
     fs::create_directories(content, ec);
     if (ec) { return false; }
     World world("Autosave");
     RuntimeAssetDatabase database;
-    EditorSceneDocument document(world, database, content, {});
+    EditorSceneDocument document(world, database, content);
     if (!document.NewWorld() || !document.SaveAs(original)) { return false; }
     world.GetEntityRegistry().CreateEntity("Unsaved entity");
     {
@@ -82,7 +82,7 @@ bool CheckEditorRecovery(const std::filesystem::path& parent)
         if (other.NextRecovery()) { return false; }
     }
     EntityRegistry disk;
-    if (!LoadSceneWorld(original, disk) || !disk.GetEntities().empty()) { return false; }
+    if (!LoadMap(original, disk) || !disk.GetEntities().empty()) { return false; }
     {
         EditorSession restarted;
         restarted.Open(root, content, {});

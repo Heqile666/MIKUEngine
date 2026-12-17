@@ -1,0 +1,16 @@
+{
+  "assetDirectory": "Environments/StudioFloor",
+  "shaderDirectory": "Environments/StudioFloor/Shaders",
+  "sceneInputs": {},
+  "assetName": "StudioFloor",
+  "reverseWinding": true,
+  "copyRenderState": true,
+  "depthPrepassEvents": [
+    652
+  ],
+  "translucencySortPriorities": {
+    "736": -1
+  },
+  "sourceSpace": "SourceSpace.json",
+  "transform": "ClipToWorld.json"
+}

@@ -1,0 +1,8 @@
+float NormalStrength = 1; // @group("Surface") @range(0, 2) @label("Normal strength")
+float MetallicScale = 1; // @range(0, 2) @label("Metallic scale")
+float RoughnessBias = 0; // @range(-1, 1) @label("Roughness bias")
+float SpecularScale = 1; // @range(0, 4) @label("Specular strength")
+float OcclusionStrength = 1; // @range(0, 1) @label("Occlusion strength")
+float ReflectionStrength = 0.4; // @range(0, 3) @label("Environment reflection")
+float ReflectionMipBias = 5; // @range(0, 12) @label("Reflection mip bias")
+float3 SurfaceShadowTint = float3(1, 1, 1); // @color @label("Shadow tint")

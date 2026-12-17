@@ -48,6 +48,8 @@ namespace MIKU
         float range = 5.0f;
         float sourceRadius = 0.0f;
         float sourceLength = 0.0f;
+        float softSourceRadius = 0.0f;
+        glm::vec3 sourceTangent{0.f}; // Emitter axis in component space. Zero selects the default orientation.
         float falloffExponent = 2.0f;
         bool inverseSquaredFalloff = false;
         bool castsShadow = false;
@@ -57,6 +59,7 @@ namespace MIKU
         bool operator==(const PointLightComponent& other) const
         {
             return range == other.range && sourceRadius == other.sourceRadius && sourceLength == other.sourceLength &&
+                   softSourceRadius == other.softSourceRadius && sourceTangent == other.sourceTangent &&
                    falloffExponent == other.falloffExponent && inverseSquaredFalloff == other.inverseSquaredFalloff && color == other.color &&
                    intensity == other.intensity && diffuseScale == other.diffuseScale && specularScale == other.specularScale &&
                    parameters == other.parameters && castsShadow == other.castsShadow && shadow == other.shadow;
@@ -72,6 +75,8 @@ namespace MIKU
         float innerAngleDegrees = 24.0f;
         float sourceRadius = 0.0f;
         float sourceLength = 0.0f;
+        float softSourceRadius = 0.0f;
+        glm::vec3 sourceTangent{0.f}; // Emitter axis in component space. Zero selects the default orientation.
         float falloffExponent = 2.0f;
         bool inverseSquaredFalloff = false;
         bool castsShadow = false;
@@ -83,6 +88,7 @@ namespace MIKU
         {
             return direction == other.direction && range == other.range && angleDegrees == other.angleDegrees &&
                    innerAngleDegrees == other.innerAngleDegrees && sourceRadius == other.sourceRadius && sourceLength == other.sourceLength &&
+                   softSourceRadius == other.softSourceRadius && sourceTangent == other.sourceTangent &&
                    falloffExponent == other.falloffExponent && inverseSquaredFalloff == other.inverseSquaredFalloff && color == other.color &&
                    intensity == other.intensity && diffuseScale == other.diffuseScale && specularScale == other.specularScale &&
                    parameters == other.parameters && castsShadow == other.castsShadow && shadow == other.shadow;

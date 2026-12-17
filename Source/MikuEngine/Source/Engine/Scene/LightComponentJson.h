@@ -69,18 +69,37 @@ namespace MIKU::LightComponentJson
     {
         return std::isfinite(value.sourceRadius) && value.sourceRadius >= 0 &&
             std::isfinite(value.sourceLength) && value.sourceLength >= 0 &&
+            std::isfinite(value.softSourceRadius) && value.softSourceRadius >= 0 &&
+            std::isfinite(glm::dot(value.sourceTangent, value.sourceTangent)) &&
             std::isfinite(value.falloffExponent) && value.falloffExponent >= 0 && ValidResponse(value);
     }
 
     template<class Light> bool ReadLocalOptions(const Json& object, Light& value)
     {
-        return OptionalFloat(object, "sourceRadius", value.sourceRadius) && OptionalFloat(object, "sourceLength", value.sourceLength) &&
+        if (object.contains("sourceTangent"))
+        {
+            const auto& axis = object["sourceTangent"];
+            if (!axis.is_array() || axis.size() != 3) { return false; }
+            for (int i = 0; i < 3; ++i)
+            {
+                if (!axis[i].is_number()) { return false; }
+                value.sourceTangent[i] = axis[i].get<float>();
+            }
+        }
+        return OptionalFloat(object, "softSourceRadius", value.softSourceRadius) &&
+            OptionalFloat(object, "sourceRadius", value.sourceRadius) && OptionalFloat(object, "sourceLength", value.sourceLength) &&
             OptionalFloat(object, "falloffExponent", value.falloffExponent) && OptionalBool(object, "inverseSquaredFalloff", value.inverseSquaredFalloff) &&
             ReadResponse(object, value) && ValidLocalOptions(value);
     }
 
     template<class Light> void WriteLocalOptions(Json& object, const Light& value)
     {
+        if (value.softSourceRadius != 0) { object["softSourceRadius"] = value.softSourceRadius; }
+        if (value.sourceTangent != glm::vec3(0.f))
+        {
+            const auto& axis = value.sourceTangent;
+            object["sourceTangent"] = {axis.x, axis.y, axis.z};
+        }
         if (value.sourceRadius != 0) { object["sourceRadius"] = value.sourceRadius; }
         if (value.sourceLength != 0) { object["sourceLength"] = value.sourceLength; }
         if (value.falloffExponent != 2) { object["falloffExponent"] = value.falloffExponent; }

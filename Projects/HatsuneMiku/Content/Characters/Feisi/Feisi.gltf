@@ -1,0 +1,4802 @@
+{
+  "asset": {
+    "version": "2.0",
+    "generator": "MIKUEngine"
+  },
+  "scene": 0,
+  "scenes": [
+    {
+      "nodes": [
+        0
+      ]
+    }
+  ],
+  "nodes": [
+    {
+      "name": "菲斯",
+      "mesh": 0
+    }
+  ],
+  "meshes": [
+    {
+      "name": "Feisi",
+      "primitives": [
+        {
+          "attributes": {
+            "POSITION": 0,
+            "NORMAL": 1,
+            "TEXCOORD_0": 2,
+            "TEXCOORD_1": 3,
+            "TANGENT": 4
+          },
+          "indices": 5,
+          "material": 0,
+          "mode": 4
+        },
+        {
+          "attributes": {
+            "POSITION": 6,
+            "NORMAL": 7,
+            "TEXCOORD_0": 8,
+            "TEXCOORD_1": 9,
+            "_CAPTURE_COLOR": 10,
+            "TANGENT": 11,
+            "_MATERIAL_DATA": 71
+          },
+          "indices": 12,
+          "material": 1,
+          "mode": 4
+        },
+        {
+          "attributes": {
+            "POSITION": 13,
+            "NORMAL": 14,
+            "TEXCOORD_0": 15,
+            "TEXCOORD_1": 16,
+            "TANGENT": 17
+          },
+          "indices": 18,
+          "material": 2,
+          "mode": 4
+        },
+        {
+          "attributes": {
+            "POSITION": 19,
+            "NORMAL": 20,
+            "TEXCOORD_0": 21,
+            "TEXCOORD_1": 22,
+            "TANGENT": 23
+          },
+          "indices": 24,
+          "material": 3,
+          "mode": 4
+        },
+        {
+          "attributes": {
+            "POSITION": 25,
+            "NORMAL": 26,
+            "TEXCOORD_0": 27,
+            "TEXCOORD_1": 28,
+            "_CAPTURE_COLOR": 29,
+            "TANGENT": 30,
+            "_MATERIAL_DATA": 72
+          },
+          "indices": 31,
+          "material": 4,
+          "mode": 4
+        },
+        {
+          "attributes": {
+            "POSITION": 32,
+            "NORMAL": 33,
+            "TEXCOORD_0": 34,
+            "TEXCOORD_1": 35,
+            "_CAPTURE_COLOR": 36,
+            "TANGENT": 37,
+            "_MATERIAL_DATA": 79
+          },
+          "indices": 38,
+          "material": 5,
+          "mode": 4
+        },
+        {
+          "attributes": {
+            "POSITION": 39,
+            "NORMAL": 40,
+            "TEXCOORD_0": 41,
+            "TEXCOORD_1": 42,
+            "TANGENT": 43
+          },
+          "indices": 44,
+          "material": 6,
+          "mode": 4
+        },
+        {
+          "attributes": {
+            "POSITION": 45,
+            "NORMAL": 46,
+            "TEXCOORD_0": 47,
+            "TEXCOORD_1": 48,
+            "_CAPTURE_COLOR": 49,
+            "TANGENT": 50,
+            "_MATERIAL_DATA": 73
+          },
+          "indices": 51,
+          "material": 7,
+          "mode": 4
+        },
+        {
+          "attributes": {
+            "POSITION": 52,
+            "NORMAL": 53,
+            "TEXCOORD_0": 54,
+            "_CAPTURE_COLOR": 55,
+            "TANGENT": 56
+          },
+          "indices": 57,
+          "material": 8,
+          "mode": 4
+        },
+        {
+          "attributes": {
+            "POSITION": 58,
+            "NORMAL": 59,
+            "TEXCOORD_0": 60,
+            "_CAPTURE_COLOR": 61,
+            "TANGENT": 62
+          },
+          "indices": 63,
+          "material": 9,
+          "mode": 4
+        },
+        {
+          "attributes": {
+            "POSITION": 64,
+            "NORMAL": 65,
+            "TEXCOORD_0": 66,
+            "TEXCOORD_1": 67,
+            "_CAPTURE_COLOR": 68,
+            "TANGENT": 69,
+            "_MATERIAL_DATA": 74
+          },
+          "indices": 70,
+          "material": 10,
+          "mode": 4
+        },
+        {
+          "attributes": {
+            "POSITION": 58,
+            "NORMAL": 59,
+            "TEXCOORD_0": 60,
+            "_CAPTURE_COLOR": 61,
+            "TANGENT": 62
+          },
+          "indices": 63,
+          "material": 11,
+          "mode": 4
+        },
+        {
+          "attributes": {
+            "POSITION": 25,
+            "NORMAL": 26,
+            "TEXCOORD_0": 27,
+            "TEXCOORD_1": 28,
+            "_CAPTURE_COLOR": 29,
+            "TANGENT": 30,
+            "_MATERIAL_DATA": 72
+          },
+          "indices": 75,
+          "material": 12,
+          "mode": 4
+        },
+        {
+          "attributes": {
+            "POSITION": 6,
+            "NORMAL": 7,
+            "TEXCOORD_0": 8,
+            "TEXCOORD_1": 9,
+            "_CAPTURE_COLOR": 10,
+            "TANGENT": 11,
+            "_MATERIAL_DATA": 71
+          },
+          "indices": 76,
+          "material": 13,
+          "mode": 4
+        },
+        {
+          "attributes": {
+            "POSITION": 64,
+            "NORMAL": 65,
+            "TEXCOORD_0": 66,
+            "TEXCOORD_1": 67,
+            "_CAPTURE_COLOR": 68,
+            "TANGENT": 69,
+            "_MATERIAL_DATA": 74
+          },
+          "indices": 77,
+          "material": 14,
+          "mode": 4
+        },
+        {
+          "attributes": {
+            "POSITION": 45,
+            "NORMAL": 46,
+            "TEXCOORD_0": 47,
+            "TEXCOORD_1": 48,
+            "_CAPTURE_COLOR": 49,
+            "TANGENT": 50,
+            "_MATERIAL_DATA": 73
+          },
+          "indices": 78,
+          "material": 15,
+          "mode": 4
+        },
+        {
+          "attributes": {
+            "POSITION": 52,
+            "NORMAL": 53,
+            "TEXCOORD_0": 54,
+            "_CAPTURE_COLOR": 55,
+            "TANGENT": 56
+          },
+          "indices": 80,
+          "material": 16,
+          "mode": 4
+        },
+        {
+          "attributes": {
+            "POSITION": 58,
+            "NORMAL": 59,
+            "TEXCOORD_0": 60,
+            "_CAPTURE_COLOR": 61,
+            "TANGENT": 62
+          },
+          "indices": 81,
+          "material": 17,
+          "mode": 4
+        },
+        {
+          "attributes": {
+            "POSITION": 32,
+            "NORMAL": 33,
+            "TEXCOORD_0": 34,
+            "TEXCOORD_1": 35,
+            "_CAPTURE_COLOR": 36,
+            "TANGENT": 37,
+            "_MATERIAL_DATA": 79
+          },
+          "indices": 82,
+          "material": 18,
+          "mode": 4
+        },
+        {
+          "attributes": {
+            "POSITION": 19,
+            "NORMAL": 20,
+            "TEXCOORD_0": 21,
+            "TEXCOORD_1": 22,
+            "TANGENT": 23,
+            "_CAPTURE_COLOR": 83
+          },
+          "indices": 84,
+          "material": 19,
+          "mode": 4
+        },
+        {
+          "attributes": {
+            "POSITION": 13,
+            "NORMAL": 14,
+            "TEXCOORD_0": 15,
+            "TEXCOORD_1": 16,
+            "TANGENT": 17,
+            "_CAPTURE_COLOR": 85
+          },
+          "indices": 86,
+          "material": 20,
+          "mode": 4
+        }
+      ]
+    }
+  ],
+  "materials": [
+    {
+      "name": "Pearls",
+      "pbrMetallicRoughness": {
+        "baseColorFactor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "metallicFactor": 0.15,
+        "roughnessFactor": 0.3,
+        "baseColorTexture": {
+          "index": 0
+        }
+      },
+      "doubleSided": true,
+      "alphaMode": "MASK",
+      "extras": {
+        "mikuShader": "Shaders/Pearls.hlsl",
+        "mikuSurface": {
+          "parameters": {
+            "BaseColorMap": "Textures/Pearls_BaseColor.dds",
+            "CastBias": [
+              0.002613872056826949,
+              0.007841615937650204
+            ],
+            "DitherNoise": "Textures/Shared_DitherNoise.dds",
+            "SpotRadianceScale": [
+              1.0,
+              1.0,
+              1.0
+            ],
+            "SpotRimTint": [
+              0.6874766945838928,
+              0.5839906930923462,
+              0.9542828798294067
+            ],
+            "SpotRimBaseMix": 0.800000011920929,
+            "SpotRimLit": 7.350762367248535,
+            "SpotRimShade": 0.275653600692749,
+            "SpotRimWidth": 1.0,
+            "SpotRimFalloff": 0.5,
+            "SpotRimThreshold": 0.0,
+            "SpotRimSoftness": 0.5,
+            "ReflectionCenter": [
+              -0.13460189207168638,
+              0.02600182087156555,
+              0.32249878999999737
+            ],
+            "ReflectionRadius": 5.0,
+            "ReflectionOffset": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "ReflectionTint": [
+              1.0,
+              1.0,
+              1.0
+            ],
+            "ReflectionMip": 4.0,
+            "FogHeight": 0.00405123,
+            "ReflectionCube": "../../Environments/FeisiStage/Textures/FeisiProbe.dds",
+            "EnvironmentBRDF": "../../Environments/FeisiStage/Textures/Water_EnvironmentBRDF.dds",
+            "LocalRadianceScale": [
+              1.0,
+              1.0,
+              1.0
+            ],
+            "LocalRimTint": [
+              0.5205024480819702,
+              0.5941638350486755,
+              1.5652507543563843
+            ],
+            "LocalRimBaseMix": 0.5,
+            "LocalRimLit": 0.319762489686349,
+            "LocalRimShade": 0.0,
+            "LocalRimWidth": 1.0,
+            "LocalRimFalloff": 1.0,
+            "LocalRimThreshold": 0.0,
+            "LocalRimSoftness": 0.5,
+            "PearlMetallic": 0.15000000596046448,
+            "PearlRoughness": 0.30000001192092896,
+            "DiffuseRange": [
+              0.21000000834465027,
+              0.7899999618530273
+            ],
+            "RimRange": [
+              0.6200000047683716,
+              1.3799999952316284
+            ],
+            "RimLit": [
+              1.0,
+              0.5468739867210388,
+              0.5849930047988892
+            ],
+            "RimShadow": [
+              0.36979201436042786,
+              0.16611500084400177,
+              0.03120099939405918
+            ],
+            "SkyScale": [
+              2.1600000858306885,
+              1.841320628569371,
+              1.7423476302913932
+            ],
+            "ProbeScale": [
+              1.2000000476837158,
+              1.1058982610702515,
+              1.0755232572555542
+            ]
+          }
+        },
+        "mikuRenderState": {
+          "depthWrite": true,
+          "depthCompare": "greaterOrEqual",
+          "stencil": {
+            "reference": 1,
+            "readMask": 255,
+            "writeMask": 255,
+            "compare": "always",
+            "pass": "replace"
+          },
+          "directionalShadowMask": 15,
+          "directionalShadowLayer": 2,
+          "depthPrepass": true,
+          "prepassPriority": 7,
+          "prepass": {
+            "depthCompare": "greaterOrEqual",
+            "depthWrite": true,
+            "normalWrite": true,
+            "stencil": {
+              "reference": 138,
+              "readMask": 255,
+              "writeMask": 254,
+              "compare": "always",
+              "pass": "replace"
+            }
+          },
+          "isolatedLayer": true,
+          "layerStencilMask": 8,
+          "layerPriority": 2,
+          "blend": {
+            "enabled": false,
+            "writeMask": 7,
+            "color": {
+              "source": "one",
+              "destination": "zero",
+              "operation": "add"
+            },
+            "alpha": {
+              "source": "one",
+              "destination": "zero",
+              "operation": "add"
+            }
+          },
+          "layerBase": true
+        }
+      },
+      "alphaCutoff": 0.5
+    },
+    {
+      "name": "Headdress",
+      "pbrMetallicRoughness": {
+        "baseColorFactor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "metallicFactor": 0.0,
+        "roughnessFactor": 0.75,
+        "baseColorTexture": {
+          "index": 1
+        }
+      },
+      "doubleSided": true,
+      "alphaMode": "MASK",
+      "alphaCutoff": 0.335,
+      "extras": {
+        "mikuShader": "Shaders/Generated/Headdress.hlsl",
+        "mikuSurface": {
+          "parameters": {
+            "BaseColorMap": "Textures/Headdress_BaseColor.dds",
+            "SurfaceMasks": "Textures/Headdress_SurfaceMasks.dds",
+            "StreakMasks": "Textures/Surface_StreakMasks.dds",
+            "RegionMasks": "Textures/Headdress_RegionMasks.dds",
+            "DetailMask": "Textures/Headdress_DetailMask.dds",
+            "NormalMap": "Textures/Headdress_Normal.dds",
+            "DitherNoise": "Textures/Shared_DitherNoise.dds",
+            "LayerMasks": "Textures/Headdress_LayerMasks.dds",
+            "HighlightMatCap": "Textures/Surface_HighlightMatCap.dds",
+            "ProbeCenter": [
+              0.0010282,
+              1.572645,
+              0.1223849
+            ],
+            "SpotRadianceScale": [
+              1.0,
+              1.0,
+              1.0
+            ],
+            "SpotRimTint": [
+              0.6874766945838928,
+              0.5839906930923462,
+              0.9542828798294067
+            ],
+            "SpotRimBaseMix": 0.800000011920929,
+            "SpotRimLit": 7.350762367248535,
+            "SpotRimShade": 0.275653600692749,
+            "SpotRimWidth": 1.0,
+            "SpotRimFalloff": 0.5,
+            "SpotRimThreshold": 0.0,
+            "SpotRimSoftness": 0.5,
+            "ReflectionCenter": [
+              -0.13460189207168638,
+              0.02600182087156555,
+              0.32249878999999737
+            ],
+            "ReflectionRadius": 5.0,
+            "ReflectionOffset": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "ReflectionTint": [
+              1.0,
+              1.0,
+              1.0
+            ],
+            "ReflectionMip": 4.0,
+            "FogHeight": 0.00405123,
+            "ReflectionCube": "../../Environments/FeisiStage/Textures/FeisiProbe.dds",
+            "EnvironmentBRDF": "../../Environments/FeisiStage/Textures/Water_EnvironmentBRDF.dds",
+            "LocalRadianceScale": [
+              1.0,
+              1.0,
+              1.0
+            ],
+            "LocalRimTint": [
+              0.5205024480819702,
+              0.5941638350486755,
+              1.5652507543563843
+            ],
+            "LocalRimBaseMix": 0.5,
+            "LocalRimLit": 0.319762489686349,
+            "LocalRimShade": 0.0,
+            "LocalRimWidth": 1.0,
+            "LocalRimFalloff": 1.0,
+            "LocalRimThreshold": 0.0,
+            "LocalRimSoftness": 0.5,
+            "CastBias": [
+              0.0037626086268574,
+              0.011287826113402843
+            ],
+            "PhaseSeconds": 237.30055,
+            "HeadOrigin": [
+              -0.010447616577148438,
+              1.6182699754434235,
+              0.14760513305664064
+            ],
+            "HeadUp": [
+              -0.18639609217643738,
+              0.9699999690055847,
+              0.1560659557580948
+            ],
+            "AccessoryProjection": [
+              0.0010000000474974513,
+              -0.0012000000569969416,
+              0.0010000000474974513,
+              0.014999999664723873
+            ],
+            "AccessoryExpansion": [
+              0.6000000238418579,
+              0.20000000298023224,
+              0.15,
+              0.005
+            ]
+          }
+        },
+        "mikuRenderState": {
+          "opaqueDirectionalShadow": true,
+          "depthWrite": true,
+          "depthCompare": "greaterOrEqual",
+          "stencil": {
+            "reference": 1,
+            "readMask": 255,
+            "writeMask": 255,
+            "compare": "always",
+            "pass": "replace"
+          },
+          "directionalShadowMask": 15,
+          "directionalShadowLayer": 3,
+          "customDepth": {
+            "priority": 5,
+            "depthWrite": true,
+            "doubleSided": true,
+            "depthCompare": "greaterOrEqual",
+            "stencil": {
+              "reference": 32,
+              "writeMask": 32,
+              "readMask": 0,
+              "compare": "always",
+              "pass": "replace"
+            }
+          },
+          "depthPrepass": true,
+          "prepassPriority": 5,
+          "prepass": {
+            "depthCompare": "greaterOrEqual",
+            "depthWrite": true,
+            "normalWrite": true,
+            "stencil": {
+              "reference": 138,
+              "readMask": 255,
+              "writeMask": 254,
+              "compare": "always",
+              "pass": "replace"
+            }
+          },
+          "isolatedLayer": true,
+          "layerStencilMask": 8,
+          "layerPriority": 9,
+          "blend": {
+            "enabled": false,
+            "writeMask": 7,
+            "color": {
+              "source": "one",
+              "destination": "zero",
+              "operation": "add"
+            },
+            "alpha": {
+              "source": "one",
+              "destination": "zero",
+              "operation": "add"
+            }
+          },
+          "layerBase": true
+        }
+      }
+    },
+    {
+      "name": "FaceDetails",
+      "pbrMetallicRoughness": {
+        "baseColorFactor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "metallicFactor": 0.0,
+        "roughnessFactor": 0.75,
+        "baseColorTexture": {
+          "index": 2
+        }
+      },
+      "doubleSided": true,
+      "alphaMode": "MASK",
+      "alphaCutoff": 0.335,
+      "extras": {
+        "mikuShader": "../../Shaders/Surfaces/Portrait/Face.hlsl",
+        "mikuSurface": {
+          "parameters": {
+            "MouthMasks": "Textures/FaceDetails_RegionMask.dds",
+            "BaseColorMap": "Textures/FaceDetails_BaseColor.dds",
+            "TransparentMask": "Textures/Face_TransparentMask.dds",
+            "DirectionMask": "Textures/Face_DirectionalMask.dds",
+            "SideMask": "Textures/FaceDetails_EyeMask.dds",
+            "DetailMask": "Textures/Surface_BlackMask.dds",
+            "DitherNoise": "Textures/Shared_DitherNoise.dds",
+            "HeadOrigin": [
+              0.0173727369,
+              1.47350435,
+              0.124311619
+            ],
+            "ModelCenter": [
+              -0.000544900894,
+              1.50514498,
+              0.180440178
+            ],
+            "HeadUpLocal": [
+              -0.186396092,
+              0.969999969,
+              0.156065956
+            ],
+            "HeadForwardLocal": [
+              -0.185922682,
+              -0.190805152,
+              0.963860035
+            ],
+            "HeadSideLocal": [
+              -0.964722395,
+              -0.150643542,
+              -0.21591033
+            ],
+            "SkyTint": [
+              1.0,
+              0.925000012,
+              0.899999976,
+              0
+            ],
+            "RimTint": [
+              1.0,
+              1.0,
+              1.0,
+              1.0
+            ],
+            "RimEnergy": [
+              1.0,
+              1.0,
+              1.0,
+              0
+            ],
+            "FaceBase": [
+              0,
+              1.0,
+              1.0,
+              1.0
+            ],
+            "FaceAccent": [
+              0,
+              1.0,
+              1.0,
+              1.0
+            ],
+            "EyeSurface": [
+              0.100000001,
+              0.0599999987,
+              0.052770853,
+              0
+            ],
+            "HighlightTint": [
+              0.215860993,
+              0.610495985,
+              1.0,
+              0
+            ],
+            "ContrastTint": [
+              0.140199006,
+              0.726390004,
+              1.0,
+              0.119999997
+            ],
+            "EyeOffset": [
+              0.0100000007,
+              0.00799999945,
+              -0.00599999959,
+              0
+            ],
+            "ShadowTint": [
+              1.0,
+              0.682291985,
+              0.682291985,
+              0
+            ],
+            "JawTint": [
+              1.0,
+              0.529100001,
+              0.397917002,
+              0
+            ],
+            "Reddening": [
+              1.0,
+              0.468174994,
+              0.378307015,
+              1.0
+            ],
+            "NoseBounds": [
+              -0.319999993,
+              0.550000012,
+              1.5,
+              0.638000011
+            ],
+            "NoseShape": [
+              12.0,
+              0.600000024,
+              0.5,
+              0
+            ],
+            "SpotRadianceScale": [
+              1.3000000223275936,
+              1.3000000223275936,
+              1.3000000223275936
+            ],
+            "SpotRimTint": [
+              0.6874766945838928,
+              0.5839906930923462,
+              0.9542828798294067
+            ],
+            "SpotRimBaseMix": 0.800000011920929,
+            "SpotRimLit": 4.594226837158203,
+            "SpotRimShade": 0.275653600692749,
+            "SpotRimWidth": 0.75,
+            "SpotRimFalloff": 0.5,
+            "SpotRimThreshold": 0.0,
+            "SpotRimSoftness": 0.5,
+            "ReflectionCenter": [
+              -0.13460189207168638,
+              0.02600182087156555,
+              0.32249878999999737
+            ],
+            "ReflectionRadius": 5.0,
+            "ReflectionOffset": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "ReflectionTint": [
+              1.0,
+              1.0,
+              1.0
+            ],
+            "ReflectionMip": 4.0,
+            "FogHeight": 0.00405123,
+            "ReflectionCube": "../../Environments/FeisiStage/Textures/FeisiProbe.dds",
+            "EnvironmentBRDF": "../../Environments/FeisiStage/Textures/Water_EnvironmentBRDF.dds",
+            "FaceShadowAnchors": "Textures/Face_ShadowAnchors.dds",
+            "FaceShadowTransition": 833.3331909179688,
+            "LocalRadianceScale": [
+              1.2999999178662014,
+              1.2999999178662014,
+              1.2999999178662014
+            ],
+            "LocalRimTint": [
+              0.5205024480819702,
+              0.5941638350486755,
+              1.5652507543563843
+            ],
+            "LocalRimBaseMix": 0.5,
+            "LocalRimLit": 3.1976248968634904,
+            "LocalRimShade": 0.0,
+            "LocalRimWidth": 0.75,
+            "LocalRimFalloff": 1.0,
+            "LocalRimThreshold": 0.0,
+            "LocalRimSoftness": 0.5,
+            "CastBias": [
+              0.0024827541783452034,
+              0.00744826253503561
+            ],
+            "DirectionControl": [
+              0,
+              1.0
+            ]
+          }
+        },
+        "mikuRenderState": {
+          "directionalShadowDoubleSided": false,
+          "depthWrite": true,
+          "depthCompare": "greaterOrEqual",
+          "stencil": {
+            "reference": 1,
+            "readMask": 255,
+            "writeMask": 255,
+            "compare": "always",
+            "pass": "replace"
+          },
+          "directionalShadowMask": 5,
+          "directionalShadowLayer": 1,
+          "customDepth": {
+            "priority": 0,
+            "depthWrite": true,
+            "doubleSided": false,
+            "depthCompare": "greaterOrEqual",
+            "stencil": {
+              "reference": 128,
+              "writeMask": 128,
+              "readMask": 0,
+              "compare": "always",
+              "pass": "replace"
+            }
+          },
+          "depthPrepass": true,
+          "prepassPriority": 9,
+          "prepass": {
+            "depthCompare": "greaterOrEqual",
+            "depthWrite": true,
+            "normalWrite": true,
+            "stencil": {
+              "reference": 138,
+              "readMask": 255,
+              "writeMask": 254,
+              "compare": "always",
+              "pass": "replace"
+            }
+          },
+          "isolatedLayer": true,
+          "layerStencilMask": 8,
+          "layerPriority": 7,
+          "blend": {
+            "enabled": false,
+            "writeMask": 7,
+            "color": {
+              "source": "one",
+              "destination": "zero",
+              "operation": "add"
+            },
+            "alpha": {
+              "source": "one",
+              "destination": "zero",
+              "operation": "add"
+            }
+          },
+          "layerBase": true
+        }
+      }
+    },
+    {
+      "name": "Face",
+      "pbrMetallicRoughness": {
+        "baseColorFactor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "metallicFactor": 0.0,
+        "roughnessFactor": 0.75,
+        "baseColorTexture": {
+          "index": 3
+        }
+      },
+      "doubleSided": true,
+      "alphaMode": "OPAQUE",
+      "extras": {
+        "mikuShader": "../../Shaders/Surfaces/Portrait/Face.hlsl",
+        "mikuSurface": {
+          "parameters": {
+            "MouthMasks": "Textures/Face_MouthMasks.dds",
+            "BaseColorMap": "Textures/Face_BaseColor.dds",
+            "TransparentMask": "Textures/Face_ShadingMasks.dds",
+            "DirectionMask": "Textures/Face_DirectionalMask.dds",
+            "SideMask": "Textures/Face_SideMask.dds",
+            "DetailMask": "Textures/Face_DetailMask.dds",
+            "DitherNoise": "Textures/Shared_DitherNoise.dds",
+            "HeadOrigin": [
+              0.0173727369,
+              1.47350435,
+              0.124311619
+            ],
+            "ModelCenter": [
+              -0.000544900894,
+              1.50514498,
+              0.180440178
+            ],
+            "HeadUpLocal": [
+              -0.186396092,
+              0.969999969,
+              0.156065956
+            ],
+            "HeadForwardLocal": [
+              -0.185922682,
+              -0.190805152,
+              0.963860035
+            ],
+            "HeadSideLocal": [
+              -0.964722395,
+              -0.150643542,
+              -0.21591033
+            ],
+            "SkyTint": [
+              1.0,
+              0.925000012,
+              0.899999976,
+              0
+            ],
+            "RimTint": [
+              1.0,
+              1.0,
+              1.0,
+              1.0
+            ],
+            "RimEnergy": [
+              1.0,
+              1.0,
+              1.0,
+              0
+            ],
+            "FaceBase": [
+              0,
+              0.333225012,
+              0.385417014,
+              0.365740001
+            ],
+            "FaceAccent": [
+              0,
+              1.0,
+              0.727652013,
+              0.697916985
+            ],
+            "FaceLightRotation": [
+              -0.124863684,
+              -0.535851359,
+              -0.0425965451,
+              0.833941162
+            ],
+            "EyeSurface": [
+              0.100000001,
+              0.0599999987,
+              0,
+              1.0
+            ],
+            "HighlightTint": [
+              0.215860993,
+              0.610495985,
+              1.0,
+              0
+            ],
+            "ContrastTint": [
+              0.140199006,
+              0.726390004,
+              1.0,
+              0.119999997
+            ],
+            "EyeOffset": [
+              0.0100000007,
+              0.00799999945,
+              -0.00599999959,
+              0
+            ],
+            "ShadowTint": [
+              1.0,
+              0.682291985,
+              0.682291985,
+              1.0
+            ],
+            "JawTint": [
+              1.0,
+              0.529100001,
+              0.397917002,
+              0
+            ],
+            "Reddening": [
+              1.0,
+              0.468174994,
+              0.378307015,
+              1.0
+            ],
+            "NoseBounds": [
+              -0.319999993,
+              0.550000012,
+              1.5,
+              0.638000011
+            ],
+            "NoseShape": [
+              12.0,
+              0.400000006,
+              0.699999988,
+              0
+            ],
+            "SpotRadianceScale": [
+              1.3000000223275936,
+              1.3000000223275936,
+              1.3000000223275936
+            ],
+            "SpotRimTint": [
+              0.6874766945838928,
+              0.5839906930923462,
+              0.9542828798294067
+            ],
+            "SpotRimBaseMix": 0.800000011920929,
+            "SpotRimLit": 4.594226837158203,
+            "SpotRimShade": 0.275653600692749,
+            "SpotRimWidth": 0.75,
+            "SpotRimFalloff": 0.5,
+            "SpotRimThreshold": 0.0,
+            "SpotRimSoftness": 0.5,
+            "ReflectionCenter": [
+              -0.13460189207168638,
+              0.02600182087156555,
+              0.32249878999999737
+            ],
+            "ReflectionRadius": 5.0,
+            "ReflectionOffset": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "ReflectionTint": [
+              1.0,
+              1.0,
+              1.0
+            ],
+            "ReflectionMip": 4.0,
+            "FogHeight": 0.00405123,
+            "ReflectionCube": "../../Environments/FeisiStage/Textures/FeisiProbe.dds",
+            "EnvironmentBRDF": "../../Environments/FeisiStage/Textures/Water_EnvironmentBRDF.dds",
+            "FaceShadowAnchors": "Textures/Face_ShadowAnchors.dds",
+            "FaceShadowTransition": 833.3331909179688,
+            "LocalRadianceScale": [
+              1.2999999178662014,
+              1.2999999178662014,
+              1.2999999178662014
+            ],
+            "LocalRimTint": [
+              0.5205024480819702,
+              0.5941638350486755,
+              1.5652507543563843
+            ],
+            "LocalRimBaseMix": 0.5,
+            "LocalRimLit": 3.1976248968634904,
+            "LocalRimShade": 0.0,
+            "LocalRimWidth": 0.75,
+            "LocalRimFalloff": 1.0,
+            "LocalRimThreshold": 0.0,
+            "LocalRimSoftness": 0.5,
+            "CastBias": [
+              0.0024827541783452034,
+              0.00744826253503561
+            ]
+          }
+        },
+        "mikuRenderState": {
+          "directionalShadowDoubleSided": false,
+          "depthWrite": true,
+          "depthCompare": "greaterOrEqual",
+          "stencil": {
+            "reference": 1,
+            "readMask": 255,
+            "writeMask": 255,
+            "compare": "always",
+            "pass": "replace"
+          },
+          "directionalShadowMask": 5,
+          "directionalShadowLayer": 1,
+          "customDepth": {
+            "priority": 1,
+            "depthWrite": true,
+            "doubleSided": false,
+            "depthCompare": "greaterOrEqual",
+            "stencil": {
+              "reference": 128,
+              "writeMask": 128,
+              "readMask": 0,
+              "compare": "always",
+              "pass": "replace"
+            }
+          },
+          "depthPrepass": true,
+          "prepassPriority": 8,
+          "prepass": {
+            "depthCompare": "greaterOrEqual",
+            "depthWrite": true,
+            "normalWrite": true,
+            "stencil": {
+              "reference": 138,
+              "readMask": 255,
+              "writeMask": 254,
+              "compare": "always",
+              "pass": "replace"
+            }
+          },
+          "isolatedLayer": true,
+          "layerStencilMask": 8,
+          "layerPriority": 6,
+          "blend": {
+            "enabled": false,
+            "writeMask": 7,
+            "color": {
+              "source": "one",
+              "destination": "zero",
+              "operation": "add"
+            },
+            "alpha": {
+              "source": "one",
+              "destination": "zero",
+              "operation": "add"
+            }
+          },
+          "layerBase": true
+        }
+      }
+    },
+    {
+      "name": "Dress",
+      "pbrMetallicRoughness": {
+        "baseColorFactor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "metallicFactor": 0.0,
+        "roughnessFactor": 0.75,
+        "baseColorTexture": {
+          "index": 4
+        }
+      },
+      "doubleSided": false,
+      "alphaMode": "MASK",
+      "alphaCutoff": 0.335,
+      "extras": {
+        "mikuShader": "Shaders/Generated/Dress.hlsl",
+        "mikuSurface": {
+          "parameters": {
+            "BaseColorMap": "Textures/Dress_BaseColor.dds",
+            "SurfaceMasks": "Textures/Dress_SurfaceMasks.dds",
+            "StreakMasks": "Textures/Surface_StreakMasks.dds",
+            "RegionMasks": "Textures/Dress_RegionMasks.dds",
+            "DetailMask": "Textures/Dress_DetailMask.dds",
+            "NormalMap": "Textures/Dress_Normal.dds",
+            "DetailNormal": "Textures/Dress_DetailNormal.dds",
+            "DitherNoise": "Textures/Shared_DitherNoise.dds",
+            "HighlightMatCap": "Textures/Surface_HighlightMatCap.dds",
+            "LayerMasks": "Textures/Dress_LayerMasks.dds",
+            "ProbeCenter": [
+              0.1582856,
+              0.8581137,
+              -0.0745693
+            ],
+            "SpotRadianceScale": [
+              1.0,
+              1.0,
+              1.0
+            ],
+            "SpotRimTint": [
+              0.6874766945838928,
+              0.5839906930923462,
+              0.9542828798294067
+            ],
+            "SpotRimBaseMix": 0.800000011920929,
+            "SpotRimLit": 7.350762367248535,
+            "SpotRimShade": 0.275653600692749,
+            "SpotRimWidth": 1.0,
+            "SpotRimFalloff": 0.5,
+            "SpotRimThreshold": 0.0,
+            "SpotRimSoftness": 0.5,
+            "ReflectionCenter": [
+              -0.13460189207168638,
+              0.02600182087156555,
+              0.32249878999999737
+            ],
+            "ReflectionRadius": 5.0,
+            "ReflectionOffset": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "ReflectionTint": [
+              1.0,
+              1.0,
+              1.0
+            ],
+            "ReflectionMip": 4.0,
+            "FogHeight": 0.00405123,
+            "ReflectionCube": "../../Environments/FeisiStage/Textures/FeisiProbe.dds",
+            "EnvironmentBRDF": "../../Environments/FeisiStage/Textures/Water_EnvironmentBRDF.dds",
+            "LocalRadianceScale": [
+              1.0,
+              1.0,
+              1.0
+            ],
+            "LocalRimTint": [
+              0.5205024480819702,
+              0.5941638350486755,
+              1.5652507543563843
+            ],
+            "LocalRimBaseMix": 0.5,
+            "LocalRimLit": 0.319762489686349,
+            "LocalRimShade": 0.0,
+            "LocalRimWidth": 1.0,
+            "LocalRimFalloff": 1.0,
+            "LocalRimThreshold": 0.0,
+            "LocalRimSoftness": 0.5,
+            "CastBias": [
+              0.002613872056826949,
+              0.007841615937650204
+            ]
+          }
+        },
+        "mikuRenderState": {
+          "opaqueDirectionalShadow": true,
+          "depthWrite": true,
+          "depthCompare": "greaterOrEqual",
+          "stencil": {
+            "reference": 1,
+            "readMask": 255,
+            "writeMask": 255,
+            "compare": "always",
+            "pass": "replace"
+          },
+          "directionalShadowMask": 15,
+          "directionalShadowLayer": 2,
+          "depthPrepass": true,
+          "prepassPriority": 1,
+          "prepass": {
+            "depthCompare": "greaterOrEqual",
+            "depthWrite": true,
+            "normalWrite": true,
+            "stencil": {
+              "reference": 138,
+              "readMask": 255,
+              "writeMask": 254,
+              "compare": "always",
+              "pass": "replace"
+            }
+          },
+          "isolatedLayer": true,
+          "layerStencilMask": 8,
+          "layerPriority": 8,
+          "blend": {
+            "enabled": false,
+            "writeMask": 7,
+            "color": {
+              "source": "one",
+              "destination": "zero",
+              "operation": "add"
+            },
+            "alpha": {
+              "source": "one",
+              "destination": "zero",
+              "operation": "add"
+            }
+          },
+          "layerBase": true
+        }
+      }
+    },
+    {
+      "name": "Skin",
+      "pbrMetallicRoughness": {
+        "baseColorFactor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "metallicFactor": 0.0,
+        "roughnessFactor": 0.75,
+        "baseColorTexture": {
+          "index": 5
+        }
+      },
+      "doubleSided": false,
+      "alphaMode": "OPAQUE",
+      "extras": {
+        "mikuShader": "../../Shaders/Surfaces/Portrait/Skin.hlsl",
+        "mikuSurface": {
+          "parameters": {
+            "BaseColorMap": "Textures/Skin_BaseColor.dds",
+            "NormalMap": "Textures/Skin_Normal.dds",
+            "SurfaceMasks": "Textures/Skin_SurfaceMasks.dds",
+            "ScatteringMasks": "Textures/Skin_RegionMasks.dds",
+            "IrradianceTint": [
+              1.2,
+              1.1058983,
+              1.0755233
+            ],
+            "RimTint": [
+              1,
+              1,
+              1
+            ],
+            "DitherNoise": "Textures/Shared_DitherNoise.dds",
+            "SpotRadianceScale": [
+              0.9175759928787048,
+              0.7613754450713673,
+              0.7349990704078472
+            ],
+            "SpotRimTint": [
+              0.6874766945838928,
+              0.5839906930923462,
+              0.9542828798294067
+            ],
+            "SpotRimBaseMix": 0.800000011920929,
+            "SpotRimLit": 7.350762367248535,
+            "SpotRimShade": 0.275653600692749,
+            "SpotRimWidth": 1.0,
+            "SpotRimFalloff": 0.5,
+            "SpotRimThreshold": 0.0,
+            "SpotRimSoftness": 0.5,
+            "BloomResponse": [
+              1.2,
+              1.2
+            ],
+            "ProbeCenter": [
+              -0.000544900894,
+              1.50514498,
+              0.180440178
+            ],
+            "HeadCenter": [
+              -1.48753102e-07,
+              1.50818264,
+              -0.00363365444
+            ],
+            "HeadAxis": [
+              -0.185922682,
+              -0.190805152,
+              0.963860035
+            ],
+            "RimEnergy": [
+              1.0,
+              1.0,
+              1.0
+            ],
+            "SkyTint": [
+              1.0,
+              0.925000012,
+              0.899999976
+            ],
+            "EmissionStrength": 0,
+            "ReflectionCenter": [
+              -0.13460189207168638,
+              0.02600182087156555,
+              0.32249878999999737
+            ],
+            "ReflectionRadius": 5.0,
+            "ReflectionOffset": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "ReflectionTint": [
+              1.0,
+              1.0,
+              1.0
+            ],
+            "ReflectionMip": 4.0,
+            "FogHeight": 0.00405123,
+            "ReflectionCube": "../../Environments/FeisiStage/Textures/FeisiProbe.dds",
+            "EnvironmentBRDF": "../../Environments/FeisiStage/Textures/Water_EnvironmentBRDF.dds",
+            "LocalRadianceScale": [
+              1.0,
+              1.0,
+              1.0
+            ],
+            "LocalRimTint": [
+              0.5205024480819702,
+              0.5941638350486755,
+              1.5652507543563843
+            ],
+            "LocalRimBaseMix": 0.5,
+            "LocalRimLit": 0.319762489686349,
+            "LocalRimShade": 0.0,
+            "LocalRimWidth": 1.0,
+            "LocalRimFalloff": 1.0,
+            "LocalRimThreshold": 0.0,
+            "LocalRimSoftness": 0.5,
+            "CastBias": [
+              0.002613872056826949,
+              0.007841615937650204
+            ]
+          }
+        },
+        "mikuRenderState": {
+          "opaqueDirectionalShadow": true,
+          "depthWrite": true,
+          "depthCompare": "greaterOrEqual",
+          "stencil": {
+            "reference": 1,
+            "readMask": 255,
+            "writeMask": 255,
+            "compare": "always",
+            "pass": "replace"
+          },
+          "directionalShadowMask": 15,
+          "directionalShadowLayer": 2,
+          "depthPrepass": true,
+          "prepassPriority": 6,
+          "prepass": {
+            "depthCompare": "greaterOrEqual",
+            "depthWrite": true,
+            "normalWrite": true,
+            "stencil": {
+              "reference": 138,
+              "readMask": 255,
+              "writeMask": 254,
+              "compare": "always",
+              "pass": "replace"
+            }
+          },
+          "isolatedLayer": true,
+          "layerStencilMask": 8,
+          "layerPriority": 10,
+          "blend": {
+            "enabled": false,
+            "writeMask": 7,
+            "color": {
+              "source": "one",
+              "destination": "zero",
+              "operation": "add"
+            },
+            "alpha": {
+              "source": "one",
+              "destination": "zero",
+              "operation": "add"
+            }
+          },
+          "layerBase": true
+        }
+      }
+    },
+    {
+      "name": "Iris",
+      "pbrMetallicRoughness": {
+        "baseColorFactor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "metallicFactor": 0.0,
+        "roughnessFactor": 0.75,
+        "baseColorTexture": {
+          "index": 6
+        }
+      },
+      "doubleSided": false,
+      "alphaMode": "MASK",
+      "alphaCutoff": 0.335,
+      "extras": {
+        "mikuShader": "../../Shaders/Surfaces/Portrait/Iris.hlsl",
+        "mikuSurface": {
+          "parameters": {
+            "BaseColorMap": "Textures/Iris_BaseColor.dds",
+            "DirectionMask": "Textures/Face_DirectionalMask.dds",
+            "RadialMask": "Textures/Iris_RadialMask.dds",
+            "DitherNoise": "Textures/Shared_DitherNoise.dds",
+            "HeadOrigin": [
+              0.0173727369,
+              1.47350435,
+              0.124311619
+            ],
+            "ModelCenter": [
+              -0.000544900894,
+              1.50514498,
+              0.180440178
+            ],
+            "HeadUpLocal": [
+              -0.186396092,
+              0.969999969,
+              0.156065956
+            ],
+            "HeadForwardLocal": [
+              -0.185922682,
+              -0.190805152,
+              0.963860035
+            ],
+            "HeadSideLocal": [
+              -0.964722395,
+              -0.150643542,
+              -0.21591033
+            ],
+            "SkyTint": [
+              1.0,
+              0.925000012,
+              0.899999976,
+              0
+            ],
+            "FaceLightRotation": [
+              -0.124863684,
+              -0.535851359,
+              -0.0425965451,
+              0.833941162
+            ],
+            "IrisBase": [
+              1.0,
+              0.349999994,
+              0.449999988,
+              0
+            ],
+            "IrisTint": [
+              0.453125,
+              0.248631999,
+              0.312887013,
+              1.5
+            ],
+            "EyeShape": [
+              1.0,
+              0,
+              0,
+              1.0
+            ],
+            "SpotRadianceScale": [
+              1.3000000223275936,
+              1.3000000223275936,
+              1.3000000223275936
+            ],
+            "SpotRimTint": [
+              0.6874766945838928,
+              0.5839906930923462,
+              0.9542828798294067
+            ],
+            "SpotRimBaseMix": 0.800000011920929,
+            "SpotRimLit": 4.594226837158203,
+            "SpotRimShade": 0.275653600692749,
+            "SpotRimWidth": 0.75,
+            "SpotRimFalloff": 0.5,
+            "SpotRimThreshold": 0.0,
+            "SpotRimSoftness": 0.5,
+            "ReflectionCenter": [
+              -0.13460189207168638,
+              0.02600182087156555,
+              0.32249878999999737
+            ],
+            "ReflectionRadius": 5.0,
+            "ReflectionOffset": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "ReflectionTint": [
+              1.0,
+              1.0,
+              1.0
+            ],
+            "ReflectionMip": 4.0,
+            "FogHeight": 0.00405123,
+            "ReflectionCube": "../../Environments/FeisiStage/Textures/FeisiProbe.dds",
+            "EnvironmentBRDF": "../../Environments/FeisiStage/Textures/Water_EnvironmentBRDF.dds",
+            "FaceShadowAnchors": "Textures/Face_ShadowAnchors.dds",
+            "FaceShadowTransition": 833.3331909179688,
+            "LocalRadianceScale": [
+              1.2999999178662014,
+              1.2999999178662014,
+              1.2999999178662014
+            ],
+            "LocalRimTint": [
+              0.5205024480819702,
+              0.5941638350486755,
+              1.5652507543563843
+            ],
+            "LocalRimBaseMix": 0.5,
+            "LocalRimLit": 3.1976248968634904,
+            "LocalRimShade": 0.0,
+            "LocalRimWidth": 0.75,
+            "LocalRimFalloff": 1.0,
+            "LocalRimThreshold": 0.0,
+            "LocalRimSoftness": 0.5,
+            "CastBias": [
+              0.0024827541783452034,
+              0.00744826253503561
+            ]
+          }
+        },
+        "mikuRenderState": {
+          "depthWrite": true,
+          "depthCompare": "greaterOrEqual",
+          "stencil": {
+            "reference": 1,
+            "readMask": 255,
+            "writeMask": 255,
+            "compare": "always",
+            "pass": "replace"
+          },
+          "directionalShadowMask": 5,
+          "directionalShadowLayer": 1,
+          "customDepth": {
+            "priority": 2,
+            "depthWrite": true,
+            "doubleSided": false,
+            "depthCompare": "greaterOrEqual",
+            "stencil": {
+              "reference": 128,
+              "writeMask": 128,
+              "readMask": 0,
+              "compare": "always",
+              "pass": "replace"
+            }
+          },
+          "depthPrepass": true,
+          "prepassPriority": 4,
+          "prepass": {
+            "depthCompare": "greaterOrEqual",
+            "depthWrite": true,
+            "normalWrite": true,
+            "stencil": {
+              "reference": 138,
+              "readMask": 255,
+              "writeMask": 254,
+              "compare": "always",
+              "pass": "replace"
+            }
+          },
+          "isolatedLayer": true,
+          "layerStencilMask": 8,
+          "layerPriority": 5,
+          "blend": {
+            "enabled": false,
+            "writeMask": 7,
+            "color": {
+              "source": "one",
+              "destination": "zero",
+              "operation": "add"
+            },
+            "alpha": {
+              "source": "one",
+              "destination": "zero",
+              "operation": "add"
+            }
+          },
+          "layerBase": true
+        }
+      }
+    },
+    {
+      "name": "Stockings",
+      "pbrMetallicRoughness": {
+        "baseColorFactor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "metallicFactor": 0.0,
+        "roughnessFactor": 0.75,
+        "baseColorTexture": {
+          "index": 7
+        }
+      },
+      "doubleSided": false,
+      "alphaMode": "MASK",
+      "alphaCutoff": 0.335,
+      "extras": {
+        "mikuShader": "Shaders/Generated/Stockings.hlsl",
+        "mikuSurface": {
+          "parameters": {
+            "NormalMap": "Textures/SkirtShoes_Normal.dds",
+            "BaseColorMap": "Textures/SkirtShoes_BaseColor.dds",
+            "SurfaceMasks": "Textures/SkirtShoes_SurfaceMasks.dds",
+            "DetailMask": "Textures/SkirtShoes_DetailMask.dds",
+            "StreakMasks": "Textures/Surface_StreakMasks.dds",
+            "RegionMasks": "Textures/SkirtShoes_RegionMasks.dds",
+            "DetailNormal": "Textures/Stockings_DetailNormal.dds",
+            "DitherNoise": "Textures/Shared_DitherNoise.dds",
+            "ProbeCenter": [
+              0.1582856,
+              0.8581137,
+              -0.0745693
+            ],
+            "SpotRadianceScale": [
+              1.0,
+              1.0,
+              1.0
+            ],
+            "SpotRimTint": [
+              0.6874766945838928,
+              0.5839906930923462,
+              0.9542828798294067
+            ],
+            "SpotRimBaseMix": 0.800000011920929,
+            "SpotRimLit": 7.350762367248535,
+            "SpotRimShade": 0.275653600692749,
+            "SpotRimWidth": 1.0,
+            "SpotRimFalloff": 0.5,
+            "SpotRimThreshold": 0.0,
+            "SpotRimSoftness": 0.5,
+            "ReflectionCenter": [
+              -0.13460189207168638,
+              0.02600182087156555,
+              0.32249878999999737
+            ],
+            "ReflectionRadius": 5.0,
+            "ReflectionOffset": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "ReflectionTint": [
+              1.0,
+              1.0,
+              1.0
+            ],
+            "ReflectionMip": 4.0,
+            "FogHeight": 0.00405123,
+            "ReflectionCube": "../../Environments/FeisiStage/Textures/FeisiProbe.dds",
+            "EnvironmentBRDF": "../../Environments/FeisiStage/Textures/Water_EnvironmentBRDF.dds",
+            "LocalRadianceScale": [
+              1.0,
+              1.0,
+              1.0
+            ],
+            "LocalRimTint": [
+              0.5205024480819702,
+              0.5941638350486755,
+              1.5652507543563843
+            ],
+            "LocalRimBaseMix": 0.5,
+            "LocalRimLit": 0.319762489686349,
+            "LocalRimShade": 0.0,
+            "LocalRimWidth": 1.0,
+            "LocalRimFalloff": 1.0,
+            "LocalRimThreshold": 0.0,
+            "LocalRimSoftness": 0.5,
+            "CastBias": [
+              0.002613872056826949,
+              0.007841615937650204
+            ]
+          }
+        },
+        "mikuRenderState": {
+          "opaqueDirectionalShadow": true,
+          "depthWrite": true,
+          "depthCompare": "greaterOrEqual",
+          "stencil": {
+            "reference": 1,
+            "readMask": 255,
+            "writeMask": 255,
+            "compare": "always",
+            "pass": "replace"
+          },
+          "directionalShadowMask": 15,
+          "directionalShadowLayer": 2,
+          "depthPrepass": true,
+          "prepassPriority": 3,
+          "prepass": {
+            "depthCompare": "greaterOrEqual",
+            "depthWrite": true,
+            "normalWrite": true,
+            "stencil": {
+              "reference": 138,
+              "readMask": 255,
+              "writeMask": 254,
+              "compare": "always",
+              "pass": "replace"
+            }
+          },
+          "isolatedLayer": true,
+          "layerStencilMask": 8,
+          "layerPriority": 4,
+          "blend": {
+            "enabled": false,
+            "writeMask": 7,
+            "color": {
+              "source": "one",
+              "destination": "zero",
+              "operation": "add"
+            },
+            "alpha": {
+              "source": "one",
+              "destination": "zero",
+              "operation": "add"
+            }
+          },
+          "layerBase": true
+        }
+      }
+    },
+    {
+      "name": "Hair",
+      "pbrMetallicRoughness": {
+        "baseColorFactor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "metallicFactor": 0.0,
+        "roughnessFactor": 0.75,
+        "baseColorTexture": {
+          "index": 8
+        }
+      },
+      "doubleSided": false,
+      "alphaMode": "OPAQUE",
+      "extras": {
+        "mikuShader": "Shaders/Generated/Hair.hlsl",
+        "mikuSurface": {
+          "parameters": {
+            "NormalStrength": 1.5,
+            "FringeTint": [
+              0.019,
+              0.012,
+              0.009
+            ],
+            "FacingRange": [
+              0.3,
+              0.8,
+              0.27,
+              0.9
+            ],
+            "HeadOrigin": [
+              0.01737274,
+              1.47350435,
+              0.12431168
+            ],
+            "HeadUp": [
+              -0.18639609,
+              0.96999997,
+              0.15606596
+            ],
+            "HeadForward": [
+              -0.18592268,
+              -0.19080515,
+              0.96386003
+            ],
+            "HeadOffset": 0.1,
+            "ProbeCenter": [
+              0.052951,
+              1.3285825,
+              -0.0803572
+            ],
+            "HeadRight": [
+              -0.9647224,
+              -0.1506435,
+              -0.2159103
+            ],
+            "SpotRadianceScale": [
+              1.500000037212656,
+              1.500000037212656,
+              1.500000037212656
+            ],
+            "SpotRimTint": [
+              0.6874766945838928,
+              0.5839906930923462,
+              0.9542828798294067
+            ],
+            "SpotRimBaseMix": 0.800000011920929,
+            "SpotRimLit": 7.350762367248535,
+            "SpotRimShade": 0.275653600692749,
+            "SpotRimWidth": 1.0,
+            "SpotRimFalloff": 0.5,
+            "SpotRimThreshold": 0.0,
+            "SpotRimSoftness": 0.5,
+            "ReflectionCenter": [
+              -0.13460189207168638,
+              0.02600182087156555,
+              0.32249878999999737
+            ],
+            "ReflectionRadius": 5.0,
+            "ReflectionOffset": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "ReflectionTint": [
+              1.0,
+              1.0,
+              1.0
+            ],
+            "ReflectionMip": 4.0,
+            "FogHeight": 0.00405123,
+            "ReflectionCube": "../../Environments/FeisiStage/Textures/FeisiProbe.dds",
+            "EnvironmentBRDF": "../../Environments/FeisiStage/Textures/Water_EnvironmentBRDF.dds",
+            "BaseColorMap": "Textures/Hair_BaseColor.dds",
+            "NormalMap": "Textures/Hair_Normal.dds",
+            "DitherNoise": "Textures/Shared_DitherNoise.dds",
+            "ShadingMask": "Textures/Hair_ShadingMask.dds",
+            "LayerMasks": "Textures/Hair_LayerMasks.dds",
+            "StrandMasks": "Textures/Hair_StrandMasks.dds",
+            "StripeMasks": "Textures/Hair_StripeMasks.dds",
+            "StripePattern": "Textures/Hair_StripePattern.dds",
+            "LocalRadianceScale": [
+              1.0,
+              1.0,
+              1.0
+            ],
+            "LocalRimTint": [
+              0.5205024480819702,
+              0.5941638350486755,
+              1.5652507543563843
+            ],
+            "LocalRimBaseMix": 0.5,
+            "LocalRimLit": 0.319762489686349,
+            "LocalRimShade": 0.0,
+            "LocalRimWidth": 1.0,
+            "LocalRimFalloff": 1.0,
+            "LocalRimThreshold": 0.0,
+            "LocalRimSoftness": 0.5,
+            "HairHeightRange": [
+              0.8897024951171875,
+              1.7674625048828125
+            ],
+            "CastBias": [
+              0.0024827541783452034,
+              0.00744826253503561
+            ],
+            "CustomTipDissolve": 0,
+            "StrandProjection": [
+              0.001,
+              0.0018,
+              0.002,
+              0.003
+            ]
+          }
+        },
+        "mikuRenderState": {
+          "opaqueDirectionalShadow": true,
+          "depthWrite": true,
+          "depthCompare": "greaterOrEqual",
+          "stencil": {
+            "reference": 0,
+            "readMask": 255,
+            "writeMask": 255,
+            "compare": "always",
+            "pass": "replace"
+          },
+          "directionalShadowMask": 7,
+          "directionalShadowLayer": 1,
+          "customDepth": {
+            "priority": 4,
+            "depthWrite": true,
+            "doubleSided": false,
+            "depthCompare": "greaterOrEqual",
+            "stencil": {
+              "reference": 64,
+              "writeMask": 64,
+              "readMask": 0,
+              "compare": "always",
+              "pass": "replace"
+            }
+          },
+          "depthPrepass": true,
+          "prepassPriority": 10,
+          "prepass": {
+            "depthCompare": "greaterOrEqual",
+            "depthWrite": true,
+            "normalWrite": true,
+            "stencil": {
+              "reference": 138,
+              "readMask": 255,
+              "writeMask": 254,
+              "compare": "always",
+              "pass": "replace"
+            }
+          },
+          "isolatedLayer": true,
+          "layerStencilMask": 8,
+          "layerPriority": 1,
+          "blend": {
+            "enabled": false,
+            "writeMask": 7,
+            "color": {
+              "source": "one",
+              "destination": "zero",
+              "operation": "add"
+            },
+            "alpha": {
+              "source": "one",
+              "destination": "zero",
+              "operation": "add"
+            }
+          },
+          "layerBase": true
+        }
+      }
+    },
+    {
+      "name": "Bangs",
+      "pbrMetallicRoughness": {
+        "baseColorFactor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "metallicFactor": 0.0,
+        "roughnessFactor": 0.75,
+        "baseColorTexture": {
+          "index": 8
+        }
+      },
+      "doubleSided": false,
+      "alphaMode": "BLEND",
+      "extras": {
+        "mikuShader": "Shaders/Generated/Bangs.hlsl",
+        "mikuSurface": {
+          "parameters": {
+            "NormalStrength": 1.3,
+            "FringeTint": [
+              0.7011,
+              0.36801,
+              0.32607
+            ],
+            "FacingRange": [
+              0.3,
+              0.8,
+              0.27,
+              0.9
+            ],
+            "HeadOrigin": [
+              0.01737274,
+              1.47350435,
+              0.12431168
+            ],
+            "HeadUp": [
+              -0.18639609,
+              0.96999997,
+              0.15606596
+            ],
+            "HeadForward": [
+              -0.18592268,
+              -0.19080515,
+              0.96386003
+            ],
+            "FringeStrength": 0.5,
+            "FringeSide": 0,
+            "ProbeCenter": [
+              0.052951,
+              1.3285825,
+              -0.0803572
+            ],
+            "HeadRight": [
+              -0.9647224,
+              -0.1506435,
+              -0.2159103
+            ],
+            "SpotRadianceScale": [
+              1.500000037212656,
+              1.500000037212656,
+              1.500000037212656
+            ],
+            "SpotRimTint": [
+              0.6874766945838928,
+              0.5839906930923462,
+              0.9542828798294067
+            ],
+            "SpotRimBaseMix": 0.800000011920929,
+            "SpotRimLit": 7.350762367248535,
+            "SpotRimShade": 0.275653600692749,
+            "SpotRimWidth": 1.0,
+            "SpotRimFalloff": 0.5,
+            "SpotRimThreshold": 0.0,
+            "SpotRimSoftness": 0.5,
+            "ReflectionCenter": [
+              -0.13460189207168638,
+              0.02600182087156555,
+              0.32249878999999737
+            ],
+            "ReflectionRadius": 5.0,
+            "ReflectionOffset": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "ReflectionTint": [
+              1.0,
+              1.0,
+              1.0
+            ],
+            "ReflectionMip": 4.0,
+            "FogHeight": 0.00405123,
+            "ReflectionCube": "../../Environments/FeisiStage/Textures/FeisiProbe.dds",
+            "EnvironmentBRDF": "../../Environments/FeisiStage/Textures/Water_EnvironmentBRDF.dds",
+            "BaseColorMap": "Textures/Hair_BaseColor.dds",
+            "NormalMap": "Textures/Hair_Normal.dds",
+            "DitherNoise": "Textures/Shared_DitherNoise.dds",
+            "ShadingMask": "Textures/Hair_ShadingMask.dds",
+            "LayerMasks": "Textures/Hair_LayerMasks.dds",
+            "StrandMasks": "Textures/Hair_StrandMasks.dds",
+            "StripeMasks": "Textures/Hair_StripeMasks.dds",
+            "StripePattern": "Textures/Hair_StripePattern.dds",
+            "LocalRadianceScale": [
+              1.0,
+              1.0,
+              1.0
+            ],
+            "LocalRimTint": [
+              0.5205024480819702,
+              0.5941638350486755,
+              1.5652507543563843
+            ],
+            "LocalRimBaseMix": 0.5,
+            "LocalRimLit": 0.319762489686349,
+            "LocalRimShade": 0.0,
+            "LocalRimWidth": 1.0,
+            "LocalRimFalloff": 1.0,
+            "LocalRimThreshold": 0.0,
+            "LocalRimSoftness": 0.5,
+            "HairHeightRange": [
+              0.8897024951171875,
+              1.7674625048828125
+            ],
+            "CastBias": [
+              0.0024827541783452034,
+              0.00744826253503561
+            ],
+            "CustomTipDissolve": 0,
+            "StrandProjection": [
+              0.001,
+              0.0018,
+              0.002,
+              0.003
+            ]
+          }
+        },
+        "mikuRenderState": {
+          "opaqueDirectionalShadow": true,
+          "translucencySortPriority": -2,
+          "depthCompare": "greaterOrEqual",
+          "depthWrite": true,
+          "depthPrepass": true,
+          "prepass": {
+            "depthCompare": "greaterOrEqual",
+            "depthWrite": true,
+            "normalWrite": true,
+            "stencil": {
+              "reference": 138,
+              "readMask": 255,
+              "writeMask": 254,
+              "compare": "always",
+              "pass": "replace"
+            }
+          },
+          "stencil": {
+            "reference": 1,
+            "readMask": 255,
+            "writeMask": 255,
+            "compare": "notEqual",
+            "pass": "keep"
+          },
+          "blend": {
+            "enabled": false,
+            "writeMask": 7,
+            "color": {
+              "source": "one",
+              "destination": "zero",
+              "operation": "add"
+            },
+            "alpha": {
+              "source": "one",
+              "destination": "zero",
+              "operation": "add"
+            }
+          },
+          "directionalShadowMask": 7,
+          "directionalShadowLayer": 1,
+          "customDepth": {
+            "priority": 3,
+            "depthWrite": true,
+            "doubleSided": false,
+            "depthCompare": "greaterOrEqual",
+            "stencil": {
+              "reference": 64,
+              "writeMask": 64,
+              "readMask": 0,
+              "compare": "always",
+              "pass": "replace"
+            }
+          },
+          "prepassPriority": 11,
+          "isolatedLayer": true,
+          "layerStencilMask": 8,
+          "layerPriority": 11,
+          "layerBase": true
+        }
+      }
+    },
+    {
+      "name": "SkirtShoes",
+      "pbrMetallicRoughness": {
+        "baseColorFactor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "metallicFactor": 0.0,
+        "roughnessFactor": 0.75,
+        "baseColorTexture": {
+          "index": 7
+        }
+      },
+      "doubleSided": false,
+      "alphaMode": "MASK",
+      "alphaCutoff": 0.335,
+      "extras": {
+        "mikuShader": "Shaders/Generated/SkirtShoes.hlsl",
+        "mikuSurface": {
+          "parameters": {
+            "BaseColorMap": "Textures/SkirtShoes_BaseColor.dds",
+            "SurfaceMasks": "Textures/SkirtShoes_SurfaceMasks.dds",
+            "StreakMasks": "Textures/Surface_StreakMasks.dds",
+            "RegionMasks": "Textures/SkirtShoes_RegionMasks.dds",
+            "DetailMask": "Textures/SkirtShoes_DetailMask.dds",
+            "NormalMap": "Textures/SkirtShoes_Normal.dds",
+            "DetailNormal": "Textures/SkirtShoes_DetailNormal.dds",
+            "DitherNoise": "Textures/Shared_DitherNoise.dds",
+            "ReflectionMatCap": "Textures/SkirtShoes_ReflectionMatCap.dds",
+            "LayerMasks": "Textures/SkirtShoes_LayerMasks.dds",
+            "ProbeCenter": [
+              0.1582856,
+              0.8581137,
+              -0.0745693
+            ],
+            "SpotRadianceScale": [
+              1.0,
+              1.0,
+              1.0
+            ],
+            "SpotRimTint": [
+              0.6874766945838928,
+              0.5839906930923462,
+              0.9542828798294067
+            ],
+            "SpotRimBaseMix": 0.800000011920929,
+            "SpotRimLit": 7.350762367248535,
+            "SpotRimShade": 0.275653600692749,
+            "SpotRimWidth": 1.0,
+            "SpotRimFalloff": 0.5,
+            "SpotRimThreshold": 0.0,
+            "SpotRimSoftness": 0.5,
+            "ReflectionCenter": [
+              -0.13460189207168638,
+              0.02600182087156555,
+              0.32249878999999737
+            ],
+            "ReflectionRadius": 5.0,
+            "ReflectionOffset": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "ReflectionTint": [
+              1.0,
+              1.0,
+              1.0
+            ],
+            "ReflectionMip": 4.0,
+            "FogHeight": 0.00405123,
+            "ReflectionCube": "../../Environments/FeisiStage/Textures/FeisiProbe.dds",
+            "EnvironmentBRDF": "../../Environments/FeisiStage/Textures/Water_EnvironmentBRDF.dds",
+            "LocalRadianceScale": [
+              1.0,
+              1.0,
+              1.0
+            ],
+            "LocalRimTint": [
+              0.5205024480819702,
+              0.5941638350486755,
+              1.5652507543563843
+            ],
+            "LocalRimBaseMix": 0.5,
+            "LocalRimLit": 0.319762489686349,
+            "LocalRimShade": 0.0,
+            "LocalRimWidth": 1.0,
+            "LocalRimFalloff": 1.0,
+            "LocalRimThreshold": 0.0,
+            "LocalRimSoftness": 0.5,
+            "CastBias": [
+              0.002613872056826949,
+              0.007841615937650204
+            ]
+          }
+        },
+        "mikuRenderState": {
+          "opaqueDirectionalShadow": true,
+          "depthWrite": true,
+          "depthCompare": "greaterOrEqual",
+          "stencil": {
+            "reference": 1,
+            "readMask": 255,
+            "writeMask": 255,
+            "compare": "always",
+            "pass": "replace"
+          },
+          "directionalShadowMask": 15,
+          "directionalShadowLayer": 2,
+          "depthPrepass": true,
+          "prepassPriority": 2,
+          "prepass": {
+            "depthCompare": "greaterOrEqual",
+            "depthWrite": true,
+            "normalWrite": true,
+            "stencil": {
+              "reference": 138,
+              "readMask": 255,
+              "writeMask": 254,
+              "compare": "always",
+              "pass": "replace"
+            }
+          },
+          "isolatedLayer": true,
+          "layerStencilMask": 8,
+          "layerPriority": 3,
+          "blend": {
+            "enabled": false,
+            "writeMask": 7,
+            "color": {
+              "source": "one",
+              "destination": "zero",
+              "operation": "add"
+            },
+            "alpha": {
+              "source": "one",
+              "destination": "zero",
+              "operation": "add"
+            }
+          },
+          "layerBase": true
+        }
+      }
+    },
+    {
+      "name": "BangsTransmission",
+      "pbrMetallicRoughness": {
+        "baseColorFactor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "metallicFactor": 0.0,
+        "roughnessFactor": 0.75,
+        "baseColorTexture": {
+          "index": 8
+        }
+      },
+      "doubleSided": false,
+      "alphaMode": "BLEND",
+      "extras": {
+        "mikuShader": "Shaders/Generated/Bangs.hlsl",
+        "mikuSurface": {
+          "parameters": {
+            "NormalStrength": 1.3,
+            "FringeTint": [
+              0.7011,
+              0.36801,
+              0.32607
+            ],
+            "FacingRange": [
+              0.3,
+              0.8,
+              0.27,
+              0.9
+            ],
+            "HeadOrigin": [
+              0.01737274,
+              1.47350435,
+              0.12431168
+            ],
+            "HeadUp": [
+              -0.18639609,
+              0.96999997,
+              0.15606596
+            ],
+            "HeadForward": [
+              -0.18592268,
+              -0.19080515,
+              0.96386003
+            ],
+            "FringeStrength": 0.5,
+            "FringeSide": 0,
+            "ProbeCenter": [
+              0.052951,
+              1.3285825,
+              -0.0803572
+            ],
+            "HeadRight": [
+              -0.9647224,
+              -0.1506435,
+              -0.2159103
+            ],
+            "SpotRadianceScale": [
+              1.500000037212656,
+              1.500000037212656,
+              1.500000037212656
+            ],
+            "SpotRimTint": [
+              0.6874766945838928,
+              0.5839906930923462,
+              0.9542828798294067
+            ],
+            "SpotRimBaseMix": 0.800000011920929,
+            "SpotRimLit": 7.350762367248535,
+            "SpotRimShade": 0.275653600692749,
+            "SpotRimWidth": 1.0,
+            "SpotRimFalloff": 0.5,
+            "SpotRimThreshold": 0.0,
+            "SpotRimSoftness": 0.5,
+            "ReflectionCenter": [
+              -0.13460189207168638,
+              0.02600182087156555,
+              0.32249878999999737
+            ],
+            "ReflectionRadius": 5.0,
+            "ReflectionOffset": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "ReflectionTint": [
+              1.0,
+              1.0,
+              1.0
+            ],
+            "ReflectionMip": 4.0,
+            "FogHeight": 0.00405123,
+            "ReflectionCube": "../../Environments/FeisiStage/Textures/FeisiProbe.dds",
+            "EnvironmentBRDF": "../../Environments/FeisiStage/Textures/Water_EnvironmentBRDF.dds",
+            "BaseColorMap": "Textures/Hair_BaseColor.dds",
+            "NormalMap": "Textures/Hair_Normal.dds",
+            "DitherNoise": "Textures/Shared_DitherNoise.dds",
+            "ShadingMask": "Textures/Hair_ShadingMask.dds",
+            "LayerMasks": "Textures/Hair_LayerMasks.dds",
+            "StrandMasks": "Textures/Hair_StrandMasks.dds",
+            "StripeMasks": "Textures/Hair_StripeMasks.dds",
+            "StripePattern": "Textures/Hair_StripePattern.dds",
+            "LocalRadianceScale": [
+              1.0,
+              1.0,
+              1.0
+            ],
+            "LocalRimTint": [
+              0.5205024480819702,
+              0.5941638350486755,
+              1.5652507543563843
+            ],
+            "LocalRimBaseMix": 0.5,
+            "LocalRimLit": 0.319762489686349,
+            "LocalRimShade": 0.0,
+            "LocalRimWidth": 1.0,
+            "LocalRimFalloff": 1.0,
+            "LocalRimThreshold": 0.0,
+            "LocalRimSoftness": 0.5,
+            "HairHeightRange": [
+              0.8897024951171875,
+              1.7674625048828125
+            ]
+          }
+        },
+        "mikuRenderState": {
+          "translucencySortPriority": -1,
+          "depthCompare": "greaterOrEqual",
+          "depthWrite": true,
+          "depthPrepass": false,
+          "stencil": {
+            "reference": 1,
+            "readMask": 255,
+            "writeMask": 255,
+            "compare": "equal",
+            "pass": "keep"
+          },
+          "blend": {
+            "enabled": true,
+            "writeMask": 7,
+            "color": {
+              "source": "srcAlpha",
+              "destination": "oneMinusSrcAlpha",
+              "operation": "add"
+            },
+            "alpha": {
+              "source": "one",
+              "destination": "zero",
+              "operation": "add"
+            }
+          },
+          "castsDirectionalShadow": false,
+          "castsLocalShadow": false,
+          "directionalShadowMask": 7,
+          "prepassPriority": 0,
+          "isolatedLayer": true,
+          "layerStencilMask": 8,
+          "layerPriority": 12
+        }
+      }
+    },
+    {
+      "name": "DressOutline",
+      "pbrMetallicRoughness": {
+        "baseColorFactor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "metallicFactor": 0.0,
+        "roughnessFactor": 0.75,
+        "baseColorTexture": {
+          "index": 4
+        }
+      },
+      "doubleSided": false,
+      "alphaMode": "OPAQUE",
+      "alphaCutoff": 0.335,
+      "extras": {
+        "mikuShader": "Shaders/Generated/DressOutline.hlsl",
+        "mikuSurface": {
+          "parameters": {
+            "BaseColorMap": "Textures/Dress_BaseColor.dds",
+            "SurfaceMasks": "Textures/Dress_SurfaceMasks.dds",
+            "StreakMasks": "Textures/Surface_StreakMasks.dds",
+            "RegionMasks": "Textures/Dress_RegionMasks.dds",
+            "DetailMask": "Textures/Dress_DetailMask.dds",
+            "NormalMap": "Textures/Dress_Normal.dds",
+            "DetailNormal": "Textures/Dress_DetailNormal.dds",
+            "DitherNoise": "Textures/Shared_DitherNoise.dds",
+            "HighlightMatCap": "Textures/Surface_HighlightMatCap.dds",
+            "LayerMasks": "Textures/Dress_LayerMasks.dds",
+            "ProbeCenter": [
+              0.1582856,
+              0.8581137,
+              -0.0745693
+            ],
+            "SpotRadianceScale": [
+              1.0,
+              1.0,
+              1.0
+            ],
+            "SpotRimTint": [
+              0.6874766945838928,
+              0.5839906930923462,
+              0.9542828798294067
+            ],
+            "SpotRimBaseMix": 0.800000011920929,
+            "SpotRimLit": 7.350762367248535,
+            "SpotRimShade": 0.275653600692749,
+            "SpotRimWidth": 1.0,
+            "SpotRimFalloff": 0.5,
+            "SpotRimThreshold": 0.0,
+            "SpotRimSoftness": 0.5,
+            "OutlineSettings": [
+              10.0,
+              0.04,
+              0.5
+            ],
+            "ReflectionCenter": [
+              -0.13460189207168638,
+              0.02600182087156555,
+              0.32249878999999737
+            ],
+            "ReflectionRadius": 5.0,
+            "ReflectionOffset": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "ReflectionTint": [
+              1.0,
+              1.0,
+              1.0
+            ],
+            "ReflectionMip": 4.0,
+            "FogHeight": 0.00405123,
+            "ReflectionCube": "../../Environments/FeisiStage/Textures/FeisiProbe.dds",
+            "EnvironmentBRDF": "../../Environments/FeisiStage/Textures/Water_EnvironmentBRDF.dds",
+            "LocalRadianceScale": [
+              1.0,
+              1.0,
+              1.0
+            ],
+            "LocalRimTint": [
+              0.5205024480819702,
+              0.5941638350486755,
+              1.5652507543563843
+            ],
+            "LocalRimBaseMix": 0.5,
+            "LocalRimLit": 0.319762489686349,
+            "LocalRimShade": 0.0,
+            "LocalRimWidth": 1.0,
+            "LocalRimFalloff": 1.0,
+            "LocalRimThreshold": 0.0,
+            "LocalRimSoftness": 0.5,
+            "PhaseSeconds": 237.30055
+          }
+        },
+        "mikuRenderState": {
+          "depthCompare": "equal",
+          "depthWrite": false,
+          "depthPrepass": true,
+          "prepass": {
+            "depthCompare": "greaterOrEqual",
+            "depthWrite": true,
+            "normalWrite": true,
+            "stencil": {
+              "reference": 8,
+              "readMask": 255,
+              "writeMask": 255,
+              "compare": "always",
+              "pass": "replace"
+            }
+          },
+          "castsDirectionalShadow": false,
+          "castsLocalShadow": false,
+          "directionalShadowMask": 15,
+          "prepassPriority": 19
+        }
+      }
+    },
+    {
+      "name": "HeaddressOutline",
+      "pbrMetallicRoughness": {
+        "baseColorFactor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "metallicFactor": 0.0,
+        "roughnessFactor": 0.75,
+        "baseColorTexture": {
+          "index": 1
+        }
+      },
+      "doubleSided": false,
+      "alphaMode": "OPAQUE",
+      "alphaCutoff": 0.335,
+      "extras": {
+        "mikuShader": "Shaders/Generated/HeaddressOutline.hlsl",
+        "mikuSurface": {
+          "parameters": {
+            "BaseColorMap": "Textures/Headdress_BaseColor.dds",
+            "SurfaceMasks": "Textures/Headdress_SurfaceMasks.dds",
+            "StreakMasks": "Textures/Surface_StreakMasks.dds",
+            "RegionMasks": "Textures/Headdress_RegionMasks.dds",
+            "DetailMask": "Textures/Headdress_DetailMask.dds",
+            "NormalMap": "Textures/Headdress_Normal.dds",
+            "DitherNoise": "Textures/Shared_DitherNoise.dds",
+            "LayerMasks": "Textures/Headdress_LayerMasks.dds",
+            "HighlightMatCap": "Textures/Surface_HighlightMatCap.dds",
+            "ProbeCenter": [
+              0.0010282,
+              1.572645,
+              0.1223849
+            ],
+            "SpotRadianceScale": [
+              1.0,
+              1.0,
+              1.0
+            ],
+            "SpotRimTint": [
+              0.6874766945838928,
+              0.5839906930923462,
+              0.9542828798294067
+            ],
+            "SpotRimBaseMix": 0.800000011920929,
+            "SpotRimLit": 7.350762367248535,
+            "SpotRimShade": 0.275653600692749,
+            "SpotRimWidth": 1.0,
+            "SpotRimFalloff": 0.5,
+            "SpotRimThreshold": 0.0,
+            "SpotRimSoftness": 0.5,
+            "OutlineSettings": [
+              10.0,
+              0.04,
+              0.5
+            ],
+            "ReflectionCenter": [
+              -0.13460189207168638,
+              0.02600182087156555,
+              0.32249878999999737
+            ],
+            "ReflectionRadius": 5.0,
+            "ReflectionOffset": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "ReflectionTint": [
+              1.0,
+              1.0,
+              1.0
+            ],
+            "ReflectionMip": 4.0,
+            "FogHeight": 0.00405123,
+            "ReflectionCube": "../../Environments/FeisiStage/Textures/FeisiProbe.dds",
+            "EnvironmentBRDF": "../../Environments/FeisiStage/Textures/Water_EnvironmentBRDF.dds",
+            "LocalRadianceScale": [
+              1.0,
+              1.0,
+              1.0
+            ],
+            "LocalRimTint": [
+              0.5205024480819702,
+              0.5941638350486755,
+              1.5652507543563843
+            ],
+            "LocalRimBaseMix": 0.5,
+            "LocalRimLit": 0.319762489686349,
+            "LocalRimShade": 0.0,
+            "LocalRimWidth": 1.0,
+            "LocalRimFalloff": 1.0,
+            "LocalRimThreshold": 0.0,
+            "LocalRimSoftness": 0.5,
+            "PhaseSeconds": 237.30055
+          }
+        },
+        "mikuRenderState": {
+          "depthCompare": "equal",
+          "depthWrite": false,
+          "depthPrepass": true,
+          "prepass": {
+            "depthCompare": "greaterOrEqual",
+            "depthWrite": true,
+            "normalWrite": true,
+            "stencil": {
+              "reference": 8,
+              "readMask": 255,
+              "writeMask": 255,
+              "compare": "always",
+              "pass": "replace"
+            }
+          },
+          "castsDirectionalShadow": false,
+          "castsLocalShadow": false,
+          "directionalShadowMask": 15,
+          "prepassPriority": 15
+        }
+      }
+    },
+    {
+      "name": "SkirtShoesOutline",
+      "pbrMetallicRoughness": {
+        "baseColorFactor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "metallicFactor": 0.0,
+        "roughnessFactor": 0.75,
+        "baseColorTexture": {
+          "index": 7
+        }
+      },
+      "doubleSided": false,
+      "alphaMode": "OPAQUE",
+      "alphaCutoff": 0.335,
+      "extras": {
+        "mikuShader": "Shaders/Generated/SkirtShoesOutline.hlsl",
+        "mikuSurface": {
+          "parameters": {
+            "BaseColorMap": "Textures/SkirtShoes_BaseColor.dds",
+            "SurfaceMasks": "Textures/SkirtShoes_SurfaceMasks.dds",
+            "StreakMasks": "Textures/Surface_StreakMasks.dds",
+            "RegionMasks": "Textures/SkirtShoes_RegionMasks.dds",
+            "DetailMask": "Textures/SkirtShoes_DetailMask.dds",
+            "NormalMap": "Textures/SkirtShoes_Normal.dds",
+            "DetailNormal": "Textures/SkirtShoes_DetailNormal.dds",
+            "DitherNoise": "Textures/Shared_DitherNoise.dds",
+            "ReflectionMatCap": "Textures/SkirtShoes_ReflectionMatCap.dds",
+            "LayerMasks": "Textures/SkirtShoes_LayerMasks.dds",
+            "ProbeCenter": [
+              0.1582856,
+              0.8581137,
+              -0.0745693
+            ],
+            "SpotRadianceScale": [
+              1.0,
+              1.0,
+              1.0
+            ],
+            "SpotRimTint": [
+              0.6874766945838928,
+              0.5839906930923462,
+              0.9542828798294067
+            ],
+            "SpotRimBaseMix": 0.800000011920929,
+            "SpotRimLit": 7.350762367248535,
+            "SpotRimShade": 0.275653600692749,
+            "SpotRimWidth": 1.0,
+            "SpotRimFalloff": 0.5,
+            "SpotRimThreshold": 0.0,
+            "SpotRimSoftness": 0.5,
+            "OutlineSettings": [
+              10.0,
+              0.04,
+              0.5
+            ],
+            "ReflectionCenter": [
+              -0.13460189207168638,
+              0.02600182087156555,
+              0.32249878999999737
+            ],
+            "ReflectionRadius": 5.0,
+            "ReflectionOffset": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "ReflectionTint": [
+              1.0,
+              1.0,
+              1.0
+            ],
+            "ReflectionMip": 4.0,
+            "FogHeight": 0.00405123,
+            "ReflectionCube": "../../Environments/FeisiStage/Textures/FeisiProbe.dds",
+            "EnvironmentBRDF": "../../Environments/FeisiStage/Textures/Water_EnvironmentBRDF.dds",
+            "LocalRadianceScale": [
+              1.0,
+              1.0,
+              1.0
+            ],
+            "LocalRimTint": [
+              0.5205024480819702,
+              0.5941638350486755,
+              1.5652507543563843
+            ],
+            "LocalRimBaseMix": 0.5,
+            "LocalRimLit": 0.319762489686349,
+            "LocalRimShade": 0.0,
+            "LocalRimWidth": 1.0,
+            "LocalRimFalloff": 1.0,
+            "LocalRimThreshold": 0.0,
+            "LocalRimSoftness": 0.5,
+            "PhaseSeconds": 237.30055
+          }
+        },
+        "mikuRenderState": {
+          "depthCompare": "equal",
+          "depthWrite": false,
+          "depthPrepass": true,
+          "prepass": {
+            "depthCompare": "greaterOrEqual",
+            "depthWrite": true,
+            "normalWrite": true,
+            "stencil": {
+              "reference": 8,
+              "readMask": 255,
+              "writeMask": 255,
+              "compare": "always",
+              "pass": "replace"
+            }
+          },
+          "castsDirectionalShadow": false,
+          "castsLocalShadow": false,
+          "directionalShadowMask": 15,
+          "prepassPriority": 20
+        }
+      }
+    },
+    {
+      "name": "StockingsOutline",
+      "pbrMetallicRoughness": {
+        "baseColorFactor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "metallicFactor": 0.0,
+        "roughnessFactor": 0.75,
+        "baseColorTexture": {
+          "index": 7
+        }
+      },
+      "doubleSided": false,
+      "alphaMode": "OPAQUE",
+      "alphaCutoff": 0.335,
+      "extras": {
+        "mikuShader": "Shaders/Generated/StockingsOutline.hlsl",
+        "mikuSurface": {
+          "parameters": {
+            "NormalMap": "Textures/SkirtShoes_Normal.dds",
+            "BaseColorMap": "Textures/SkirtShoes_BaseColor.dds",
+            "SurfaceMasks": "Textures/SkirtShoes_SurfaceMasks.dds",
+            "DetailMask": "Textures/SkirtShoes_DetailMask.dds",
+            "StreakMasks": "Textures/Surface_StreakMasks.dds",
+            "RegionMasks": "Textures/SkirtShoes_RegionMasks.dds",
+            "DetailNormal": "Textures/Stockings_DetailNormal.dds",
+            "DitherNoise": "Textures/Shared_DitherNoise.dds",
+            "ProbeCenter": [
+              0.1582856,
+              0.8581137,
+              -0.0745693
+            ],
+            "SpotRadianceScale": [
+              1.0,
+              1.0,
+              1.0
+            ],
+            "SpotRimTint": [
+              0.6874766945838928,
+              0.5839906930923462,
+              0.9542828798294067
+            ],
+            "SpotRimBaseMix": 0.800000011920929,
+            "SpotRimLit": 7.350762367248535,
+            "SpotRimShade": 0.275653600692749,
+            "SpotRimWidth": 1.0,
+            "SpotRimFalloff": 0.5,
+            "SpotRimThreshold": 0.0,
+            "SpotRimSoftness": 0.5,
+            "OutlineSettings": [
+              10.0,
+              0.001,
+              0.5
+            ],
+            "ReflectionCenter": [
+              -0.13460189207168638,
+              0.02600182087156555,
+              0.32249878999999737
+            ],
+            "ReflectionRadius": 5.0,
+            "ReflectionOffset": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "ReflectionTint": [
+              1.0,
+              1.0,
+              1.0
+            ],
+            "ReflectionMip": 4.0,
+            "FogHeight": 0.00405123,
+            "ReflectionCube": "../../Environments/FeisiStage/Textures/FeisiProbe.dds",
+            "EnvironmentBRDF": "../../Environments/FeisiStage/Textures/Water_EnvironmentBRDF.dds",
+            "LocalRadianceScale": [
+              1.0,
+              1.0,
+              1.0
+            ],
+            "LocalRimTint": [
+              0.5205024480819702,
+              0.5941638350486755,
+              1.5652507543563843
+            ],
+            "LocalRimBaseMix": 0.5,
+            "LocalRimLit": 0.319762489686349,
+            "LocalRimShade": 0.0,
+            "LocalRimWidth": 1.0,
+            "LocalRimFalloff": 1.0,
+            "LocalRimThreshold": 0.0,
+            "LocalRimSoftness": 0.5,
+            "PhaseSeconds": 237.30055
+          }
+        },
+        "mikuRenderState": {
+          "depthCompare": "equal",
+          "depthWrite": false,
+          "depthPrepass": true,
+          "prepass": {
+            "depthCompare": "greaterOrEqual",
+            "depthWrite": true,
+            "normalWrite": true,
+            "stencil": {
+              "reference": 8,
+              "readMask": 255,
+              "writeMask": 255,
+              "compare": "always",
+              "pass": "replace"
+            }
+          },
+          "castsDirectionalShadow": false,
+          "castsLocalShadow": false,
+          "directionalShadowMask": 15,
+          "prepassPriority": 12
+        }
+      }
+    },
+    {
+      "name": "HairOutline",
+      "pbrMetallicRoughness": {
+        "baseColorFactor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "metallicFactor": 0.0,
+        "roughnessFactor": 0.75,
+        "baseColorTexture": {
+          "index": 8
+        }
+      },
+      "doubleSided": false,
+      "alphaMode": "OPAQUE",
+      "extras": {
+        "mikuShader": "Shaders/Generated/HairOutline.hlsl",
+        "mikuSurface": {
+          "parameters": {
+            "NormalStrength": 1.5,
+            "FringeTint": [
+              0.019,
+              0.012,
+              0.009
+            ],
+            "FacingRange": [
+              0.3,
+              0.8,
+              0.27,
+              0.9
+            ],
+            "HeadOrigin": [
+              0.01737274,
+              1.47350435,
+              0.12431168
+            ],
+            "HeadUp": [
+              -0.18639609,
+              0.96999997,
+              0.15606596
+            ],
+            "HeadForward": [
+              -0.18592268,
+              -0.19080515,
+              0.96386003
+            ],
+            "HeadOffset": 0.1,
+            "ProbeCenter": [
+              0.052951,
+              1.3285825,
+              -0.0803572
+            ],
+            "HeadRight": [
+              -0.9647224,
+              -0.1506435,
+              -0.2159103
+            ],
+            "SpotRadianceScale": [
+              1.500000037212656,
+              1.500000037212656,
+              1.500000037212656
+            ],
+            "SpotRimTint": [
+              0.6874766945838928,
+              0.5839906930923462,
+              0.9542828798294067
+            ],
+            "SpotRimBaseMix": 0.800000011920929,
+            "SpotRimLit": 7.350762367248535,
+            "SpotRimShade": 0.275653600692749,
+            "SpotRimWidth": 1.0,
+            "SpotRimFalloff": 0.5,
+            "SpotRimThreshold": 0.0,
+            "SpotRimSoftness": 0.5,
+            "ReflectionCenter": [
+              -0.13460189207168638,
+              0.02600182087156555,
+              0.32249878999999737
+            ],
+            "ReflectionRadius": 5.0,
+            "ReflectionOffset": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "ReflectionTint": [
+              1.0,
+              1.0,
+              1.0
+            ],
+            "ReflectionMip": 4.0,
+            "FogHeight": 0.00405123,
+            "ReflectionCube": "../../Environments/FeisiStage/Textures/FeisiProbe.dds",
+            "EnvironmentBRDF": "../../Environments/FeisiStage/Textures/Water_EnvironmentBRDF.dds",
+            "BaseColorMap": "Textures/Hair_BaseColor.dds",
+            "NormalMap": "Textures/Hair_Normal.dds",
+            "DitherNoise": "Textures/Shared_DitherNoise.dds",
+            "ShadingMask": "Textures/Hair_ShadingMask.dds",
+            "LayerMasks": "Textures/Hair_LayerMasks.dds",
+            "LocalRadianceScale": [
+              1.0,
+              1.0,
+              1.0
+            ],
+            "LocalRimTint": [
+              0.5205024480819702,
+              0.5941638350486755,
+              1.5652507543563843
+            ],
+            "LocalRimBaseMix": 0.5,
+            "LocalRimLit": 0.319762489686349,
+            "LocalRimShade": 0.0,
+            "LocalRimWidth": 1.0,
+            "LocalRimFalloff": 1.0,
+            "LocalRimThreshold": 0.0,
+            "LocalRimSoftness": 0.5,
+            "HairHeightRange": [
+              0.8897024951171875,
+              1.7674625048828125
+            ]
+          }
+        },
+        "mikuRenderState": {
+          "depthCompare": "equal",
+          "depthWrite": false,
+          "depthPrepass": true,
+          "prepass": {
+            "depthCompare": "greaterOrEqual",
+            "depthWrite": true,
+            "normalWrite": true,
+            "stencil": {
+              "reference": 8,
+              "readMask": 255,
+              "writeMask": 255,
+              "compare": "always",
+              "pass": "replace"
+            }
+          },
+          "castsDirectionalShadow": false,
+          "castsLocalShadow": false,
+          "directionalShadowMask": 15,
+          "prepassPriority": 17
+        }
+      }
+    },
+    {
+      "name": "BangsOutline",
+      "pbrMetallicRoughness": {
+        "baseColorFactor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "metallicFactor": 0.0,
+        "roughnessFactor": 0.75,
+        "baseColorTexture": {
+          "index": 8
+        }
+      },
+      "doubleSided": false,
+      "alphaMode": "OPAQUE",
+      "extras": {
+        "mikuShader": "Shaders/Generated/BangsOutline.hlsl",
+        "mikuSurface": {
+          "parameters": {
+            "NormalStrength": 1.5,
+            "FringeTint": [
+              0.7011,
+              0.36801,
+              0.32607
+            ],
+            "FacingRange": [
+              0.3,
+              0.8,
+              0.27,
+              0.9
+            ],
+            "HeadOrigin": [
+              0.01737274,
+              1.47350435,
+              0.12431168
+            ],
+            "HeadUp": [
+              -0.18639609,
+              0.96999997,
+              0.15606596
+            ],
+            "HeadForward": [
+              -0.18592268,
+              -0.19080515,
+              0.96386003
+            ],
+            "FringeStrength": 0.5,
+            "FringeSide": 0,
+            "ProbeCenter": [
+              0.052951,
+              1.3285825,
+              -0.0803572
+            ],
+            "HeadRight": [
+              -0.9647224,
+              -0.1506435,
+              -0.2159103
+            ],
+            "SpotRadianceScale": [
+              1.500000037212656,
+              1.500000037212656,
+              1.500000037212656
+            ],
+            "SpotRimTint": [
+              0.6874766945838928,
+              0.5839906930923462,
+              0.9542828798294067
+            ],
+            "SpotRimBaseMix": 0.800000011920929,
+            "SpotRimLit": 7.350762367248535,
+            "SpotRimShade": 0.275653600692749,
+            "SpotRimWidth": 1.0,
+            "SpotRimFalloff": 0.5,
+            "SpotRimThreshold": 0.0,
+            "SpotRimSoftness": 0.5,
+            "ReflectionCenter": [
+              -0.13460189207168638,
+              0.02600182087156555,
+              0.32249878999999737
+            ],
+            "ReflectionRadius": 5.0,
+            "ReflectionOffset": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "ReflectionTint": [
+              1.0,
+              1.0,
+              1.0
+            ],
+            "ReflectionMip": 4.0,
+            "FogHeight": 0.00405123,
+            "ReflectionCube": "../../Environments/FeisiStage/Textures/FeisiProbe.dds",
+            "EnvironmentBRDF": "../../Environments/FeisiStage/Textures/Water_EnvironmentBRDF.dds",
+            "BaseColorMap": "Textures/Hair_BaseColor.dds",
+            "NormalMap": "Textures/Hair_Normal.dds",
+            "DitherNoise": "Textures/Shared_DitherNoise.dds",
+            "ShadingMask": "Textures/Hair_ShadingMask.dds",
+            "LayerMasks": "Textures/Hair_LayerMasks.dds",
+            "LocalRadianceScale": [
+              1.0,
+              1.0,
+              1.0
+            ],
+            "LocalRimTint": [
+              0.5205024480819702,
+              0.5941638350486755,
+              1.5652507543563843
+            ],
+            "LocalRimBaseMix": 0.5,
+            "LocalRimLit": 0.319762489686349,
+            "LocalRimShade": 0.0,
+            "LocalRimWidth": 1.0,
+            "LocalRimFalloff": 1.0,
+            "LocalRimThreshold": 0.0,
+            "LocalRimSoftness": 0.5,
+            "HairHeightRange": [
+              0.8897024951171875,
+              1.7674625048828125
+            ]
+          }
+        },
+        "mikuRenderState": {
+          "depthCompare": "equal",
+          "depthWrite": false,
+          "depthPrepass": true,
+          "prepass": {
+            "depthCompare": "greaterOrEqual",
+            "depthWrite": true,
+            "normalWrite": true,
+            "stencil": {
+              "reference": 8,
+              "readMask": 255,
+              "writeMask": 255,
+              "compare": "always",
+              "pass": "replace"
+            }
+          },
+          "castsDirectionalShadow": false,
+          "castsLocalShadow": false,
+          "directionalShadowMask": 15,
+          "prepassPriority": 18
+        }
+      }
+    },
+    {
+      "name": "SkinOutline",
+      "pbrMetallicRoughness": {
+        "baseColorFactor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "metallicFactor": 0.0,
+        "roughnessFactor": 0.75,
+        "baseColorTexture": {
+          "index": 5
+        }
+      },
+      "doubleSided": false,
+      "alphaMode": "OPAQUE",
+      "extras": {
+        "mikuShader": "Shaders/Generated/SkinOutline.hlsl",
+        "mikuSurface": {
+          "parameters": {
+            "NormalMap": "Textures/Skin_Normal.dds",
+            "RegionMasks": "Textures/Skin_RegionMasks.dds",
+            "BaseColorMap": "Textures/Skin_BaseColor.dds",
+            "SurfaceMasks": "Textures/Skin_SurfaceMasks.dds",
+            "StreakMasks": "Textures/Surface_StreakMasks.dds",
+            "DetailMasks": "Textures/Skin_DetailMasks.dds",
+            "OutlineSettings": [
+              10.0,
+              0.0010000000474974513,
+              0.5
+            ],
+            "PhaseSeconds": 237.30055,
+            "DitherNoise": "Textures/Shared_DitherNoise.dds"
+          }
+        },
+        "mikuRenderState": {
+          "depthCompare": "equal",
+          "depthWrite": false,
+          "depthPrepass": true,
+          "prepass": {
+            "depthCompare": "greaterOrEqual",
+            "depthWrite": true,
+            "normalWrite": true,
+            "stencil": {
+              "reference": 8,
+              "readMask": 255,
+              "writeMask": 255,
+              "compare": "always",
+              "pass": "replace"
+            }
+          },
+          "castsDirectionalShadow": false,
+          "castsLocalShadow": false,
+          "directionalShadowMask": 15,
+          "prepassPriority": 16
+        }
+      }
+    },
+    {
+      "name": "FaceOutline",
+      "pbrMetallicRoughness": {
+        "baseColorFactor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "metallicFactor": 0.0,
+        "roughnessFactor": 0.75,
+        "baseColorTexture": {
+          "index": 3
+        }
+      },
+      "doubleSided": false,
+      "alphaMode": "OPAQUE",
+      "extras": {
+        "mikuShader": "../../Shaders/Surfaces/Portrait/FaceOutline.hlsl",
+        "mikuSurface": {
+          "parameters": {
+            "OutlineSettings": [
+              10.0,
+              0.0010000000474974513,
+              0.5
+            ],
+            "DitherNoise": "Textures/Shared_DitherNoise.dds",
+            "HeadUpLocal": [
+              -0.186396092,
+              0.969999969,
+              0.156065956
+            ],
+            "HeadForwardLocal": [
+              -0.185922682,
+              -0.190805152,
+              0.963860035
+            ],
+            "HeadSideLocal": [
+              -0.964722395,
+              -0.150643542,
+              -0.21591033
+            ],
+            "FaceLightRotation": [
+              -0.124863684,
+              -0.535851359,
+              -0.0425965451,
+              0.833941162
+            ],
+            "DirectionControl": [
+              1,
+              0
+            ],
+            "BaseColorMap": "Textures/Face_BaseColor.dds",
+            "MouthMasks": "Textures/Face_MouthMasks.dds",
+            "ShadingMasks": "Textures/Face_DirectionalMask.dds",
+            "SideMask": "Textures/Face_SideMask.dds",
+            "DetailMask": "Textures/Face_DetailMask.dds"
+          }
+        },
+        "mikuRenderState": {
+          "depthCompare": "equal",
+          "depthWrite": false,
+          "depthPrepass": true,
+          "prepass": {
+            "depthCompare": "greaterOrEqual",
+            "depthWrite": true,
+            "normalWrite": true,
+            "stencil": {
+              "reference": 8,
+              "readMask": 255,
+              "writeMask": 255,
+              "compare": "always",
+              "pass": "replace"
+            }
+          },
+          "castsDirectionalShadow": false,
+          "castsLocalShadow": false,
+          "directionalShadowMask": 15,
+          "prepassPriority": 14
+        }
+      }
+    },
+    {
+      "name": "FaceDetailsOutline",
+      "pbrMetallicRoughness": {
+        "baseColorFactor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "metallicFactor": 0.0,
+        "roughnessFactor": 0.75,
+        "baseColorTexture": {
+          "index": 2
+        }
+      },
+      "doubleSided": false,
+      "alphaMode": "OPAQUE",
+      "extras": {
+        "mikuShader": "../../Shaders/Surfaces/Portrait/FaceOutline.hlsl",
+        "mikuSurface": {
+          "parameters": {
+            "OutlineSettings": [
+              10.0,
+              0.0010000000474974513,
+              0.5
+            ],
+            "DitherNoise": "Textures/Shared_DitherNoise.dds",
+            "HeadUpLocal": [
+              -0.186396092,
+              0.969999969,
+              0.156065956
+            ],
+            "HeadForwardLocal": [
+              -0.185922682,
+              -0.190805152,
+              0.963860035
+            ],
+            "HeadSideLocal": [
+              -0.964722395,
+              -0.150643542,
+              -0.21591033
+            ],
+            "FaceLightRotation": [
+              0,
+              0,
+              0,
+              1
+            ],
+            "DirectionControl": [
+              0,
+              1.0
+            ],
+            "BaseColorMap": "Textures/FaceDetails_BaseColor.dds",
+            "MouthMasks": "Textures/FaceDetails_RegionMask.dds",
+            "ShadingMasks": "Textures/Face_DirectionalMask.dds",
+            "SideMask": "Textures/FaceDetails_EyeMask.dds",
+            "DetailMask": "Textures/Surface_BlackMask.dds"
+          }
+        },
+        "mikuRenderState": {
+          "depthCompare": "equal",
+          "depthWrite": false,
+          "depthPrepass": true,
+          "prepass": {
+            "depthCompare": "greaterOrEqual",
+            "depthWrite": true,
+            "normalWrite": true,
+            "stencil": {
+              "reference": 8,
+              "readMask": 255,
+              "writeMask": 255,
+              "compare": "always",
+              "pass": "replace"
+            }
+          },
+          "castsDirectionalShadow": false,
+          "castsLocalShadow": false,
+          "directionalShadowMask": 15,
+          "prepassPriority": 13
+        }
+      }
+    }
+  ],
+  "accessors": [
+    {
+      "bufferView": 0,
+      "componentType": 5126,
+      "type": "VEC3",
+      "count": 92,
+      "min": [
+        -0.011351840570569038,
+        1.395318627357483,
+        0.05955261364579201
+      ],
+      "max": [
+        0.06791608780622482,
+        1.4422767162322998,
+        0.11994048953056335
+      ]
+    },
+    {
+      "bufferView": 1,
+      "componentType": 5126,
+      "type": "VEC3",
+      "count": 92
+    },
+    {
+      "bufferView": 2,
+      "componentType": 5126,
+      "type": "VEC2",
+      "count": 92
+    },
+    {
+      "bufferView": 3,
+      "componentType": 5126,
+      "type": "VEC2",
+      "count": 92
+    },
+    {
+      "bufferView": 4,
+      "componentType": 5126,
+      "type": "VEC4",
+      "count": 92
+    },
+    {
+      "bufferView": 5,
+      "componentType": 5123,
+      "type": "SCALAR",
+      "count": 138
+    },
+    {
+      "bufferView": 6,
+      "componentType": 5126,
+      "type": "VEC3",
+      "count": 3943,
+      "min": [
+        -0.21891605854034424,
+        1.4443027973175049,
+        0.010064392350614071
+      ],
+      "max": [
+        0.22193937003612518,
+        1.690542221069336,
+        0.24421203136444092
+      ]
+    },
+    {
+      "bufferView": 7,
+      "componentType": 5126,
+      "type": "VEC3",
+      "count": 3943
+    },
+    {
+      "bufferView": 8,
+      "componentType": 5126,
+      "type": "VEC2",
+      "count": 3943
+    },
+    {
+      "bufferView": 9,
+      "componentType": 5126,
+      "type": "VEC2",
+      "count": 3943
+    },
+    {
+      "bufferView": 10,
+      "componentType": 5126,
+      "type": "VEC4",
+      "count": 3943
+    },
+    {
+      "bufferView": 11,
+      "componentType": 5126,
+      "type": "VEC4",
+      "count": 3943
+    },
+    {
+      "bufferView": 12,
+      "componentType": 5123,
+      "type": "SCALAR",
+      "count": 15867
+    },
+    {
+      "bufferView": 13,
+      "componentType": 5126,
+      "type": "VEC3",
+      "count": 334,
+      "min": [
+        -0.06063656508922577,
+        1.4695998430252075,
+        0.1425158679485321
+      ],
+      "max": [
+        0.0704825296998024,
+        1.5226976871490479,
+        0.18999329209327698
+      ]
+    },
+    {
+      "bufferView": 14,
+      "componentType": 5126,
+      "type": "VEC3",
+      "count": 334
+    },
+    {
+      "bufferView": 15,
+      "componentType": 5126,
+      "type": "VEC2",
+      "count": 334
+    },
+    {
+      "bufferView": 16,
+      "componentType": 5126,
+      "type": "VEC2",
+      "count": 334
+    },
+    {
+      "bufferView": 17,
+      "componentType": 5126,
+      "type": "VEC4",
+      "count": 334
+    },
+    {
+      "bufferView": 18,
+      "componentType": 5123,
+      "type": "SCALAR",
+      "count": 1356
+    },
+    {
+      "bufferView": 19,
+      "componentType": 5126,
+      "type": "VEC3",
+      "count": 2988,
+      "min": [
+        -0.08046973496675491,
+        1.415521502494812,
+        0.10747894644737244
+      ],
+      "max": [
+        0.09819835424423218,
+        1.5876315832138062,
+        0.2322750836610794
+      ]
+    },
+    {
+      "bufferView": 20,
+      "componentType": 5126,
+      "type": "VEC3",
+      "count": 2988
+    },
+    {
+      "bufferView": 21,
+      "componentType": 5126,
+      "type": "VEC2",
+      "count": 2988
+    },
+    {
+      "bufferView": 22,
+      "componentType": 5126,
+      "type": "VEC2",
+      "count": 2988
+    },
+    {
+      "bufferView": 23,
+      "componentType": 5126,
+      "type": "VEC4",
+      "count": 2988
+    },
+    {
+      "bufferView": 24,
+      "componentType": 5123,
+      "type": "SCALAR",
+      "count": 12174
+    },
+    {
+      "bufferView": 25,
+      "componentType": 5126,
+      "type": "VEC3",
+      "count": 19479,
+      "min": [
+        -0.41080185770988464,
+        0.6786894798278809,
+        -0.38800475001335144
+      ],
+      "max": [
+        0.32635024189949036,
+        1.5048737525939941,
+        0.2638958692550659
+      ]
+    },
+    {
+      "bufferView": 26,
+      "componentType": 5126,
+      "type": "VEC3",
+      "count": 19479
+    },
+    {
+      "bufferView": 27,
+      "componentType": 5126,
+      "type": "VEC2",
+      "count": 19479
+    },
+    {
+      "bufferView": 28,
+      "componentType": 5126,
+      "type": "VEC2",
+      "count": 19479
+    },
+    {
+      "bufferView": 29,
+      "componentType": 5126,
+      "type": "VEC4",
+      "count": 19479
+    },
+    {
+      "bufferView": 30,
+      "componentType": 5126,
+      "type": "VEC4",
+      "count": 19479
+    },
+    {
+      "bufferView": 31,
+      "componentType": 5123,
+      "type": "SCALAR",
+      "count": 92394
+    },
+    {
+      "bufferView": 32,
+      "componentType": 5126,
+      "type": "VEC3",
+      "count": 3772,
+      "min": [
+        -0.29309043288230896,
+        0.15646733343601227,
+        -0.17618194222450256
+      ],
+      "max": [
+        0.3906172513961792,
+        1.5290164947509766,
+        0.2444247454404831
+      ]
+    },
+    {
+      "bufferView": 33,
+      "componentType": 5126,
+      "type": "VEC3",
+      "count": 3772
+    },
+    {
+      "bufferView": 34,
+      "componentType": 5126,
+      "type": "VEC2",
+      "count": 3772
+    },
+    {
+      "bufferView": 35,
+      "componentType": 5126,
+      "type": "VEC2",
+      "count": 3772
+    },
+    {
+      "bufferView": 36,
+      "componentType": 5126,
+      "type": "VEC4",
+      "count": 3772
+    },
+    {
+      "bufferView": 37,
+      "componentType": 5126,
+      "type": "VEC4",
+      "count": 3772
+    },
+    {
+      "bufferView": 38,
+      "componentType": 5123,
+      "type": "SCALAR",
+      "count": 19014
+    },
+    {
+      "bufferView": 39,
+      "componentType": 5126,
+      "type": "VEC3",
+      "count": 330,
+      "min": [
+        -0.048748474568128586,
+        1.472695231437683,
+        0.1816442906856537
+      ],
+      "max": [
+        0.04877246543765068,
+        1.5100783109664917,
+        0.2086358666419983
+      ]
+    },
+    {
+      "bufferView": 40,
+      "componentType": 5126,
+      "type": "VEC3",
+      "count": 330
+    },
+    {
+      "bufferView": 41,
+      "componentType": 5126,
+      "type": "VEC2",
+      "count": 330
+    },
+    {
+      "bufferView": 42,
+      "componentType": 5126,
+      "type": "VEC2",
+      "count": 330
+    },
+    {
+      "bufferView": 43,
+      "componentType": 5126,
+      "type": "VEC4",
+      "count": 330
+    },
+    {
+      "bufferView": 44,
+      "componentType": 5123,
+      "type": "SCALAR",
+      "count": 1416
+    },
+    {
+      "bufferView": 45,
+      "componentType": 5126,
+      "type": "VEC3",
+      "count": 1618,
+      "min": [
+        -0.14257164299488068,
+        0.06229574605822563,
+        -0.07256317138671875
+      ],
+      "max": [
+        0.20088478922843933,
+        0.8416387438774109,
+        0.18869568407535553
+      ]
+    },
+    {
+      "bufferView": 46,
+      "componentType": 5126,
+      "type": "VEC3",
+      "count": 1618
+    },
+    {
+      "bufferView": 47,
+      "componentType": 5126,
+      "type": "VEC2",
+      "count": 1618
+    },
+    {
+      "bufferView": 48,
+      "componentType": 5126,
+      "type": "VEC2",
+      "count": 1618
+    },
+    {
+      "bufferView": 49,
+      "componentType": 5126,
+      "type": "VEC4",
+      "count": 1618
+    },
+    {
+      "bufferView": 50,
+      "componentType": 5126,
+      "type": "VEC4",
+      "count": 1618
+    },
+    {
+      "bufferView": 51,
+      "componentType": 5123,
+      "type": "SCALAR",
+      "count": 8850
+    },
+    {
+      "bufferView": 52,
+      "componentType": 5126,
+      "type": "VEC3",
+      "count": 19573,
+      "min": [
+        -0.4359422028064728,
+        0.9003036022186279,
+        -0.48691773414611816
+      ],
+      "max": [
+        0.5708082318305969,
+        1.6643531322479248,
+        0.22958587110042572
+      ]
+    },
+    {
+      "bufferView": 53,
+      "componentType": 5126,
+      "type": "VEC3",
+      "count": 19573
+    },
+    {
+      "bufferView": 54,
+      "componentType": 5126,
+      "type": "VEC2",
+      "count": 19573
+    },
+    {
+      "bufferView": 55,
+      "componentType": 5126,
+      "type": "VEC4",
+      "count": 19573
+    },
+    {
+      "bufferView": 56,
+      "componentType": 5126,
+      "type": "VEC4",
+      "count": 19573
+    },
+    {
+      "bufferView": 57,
+      "componentType": 5123,
+      "type": "SCALAR",
+      "count": 72651
+    },
+    {
+      "bufferView": 58,
+      "componentType": 5126,
+      "type": "VEC3",
+      "count": 4685,
+      "min": [
+        -0.10371574759483337,
+        1.4469420909881592,
+        0.13559509813785553
+      ],
+      "max": [
+        0.11290102452039719,
+        1.628709316253662,
+        0.2568203806877136
+      ]
+    },
+    {
+      "bufferView": 59,
+      "componentType": 5126,
+      "type": "VEC3",
+      "count": 4685
+    },
+    {
+      "bufferView": 60,
+      "componentType": 5126,
+      "type": "VEC2",
+      "count": 4685
+    },
+    {
+      "bufferView": 61,
+      "componentType": 5126,
+      "type": "VEC4",
+      "count": 4685
+    },
+    {
+      "bufferView": 62,
+      "componentType": 5126,
+      "type": "VEC4",
+      "count": 4685
+    },
+    {
+      "bufferView": 63,
+      "componentType": 5123,
+      "type": "SCALAR",
+      "count": 16950
+    },
+    {
+      "bufferView": 64,
+      "componentType": 5126,
+      "type": "VEC3",
+      "count": 16725,
+      "min": [
+        -0.3849073052406311,
+        0.0,
+        -0.22058959305286407
+      ],
+      "max": [
+        0.28632616996765137,
+        1.2409470081329346,
+        0.24223816394805908
+      ]
+    },
+    {
+      "bufferView": 65,
+      "componentType": 5126,
+      "type": "VEC3",
+      "count": 16725
+    },
+    {
+      "bufferView": 66,
+      "componentType": 5126,
+      "type": "VEC2",
+      "count": 16725
+    },
+    {
+      "bufferView": 67,
+      "componentType": 5126,
+      "type": "VEC2",
+      "count": 16725
+    },
+    {
+      "bufferView": 68,
+      "componentType": 5126,
+      "type": "VEC4",
+      "count": 16725
+    },
+    {
+      "bufferView": 69,
+      "componentType": 5126,
+      "type": "VEC4",
+      "count": 16725
+    },
+    {
+      "bufferView": 70,
+      "componentType": 5123,
+      "type": "SCALAR",
+      "count": 72702
+    },
+    {
+      "bufferView": 71,
+      "componentType": 5126,
+      "type": "VEC4",
+      "count": 3943
+    },
+    {
+      "bufferView": 72,
+      "componentType": 5126,
+      "type": "VEC4",
+      "count": 19479
+    },
+    {
+      "bufferView": 73,
+      "componentType": 5126,
+      "type": "VEC4",
+      "count": 1618
+    },
+    {
+      "bufferView": 74,
+      "componentType": 5126,
+      "type": "VEC4",
+      "count": 16725
+    },
+    {
+      "bufferView": 75,
+      "componentType": 5123,
+      "type": "SCALAR",
+      "count": 92394,
+      "byteOffset": 0
+    },
+    {
+      "bufferView": 76,
+      "componentType": 5123,
+      "type": "SCALAR",
+      "count": 15867,
+      "byteOffset": 0
+    },
+    {
+      "bufferView": 77,
+      "componentType": 5123,
+      "type": "SCALAR",
+      "count": 72702,
+      "byteOffset": 0
+    },
+    {
+      "bufferView": 78,
+      "componentType": 5123,
+      "type": "SCALAR",
+      "count": 8850,
+      "byteOffset": 0
+    },
+    {
+      "bufferView": 79,
+      "componentType": 5126,
+      "type": "VEC4",
+      "count": 3772
+    },
+    {
+      "bufferView": 80,
+      "componentType": 5123,
+      "type": "SCALAR",
+      "count": 72651,
+      "byteOffset": 0
+    },
+    {
+      "bufferView": 81,
+      "componentType": 5123,
+      "type": "SCALAR",
+      "count": 16950,
+      "byteOffset": 0
+    },
+    {
+      "bufferView": 82,
+      "componentType": 5123,
+      "type": "SCALAR",
+      "count": 19014,
+      "byteOffset": 0
+    },
+    {
+      "bufferView": 83,
+      "byteOffset": 0,
+      "componentType": 5126,
+      "count": 2988,
+      "type": "VEC4"
+    },
+    {
+      "bufferView": 84,
+      "componentType": 5123,
+      "type": "SCALAR",
+      "count": 12174,
+      "byteOffset": 0
+    },
+    {
+      "bufferView": 85,
+      "byteOffset": 0,
+      "componentType": 5126,
+      "count": 334,
+      "type": "VEC4"
+    },
+    {
+      "bufferView": 86,
+      "componentType": 5123,
+      "type": "SCALAR",
+      "count": 1356,
+      "byteOffset": 0
+    }
+  ],
+  "bufferViews": [
+    {
+      "buffer": 0,
+      "byteOffset": 0,
+      "byteLength": 1104,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 1104,
+      "byteLength": 1104,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 2208,
+      "byteLength": 736,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 2944,
+      "byteLength": 736,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 3680,
+      "byteLength": 1472,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 5152,
+      "byteLength": 276,
+      "target": 34963
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 5428,
+      "byteLength": 47316,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 52744,
+      "byteLength": 47316,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 100060,
+      "byteLength": 31544,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 131604,
+      "byteLength": 31544,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 163148,
+      "byteLength": 63088,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 226236,
+      "byteLength": 63088,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 289324,
+      "byteLength": 31734,
+      "target": 34963
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 321060,
+      "byteLength": 4008,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 325068,
+      "byteLength": 4008,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 329076,
+      "byteLength": 2672,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 331748,
+      "byteLength": 2672,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 334420,
+      "byteLength": 5344,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 339764,
+      "byteLength": 2712,
+      "target": 34963
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 342476,
+      "byteLength": 35856,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 378332,
+      "byteLength": 35856,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 414188,
+      "byteLength": 23904,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 438092,
+      "byteLength": 23904,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 461996,
+      "byteLength": 47808,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 509804,
+      "byteLength": 24348,
+      "target": 34963
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 534152,
+      "byteLength": 233748,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 767900,
+      "byteLength": 233748,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 1001648,
+      "byteLength": 155832,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 1157480,
+      "byteLength": 155832,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 1313312,
+      "byteLength": 311664,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 1624976,
+      "byteLength": 311664,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 1936640,
+      "byteLength": 184788,
+      "target": 34963
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 2121428,
+      "byteLength": 45264,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 2166692,
+      "byteLength": 45264,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 2211956,
+      "byteLength": 30176,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 2242132,
+      "byteLength": 30176,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 2272308,
+      "byteLength": 60352,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 2332660,
+      "byteLength": 60352,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 2393012,
+      "byteLength": 38028,
+      "target": 34963
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 2431040,
+      "byteLength": 3960,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 2435000,
+      "byteLength": 3960,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 2438960,
+      "byteLength": 2640,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 2441600,
+      "byteLength": 2640,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 2444240,
+      "byteLength": 5280,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 2449520,
+      "byteLength": 2832,
+      "target": 34963
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 2452352,
+      "byteLength": 19416,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 2471768,
+      "byteLength": 19416,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 2491184,
+      "byteLength": 12944,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 2504128,
+      "byteLength": 12944,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 2517072,
+      "byteLength": 25888,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 2542960,
+      "byteLength": 25888,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 2568848,
+      "byteLength": 17700,
+      "target": 34963
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 2586548,
+      "byteLength": 234876,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 2821424,
+      "byteLength": 234876,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 3056300,
+      "byteLength": 156584,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 3212884,
+      "byteLength": 313168,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 3526052,
+      "byteLength": 313168,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 3839220,
+      "byteLength": 145302,
+      "target": 34963
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 3984524,
+      "byteLength": 56220,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 4040744,
+      "byteLength": 56220,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 4096964,
+      "byteLength": 37480,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 4134444,
+      "byteLength": 74960,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 4209404,
+      "byteLength": 74960,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 4284364,
+      "byteLength": 33900,
+      "target": 34963
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 4318264,
+      "byteLength": 200700,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 4518964,
+      "byteLength": 200700,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 4719664,
+      "byteLength": 133800,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 4853464,
+      "byteLength": 133800,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 4987264,
+      "byteLength": 267600,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 5254864,
+      "byteLength": 267600,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 5522464,
+      "byteLength": 145404,
+      "target": 34963
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 5667868,
+      "byteLength": 63088,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 5730956,
+      "byteLength": 311664,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 6042620,
+      "byteLength": 25888,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 6068508,
+      "byteLength": 267600,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 6336108,
+      "byteLength": 184788,
+      "target": 34963
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 6520896,
+      "byteLength": 31734,
+      "target": 34963
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 6552632,
+      "byteLength": 145404,
+      "target": 34963
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 6698036,
+      "byteLength": 17700,
+      "target": 34963
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 6715736,
+      "byteLength": 60352,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 6776088,
+      "byteLength": 145302,
+      "target": 34963
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 6921392,
+      "byteLength": 33900,
+      "target": 34963
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 6955292,
+      "byteLength": 38028,
+      "target": 34963
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 6993320,
+      "byteLength": 47808,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 7041128,
+      "byteLength": 24348,
+      "target": 34963
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 7065476,
+      "byteLength": 5344,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 7070820,
+      "byteLength": 2712,
+      "target": 34963
+    }
+  ],
+  "buffers": [
+    {
+      "uri": "Feisi.bin",
+      "byteLength": 7073532
+    }
+  ],
+  "samplers": [
+    {
+      "magFilter": 9729,
+      "minFilter": 9987,
+      "wrapS": 10497,
+      "wrapT": 10497
+    }
+  ],
+  "images": [
+    {
+      "uri": "Textures/Pearls_BaseColor.png"
+    },
+    {
+      "uri": "Textures/Headdress_BaseColor.png"
+    },
+    {
+      "uri": "Textures/FaceDetails_BaseColor.png"
+    },
+    {
+      "uri": "Textures/Face_BaseColor.png"
+    },
+    {
+      "uri": "Textures/Dress_BaseColor.png"
+    },
+    {
+      "uri": "Textures/Skin_BaseColor.png"
+    },
+    {
+      "uri": "Textures/Iris_BaseColor.png"
+    },
+    {
+      "uri": "Textures/SkirtShoes_BaseColor.png"
+    },
+    {
+      "uri": "Textures/Hair_BaseColor.png"
+    }
+  ],
+  "textures": [
+    {
+      "sampler": 0,
+      "source": 0
+    },
+    {
+      "sampler": 0,
+      "source": 1
+    },
+    {
+      "sampler": 0,
+      "source": 2
+    },
+    {
+      "sampler": 0,
+      "source": 3
+    },
+    {
+      "sampler": 0,
+      "source": 4
+    },
+    {
+      "sampler": 0,
+      "source": 5
+    },
+    {
+      "sampler": 0,
+      "source": 6
+    },
+    {
+      "sampler": 0,
+      "source": 7
+    },
+    {
+      "sampler": 0,
+      "source": 8
+    }
+  ]
+}

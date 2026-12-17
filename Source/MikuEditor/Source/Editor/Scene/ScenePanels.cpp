@@ -163,7 +163,15 @@ namespace MIKU
                 { minimumFar = (std::min)(minimumFar, camera->farClip); maximumNear = (std::max)(maximumNear, camera->nearClip); }
             }
             group.Float("Near clip", "##Near", &CameraComponent::nearClip, .01f, gap, minimumFar - gap, "%.3f");
+            if (group.Shows("Infinite far plane"))
+            {
+                Property("Infinite far plane");
+                bool infinite = group.primary.infiniteFarPlane;
+                if (ImGui::Checkbox("##InfiniteFar", &infinite)) { group.Set(&CameraComponent::infiniteFarPlane, infinite); }
+            }
+            ImGui::BeginDisabled(group.primary.infiniteFarPlane);
             group.Float("Far clip", "##Far", &CameraComponent::farClip, .25f, maximumNear + gap, (std::numeric_limits<float>::max)());
+            ImGui::EndDisabled();
             ImGui::EndTable();
         }
 
@@ -695,8 +703,8 @@ namespace MIKU
                 if (DrawMeshDetails(group, models, pendingMesh, selectedBone, assets))
                 { detailsCategory = DetailsCategory::Instances; }
             };
-            props.Inspect<StaticMeshComponent>("Static Mesh", Icon::Mesh, {"Model", "Source section", "Cast shadows", "Occlusion capsules", "Mesh tint", "Vertex attributes", "Primitive data", "Instances"}, propertyClipboard, drawComponent);
-            props.Inspect<SkeletalMeshComponent>("Skeletal Mesh", Icon::SkeletalMesh, {"Model", "Source section", "Cast shadows", "Occlusion capsules", "Mesh tint", "Vertex attributes", "Primitive data", "Instances", "Bone pose", "Rotation"}, propertyClipboard, drawComponent);
+            props.Inspect<StaticMeshComponent>("Static Mesh", Icon::Mesh, {"Model", "Source section", "Cast shadows", "Shadow only", "Occlusion capsules", "Mesh tint", "Vertex attributes", "Primitive data", "Instances"}, propertyClipboard, drawComponent);
+            props.Inspect<SkeletalMeshComponent>("Skeletal Mesh", Icon::SkeletalMesh, {"Model", "Source section", "Cast shadows", "Shadow only", "Occlusion capsules", "Mesh tint", "Vertex attributes", "Primitive data", "Instances", "Bone pose", "Rotation"}, propertyClipboard, drawComponent);
             if (const SkeletalMeshComponent* skeletal = registry.TryGet<SkeletalMeshComponent>(selected);
                 skeletal && targets.size() == 1 && Matches("Animation", propertyFilter) && BeginProperties("Animation properties"))
             {
@@ -727,7 +735,7 @@ namespace MIKU
         }
         if (all || detailsCategory == DetailsCategory::Camera)
         {
-            props.Inspect<CameraComponent>("Camera", Icon::Camera, {"Vertical FOV", "Near clip", "Far clip"}, propertyClipboard, DrawCamera);
+            props.Inspect<CameraComponent>("Camera", Icon::Camera, {"Vertical FOV", "Near clip", "Far clip", "Infinite far plane"}, propertyClipboard, DrawCamera);
             if (registry.TryGet<CameraComponent>(selected) && Matches("Scene camera", propertyFilter))
             {
                 const bool active = registry.GetActiveCamera() == selected;
@@ -758,11 +766,11 @@ namespace MIKU
                  "Light parameters", "Diffuse scale", "Specular scale"}, propertyClipboard,
                 [&](InspectorGroup<DirectionalLightComponent>& group) { ImGui::PushID("Directional"); Inspector::DrawLight(group, lightDirectionDrag, assets.lightLayout); ImGui::PopID(); });
             props.Inspect<PointLightComponent>("Point Light", Icon::Light,
-                {"Color", "Intensity", "Range", "Cast shadows", "Shadow strength", "Shadow resolution", "Receiver bias", "Source radius", "Source length", "Inverse squared falloff", "Falloff exponent",
+                {"Color", "Intensity", "Range", "Cast shadows", "Shadow strength", "Shadow resolution", "Receiver bias", "Source radius", "Soft source radius", "Source axis (local)", "Source length", "Inverse squared falloff", "Falloff exponent",
                  "Light parameters", "Diffuse scale", "Specular scale"}, propertyClipboard,
                 [&](InspectorGroup<PointLightComponent>& group) { ImGui::PushID("Point"); Inspector::DrawLight(group, lightDirectionDrag, assets.lightLayout); ImGui::PopID(); });
             props.Inspect<SpotLightComponent>("Spot Light", Icon::Light,
-                {"Aim direction (world)", "Color", "Intensity", "Cast shadows", "Shadow strength", "Shadow resolution", "Receiver bias", "Range", "Inner cone angle", "Outer cone angle", "Source radius", "Source length",
+                {"Aim direction (world)", "Color", "Intensity", "Cast shadows", "Shadow strength", "Shadow resolution", "Shadow border", "Receiver bias", "Range", "Inner cone angle", "Outer cone angle", "Source radius", "Soft source radius", "Source axis (local)", "Source length",
                  "Inverse squared falloff", "Falloff exponent", "Light parameters", "Diffuse scale", "Specular scale"}, propertyClipboard,
                 [&](InspectorGroup<SpotLightComponent>& group) { ImGui::PushID("Spot"); Inspector::DrawLight(group, lightDirectionDrag, assets.lightLayout); ImGui::PopID(); });
         }

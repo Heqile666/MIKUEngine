@@ -20,6 +20,7 @@ Tools/GraphicsCapture/                       可复用的离线工具
 Docs/GraphicsCapture.md                       本说明
 Captures/Endfield/20261207/                    原始 RDC、回放图、校验结果（Git LFS）
   Selections/                                各组导出选择文件
+  Conversion/                                离线 Shader 和网格转换规则、坐标变换
 Build/Captures/Endfield/20261207/Diagnostics/  本机启动探测、图形层快照和恢复记录
 Build/Evidence/Endfield/20261207/Frame6532/     绘制盘点、Shader 语义分析
 Build/Exports/Endfield/Laevatein/Frame6532/     角色资源包
@@ -37,6 +38,10 @@ Build/Exports/Endfield/Laevatein/Frame6532/     角色资源包
 ```
 
 `Captures/` 是原始数据归档，RDC 和图片使用 Git LFS；`manifest.json` 保存它们及项目导入资源的 SHA-256。项目的角色、附加层和工作室运行资源也随仓库保存，二进制文件使用 LFS，来源说明与 glTF 清单保留为普通文本。`Build/` 继续被 Git 忽略，诊断日志及可重建的导出包不提交。捕获文件不加入引擎发行目录。
+
+导出、打包、生成资源索引时请将输出放到内容项目之外。离线转换读取 `Conversion/`，工作文件留在 `Build/`。把运行所需的网格、材质与着色器安装到项目的步骤见[角色渲染说明](CharacterRendering.md#来源和可复现导入)。场景设置由编辑器通过 `.map` 保存。
+
+使用 Python 3.12 和 NumPy 执行 `py -3.12 Tests/GraphicsCaptureConversionTests.py -v` 可检查重导入、目录隔离、坐标变换和帧资源过滤。测试使用临时项目，不需要 RDC 或 GPU。
 
 克隆后先运行 `git lfs install`、`git lfs pull`，再用 `git lfs fsck` 检查本地对象。只需要运行场景时，可用 `git lfs pull --include="Projects/HatsuneMiku/Content/**"` 下载项目资源，暂不下载两份 RDC。
 

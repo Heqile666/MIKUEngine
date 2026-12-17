@@ -2,7 +2,7 @@
 
 日期：2026-12-09。
 
-后续补充：按用户要求，将两份原始 RDC、参考图及校验记录归档到 `Captures/Endfield/20261207/`，并补充项目所需的 100 份研究运行资源。二进制通过 Git LFS 保存；可重建的导出包、测试和诊断中间文件仍不提交。此更新没有恢复暂停的角色复刻工作。
+后续补充的两份原始 RDC、参考图、校验记录及离线转换规则已归档到 `Captures/Endfield/20261207/`。二进制通过 Git LFS 保存。可重建的导出包、测试和诊断文件放在 `Build/`。
 
 本次整理当前引擎、编辑器、渲染和离线导入工具的代码，完成目录检查及构建验证后提交。角色复刻工作按用户要求暂停；本记录是阶段交接，不表示角色已经逐像素还原，也不表示全部编辑器功能已经完成。
 
@@ -12,7 +12,7 @@
 | --- | --- | --- |
 | Editor | 项目、内容浏览器、Details、动画编辑、视口交互、加载提示；不创建原生 DX12 资源 | `Source/MikuEditor/Source/Editor/`、`Framework/` |
 | Engine | 持有 World、实体组件、资产和场景文件；发布当前变换、网格、姿势、灯光及设置 | `Source/MikuEngine/Source/Engine/Scene/WorldScene.cpp` |
-| Renderer | 根据 RenderScene 和 SceneView 组织一帧；准备绘制批次、场景纹理和各个 Pass | `Source/MikuEngine/Source/Rendering/Renderer/SceneRenderer.cpp` |
+| Renderer | 根据 Scene 和 SceneView 准备绘制批次、场景纹理和各个 Pass | `Source/MikuEngine/Source/Rendering/Renderer/SceneRenderer.cpp` |
 | RenderGraph | 声明资源依赖、管理附件及资源状态，安排 Pass 执行 | `Source/MikuEngine/Source/Rendering/RenderGraph/` |
 | RHI / RenderBackend | 统一资源、管线、命令列表和提交接口 | `Source/MikuEngine/Source/Rendering/RenderBackend/RenderBackendInterface.h` |
 | DX12 后端 | 实现描述符、根签名、PSO、资源上传及命令提交 | `Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/` |
@@ -57,8 +57,8 @@
 | `ThirdParty/` | 固定版本源码 / 子模块及许可 | 提交必要改动，新增 tinyddsloader 源码及许可 |
 | `Docs/` | 架构、构建、捕获流程和本收尾记录 | 提交 |
 | `Projects/HatsuneMiku/Content/Shaders/` | 项目 HLSL 入口和生成的可编译 helper | 提交；临时探针移出 |
-| `Projects/HatsuneMiku/SourceAssets/Laevatein/` | 导入配方、矩阵和资源映射 | 提交文本配置 |
-| `Projects/HatsuneMiku/Content/Scenes/Laevatein.scene` | 研究场景的实体、灯光和设置 | 场景描述与运行资源均提交 |
+| `Captures/Endfield/20261207/Conversion/` | 离线坐标变换、顶点通道和资源语义映射 | 仅供截帧转换工具读取 |
+| `Projects/HatsuneMiku/Content/Scenes/Laevatein.map` | 研究场景的实体、灯光和设置 | 场景描述与运行资源均提交 |
 | `Captures/Endfield/20261207/` | 原始 RDC、参考图、哈希、回放记录和导出选择 | 后续追加；二进制使用 Git LFS |
 | `Tests/` | 已有测试及本地新增回归 | 本次新增和修改不提交，保留本地；不删除仓库历史中的测试 |
 | `Build/` | 生成工程、EXE、库、中间文件、依赖下载、捕获与验证产物 | Git 忽略 |
@@ -67,13 +67,13 @@
 
 构建目录继续由 Premake 统一管理：`Build/VS` 为生成工程，`Build/Bin/<配置>` 为运行文件，`Build/Lib/<配置>` 为库，`Build/Intermediate/<配置>/<项目>` 为编译中间文件。不要手工维护生成的 `.vcxproj`。
 
-目录检查发现三份遗留诊断文件、一个旧 `.mikuscene` 文件，以及一个不被当前场景引用的根目录动作文件。它们已移到 `Build/Intermediate/TaskScratch/WrapUp-20261209/`，附带清单；旧动作与正式动作内容不同，保留归档，没有当成重复文件删除。正式场景仍使用 `Animations/WeightShift.anim`。捕获文件、缓存和证据不做全盘删除。
+目录检查发现三份遗留诊断文件、一份旧格式场景文件，以及一个不被当前场景引用的根目录动作文件。它们已移到 `Build/Intermediate/TaskScratch/WrapUp-20261209/`，附带清单；旧动作与正式动作内容不同，保留归档，没有当成重复文件删除。正式场景仍使用 `Animations/WeightShift.anim`。捕获文件、缓存和证据不做全盘删除。
 
 忽略规则阻止临时 `__*` 探针、未归档 RDC、转储、临时文件和编译后的 DXIL 混入源码。`Captures/` 中的正式归档 RDC 明确例外，通过 Git LFS 维护。引擎启动器所需图标、资源脚本和许可说明属于正式运行资源，保留提交。
 
 ### 克隆后的内容边界
 
-仓库保留原有初音示例，同时归档莱万汀的 Shader、场景描述、配方和运行资源。克隆后先执行 `git lfs install` 和 `git lfs pull`，再打开 `Laevatein.scene`；仅运行场景可用 `git lfs pull --include="Projects/HatsuneMiku/Content/**"`，无需下载原始 RDC。重新导出和导入见 [捕获与导入说明](GraphicsCapture.md)。
+仓库保留原有初音示例，同时归档莱万汀的 Shader、场景描述、配方和运行资源。克隆后先执行 `git lfs install` 和 `git lfs pull`，再打开 `Laevatein.map`；仅运行场景可用 `git lfs pull --include="Projects/HatsuneMiku/Content/**"`，无需下载原始 RDC。重新导出和导入见 [捕获与导入说明](GraphicsCapture.md)。
 
 ## 构建和启动
 
@@ -93,7 +93,7 @@ Windows x64，Visual Studio 2022 / Build Tools 的 C++ 桌面工作负载、v143
 .\Build\Bin\Dist\MikuEditorLauncher.exe --project .\Projects\HatsuneMiku\HatsuneMiku.project
 ```
 
-下载项目 LFS 资源后，可另加 `--scene Scenes/Laevatein.scene --profile`。普通编辑和 Shader 编译不依赖原 RDC；只有重新导出资源才需要匹配版本的回放工具与捕获文件。
+下载项目 LFS 资源后，可另加 `--map Scenes/Laevatein.map --profile`。普通编辑和 Shader 编译不依赖原 RDC；只有重新导出资源才需要匹配版本的回放工具与捕获文件。
 
 ## 本次验证
 
@@ -104,7 +104,7 @@ Windows x64，Visual Studio 2022 / Build Tools 的 C++ 桌面工作负载、v143
 | `Tools/BuildEditor.ps1 -Configuration Dist` | 成功，Premake 生成工程并完成引擎、编辑器和启动器构建；选中完整的 MSVC 14.38.33130 工具链 |
 | `Tests/CheckRenderingBoundaries.ps1` | 通过，检查 Editor、Renderer、RenderGraph、DX12 的依赖方向 |
 | `py -3.12 Tests/GraphicsCaptureToolsTests.py` | 16 项通过，含常量折叠、灯光 / 视图适配、线形点光朝向导入和法线入口处理 |
-| 初音场景启动与绘制 | Dist 启动器加载 `BreathYou.scene`，1280 × 720 渲染 3 帧并成功输出 PNG；已目视核对人物和背景 |
+| 初音场景启动与绘制 | Dist 启动器加载 `BreathYou.map`，1280 × 720 渲染 3 帧并成功输出 PNG；已目视核对人物和背景 |
 | `git diff --check` | 通过；已有 Windows 换行转换提示不属于空白错误 |
 
 日志留在本机 `Build/Evidence/WrapUp-20261209-*`。本次未重新运行完整 GPU 回归、完整编辑器文档回归或逐视角画面验证；不能用以上构建和工具检查代替这些验证。
@@ -119,4 +119,4 @@ Windows x64，Visual Studio 2022 / Build Tools 的 C++ 桌面工作负载、v143
 4. **加载和编辑器体验仍需实机覆盖。** 新的加载提示、停靠窗口、多显示器与不同 DPI 场景不能仅凭编译成功认定全部完善。
 5. **Shader 功能边界需保持明确。** 法线入口的识别以顶层函数为前提；当前只有一张主方向光阴影图。不要把尚未验证的专用阴影裁剪、多光源阴影或任意 HLSL 接口当成已支持。
 
-恢复角色工作时，先读取本机 `Build/Evidence/Endfield/FaceDiagnostics/SourceOriginalPrimaryTrace.json`、已有 HDR / 法线比较及 `CapsuleLightAxis01` 备份，再验证当前场景与 `LightingRig.json`。中断留下的探针不属于项目资产；需要时重新生成到本地诊断目录。后续修改仍沿现有 World、Renderer、RenderGraph 和 RHI 边界推进。
+莱万汀当前的机位、灯光和后处理设置保存在 `Content/Scenes/Laevatein.map`。重导入步骤和最新测量见[角色渲染说明](CharacterRendering.md)。探针和分析报告保存在项目外的本地诊断目录。

@@ -92,7 +92,7 @@ namespace MIKU
         }
         ShaderAssetCompiler compiler(*asset, file, root, renderResources->GetShaderDirectory());
         ShaderProgramCode code;
-        if (layout.inputs.HasVertexAttributes())
+        if (layout.vertexModifier || layout.inputs.HasVertexAttributes())
         {
             code.vertex = compiler.CompileVertex(error);
             if (code.vertex.empty()) { return false; }
@@ -102,6 +102,8 @@ namespace MIKU
             if (progress) { progress->Report(AssetLoadStage::PrepareShader, key + label); }
             result.entry = entry;
             result.file = compiler.CompilePixel(entry, result.usage, error);
+            // A modifier may read fields that are optimized away in every pixel entry.
+            if (layout.vertexModifier) { result.usage.mask.assign(layout.byteSize / sizeof(std::uint32_t), '1'); }
             return !result.file.empty();
         };
         if (!compile(asset->entry, "", code.primary)) { return false; }
@@ -109,6 +111,11 @@ namespace MIKU
         {
             if ((layout.hasCoverage || layout.hasDepthNormalsEntry) && !compile("DepthNormalsPSMain", " (depth / normals)", code.depthNormals)) { return false; }
             if ((layout.hasCoverage || layout.hasShadowDepthEntry) && !compile("ShadowDepthPSMain", " (shadow depth)", code.shadowDepth)) { return false; }
+            if (layout.hasCustomDepthEntry && !compile("CustomDepthPSMain", " (custom depth)", code.customDepth)) { return false; }
+            if (layout.hasScreenFog && !compile("ScreenFogPSMain", " (screen fog)", code.screenFog)) { return false; }
+            if (layout.hasLightWrapSetup && !compile("LightWrapSetupPSMain", " (light wrap setup)", code.lightWrapSetup)) { return false; }
+            if (layout.hasLightWrapComposite && !compile("LightWrapCompositePSMain", " (light wrap composite)", code.lightWrapComposite)) { return false; }
+            if (layout.hasLocalExposureEntry && !compile("LocalExposurePSMain", " (local exposure)", code.localExposure)) { return false; }
             if (layout.hasColorGradingEntry && !compile("ColorGradingPSMain", " (color grading)", code.colorGrading)) { return false; }
             if (layout.staticColorGrading && code.colorGrading.usage.WordCount())
             { return Log::Error("A static color grading LUT cannot depend on shader parameters: " + key, error); }

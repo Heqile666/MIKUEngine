@@ -49,6 +49,7 @@ namespace MIKU
         {
             const std::string& key = entry.key();
             if (key != "sceneColor" && key != "clearColor" &&
+                key != "separateTranslucency" && key != "additiveDistortion" &&
                 key != "shadingMask" && key != "sceneLighting" && key != "worldToReference") { return false; }
         }
         if (data.contains("sceneColor"))
@@ -94,6 +95,8 @@ namespace MIKU
         };
         return readPass("shadingMask", settings.shadingMask) &&
             readPass("sceneLighting", settings.sceneLighting, &settings.lightingDownsample) &&
+            ReadRenderSetting(data, "separateTranslucency", settings.separateTranslucency) &&
+            ReadRenderSetting(data, "additiveDistortion", settings.additiveDistortion) &&
             ReadRenderSetting(data, "clearColor", settings.clearColor);
     }
 
@@ -101,6 +104,8 @@ namespace MIKU
     {
         const auto& color = settings.clearColor;
         data = {{"clearColor", {color.x, color.y, color.z}}};
+        if (settings.separateTranslucency) { data["separateTranslucency"] = true; }
+        if (settings.additiveDistortion) { data["additiveDistortion"] = true; }
         switch (settings.sceneColor)
         {
         case SceneColorFormat::Automatic: break;
@@ -192,6 +197,48 @@ namespace MIKU
                 if (glm::dot(reference, reference) < 1e-8f) { return false; }
                 value.referenceDirection = reference;
             }
+            if (projection.contains("regions"))
+            {
+                const auto& regions = projection["regions"];
+                if (!regions.is_array() || regions.size() > 31) { return false; }
+                const auto overlaps = [](const glm::uvec4& a, const glm::uvec4& b) {
+                    return a.x < b.x + b.z && b.x < a.x + a.z && a.y < b.y + b.w && b.y < a.y + a.w;
+                };
+                for (const auto& entry : regions)
+                {
+                    if (!entry.is_object() || !entry.contains("layer") || !entry.contains("center") ||
+                        !entry.contains("size") || !entry.contains("viewport")) { return false; }
+                    const auto& layer = entry["layer"];
+                    const auto& center = entry["center"];
+                    const auto& size = entry["size"];
+                    const auto& rect = entry["viewport"];
+                    DirectionalShadowRegion region;
+                    if (!layer.is_number_integer() || layer < 1 || layer > 31 || !center.is_array() || center.size() != 3 ||
+                        !size.is_array() || size.size() != 3 || !rect.is_array() || rect.size() != 4 ||
+                        !ReadRenderSetting(entry, "rollDegrees", region.rollDegrees, -360.f, 360.f)) { return false; }
+                    region.layer = layer.get<std::uint32_t>();
+                    for (int i = 0; i < 3; ++i)
+                    {
+                        if (!center[i].is_number() || !size[i].is_number()) { return false; }
+                        region.center[i] = center[i].get<float>();
+                        region.size[i] = size[i].get<float>();
+                        if (!std::isfinite(region.center[i]) || !std::isfinite(region.size[i]) || region.size[i] < 1e-5f) { return false; }
+                    }
+                    for (int i = 0; i < 4; ++i)
+                    {
+                        if (!rect[i].is_number_integer() || rect[i] < 0 || rect[i] > 8192) { return false; }
+                        region.viewport[i] = rect[i].get<std::uint32_t>();
+                    }
+                    const auto& box = region.viewport;
+                    if (!box.z || !box.w || box.x + box.z > value.atlasExtent.x || box.y + box.w > value.atlasExtent.y ||
+                        overlaps(box, value.viewport)) { return false; }
+                    for (const auto& previous : value.regions)
+                    {
+                        if (previous.layer == region.layer || overlaps(box, previous.viewport)) { return false; }
+                    }
+                    value.regions.push_back(region);
+                }
+            }
             settings.projection = value;
         }
         if (data.contains("shadowPriority"))
@@ -206,6 +253,12 @@ namespace MIKU
             if (!size.is_number_integer() || size < 256 || size > 8192) { return false; }
             settings.resolution = size.get<std::uint32_t>();
         }
+        if (data.contains("shadowBorderTexels"))
+        {
+            const auto& border = data["shadowBorderTexels"];
+            if (!border.is_number_integer() || border < 0 || border > (settings.resolution - 1) / 2) { return false; }
+            settings.borderTexels = border.get<std::uint32_t>();
+        }
         return ReadRenderSetting(data, "receiverBias", settings.receiverBias, 0.0f, 0.1f) &&
             ReadRenderSetting(data, "shadowFilterRadius", settings.filterRadius, 0.f, 16.f) &&
             ReadRenderSetting(data, "shadowStrength", settings.strength, 0.0f, 1.0f);
@@ -215,6 +268,7 @@ namespace MIKU
     {
         if (settings.priority) { data["shadowPriority"] = settings.priority; }
         data["shadowResolution"] = settings.resolution;
+        if (settings.borderTexels) { data["shadowBorderTexels"] = settings.borderTexels; }
         data["receiverBias"] = settings.receiverBias;
         data["shadowStrength"] = settings.strength;
         if (settings.filterRadius != LightShadowSettings{}.filterRadius) { data["shadowFilterRadius"] = settings.filterRadius; }
@@ -229,6 +283,15 @@ namespace MIKU
                 {"highPrecisionDepth", projection.highPrecisionDepth}, {"twoSidedCasters", projection.twoSidedCasters},
                 {"casterDepthBias", projection.casterDepthBias},
                 {"filterScale", {projection.filterScale.x, projection.filterScale.y}}};
+            for (const auto& region : projection.regions)
+            {
+                const auto& rect = region.viewport;
+                data["shadowProjection"]["regions"].push_back({
+                    {"layer", region.layer}, {"rollDegrees", region.rollDegrees},
+                    {"center", {region.center.x, region.center.y, region.center.z}},
+                    {"size", {region.size.x, region.size.y, region.size.z}},
+                    {"viewport", {rect.x, rect.y, rect.z, rect.w}}});
+            }
             if (projection.referenceDirection)
             {
                 const glm::vec3& direction = *projection.referenceDirection;
@@ -249,12 +312,13 @@ namespace MIKU
             const nlohmann::json& field = data["temporalAA"];
             TemporalAASettings value;
             if (!field.is_object() || !ReadRenderSetting(field, "historyWeight", value.historyWeight, 0.0f, 0.99f) ||
+                !ReadRenderSetting(field, "renderScale", value.renderScale, 0.25f, 1.0f) ||
                 !ReadRenderSetting(field, "varianceGamma", value.varianceGamma, 0.5f, 4.0f) ||
                 !ReadRenderSetting(field, "depthThreshold", value.depthThreshold, 0.0f, 1.0f)) { return false; }
             if (field.contains("sampleCount"))
             {
                 const nlohmann::json& count = field["sampleCount"];
-                if (!count.is_number_integer() || count < 2 || count > 32) { return false; }
+                if (!count.is_number_integer() || count < 2 || count > 64) { return false; }
                 value.sampleCount = count.get<std::uint32_t>();
             }
             settings.temporalAA = value;
@@ -318,6 +382,7 @@ namespace MIKU
             const TemporalAASettings& temporal = *settings.temporalAA;
             data["temporalAA"] = {{"historyWeight", temporal.historyWeight}, {"varianceGamma", temporal.varianceGamma},
                 {"depthThreshold", temporal.depthThreshold}, {"sampleCount", temporal.sampleCount}};
+            if (temporal.renderScale != 1.0f) { data["temporalAA"]["renderScale"] = temporal.renderScale; }
         }
         data["postProcessShader"] = settings.postProcessShader;
         const auto mask = settings.OverrideMask();

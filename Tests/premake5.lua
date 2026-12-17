@@ -12,7 +12,7 @@ project "RenderGraphTests"
     }
     defines { "MIKU_PLATFORM_WINDOWS", "_CRT_SECURE_NO_WARNINGS" }
     buildoptions { "/utf-8" }
-    links { "MikuEngine", "d3d12", "dxgi", "d3dcompiler" }
+    links { "MikuRendering", "MikuFoundation", "d3d12", "dxgi", "d3dcompiler" }
 
 project "SceneAssetTests"
     kind "ConsoleApp"
@@ -27,13 +27,13 @@ project "SceneAssetTests"
     }
     defines { "MIKU_PLATFORM_WINDOWS" }
     buildoptions { "/utf-8" }
-    links { "MikuEngine", "ufbx" }
+    links { "MikuEngine", "MikuRendering", "MikuFoundation", "ufbx", "d3d12", "dxgi", "d3dcompiler" }
 
 project "RenderSmokeTests"
     kind "ConsoleApp"
     language "C++"
     location(vsprojectdir)
-    files { "RenderSmokeTests.cpp" }
+    files { "RenderSmokeTests.cpp", "RayTracingTests.cpp" }
     includedirs {
         sourcepath("MikuEditor/Source"),
         sourcepath("MikuEngine/Source"),
@@ -46,7 +46,7 @@ project "RenderSmokeTests"
     }
     defines { "MIKU_PLATFORM_WINDOWS", "GLFW_INCLUDE_NONE" }
     buildoptions { "/utf-8" }
-    links { "MikuEditor", "MikuEngine", "ufbx", "imgui", "%{Lib.GLFW}", "d3d12", "dxgi", "d3dcompiler" }
+    links { "MikuEditor", "MikuEngine", "MikuRendering", "MikuFoundation", "ufbx", "imgui", "%{Lib.GLFW}", "d3d12", "dxgi", "d3dcompiler" }
     -- Launcher builds the shared shaders and stages the Agility DLLs in the same output directory.
     dependson { "MikuEditorLauncher" }
 
@@ -61,7 +61,7 @@ project "EditorScenePanelsTests"
     }
     buildoptions { "/utf-8" }
     defines { "MIKU_PLATFORM_WINDOWS" }
-    links { "MikuEditor", "MikuEngine", "ufbx", "imgui", "%{Lib.GLFW}", "d3d12", "dxgi", "d3dcompiler" }
+    links { "MikuEditor", "MikuEngine", "MikuRendering", "MikuFoundation", "ufbx", "imgui", "%{Lib.GLFW}", "d3d12", "dxgi", "d3dcompiler" }
     dependson { "MikuEditorLauncher" }
 
 project "EditorSceneDocumentTests"
@@ -78,5 +78,5 @@ project "EditorSceneDocumentTests"
     }
     buildoptions { "/utf-8" }
     defines { "MIKU_PLATFORM_WINDOWS" }
-    links { "MikuEditor", "MikuEngine", "ufbx", "imgui", "d3d12", "dxgi", "d3dcompiler" }
+    links { "MikuEditor", "MikuEngine", "MikuRendering", "MikuFoundation", "ufbx", "imgui", "d3d12", "dxgi", "d3dcompiler" }
     dependson { "MikuEditorLauncher" }

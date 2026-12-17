@@ -9,4 +9,7 @@ SamplerComparisonState shadowGreaterClamp : register(s107);
 SamplerComparisonState shadowLessClamp : register(s108);
 SamplerState linearMipPointWrap : register(s109);
 SamplerState linearMipPointClamp : register(s110);
+SamplerState anisotropicWrap : register(s111);
+SamplerState anisotropicClamp : register(s112);
+SamplerState linearMipPointWrapUClampV : register(s113);
 #endif

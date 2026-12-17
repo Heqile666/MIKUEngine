@@ -1,87 +1,160 @@
-"""Install a packaged captured mesh using asset-level surface programs and a recorded transform."""
+"""Install runtime mesh assets only. Scene entities, overrides and render settings stay in .map."""
 import argparse
+import json
 from pathlib import Path
 import shutil
+import re
+
 import numpy as np
 
-from MeshVaryings import append_custom_attributes, append_vertex_uv
-from PrepareCharacterScene import read_json, write_json
+from ConversionFiles import content_root, inside, offline_path, read_json, read_recipe, source_basis
+from MeshVaryings import append_vertex_inputs
 from SurfaceStates import captured_surface_state
 
 
-def install(export, project, recipe_file, reports, transform_file):
-    recipe = read_json(recipe_file)
-    content = project.parent / read_json(project).get('contentDirectory', 'Content')
-    folder = (content / recipe['assetDirectory']).resolve()
-    if not folder.is_relative_to(content.resolve()):
-        raise ValueError('Asset directory must stay inside project Content')
-    folder.mkdir(parents=True, exist_ok=True)
+def reverse_triangles(mesh, binary, primitive):
+    accessor = mesh['accessors'][primitive['indices']]
+    view = mesh['bufferViews'][accessor['bufferView']]
+    offset = view.get('byteOffset', 0) + accessor.get('byteOffset', 0)
+    dtype = {5123: '<u2', 5125: '<u4'}[accessor['componentType']]
+    triangles = np.frombuffer(binary, dtype=dtype, count=accessor['count'], offset=offset).reshape(-1, 3)
+    triangles[:, [1, 2]] = triangles[:, [2, 1]]
+
+
+def install(export, project, recipe_file, reports=(), transform_file=None):
+    export = offline_path(project, export)
+    recipe = read_recipe(project, recipe_file)
     manifest = read_json(export / 'manifest.json')
-    programs = {entry['event']: entry for entry in (read_json(path) for path in reports)}
+    if recipe.get('sourceSpace', {}).get('sourceCaptureSha256') != manifest['captureSha256']:
+        raise ValueError('Mesh and transform must come from the same capture')
+    matrix = np.array(source_basis(project, recipe, transform_file))
+    if matrix.shape != (4, 4) or not np.isfinite(matrix).all():
+        raise ValueError('Expected a finite 4x4 mesh transform')
+    content = content_root(project)
+    folder = inside(content, recipe['assetDirectory'])
+    name = recipe['assetName']
+    destination = inside(folder, name + '.gltf')
+    programs = {}
+    for path in reports:
+        report = read_json(offline_path(project, path))
+        if report['captureSha256'] != manifest['captureSha256'] or report['event'] in programs:
+            raise ValueError('Expected one surface program per draw from the same capture')
+        # Reflection reports describe source slots. Only authored surface mappings can be installed.
+        shader = inside(folder, report.get('shader', ''))
+        if (report.get('analysisOnly') or shader.suffix.lower() != '.hlsl'
+                or 'generated' in (part.lower() for part in shader.relative_to(folder).parts)
+                or any(re.match(r'(?:DepthNormals_)?(?:Data|Texture)Binding\d+_\d+', key)
+                       for key in report.get('parameters', {}))):
+            raise ValueError('Expected an authored shader and named material parameters')
+        if not shader.is_file() or not re.search(r'(?m)^\s*//\s*@domain\s+Surface\b', shader.read_text(encoding='utf-8-sig')):
+            raise ValueError('Missing Surface shader: ' + str(shader))
+        programs[report['event']] = report
+    # Geometry-only updates keep authored material defaults, including normal-pass resources.
+    existing = {}
+    if not programs:
+        if not destination.is_file():
+            raise ValueError('Initial mesh installation requires authored material mappings via --reports')
+        existing = {m['name']: m for m in read_json(destination)['materials']}
+
     mesh = read_json(export / 'Meshes/Character.gltf')
     binary = bytearray((export / 'Meshes/Character.bin').read_bytes())
-    name = recipe['assetName']
-    included = set(recipe.get('includeEvents', [choice['event'] for choice in manifest['selection']['draws']]))
+    mesh['asset']['generator'] = 'MIKUEngine'
+    mesh.pop('extras', None)
     mesh['buffers'][0]['uri'] = name + '.bin'
-    for image in mesh.get('images', []):
-        source = (export / 'Meshes' / image['uri']).resolve()
-        destination = folder / 'Textures' / source.name
-        destination.parent.mkdir(exist_ok=True)
-        shutil.copy2(source, destination)
-        image['uri'] = 'Textures/' + destination.name
+    mesh['nodes'][0].update(name=recipe.get('displayName', name), matrix=matrix.flatten(order='F').tolist())
+    mesh['meshes'][0]['name'] = name
+    mesh['images'], mesh['textures'] = [], []
+    textures = {t['resource']: t for t in manifest['textures']}
+    images = {}
+    included = set(recipe.get('includeEvents', [d['event'] for d in manifest['selection']['draws']]))
+    primitives, materials = [], []
     for index, choice in enumerate(manifest['selection']['draws']):
-        if choice['event'] not in included:
+        event = choice['event']
+        if event not in included:
             continue
-        report = programs[choice['event']]
-        if report['captureSha256'] != manifest['captureSha256']:
-            raise ValueError('Surface program and mesh must come from the same capture')
-        append_custom_attributes(export, choice['event'], report['customAttributes'], mesh, binary, index)
-        if report.get('vertexUV'):
-            append_vertex_uv(export, choice['event'], report['vertexUV'], mesh, binary, index)
-        binding = read_json(export / ('Bindings/EID_{}/bindings.json'.format(choice['event'])))
-        # glTF culls back faces. A source front-cull draw exposes the opposite side of each triangle.
+        primitive = mesh['meshes'][0]['primitives'][index]
+        if primitive.pop('extras')['event'] != event:
+            raise ValueError('Mesh draw order does not match the selection')
+        profile = recipe.get('materials', {}).get(str(event), {})
+        slot = profile.get('displayName', choice['name'])
+        report = programs.get(event)
+        if programs and not report:
+            raise ValueError('Missing shader report for ' + slot)
+        if report:
+            attributes = report['customAttributes']
+            if attributes != profile.get('customAttributes', attributes):
+                raise ValueError('Varying layout has changed for ' + slot)
+        else:
+            if slot not in existing:
+                raise ValueError('Rebuilding this mesh requires --reports for ' + slot)
+            # Named post-VS sources need no index table. Numeric references are checked
+            # against the explicit profile by append_vertex_inputs before any write.
+            attributes = profile.get('customAttributes', [])
+        inputs = {}
+        for group in recipe.get('vertexInputs', []):
+            if event in group['events']:
+                inputs.update(group['attributes'])
+        if 'TEXCOORD_0' not in primitive['attributes'] and report and report.get('vertexUV'):
+            inputs.setdefault('TEXCOORD_0', {'source': report['vertexUV']})
+        if 'secondaryUV' in profile:
+            inputs['TEXCOORD_1'] = {'source': profile['secondaryUV']}
+        append_vertex_inputs(export, event, attributes, mesh, binary, index, inputs, matrix, recipe['sourceSpace'])
+        binding = read_json(export / ('Bindings/EID_{}/bindings.json'.format(event)))
         if (binding.get('rasterizer', {}).get('cullMode') == 1) != recipe.get('reverseWinding', False):
-            primitive = mesh['meshes'][0]['primitives'][index]
-            accessor = mesh['accessors'][primitive['indices']]
-            view = mesh['bufferViews'][accessor['bufferView']]
-            offset = view.get('byteOffset', 0) + accessor.get('byteOffset', 0)
-            dtype = {5123: '<u2', 5125: '<u4'}[accessor['componentType']]
-            triangles = np.frombuffer(binary, dtype=dtype, count=accessor['count'], offset=offset).copy().reshape(-1, 3)
-            triangles[:, [1, 2]] = triangles[:, [2, 1]]
-            binary[offset:offset + triangles.nbytes] = triangles.tobytes()
-        material = mesh['materials'][mesh['meshes'][0]['primitives'][index]['material']]
-        if 'TEXCOORD_0' not in mesh['meshes'][0]['primitives'][index]['attributes']:
-            material.get('pbrMetallicRoughness', {}).pop('baseColorTexture', None)
-        material['extras'] = {'mikuShader': report['shader'], 'mikuSurface': {'parameters': report['parameters']}}
-        state = recipe.get('surfaceStates', {}).get(str(choice['event']))
-        if recipe.get('copyRenderState'):
-            reference = recipe.get('prepassStencilReferences', {}).get(str(choice['event']))
-            state = captured_surface_state(binding, choice['event'] in recipe.get('depthPrepassEvents', []), reference,
-                recipe.get('translucencySortPriorities', {}).get(str(choice['event']), 0))
-        if state is not None:
-            prepass = recipe.get('prepassStates', {}).get(str(choice['event']))
-            if prepass is not None:
-                state['prepass'] = prepass
-            material['extras']['mikuRenderState'] = state
-    primitives = [primitive for primitive in mesh['meshes'][0]['primitives'] if primitive['extras']['event'] in included]
-    material_indices = list(dict.fromkeys(primitive['material'] for primitive in primitives))
-    mesh['materials'] = [mesh['materials'][index] for index in material_indices]
-    for primitive in primitives:
-        primitive['material'] = material_indices.index(primitive['material'])
+            reverse_triangles(mesh, binary, primitive)
+
+        if report:
+            material = mesh['materials'][primitive['material']]
+            material['name'] = slot
+            material['extras'] = {'mikuShader': report['shader'], 'mikuSurface': {'parameters': report['parameters']}}
+            if recipe.get('copyRenderState'):
+                state = captured_surface_state(binding, event in recipe.get('depthPrepassEvents', []),
+                    sort_priority=recipe.get('translucencySortPriorities', {}).get(str(event), 0))
+                material['extras']['mikuRenderState'] = state
+        else:
+            material = existing[slot]
+        pbr = material.get('pbrMetallicRoughness', {})
+        if choice.get('baseColorResource') and 'TEXCOORD_0' in primitive['attributes']:
+            source = textures[choice['baseColorResource']]
+            if source['frameResource']:
+                raise ValueError('Cannot use a rendered attachment as base color: ' + source['resource'])
+            image = inside(export, source['preview'])
+            if image.suffix.lower() != '.png' or not image.is_file():
+                raise ValueError('Missing PNG for ' + slot)
+            images[image.name] = image
+            pbr['baseColorTexture'] = {'index': len(mesh['textures'])}
+            mesh['textures'].append({'source': len(mesh['images']), 'sampler': 0})
+            mesh['images'].append({'uri': 'Textures/' + image.name})
+        else:
+            pbr.pop('baseColorTexture', None)
+        primitive['material'] = len(materials)
+        materials.append(material)
+        primitives.append(primitive)
+
+    if not primitives or len(primitives) != len(included):
+        raise ValueError('Missing selected mesh draws')
     mesh['meshes'][0]['primitives'] = primitives
-    matrix = np.array(read_json(transform_file)['basis'])
-    mesh['nodes'][0]['matrix'] = matrix.flatten(order='F').tolist()
+    mesh['materials'] = materials
     mesh['buffers'][0]['byteLength'] = len(binary)
-    (folder / (name + '.bin')).write_bytes(binary)
-    write_json(folder / (name + '.gltf'), mesh)
-    notice = export / 'SOURCE-NOTICE.md'
-    if notice.exists():
-        shutil.copy2(notice, folder / 'SOURCE-NOTICE.md')
-    else:
-        (folder / 'SOURCE-NOTICE.md').write_text(
-            'Local capture study asset. Original game assets retain their original rights.\n'
-            'Capture SHA256: ' + manifest['captureSha256'] + '\n', encoding='utf-8')
-    print((folder / (name + '.gltf')).relative_to(content).as_posix())
+    if not images:
+        for key in ('images', 'textures', 'samplers'):
+            mesh.pop(key, None)
+
+    folder.mkdir(parents=True, exist_ok=True)
+    for filename, image in images.items():
+        target = inside(folder, 'Textures/' + filename)
+        target.parent.mkdir(exist_ok=True)
+        shutil.copy2(image, target)
+    inside(folder, name + '.bin').write_bytes(binary)
+    destination.write_text(json.dumps(mesh, ensure_ascii=False, indent=2) + '\n', encoding='utf-8', newline='\n')
+    notice = folder / 'SOURCE-NOTICE.md'
+    if not notice.exists() and not (folder / 'MODEL-NOTICE.md').exists():
+        if (export / notice.name).is_file():
+            shutil.copy2(export / notice.name, notice)
+        else:
+            notice.write_text('Local capture study asset. Original game assets retain their original rights.\n'
+                              'Capture SHA256: ' + manifest['captureSha256'] + '\n', encoding='utf-8')
+    print(destination.relative_to(content).as_posix())
 
 
 if __name__ == '__main__':
@@ -89,7 +162,8 @@ if __name__ == '__main__':
     parser.add_argument('export', type=Path)
     parser.add_argument('project', type=Path)
     parser.add_argument('--recipe', required=True, type=Path)
-    parser.add_argument('--reports', required=True, nargs='+', type=Path)
-    parser.add_argument('--matrix', required=True, type=Path)
+    parser.add_argument('--reports', nargs='+', type=Path, default=[],
+                        help='Read authored material mappings. Omit for a geometry-only update.')
+    parser.add_argument('--matrix', type=Path, help='Override the default offline source-to-project transform')
     args = parser.parse_args()
-    install(args.export.resolve(), args.project.resolve(), args.recipe.resolve(), args.reports, args.matrix.resolve())
+    install(args.export, args.project.resolve(), args.recipe, args.reports, args.matrix)

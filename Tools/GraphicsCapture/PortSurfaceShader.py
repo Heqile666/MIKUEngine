@@ -1,22 +1,13 @@
-"""Translate a selected captured pixel shader onto the existing mesh/bindless interface.
-
-Constants and calculations are retained. Intermediate frame images are represented
-by live scene inputs; the importer refuses to package them as character textures.
-"""
+"""Inspect a captured pixel shader. Keep DXC intermediates temporary and emit a report only."""
 import argparse
-import hashlib
 import json
-import os
 from pathlib import Path
 import re
-import shutil
 import subprocess
+from tempfile import TemporaryDirectory
 
-import numpy as np
-from SpecializeShader import read_json, specialize
-from ConnectSceneLights import connect_program
-from ConnectSceneView import connect_program as connect_view
-from OptimizeShaderConstants import fold
+from ConversionFiles import offline_path, read_json, read_recipe, work_directory
+from SpecializeShader import specialize
 
 
 def reflected_locations(reflection):
@@ -25,10 +16,25 @@ def reflected_locations(reflection):
         r'^; TEXCOORD[ \t]+(\d+)[ \t]+\w+[ \t]+\d+[ \t]+\w+[ \t]+\w+[ \t]*([^\r\n]*)', signature, re.M) if used.strip()}
 
 
-def emit(export, event, project, program_name, matrix, output, tools, recipe):
-    bindings = read_json(export / ("Bindings/EID_{}/bindings.json".format(event)))
-    manifest = read_json(export / "manifest.json")
-    textures = {entry["resource"]: entry for entry in manifest["textures"]}
+def emit(export, event, project, program_name, output, tools, recipe):
+    export = offline_path(project, export)
+    output = work_directory(offline_path(project, output))
+    if not re.fullmatch(r'[A-Za-z0-9_]+', program_name):
+        raise ValueError('Expected a shader name without a directory or extension')
+    manifest = read_json(export / 'manifest.json')
+    space = recipe.get('sourceSpace')
+    if space and space['sourceCaptureSha256'] != manifest['captureSha256']:
+        raise ValueError('Coordinate transform belongs to another capture')
+    output.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=output) as scratch:
+        source, reflection = reflect(export, event, program_name, Path(scratch), tools, recipe)
+    bindings = read_json(export / f'Bindings/EID_{event}/bindings.json')
+    report = describe(event, manifest, bindings, source, reflection, recipe)
+    (output / (program_name + '.port.json')).write_text(json.dumps(report, indent=2) + '\n', encoding='utf-8')
+    return report
+
+
+def reflect(export, event, program_name, output, tools, recipe):
     source_file = output / (program_name + ".hlsl")
     specialize(export, event, source_file, tools / "spirv-cross.exe")
     source = source_file.read_text(encoding="utf-8")
@@ -59,72 +65,46 @@ def emit(export, event, project, program_name, matrix, output, tools, recipe):
     subprocess.run([str(tools / "dxc.exe"), "-T", "ps_6_6", "-E", compile_entry, "-HV", "2021", "-O3",
                     str(compile_file), "-Fo", str(binary)], check=True, capture_output=True)
     reflection = subprocess.check_output([str(tools / "dxc.exe"), "-dumpbin", str(binary)], text=True)
-    active_locations = None
-    if 'outputTarget' in recipe:
-        active_locations = reflected_locations(reflection)
-    table = reflection.split("; Resource Bindings:", 1)[1].split("; ViewId state:", 1)[0]
-    active = set(re.findall(r"^; (\w+)\s+(?:sampler|texture)\s+", table, re.M))
-    source = source_file.read_text(encoding="utf-8")
-    content = project.parent / "Content"
-    folder = content / recipe["shaderDirectory"]
-    folder.mkdir(parents=True, exist_ok=True)
-    asset_folder = content / recipe["assetDirectory"]
-    data_folder = asset_folder / "SourceData"
-    data_folder.mkdir(parents=True, exist_ok=True)
-    pipeline = bindings["pipeline"]["stages"]["ShaderStage.Pixel"]
-    resources = pipeline["readOnly"] + pipeline["readWrite"]
-    parameters, declarations, aliases, receipt = {}, [], [], []
-    scene_inputs = recipe.get("sceneInputs", {})
-    scene_semantics = {"SceneDepth": 0, "ScreenShadingMask": 1, "SceneNormal": 2, "ShadowDepth": 3,
-                       "SceneColor": 4, "Bloom": 5, "ShadowCasterMask": 6, "Lighting": 7, "EmptyShadowDepth": 8}
-    resource_pattern = r"((?:Texture\w+<float4>|ByteAddressBuffer))\s+(\w+)\s*:\s*register\(t(\d+),\s*space(\d+)\);"
+    return source, reflection
 
-    def resource(match):
-        kind, name, register, space = match.groups()
+
+def describe(event, manifest, bindings, source, reflection, recipe):
+    active_locations = reflected_locations(reflection) if 'outputTarget' in recipe else None
+    table = reflection.split('; Resource Bindings:', 1)[1].split('; ViewId state:', 1)[0]
+    active = set(re.findall(r'^; (\w+)\s+(?:sampler|texture)\s+', table, re.M))
+    pipeline = bindings['pipeline']['stages']['ShaderStage.Pixel']
+    resources = pipeline['readOnly'] + pipeline['readWrite']
+    textures = {item['resource']: item for item in manifest['textures']}
+    scene_inputs = recipe.get('sceneInputs', {})
+    receipt = []
+    pattern = r'(Texture\w+<float4>|ByteAddressBuffer)\s+(\w+)\s*:\s*register\(t(\d+),\s*space(\d+)\);'
+    for kind, name, register, space in re.findall(pattern, source):
         if name not in active:
-            return match[0]
-        descriptor = next(entry for entry in resources if entry["binding"] == int(register) and entry["set"] == int(space))
-        identity = descriptor["resource"]
+            continue
+        descriptor = next(item for item in resources if item['binding'] == int(register) and item['set'] == int(space))
+        identity = descriptor['resource']
+        item = {'binding': int(register), 'space': int(space), 'source': identity, 'type': kind}
         if identity in scene_inputs:
-            label = scene_inputs[identity]
-            semantic = scene_semantics[label]
-            aliases.append("#define {} SourceSceneTexture({}u)".format(name, semantic))
-            receipt.append({"binding": int(register), "space": int(space), "source": identity, "sceneInput": label})
-            return ""
-        parameter = ("Data" if kind == "ByteAddressBuffer" else "Texture") + "Binding" + space + "_" + register
-        if kind == "ByteAddressBuffer":
-            dependency = next(entry for entry in bindings["bufferDependencies"]
-                              if entry["resource"] == identity and entry["stage"] == "ShaderStage.Pixel")
-            raw = (export / dependency["path"]).read_bytes()
-            start = descriptor["byteOffset"] - dependency["readByteOffset"]
-            count = min(descriptor["byteSize"], len(raw) - start)
-            raw = raw[start:start + count]
-            if not raw or len(raw) % 4:
-                raise ValueError("Invalid word-aligned shader buffer view: " + identity)
-            filename = "buffer_" + hashlib.sha256(raw).hexdigest()[:16] + ".buffer"
-            (data_folder / filename).write_bytes(raw)
+            item['sceneInput'] = scene_inputs[identity]
+        elif kind == 'ByteAddressBuffer':
+            item.update(byteOffset=descriptor['byteOffset'], byteSize=descriptor['byteSize'])
         else:
             texture = textures[identity]
-            if (texture["frameResource"] and max(texture["width"], texture["height"], texture["depth"]) > 1
-                    and texture["arraySize"] != 6 and identity not in recipe.get("staticResources", {})):
-                raise ValueError("Unmapped live frame texture: " + identity)
-            filename = "texture_" + identity.split("::")[-1] + ".dds"
-            shutil.copy2(export / texture["dds"], data_folder / filename)
-        declarations.append(kind + " " + parameter + ";")
-        parameters[parameter] = "SourceData/" + filename
-        aliases.append("#define {} {}".format(name, parameter))
-        receipt.append({"binding": int(register), "space": int(space), "source": identity, "parameter": parameter, "asset": parameters[parameter]})
-        return ""
+            if texture['frameResource']:
+                raise ValueError('Unmapped live frame texture: ' + identity)
+            item['dds'] = texture['dds']
+        receipt.append(item)
 
-    source = re.sub(resource_pattern, resource, source)
-    sampler_states = iter(sorted(pipeline["samplers"], key=lambda item: item["reflectionIndex"]))
     sampler_receipts = []
-
-    def sampler(match):
-        kind, name, register, space = match.groups()
-        descriptor = next((item for item in pipeline["samplers"]
-                           if item.get("binding") == int(register) and item.get("set") == int(space)), None)
-        state = (descriptor if descriptor is not None else next(sampler_states))["state"]
+    pattern = r'(SamplerState|SamplerComparisonState)\s+(\w+)\s*:\s*register\(s(\d+),\s*space(\d+)\);'
+    for kind, name, register, space in re.findall(pattern, source):
+        if name not in active:
+            continue
+        descriptor = next((item for item in pipeline['samplers']
+                           if item.get('binding') == int(register) and item.get('set') == int(space)), None)
+        if descriptor is None:
+            raise ValueError(f'Missing sampler s{register} in space {space}')
+        state = descriptor['state']
         if kind == "SamplerComparisonState":
             preset = "shadowGreaterClamp" if state["compareFunction"] == 4 else "shadowLessClamp"
         else:
@@ -136,85 +116,25 @@ def emit(export, event, project, program_name, matrix, output, tools, recipe):
                 preset = "linearMipPointWrap" if wrap else "linearMipPointClamp"
             else:
                 preset = "linearWrap" if wrap else "linearClamp"
-        aliases.append("#define {} {}".format(name, preset))
-        sampler_receipts.append({"binding": int(register), "space": int(space), "preset": preset})
-        return ""
+        sampler_receipts.append({'binding': int(register), 'space': int(space), 'preset': preset})
 
-    source = re.sub(r"(SamplerState|SamplerComparisonState)\s+(\w+)\s*:\s*register\(s(\d+),\s*space(\d+)\);", sampler, source)
-    main = re.search(r"SPIRV_Cross_Output main\(SPIRV_Cross_Input stage_input\)", source)
-    body = source[main.end():]
-    initialization = body[body.index("{") + 1:body.index("    frag_main();")]
-    source = source[:main.start()]
-    early_depth = "[earlydepthstencil]" in source[-100:]
-    if early_depth:
-        source = source.rsplit("[earlydepthstencil]", 1)[0]
-    inputs = re.search(r"struct SPIRV_Cross_Input\s*\{(.*?)\};", source, re.S)[1]
-    choice = next((choice for choice in manifest["selection"]["draws"] if choice["event"] == event), None)
-    position_location = int(choice["attributes"]["POSITION"].replace("_output", "")) if choice and choice["attributes"]["POSITION"].startswith("_output") else -1
+    inputs = re.search(r'struct SPIRV_Cross_Input\s*\{(.*?)\};', source, re.S)[1]
+    choice = next((draw for draw in manifest['selection']['draws'] if draw['event'] == event), None)
+    position = choice.get('attributes', {}).get('POSITION') if choice else None
     custom = []
     vertex_uv = None
-    inverse = np.linalg.inv(np.array(matrix))
-    values = ", ".join("{:.12g}".format(value) for value in inverse.flatten())
-    for width, name, location in re.findall(r"float([1-4]?)\s+(\w+)\s*:\s*TEXCOORD(\d+)", inputs):
-        components = int(width or 1)
+    for width, location in re.findall(r'float([1-4]?)\s+\w+\s*:\s*TEXCOORD(\d+)', inputs):
         if active_locations is not None and int(location) not in active_locations:
-            value = '0'
-        elif int(location) == 0 and components == 2:
-            value = "input.uv" if choice else "float2(input.uv.x, 1.0 - input.uv.y)"
+            continue
+        attribute = '_output' + location
+        if location == '0' and width == '2':
             if choice:
-                vertex_uv = "_output0"
-        elif int(location) == position_location and components == 3:
-            value = "mul(sourceFromWorld, float4(input.worldPosition, 1.0)).xyz"
-        else:
-            channel = len(custom)
-            custom.append("_output" + location)
-            value = "input.custom[{}]{}".format(channel, "." + "xyzw"[:components] if components < 4 else "")
-        initialization = initialization.replace("stage_input." + name + ";", value + ";")
-    if len(custom) > 8:
-        raise ValueError("Mesh shader exceeds the supported optional attribute channels")
-    initialization = initialization.replace("stage_input.gl_FragCoord;", "input.position;")
-    initialization = initialization.replace("stage_input.gl_FrontFacing;", "frontFace;")
-    viewport_scale = recipe.get("viewportScale", 1.0)
-    if not isinstance(viewport_scale, (float, int)) or not 0 < viewport_scale <= 1:
-        raise ValueError("Expected a viewport scale in (0, 1]")
-    initialization = initialization.replace("gl_FragCoord = input.position;", "gl_FragCoord = input.position;\n    gl_FragCoord.y = GetViewUniforms().viewportSize.y * {:.12g} - gl_FragCoord.y;".format(viewport_scale))
-    if color_width == '3':
-        color = 'float4(' + color + ', 1.0)'
-    bridge = "\n".join(aliases) + "\n"
-    source = bridge + source + "\nfloat4 EvaluateSourceSurface(VertexOutput input, bool frontFace)\n{\n    const float4x4 sourceFromWorld = float4x4(" + values + ");\n" + initialization + "    frag_main();\n    return " + color + ";\n}\n"
-    generated = folder / "Generated"
-    generated.mkdir(exist_ok=True)
-    scene_bridge = os.path.relpath(content / recipe["sceneBridge"], folder).replace(os.sep, "/")
-    program = "\n".join(declarations) + '\n#include "' + scene_bridge + '"\n#include "Generated/' + program_name + '.hlsli"\n\nfloat4 PSMain(VertexOutput input, bool frontFace : SV_IsFrontFace) : SV_Target0\n{\n    return EvaluateSourceSurface(input, frontFace);\n}\n'
-    if "normalFromWorld" in recipe:
-        normal_matrix = np.array(recipe["normalFromWorld"])
-        if normal_matrix.shape != (3, 3) or not np.isfinite(normal_matrix).all():
-            raise ValueError("Expected a finite source normal transform")
-        program = "#define SOURCE_NORMAL_FROM_WORLD float3x3(" + ", ".join("{:.12g}".format(value) for value in normal_matrix.flat) + ")\n" + program
-    if early_depth:
-        program = program.replace("float4 PSMain(", "[earlydepthstencil]\nfloat4 PSMain(")
-    live_lights = False
-    if recipe.get('lightingRig'):
-        rig_file = (project.parent / recipe['lightingRig']).resolve()
-        if not rig_file.is_relative_to(project.parent.resolve()):
-            raise ValueError('Lighting rig must stay inside the project')
-        rig = read_json(rig_file)
-        if rig['sourceCaptureSha256'] != manifest['captureSha256']:
-            raise ValueError('Lighting rig belongs to another capture')
-        source, program, removed, live_lights = connect_program(source, program, rig)
-        source, program = connect_view(source, program, rig)
-        for name in removed:
-            parameters.pop(name, None)
-        receipt = [binding for binding in receipt if binding.get('parameter') not in removed]
-    source = fold(source)
-    (generated / (program_name + ".hlsli")).write_text(source, encoding="utf-8")
-    (folder / (program_name + ".hlsl")).write_text(program, encoding="utf-8")
-    shader_path = os.path.relpath(folder / (program_name + ".hlsl"), asset_folder).replace(os.sep, "/")
-    report = {"event": event, "shader": shader_path, "customAttributes": custom,
-              "parameters": parameters, "bindings": receipt, "samplers": sampler_receipts,
-              "vertexUV": vertex_uv, "captureSha256": manifest["captureSha256"], "liveLocalLights": live_lights}
-    (output / (program_name + ".port.json")).write_text(json.dumps(report, indent=2), encoding="utf-8")
-    return report
+                vertex_uv = attribute
+        elif attribute != position or width != '3':
+            custom.append(attribute)
+    return {'analysisOnly': True, 'event': event, 'captureSha256': manifest['captureSha256'],
+            'bindings': receipt, 'samplers': sampler_receipts, 'customAttributes': custom,
+            'vertexUV': vertex_uv, 'outputTarget': recipe.get('outputTarget', 0)}
 
 
 if __name__ == "__main__":
@@ -223,10 +143,11 @@ if __name__ == "__main__":
     parser.add_argument("event", type=int)
     parser.add_argument("project", type=Path)
     parser.add_argument("program")
-    parser.add_argument("--matrix", required=True, type=Path, help="Import record containing the source-to-world basis")
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--tools", required=True, type=Path)
     parser.add_argument("--recipe", required=True, type=Path)
     args = parser.parse_args()
-    emit(args.export.resolve(), args.event, args.project.resolve(), args.program, read_json(args.matrix)["basis"],
-         args.output.resolve(), args.tools.resolve(), read_json(args.recipe))
+    project = args.project.resolve()
+    recipe = read_recipe(project, args.recipe)
+    emit(args.export.resolve(), args.event, project, args.program, args.output.resolve(), args.tools.resolve(), recipe)
+    print(args.output / (args.program + '.port.json'))

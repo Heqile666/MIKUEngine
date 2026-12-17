@@ -1,10 +1,14 @@
-#include "Editor/Scene/EditorSceneDocument.h"
-#include "Editor/Scene/EditorSceneHistory.h"
+#include "Engine/AssetManagement/AssetFileExtensions.h"
+#include "Engine/AssetManagement/ImageDecoder.h"
+#include "Engine/AssetManagement/ShaderAsset.h"
+#include "Engine/AssetManagement/ShaderAssetCompiler.h"
+#include "Editor/Document/EditorSceneDocument.h"
+#include "Editor/Document/EditorSceneHistory.h"
 #include "Editor/Project/ProjectCreation.h"
-#include "Editor/Content/AssetDragDrop.h"
-#include "Editor/Content/AssetFileKind.h"
-#include "Editor/Content/MeshThumbnailLoader.h"
-#include "Editor/Animation/MmdMotionImport.h"
+#include "Framework/UI/AssetDragDrop.h"
+#include "Framework/UI/AssetFileKind.h"
+#include "Editor/ContentBrowser/MeshThumbnailLoader.h"
+#include "Editor/Content/MmdMotionImport.h"
 #include "Editor/Viewport/ViewportTools.h"
 #include <glm/ext/matrix_clip_space.hpp>
 #include <glm/ext/matrix_transform.hpp>
@@ -12,14 +16,14 @@
 #include "Engine/AssetManagement/RuntimeAssetDatabase.h"
 #include "Engine/AssetManagement/SkeletonAsset.h"
 #include "Engine/Core/MikuEngine.h"
-#include "Engine/Core/RenderSystem.h"
+#include "Rendering/Renderer.h"
 #include "Engine/Scene/World.h"
 #include "Engine/Project/ProjectDescriptor.h"
-#include "Engine/Scene/SceneWorldFile.h"
+#include "Engine/Scene/MapFile.h"
 #include "Foundation/Log/Log.h"
 #include "Framework/Viewport/EditorCamera.h"
 #include "Rendering/Renderer/SceneRenderer.h"
-#include "Rendering/Renderer/SceneView.h"
+#include "Rendering/Renderer/View/SceneView.h"
 #include "Rendering/RenderGraph/RenderGraphResourcePool.h"
 #include <nlohmann/json.hpp>
 #include <stb_image_write.h>
@@ -34,6 +38,12 @@
 #include <memory>
 
 using namespace MIKU;
+
+static RenderResources& TestRenderResources()
+{
+    return MikuEngine::GetInstance()->GetSubsystem<Renderer>()->GetResources();
+}
+
 namespace fs = std::filesystem;
 using Json = nlohmann::json;
 
@@ -58,7 +68,7 @@ static bool Exists(const fs::path& path)
     return exists;
 }
 
-static void CheckMeshThumbnails(RenderSystem& system, const fs::path& model)
+static void CheckMeshThumbnails(Renderer& renderer, const fs::path& model)
 {
     std::string error;
     const std::optional<MeshThumbnailGeometry> imported = LoadMeshThumbnailGeometry(model, &error);
@@ -69,7 +79,7 @@ static void CheckMeshThumbnails(RenderSystem& system, const fs::path& model)
               glm::all(glm::lessThanEqual(vertex.position, imported->boundsMax)), "Preview bounds exclude a vertex");
     }
     constexpr uint32 size = 128;
-    RenderBackend& backend = *system.GetRenderBackend();
+    RenderBackend& backend = *renderer.GetRenderBackend();
     const auto readPixels = [&](RenderBackendTextureHandle texture) {
         Check(bool(texture), "No mesh preview texture");
         void* data = nullptr;
@@ -93,15 +103,15 @@ static void CheckMeshThumbnails(RenderSystem& system, const fs::path& model)
         { mesh.vertices.push_back({{p.x, p.y, z}, normal, {}}); }
     }
     // The Content Browser can submit several previews before displaying or releasing any of them.
-    const RenderBackendTextureHandle first = system.RenderMeshThumbnail(mesh, size);
+    const RenderBackendTextureHandle first = renderer.RenderMeshThumbnail(mesh, size);
     std::rotate(mesh.vertices.begin(), mesh.vertices.begin() + 3, mesh.vertices.end());
-    const RenderBackendTextureHandle reversed = system.RenderMeshThumbnail(mesh, size);
+    const RenderBackendTextureHandle reversed = renderer.RenderMeshThumbnail(mesh, size);
     mesh.vertices.erase(mesh.vertices.begin(), mesh.vertices.begin() + 3);
-    const RenderBackendTextureHandle backOnly = system.RenderMeshThumbnail(mesh, size);
-    Check(!system.IsFrameOpen() && system.Tick(0.f), "Standalone thumbnails disturbed the host frame");
-    const RenderBackendTextureHandle inFrame = system.RenderMeshThumbnail(mesh, size);
-    Check(system.IsFrameOpen() && system.EndFrame(), "Thumbnail rendering prematurely ended the host frame");
-    const RenderBackendTextureHandle afterFrame = system.RenderMeshThumbnail(mesh, size);
+    const RenderBackendTextureHandle backOnly = renderer.RenderMeshThumbnail(mesh, size);
+    Check(!renderer.IsFrameOpen() && renderer.BeginFrame(), "Standalone thumbnails disturbed the host frame");
+    const RenderBackendTextureHandle inFrame = renderer.RenderMeshThumbnail(mesh, size);
+    Check(renderer.IsFrameOpen() && renderer.EndFrame(), "Thumbnail rendering prematurely ended the host frame");
+    const RenderBackendTextureHandle afterFrame = renderer.RenderMeshThumbnail(mesh, size);
     Check(first != reversed && first != backOnly && reversed != backOnly, "Live mesh thumbnails must have independent textures");
     const std::vector<uint8> both = readPixels(first);
     Check(readPixels(reversed) == both, "Mesh thumbnail occlusion depends on triangle submission order");
@@ -166,58 +176,67 @@ static std::string CreateTestMesh(const fs::path& content)
     return file.lexically_relative(content).generic_u8string();
 }
 
-// Preserve the real legacy sidecar when available. Other supplied models get the same v1 section layout.
-static void PrepareLegacyWorld(const fs::path& file, const SceneAsset& model)
+// Build a map whose sections explicitly reference the same Content asset.
+static void PrepareModelMap(const fs::path& file, const SceneAsset& model, const std::string& key)
 {
-    if (Exists(file) && ReadJson(file).value("version", 0) == 1) { return; }
-    Json world = {{"version", 1}, {"activeCamera", nullptr}, {"entities", Json::array()}};
+    EntityRegistry level;
     for (size_t i = 0; i < model.sections.size(); ++i)
     {
         const SceneMeshSection& section = model.sections[i];
-        world["entities"].push_back({{"name", "Legacy " + std::to_string(i)}, {"visible", !model.materials.at(section.material).outlineOnly},
-            {"transform", {{"position",{0,0,0}}, {"rotationDegrees",{0,0,0}}, {"scale",{1,1,1}}}}, {"meshRenderer",{{"sectionIndex",i}}}});
+        const SceneEntity id = level.CreateEntity("Section " + std::to_string(i));
+        level.TryGet<VisibilityComponent>(id)->visible = !model.slots.at(section.slotIndex).outlineOnly;
+        level.Add<StaticMeshComponent>(id) = {static_cast<uint32>(i), key};
     }
-    WriteJson(file, world);
+    std::string error;
+    Check(SaveMap(file, level, &error), error);
 }
 
 class RenderFixture
 {
 public:
     static constexpr uint32 Width = 768, Height = 448;
-    explicit RenderFixture(RenderSystem& system) : system(system), renderer(system.CreateRenderer())
+    explicit RenderFixture(Renderer& renderer) : renderer(renderer)
     {
         RenderBackendTextureDesc desc = RenderBackendTextureDesc::CreateTexture2D(Width, Height, 1, RenderBackendTextureFormat::R8G8B8A8Unorm);
         desc.initialState = RenderBackendResourceState::ShaderResource;
-        texture = system.GetRenderGraphResourcePool()->AllocateTexture(desc, "EditorDocumentTest");
-        Check(texture && renderer, "Cannot prepare document test viewport");
+        texture = renderer.GetRenderGraphResourcePool()->AllocateTexture(desc, "EditorDocumentTest");
+        Check(texture, "Cannot prepare document test viewport");
     }
     ~RenderFixture()
     {
-        system.GetRenderBackend()->FlushRenderDevices();
-        system.GetRenderGraphResourcePool()->ReleaseTexture(texture);
+        renderer.GetRenderBackend()->FlushRenderDevices();
+        renderer.GetRenderGraphResourcePool()->ReleaseTexture(texture);
+    }
+    std::vector<uint8> CaptureMap(World& world, const fs::path& file)
+    {
+        SceneCameraPose pose{};
+        const bool active = world.GetEntityRegistry().TryGetActiveCamera(pose);
+        return Capture(world, file, SceneViewEnvironment::None, 0, active ? &pose : nullptr);
     }
     std::vector<uint8> Capture(World& world, const fs::path& file,
-                               SceneViewEnvironment environment = SceneViewEnvironment::None, float orthographicHeight = 0.0f)
+                               SceneViewEnvironment environment = SceneViewEnvironment::None, float orthographicHeight = 0.0f,
+                               const SceneCameraPose* pose = nullptr)
     {
         MikuEngine* engine = MikuEngine::GetInstance();
-        Check(engine->Tick(1.0f / 60.0f), "Cannot begin viewport frame");
+        Check(engine->BeginFrame(), "Cannot begin viewport frame");
         SceneViewDescription desc{};
-        desc.scene = &world.UpdateScene();
-        desc.cameraPosition = camera.position;
-        desc.cameraForwardVector = camera.forward;
-        desc.verticalFOV = camera.verticalFOV;
-        desc.nearClippingPlane = camera.nearClippingPlane;
-        desc.farClippingPlane = camera.farClippingPlane;
+        world.SyncScene();
+        desc.cameraPosition = pose ? pose->position : camera.position;
+        desc.cameraForwardVector = pose ? pose->forward : camera.forward;
+        if (pose) { desc.cameraUpVector = pose->up; desc.projectionOffset = pose->projectionOffset; }
+        desc.verticalFOV = pose ? glm::radians(pose->verticalFovDegrees) : camera.verticalFOV;
+        desc.nearClippingPlane = pose ? pose->nearClip : camera.nearClippingPlane;
+        desc.farClippingPlane = pose ? pose->farClip : camera.farClippingPlane;
         desc.aspectRatio = float(Width) / Height;
         desc.displayWidth = Width;
         desc.displayHeight = Height;
         desc.displayTexture = texture;
         desc.environment = environment;
         desc.orthographicHeight = orthographicHeight;
-        const SceneView view(desc);
-        Check(system.RenderSceneView(renderer.get(), &view), "Document viewport draw failed");
+        auto family = world.BuildViewFamily({desc});
+        Check(renderer.RenderViewFamily(family), "Document viewport draw failed");
         void* data = nullptr;
-        system.GetRenderBackend()->GetTextureReadbackData(texture->GetHandle(), &data, RenderBackendResourceState::ShaderResource);
+        renderer.GetRenderBackend()->GetTextureReadbackData(texture->GetHandle(), &data, RenderBackendResourceState::ShaderResource);
         Check(engine->EndFrame(), "Cannot finish viewport frame");
         Check(data != nullptr, "No pixels from the document viewport");
         const uint8* begin = static_cast<const uint8*>(data);
@@ -233,11 +252,11 @@ public:
         return bytes;
     }
     EditorCamera camera;
-    uint64 LastFrameDrawCalls() const { return system.GetLastFrameDrawCalls(); }
+    uint64 LastFrameDrawCalls() const { return renderer.GetLastFrameDrawCalls(); }
     void CheckProjectionRanges(World& world)
     {
         SceneViewDescription description;
-        description.scene = &world.UpdateScene();
+        world.SyncScene();
         description.displayWidth = Width;
         description.displayHeight = Height;
         description.displayTexture = texture;
@@ -246,7 +265,7 @@ public:
         for (float height : {0.0f, 3.0f})
         {
             description.orthographicHeight = height;
-            const SceneView view(description);
+            const SceneView view(world.GetScene(), description);
             Check(view.IsValid(), "Cannot construct depth precision test view");
             const glm::mat4 forward = view.GetForwardDepthProjectionMatrix();
             for (float distance : {description.nearClippingPlane, description.farClippingPlane})
@@ -260,8 +279,7 @@ public:
         }
     }
 private:
-    RenderSystem& system;
-    std::unique_ptr<SceneRenderer> renderer;
+    Renderer& renderer;
     RenderGraphPersistentTexture* texture{};
 };
 
@@ -291,8 +309,8 @@ static void CheckLayeredSurfaces(World& world, SceneEntity first, SceneEntity se
     TransformComponent& b = *registry.TryGet<TransformComponent>(second);
     const glm::vec3 oldA = a.position, oldB = b.position;
     MeshComponent& mesh = *registry.GetMesh(second);
-    const glm::vec4 oldTint = mesh.materialTint;
-    mesh.materialTint = {1, 0.1f, 0.1f, 1};
+    const glm::vec4 oldTint = mesh.meshTint;
+    mesh.meshTint = {1, 0.1f, 0.1f, 1};
     viewport.camera.position = {0, 0, 3};
     viewport.camera.forward = {0, 0, -1};
     viewport.camera.nearClippingPlane = 0.01f;
@@ -348,7 +366,7 @@ static void CheckLayeredSurfaces(World& world, SceneEntity first, SceneEntity se
     }
     a.rotationDegrees = oldRotation;
     visibleB.visible = true;
-    mesh.materialTint = oldTint;
+    mesh.meshTint = oldTint;
     a.position = oldA;
     b.position = oldB;
     viewport.camera = originalCamera;
@@ -364,16 +382,62 @@ static void WriteColorStrip(const fs::path& path, const std::array<std::array<ui
     Check(file.good(), "Could not write shader ramp");
 }
 
+static void CheckBufferEditing(EditorSceneDocument& document, World& world, RenderFixture& viewport,
+                               SceneEntity left, const fs::path& content, const std::string& shader,
+                               const std::vector<uint8>& initial)
+{
+    ProjectContent browser(content);
+    const auto source = content / "Gain.BuFfEr";
+    const auto folder = content / "Surfaces";
+    const std::string key = "Surfaces/Gain.BuFfEr";
+    const auto write = [](const fs::path& file, uint32 word) {
+        std::ofstream stream(file, std::ios::binary);
+        stream.write(reinterpret_cast<const char*>(&word), sizeof(word));
+        Check(stream.good(), "Cannot write test buffer");
+    };
+    std::string error;
+    fs::path imported;
+    std::ofstream(source, std::ios::binary) << "bad";
+    Check(!browser.Import(source, folder, imported, error) && !Exists(content / key), "Misaligned buffer was imported");
+    write(source, 1);
+    Check(browser.Import(source, folder, imported, error) && imported == content / key, error);
+    bool changed = false;
+    const ShaderParameterValue buffer{ShaderParameterType::ByteAddressBuffer, {}, key};
+    Check(document.SetShaderParameter({left}, "Body", shader, "GainData", buffer, changed) && changed, document.GetLastError());
+    const auto reduced = viewport.Capture(world, {});
+    const auto diff = CountPixelChanges(initial, reduced);
+    Check(diff[0] > 512 && !diff[1], "A shader buffer was not bound to exactly one mesh");
+    const auto used = document.ReferencedFiles();
+    Check(std::find(used.begin(), used.end(), imported) != used.end() && !world.GetAssets().HasShaderTexture(key),
+          "A buffer must be tracked as a live resource independently of texture views");
+    Check(document.SaveAs("Surfaces/Buffer.map"), document.GetLastError());
+    {
+        RuntimeAssetDatabase freshAssets;
+        World restored("Buffer override", TestRenderResources());
+        EditorSceneDocument reopened(restored, freshAssets, content);
+        Check(reopened.OpenWorld("Surfaces/Buffer.map") && viewport.Capture(restored, {}) == reduced,
+              "Buffer override changed after reopening the map: " + reopened.GetLastError());
+    }
+    std::ofstream(imported, std::ios::binary) << "bad";
+    Check(!document.ReimportResource(imported) && viewport.Capture(world, {}) == reduced,
+          "A failed buffer reload replaced a valid GPU resource");
+    write(imported, 0);
+    Check(document.ReimportResource(imported) && viewport.Capture(world, {}) == initial, "A buffer reload did not update the draw");
+    Check(document.SetShaderParameter({left}, "Body", shader, "GainData", std::nullopt, changed) && changed &&
+          viewport.Capture(world, {}) == initial, "Cannot restore the zero buffer");
+}
+
 static void CheckShaderParameterEditing(EditorSceneDocument& document, World& world, RenderFixture& viewport,
                                        SceneEntity left, SceneEntity right, const fs::path& content)
 {
     const std::string shader = "Surfaces/Parameterized.hlsl";
     const auto writeSource = [&](bool glow) {
         std::ofstream hlsl(content / shader);
-        hlsl << "Texture2D Mask;\nfloat Progress = 1.0; // @range(0, 1)\n";
+        hlsl << "Texture2D Mask;\nByteAddressBuffer GainData;\nfloat Progress = 1.0; // @range(0, 1)\n";
         if (glow) { hlsl << "float GlowStrength = 0.5;\n"; }
         hlsl << "float4 PSMain(VertexOutput input) : SV_Target {\n"
-             << "    float3 result = Mask.Sample(linearWrap, input.uv).rgb * Progress;\n";
+             << "    float3 result = Mask.Sample(linearWrap, input.uv).rgb * Progress;\n"
+             << "    if (GainData.Load(0) != 0) { result *= .25; }\n";
         if (glow) { hlsl << "    result *= GlowStrength;\n"; }
         hlsl << "    return float4(result, 1);\n}\n";
         hlsl.close();
@@ -381,23 +445,24 @@ static void CheckShaderParameterEditing(EditorSceneDocument& document, World& wo
     };
     writeSource(false);
     bool changed = false;
-    Check(document.AssignMaterialSlotShader({}, {right}, "Body"), document.GetLastError());
-    Check(document.AssignShader(shader, {left, right}), document.GetLastError());
+    Check(document.AssignSlotShader({}, {right}, "Body"), document.GetLastError());
+    Check(document.AssignShaderToAllSlots(shader, {left, right}), document.GetLastError());
     const std::vector<uint8> initial = viewport.Capture(world, {});
+    CheckBufferEditing(document, world, viewport, left, content, shader, initial);
     ShaderParameterValue mask{ShaderParameterType::Texture2D};
-    mask.texture = "Surfaces/Sphere.png";
+    mask.resourceKey = "Surfaces/Sphere.png";
     Check(document.SetShaderParameter({left}, "Body", shader, "Mask", mask, changed) && changed, document.GetLastError());
     const std::vector<uint8> masked = viewport.Capture(world, {});
     const std::array<size_t,2> maskDiff = CountPixelChanges(initial, masked);
     Check(maskDiff[0] > 512 && !maskDiff[1], "Slot texture override leaked into another instance or was not bound");
     ShaderParameterValue white{ShaderParameterType::Texture2D};
-    white.texture = ShaderDefaultWhiteTexture;
+    white.resourceKey = ShaderDefaultWhiteTexture;
     Check(document.SetShaderParameter({left}, "Body", shader, "Mask", white, changed) && changed &&
           viewport.Capture(world, {}) == initial, "The explicit white texture did not use the built-in descriptor");
     Check(document.SetShaderParameter({left}, "Body", shader, "Mask", std::nullopt, changed) && changed &&
           viewport.Capture(world, {}) == initial, "Removing a texture override did not restore the shader default");
     Check(document.SetShaderParameter({left}, "Body", shader, "Mask", mask, changed), document.GetLastError());
-    mask.texture = "../OtherProject.png";
+    mask.resourceKey = "../OtherProject.png";
     Check(!document.SetShaderParameter({left}, "Body", shader, "Mask", mask, changed) && !changed &&
           viewport.Capture(world, {}) == masked, "A failed texture assignment changed the slot");
     std::vector<SceneEntity> selected{right};
@@ -405,43 +470,45 @@ static void CheckShaderParameterEditing(EditorSceneDocument& document, World& wo
     Check(history.Reset(world.GetEntityRegistry(), selected, true), "Cannot initialize parameter history");
     ShaderParameterValue progress;
     progress.numbers[0] = .32f;
-    Check(document.SetShaderParameter({right}, {}, shader, "Progress", progress, changed) && changed, document.GetLastError());
+    Check(!document.SetShaderParameter({right}, {}, shader, "Progress", progress, changed) && !changed,
+          "Surface parameters must target a slot");
+    Check(document.SetShaderParameter({right}, "Body", shader, "Progress", progress, changed) && changed, document.GetLastError());
     history.NotifyEdit();
     Check(history.Commit(world.GetEntityRegistry(), selected), "Cannot commit parameter edit");
     const std::vector<uint8> edited = viewport.Capture(world, {});
     const std::array<size_t,2> progressDiff = CountPixelChanges(masked, edited);
-    Check(!progressDiff[0] && progressDiff[1] > 1024, "Mesh float override affected the wrong mesh");
+    Check(!progressDiff[0] && progressDiff[1] > 1024, "Slot float override affected the wrong mesh");
     Check(history.Undo(world, selected) && viewport.Capture(world,{}) == masked &&
           history.Redo(world, selected) && viewport.Capture(world,{}) == edited, "Parameter undo / redo lost GPU state");
-    Check(document.SaveAs("Surfaces/Parameters.scene"), document.GetLastError());
+    Check(document.SaveAs("Surfaces/Parameters.map"), document.GetLastError());
     RuntimeAssetDatabase freshAssets;
-    World restored("Parameter overrides");
-    EditorSceneDocument reopened(restored, freshAssets, content, {});
-    Check(reopened.OpenWorld("Surfaces/Parameters.scene") && viewport.Capture(restored,{}) == edited,
+    World restored("Parameter overrides", TestRenderResources());
+    EditorSceneDocument reopened(restored, freshAssets, content);
+    Check(reopened.OpenWorld("Surfaces/Parameters.map") && viewport.Capture(restored,{}) == edited,
           "Reopened parameter overrides changed the rendered pixels: " + reopened.GetLastError());
 
-    Json migratedScene = ReadJson(content / "Surfaces/Parameters.scene");
-    for (Json& entity : migratedScene["entities"])
+    Json migratedScene = ReadJson(content / "Surfaces/Parameters.map");
+    for (Json& actor : migratedScene["persistentLevel"]["actors"])
     {
-        if (entity.contains("meshRenderer")) { entity["meshRenderer"]["shaderAsset"] = "Surfaces/Parameterized.shader"; }
+        Json& entity = actor["components"];
+        if (entity.contains("staticMesh")) { entity["staticMesh"]["slotOverrides"]["Body"]["shaderAsset"] = "Surfaces/Parameterized.shader"; }
     }
-    WriteJson(content / "Surfaces/OldReference.scene", migratedScene);
+    WriteJson(content / "Surfaces/OldReference.map", migratedScene);
     {
         RuntimeAssetDatabase migratedAssets;
-        World migratedWorld("Shader source migration");
-        EditorSceneDocument migrated(migratedWorld, migratedAssets, content, {});
-        Check(migrated.OpenWorld("Surfaces/OldReference.scene") && viewport.Capture(migratedWorld, {}) == edited,
-              "An old descriptor reference failed to resolve its standalone HLSL replacement: " + migrated.GetLastError());
-        writeSource(true);
-        Check(migrated.Reimport(shader) && viewport.Capture(migratedWorld, {}) != edited,
-              "Reimporting the standalone HLSL did not update a mesh loaded from an old reference: " + migrated.GetLastError());
-        writeSource(false);
+        World migratedWorld("Shader source migration", TestRenderResources());
+        EditorSceneDocument migrated(migratedWorld, migratedAssets, content);
+    Check(!migrated.OpenWorld("Surfaces/OldReference.map"), "A retired descriptor was redirected to another program");
+    Check(migrated.OpenWorld("Surfaces/Parameters.map"), migrated.GetLastError());
+    writeSource(true);
+    Check(migrated.Reimport(shader) && viewport.Capture(migratedWorld, {}) != edited, "Reimport did not update a referenced HLSL program");
+    writeSource(false);
     }
 
-    const std::string transientShader = "Surfaces/Transient.shader";
+    const std::string transientShader = "Surfaces/Transient.hlsl";
     const std::string modelTexture = "Surfaces/TransientModel.png";
     const std::string sceneTexture = "Surfaces/TransientOverride.png";
-    WriteJson(content / transientShader, {{"version", 2}, {"program", "lit"}});
+    std::ofstream(content / transientShader) << "Texture2D Mask; float4 PSMain(VertexOutput input) : SV_Target { return Mask.Sample(linearWrap, input.uv); }";
     std::error_code copyError;
     Check(fs::copy_file(content / "Surfaces/Sphere.png", content / modelTexture, copyError) &&
           fs::copy_file(content / "Surfaces/Sphere.png", content / sceneTexture, copyError), copyError.message());
@@ -451,32 +518,39 @@ static void CheckShaderParameterEditing(EditorSceneDocument& document, World& wo
     for (Json& material : temporaryMesh["materials"])
     {
         Json& extras = material["extras"];
-        extras["mikuShader"] = "../Surfaces/Transient.shader";
+        extras["mikuShader"] = "../Surfaces/Transient.hlsl";
         extras["mikuSurface"]["parameters"]["Mask"] = "../Surfaces/TransientModel.png";
     }
     WriteJson(content / transientModel, temporaryMesh);
-    Json failedScene = ReadJson(content / "Surfaces/Parameters.scene");
-    for (Json& entity : failedScene["entities"])
+    Json failedScene = ReadJson(content / "Surfaces/Parameters.map");
+    for (Json& actor : failedScene["persistentLevel"]["actors"])
     {
-        if (!entity.contains("meshRenderer")) { continue; }
-        Json& mesh = entity["meshRenderer"];
+        Json& entity = actor["components"];
+        if (!entity.contains("staticMesh")) { continue; }
+        Json& mesh = entity["staticMesh"];
         mesh["asset"] = transientModel;
         mesh["sectionIndex"] = 700;
-        mesh["shaderParameters"]["Mask"] = sceneTexture;
-        mesh["materialOverrides"]["Body"]["textures"]["baseColor"] = sceneTexture;
+        mesh["slotOverrides"]["Body"]["shaderParameters"]["Mask"] = sceneTexture;
+        mesh["slotOverrides"]["Body"]["baseColorTexture"] = sceneTexture;
         break;
     }
-    WriteJson(content / "Surfaces/BadParameters.scene", failedScene);
-    Check(!reopened.OpenWorld("Surfaces/BadParameters.scene") &&
-          !restored.FindMeshAsset(transientModel) && !restored.HasShaderAsset(transientShader) &&
-          !restored.HasShaderTexture(modelTexture) && !restored.HasShaderTexture(sceneTexture) &&
-          !restored.HasModelTexture(sceneTexture) &&
-          restored.HasShaderTexture("Surfaces/Sphere.png") && viewport.Capture(restored, {}) == edited,
+    WriteJson(content / "Surfaces/BadParameters.map", failedScene);
+    Check(!reopened.OpenWorld("Surfaces/BadParameters.map") &&
+          !restored.FindMeshAsset(transientModel) && !restored.GetAssets().HasShaderAsset(transientShader) &&
+          !restored.GetAssets().HasShaderTexture(modelTexture) && !restored.GetAssets().HasShaderTexture(sceneTexture) &&
+          !restored.GetAssets().HasModelTexture(sceneTexture) &&
+          restored.GetAssets().HasShaderTexture("Surfaces/Sphere.png") && viewport.Capture(restored, {}) == edited,
           "A failed open leaked newly registered resources or changed the original scene");
 
     std::ofstream(content / shader) << "float Progress;\nfloat4 PSMain(VertexOutput input) : SV_Target { return MissingSymbol(); }";
     Check(!document.Reimport(shader) && !document.GetLastError().empty() && viewport.Capture(world, {}) == edited,
           "A failed HLSL reimport changed the working program or its parameter layout");
+    std::ofstream(content / shader) << "TextureCube Mask;\nfloat4 PSMain(VertexOutput input) : SV_Target "
+        "{ return Mask.Sample(linearWrap, float3(input.uv, 1)); }";
+    Check(!document.Reimport(shader) && document.GetLastError().find("Mask") != std::string::npos &&
+          viewport.Capture(world, {}) == edited, "Dimension-changing reimport replaced a bound 2D mask");
+    std::ofstream(content / shader) << "// @domain PostProcess\nfloat4 PSMain(VertexOutput input) : SV_Target { return 1; }";
+    Check(!document.Reimport(shader) && viewport.Capture(world, {}) == edited, "Post-process shader replaced a surface on reload");
     std::ofstream(content / "Surfaces/ForeignBinding.hlsli") << "Texture2D ForeignTexture;\n";
     std::ofstream(content / shader) << "#include \"ForeignBinding.hlsli\"\n"
         "float4 PSMain(VertexOutput input) : SV_Target { return ForeignTexture.Sample(linearWrap, input.uv); }\n";
@@ -485,7 +559,7 @@ static void CheckShaderParameterEditing(EditorSceneDocument& document, World& wo
           "A resource present only in compiled HLSL must produce a named reflection error and keep the previous program");
     writeSource(true);
     Check(document.Reimport(shader), document.GetLastError());
-    const ShaderParameterLayout* layout = world.GetShaderParameterLayout(shader);
+    const ShaderParameterLayout* layout = world.GetAssets().GetShaderLayout(shader);
     const std::array<size_t,2> glowDiff = CountPixelChanges(edited, viewport.Capture(world,{}));
     Check(layout && layout->Find("GlowStrength") && glowDiff[0] > 512 && glowDiff[1] > 512,
           "Adding a shader parameter failed to update the inspector layout and GPU output");
@@ -494,6 +568,8 @@ static void CheckShaderParameterEditing(EditorSceneDocument& document, World& wo
 static void CheckSlotTextureEditing(EditorSceneDocument& document, World& world, RenderFixture& viewport,
                                     SceneEntity left, SceneEntity right, const fs::path& content)
 {
+    const auto leftSlots = world.GetEntityRegistry().GetMesh(left)->slotOverrides;
+    const auto rightSlots = world.GetEntityRegistry().GetMesh(right)->slotOverrides;
     const std::string image = "Surfaces/SlotBase.png";
     WriteColorStrip(content / image, {{{185,40,75,255}, {185,40,75,255}}});
     const std::vector<uint8> original = viewport.Capture(world, {});
@@ -501,21 +577,22 @@ static void CheckSlotTextureEditing(EditorSceneDocument& document, World& world,
     EditorSceneHistory history;
     Check(history.Reset(world.GetEntityRegistry(), selection, true), "Cannot initialize texture history");
     bool changed = false;
-    Check(document.SetMaterialSlotTexture(selection, "Body", MeshTextureChannel::BaseColor, image, changed) && changed,
+    Check(document.SetBaseColorTexture(selection, "Body", image, changed) && changed,
           "Could not set slot base color: " + document.GetLastError());
-    Check(document.SetMaterialSlotTexture(selection, "Body", MeshTextureChannel::BaseColor, image, changed) && !changed,
+    Check(document.SetBaseColorTexture(selection, "Body", image, changed) && !changed,
           "Reassigning the same slot texture produced a redundant edit");
     const std::vector<uint8> colored = viewport.Capture(world, {});
     const std::array<size_t, 2> diff = CountPixelChanges(original, colored);
     Check(diff[0] > 512 && diff[1] == 0, "Changing one slot's base color affected the wrong pixels");
-    Check(!document.SetMaterialSlotTexture({left, NullSceneEntity}, "Body", MeshTextureChannel::BaseColor, std::nullopt, changed) &&
+    Check(!document.SetBaseColorTexture({left, NullSceneEntity}, "Body", std::nullopt, changed) &&
           !changed && viewport.Capture(world, {}) == colored, "Partial selection changed a valid mesh before failing");
-    Check(!document.SetMaterialSlotTexture(selection, "Body", MeshTextureChannel::BaseColor, "Surfaces/Missing.png", changed) &&
+    Check(!document.SetBaseColorTexture(selection, "Body", "Surfaces/Missing.png", changed) &&
           !changed && viewport.Capture(world, {}) == colored, "A missing replacement changed a working texture");
-    Check(document.SetMaterialSlotTexture(selection, "Body", MeshTextureChannel::ToonRamp, "Surfaces/Flipped.png", changed) &&
-          changed, document.GetLastError());
-    Check(document.SetMaterialSlotTexture(selection, "Body", MeshTextureChannel::SphereMap, std::string{}, changed) &&
-          changed, document.GetLastError());
+    const auto toon = world.GetEntityRegistry().GetMesh(left)->slotOverrides.at("Body").shaderAsset;
+    Check(document.SetShaderParameter(selection, "Body", toon, "ToonRamp",
+          ShaderParameterValue{ShaderParameterType::Texture2D, {}, "Surfaces/Flipped.png"}, changed) && changed, document.GetLastError());
+    Check(document.SetShaderParameter(selection, "Body", toon, "SphereMode",
+          ShaderParameterValue{ShaderParameterType::Float, {0.f}}, changed) && changed, document.GetLastError());
     const std::vector<uint8> edited = viewport.Capture(world, {});
     history.NotifyEdit();
     Check(history.Commit(world.GetEntityRegistry(), selection) &&
@@ -523,65 +600,49 @@ static void CheckSlotTextureEditing(EditorSceneDocument& document, World& world,
           history.Redo(world, selection) && viewport.Capture(world, {}) == edited,
           "Undo or redo lost a model texture binding");
     WriteColorStrip(content / image, {{{15,15,15,255}, {15,15,15,255}}});
-    Check(document.ReimportTexture(content / image), document.GetLastError());
+    Check(document.ReimportResource(content / image), document.GetLastError());
     const std::vector<uint8> reimported = viewport.Capture(world, {});
     const std::array<size_t, 2> reimportDiff = CountPixelChanges(edited, reimported);
     Check(reimportDiff[0] > 512 && reimportDiff[1] == 0, "Reloaded texture did not reach the assigned material slot");
-    Check(document.SaveAs("Surfaces/SlotTextures.scene"), document.GetLastError());
+    Check(document.SaveAs("Surfaces/SlotTextures.map"), document.GetLastError());
     RuntimeAssetDatabase freshAssets;
-    World restored("Restored texture overrides");
-    EditorSceneDocument reopened(restored, freshAssets, content, {});
-    Check(reopened.OpenWorld("Surfaces/SlotTextures.scene") && viewport.Capture(restored, {}) == reimported,
+    World restored("Restored texture overrides", TestRenderResources());
+    EditorSceneDocument reopened(restored, freshAssets, content);
+    Check(reopened.OpenWorld("Surfaces/SlotTextures.map") && viewport.Capture(restored, {}) == reimported,
           "A saved slot texture changed after reopening: " + reopened.GetLastError());
-    for (MeshTextureChannel channel : {MeshTextureChannel::BaseColor, MeshTextureChannel::ToonRamp, MeshTextureChannel::SphereMap})
-    {
-        Check(document.SetMaterialSlotTexture(selection, "Body", channel, std::nullopt, changed) && changed,
-              document.GetLastError());
-    }
-    Check(world.GetEntityRegistry().GetMesh(left)->materialOverrides.empty() && viewport.Capture(world, {}) == original &&
-          world.GetEntityRegistry().GetMesh(right)->materialOverrides.empty(),
-          "Resetting the last channel did not restore the model and remove the empty override");
+    Check(document.SetBaseColorTexture(selection, "Body", std::nullopt, changed) && changed, document.GetLastError());
+    for (const char* name : {"ToonRamp", "SphereMode"})
+    { Check(document.SetShaderParameter(selection, "Body", toon, name, std::nullopt, changed) && changed, document.GetLastError()); }
+    Check(world.GetEntityRegistry().GetMesh(left)->slotOverrides == leftSlots && viewport.Capture(world, {}) == original &&
+          world.GetEntityRegistry().GetMesh(right)->slotOverrides == rightSlots,
+          "Resetting the last channel did not restore the original slot bindings");
 }
 
 static void CheckShaderPixels(const fs::path& shaders, const fs::path& output, RenderFixture& viewport)
 {
     const fs::path source = output / "ShaderProject", relocated = output / "RelocatedShaderProject";
     const fs::path content = source / "Content", surfaces = content / "Surfaces";
-    const fs::path scene = "Surfaces/Overrides.scene";
+    const fs::path scene = "Surfaces/Overrides.map";
     std::error_code ec;
     Check(!Exists(source) && !Exists(relocated) && fs::create_directories(surfaces, ec),
           "Cannot create shader test project");
     WriteJson(source / "PixelTests.project", {{"version", 1},
                                                   {"name", "Shader pixel tests"},
                                                   {"contentDirectory", "Content"},
-                                                  {"startupScene", scene.generic_u8string()}});
+                                                  {"editorStartupMap", scene.generic_u8string()}});
     std::string startupError;
-    Check(SaveSceneWorld(content / scene, EntityRegistry{}, {}, &startupError), startupError);
+    Check(SaveMap(content / scene, EntityRegistry{}, &startupError), startupError);
     const std::string model = CreateTestMesh(content);
-    const fs::path lit = "Surfaces/Lit.shader", toon = "Surfaces/Toon.shader", unlit = "Surfaces/Unlit.shader";
-    const fs::path ramp = "Surfaces/Ramp.shader", flipped = "Surfaces/Flipped.shader",
-                   custom = "Surfaces/Custom.shader";
-    WriteJson(content / lit, {{"version", 2}, {"program", "lit"}});
-    WriteJson(content / toon, {{"version", 2}, {"program", "toon"}});
-    WriteJson(content / unlit, {{"version", 2}, {"program", "unlit"}});
+    const fs::path lit = "Surfaces/Lit.hlsl", toon = "Surfaces/Toon.hlsl", unlit = "Surfaces/Unlit.hlsl";
+    const fs::path ramp = "Ramp", flipped = "Flipped", custom = "Surfaces/Custom.hlsl";
+    const auto templates = fs::absolute(shaders).parent_path().parent_path() / "Source/MikuEditor/Content/Shaders/Surfaces";
+    for (const auto& file : {lit, toon, unlit, custom})
+    { Check(fs::copy_file(templates / (file == custom ? unlit : file).filename(), content / file, ec), "Cannot copy HLSL fixture: " + templates.u8string()); }
     const std::array<uint8, 4> top{245, 180, 85, 255}, bottom{24, 52, 200, 255}, reflection{105, 82, 126, 255};
     WriteColorStrip(surfaces / "Ramp.png", {top, bottom});
     WriteColorStrip(surfaces / "Flipped.png", {bottom, top});
     WriteColorStrip(surfaces / "Sphere.png", {reflection, reflection});
-    const fs::path sphereAdd = "Surfaces/SphereAdd.shader", sphereMultiply = "Surfaces/SphereMultiply.shader";
-    for (const fs::path& key : {sphereAdd, sphereMultiply})
-    {
-        WriteJson(content / key, {{"version", 1},
-                                  {"program", "toon"},
-                                  {"rampTexture", "Surfaces/Ramp.png"},
-                                  {"sphereTexture", "Surfaces/Sphere.png"},
-                                  {"sphereMode", key == sphereAdd ? "add" : "multiply"}});
-    }
-    WriteJson(content / ramp, {{"version", 1}, {"program", "toon"}, {"rampTexture", "Surfaces/Ramp.png"}});
-    WriteJson(content / flipped, {{"version", 1}, {"program", "toon"}, {"rampTexture", "Surfaces/Flipped.png"}});
-    Check(fs::copy_file(shaders / "UnlitPS.dxil", surfaces / "Custom.dxil", ec),
-          "Missing compiled UnlitPS.dxil: " + ec.message());
-    WriteJson(content / custom, {{"version", 2}, {"pixelShader", "Surfaces/Custom.dxil"}});
+    const fs::path sphereAdd = "SphereAdd", sphereMultiply = "SphereMultiply";
     WriteJson(surfaces / "Broken.shader", {{"version", 1}, {"pixelShader", "Surfaces/Invalid.dxil"}});
     {
         std::ofstream bytes(surfaces / "Invalid.dxil", std::ios::binary);
@@ -592,10 +653,10 @@ static void CheckShaderPixels(const fs::path& shaders, const fs::path& output, R
     std::vector<uint8> saved;
     {
         RuntimeAssetDatabase database;
-        World world("Shader pixel comparison");
+        World world("Shader pixel comparison", TestRenderResources());
         std::string legacyError;
-        Check(world.RegisterShaderAsset(content, "Surfaces/Lit.mikushader", &legacyError), "A legacy shader reference could not resolve the migrated file: " + legacyError);
-        EditorSceneDocument document(world, database, content, {});
+        Check(!world.GetAssets().RegisterShaderAsset(content, "Surfaces/Lit.mikushader", &legacyError), "A removed shader extension was accepted");
+        EditorSceneDocument document(world, database, content);
         const SceneEntity left = document.AddModel(model, {-0.70f, 0, 0});
         const SceneEntity right = document.AddModel(model, {0.70f, 0, 0});
         Check(left != NullSceneEntity && right != NullSceneEntity, document.GetLastError());
@@ -609,23 +670,48 @@ static void CheckShaderPixels(const fs::path& shaders, const fs::path& output, R
         Check(viewport.camera.FrameBounds({-1.5f, -0.8f, -0.1f}, {1.5f, 0.8f, 0.1f}, RenderFixture::Width,
                                           RenderFixture::Height),
               "Cannot frame shader test instances");
+        // SceneResolve draws a full-screen triangle even when all mesh instances are hidden.
+        constexpr uint64 resolveDraws = 1;
+        light.castsShadow = true;
+        viewport.Capture(world, {});
+        Check(viewport.LastFrameDrawCalls() == resolveDraws + 8, "Expected one shadow draw per opaque section");
+        light.castsShadow = false;
         const std::vector<uint8> inherited = viewport.Capture(world, {});
-        Check(viewport.LastFrameDrawCalls() == 4, "Expected two draw calls per two-section mesh instance");
+        Check(viewport.LastFrameDrawCalls() == resolveDraws + 4, "Expected two draws per mesh plus the scene resolve");
         registry.TryGet<VisibilityComponent>(right)->visible = false;
         const std::array<size_t, 2> visibleRight = CountPixelChanges(inherited, viewport.Capture(world, {}));
-        Check(viewport.LastFrameDrawCalls() == 2, "Hidden geometry or the previous frame contributed to draw calls");
+        Check(viewport.LastFrameDrawCalls() == resolveDraws + 2, "Hidden geometry or the previous frame contributed to draw calls");
         registry.TryGet<VisibilityComponent>(left)->visible = false;
         viewport.Capture(world, {});
-        Check(viewport.LastFrameDrawCalls() == 0, "Clear, copy or readback counted as a draw");
-        std::cout << "Draw calls per frame: 4 with both meshes, 2 with one mesh, 0 with both hidden.\n";
+        Check(viewport.LastFrameDrawCalls() == resolveDraws, "Only the scene resolve should draw when both meshes are hidden");
+        std::cout << "Verified two draws per visible mesh and one scene resolve per frame.\n";
         registry.TryGet<VisibilityComponent>(left)->visible = true;
         registry.TryGet<VisibilityComponent>(right)->visible = true;
         Check(visibleRight[0] == 0 && visibleRight[1] > 1024, "The comparison instance did not render in the right half");
-        const auto apply = [&](const fs::path& key)
+        const auto apply = [&](const fs::path& key, SceneEntity target = NullSceneEntity)
         {
-            bool changed = false;
-            Check(document.AssignShader(key, {left}, &changed) && changed,
-                  "Could not switch left shader: " + document.GetLastError());
+            if (target == NullSceneEntity) { target = left; }
+            const bool sphere = key == sphereAdd || key == sphereMultiply;
+            const bool useRamp = sphere || key == ramp || key == flipped;
+            const auto program = useRamp ? toon : key;
+            Check(document.AssignShaderToAllSlots(program, {target}), "Cannot assign HLSL: " + document.GetLastError());
+            auto& slots = registry.GetMesh(target)->slotOverrides;
+            for (auto& entry : slots) { entry.second.shaderParameters.clear(); }
+            if (!useRamp) { return; }
+            const auto set = [&](const char* name, ShaderParameterValue value) {
+                bool edited = false;
+                for (const auto& entry : slots)
+                {
+                    Check(document.SetShaderParameter({target}, entry.first, toon.generic_u8string(), name, value, edited), document.GetLastError());
+                }
+            };
+            set("UseRamp", {ShaderParameterType::Float, {1.f}});
+            set("ToonRamp", {ShaderParameterType::Texture2D, {}, key == flipped ? "Surfaces/Flipped.png" : "Surfaces/Ramp.png"});
+            if (sphere)
+            {
+                set("SphereMap", {ShaderParameterType::Texture2D, {}, "Surfaces/Sphere.png"});
+                set("SphereMode", {ShaderParameterType::Float, {key == sphereAdd ? 2.f : 1.f}});
+            }
         };
         const std::array<fs::path, 4> modes{lit, toon, unlit, ramp};
         std::array<std::vector<uint8>, 4> frames;
@@ -652,17 +738,13 @@ static void CheckShaderPixels(const fs::path& shaders, const fs::path& output, R
         apply(sphereAdd);
         const std::vector<uint8> sphereAdded = viewport.Capture(world, output / "shader-sphere-add.png");
         {
-            // Open a saved v1 preset assignment after only its preferred .shader sibling ships.
-            const fs::path oldScene = surfaces / "legacy-preset.scene";
-            StaticMeshComponent& leftMesh = *registry.TryGet<StaticMeshComponent>(left);
-            leftMesh.shaderAsset = "Surfaces/SphereAdd.mikushader";
-            Check(SaveSceneWorld(oldScene, registry, {}, &legacyError), legacyError);
-            leftMesh.shaderAsset = sphereAdd.generic_u8string();
-            RuntimeAssetDatabase coldAssets;
-            World reopened("Migrated preset");
-            EditorSceneDocument reopenedDocument(reopened, coldAssets, content, {});
-            Check(reopenedDocument.OpenWorld(oldScene) && viewport.Capture(reopened, {}) == sphereAdded,
-                  "Opening a .mikushader assignment lost the migrated preset's ramp or sphere map: " + reopenedDocument.GetLastError());
+        const fs::path savedInstance = surfaces / "SavedMaterial.map";
+        Check(SaveMap(savedInstance, registry, &legacyError), legacyError);
+        RuntimeAssetDatabase coldAssets;
+        World reopened("Saved instance", TestRenderResources());
+        EditorSceneDocument reopenedDocument(reopened, coldAssets, content);
+        Check(reopenedDocument.OpenWorld(savedInstance) && viewport.Capture(reopened, {}) == sphereAdded,
+              "Reopening a material lost its parameters: " + reopenedDocument.GetLastError());
         }
         apply(sphereMultiply);
         const std::vector<uint8> sphereMultiplied = viewport.Capture(world, output / "shader-sphere-multiply.png");
@@ -680,14 +762,15 @@ static void CheckShaderPixels(const fs::path& shaders, const fs::path& output, R
         }
         Check(correctBlend, "Sphere-map multiply brightened a color channel or sphere-map add darkened one");
         apply(custom);
+        const auto customSlots = registry.GetMesh(left)->slotOverrides;
         const std::vector<uint8> customPixels = viewport.Capture(world, output / "shader-custom.png");
-        Check(customPixels == frames[2], "The custom UnlitPS.dxil produced pixels different from built-in Unlit");
+        Check(customPixels == frames[2], "The copied Unlit HLSL produced pixels different from built-in Unlit");
         for (const fs::path& invalid : std::array<fs::path, 3>{
                  surfaces / "Broken.shader", surfaces / "Escape.shader", source / "Outside.shader"})
         {
             bool changed = true;
-            Check(!document.AssignShader(invalid, {left}, &changed) && !changed && !document.GetLastError().empty() &&
-                      registry.TryGet<StaticMeshComponent>(left)->shaderAsset == custom.generic_u8string() &&
+            Check(!document.AssignShaderToAllSlots(invalid, {left}, &changed) && !changed && !document.GetLastError().empty() &&
+                      registry.GetMesh(left)->slotOverrides == customSlots &&
                       viewport.Capture(world, {}) == customPixels,
                   "Invalid shader changed the visible instance: " + invalid.u8string());
         }
@@ -695,29 +778,29 @@ static void CheckShaderPixels(const fs::path& shaders, const fs::path& output, R
         Check(viewport.Capture(world, output / "shader-cleared.png") == inherited,
               "Clearing the override did not restore the entire frame");
         apply(sphereAdd);
-        Check(document.AssignShader(custom, {right}), document.GetLastError());
+        Check(document.AssignShaderToAllSlots(custom, {right}), document.GetLastError());
         const std::vector<uint8> secondCustom = viewport.Capture(world, {});
         const std::array<size_t, 2> assignedRight = CountPixelChanges(secondCustom, sphereAdded);
         Check(assignedRight[0] == 0 && assignedRight[1] > 1024,
               "Applying the custom shader to the second instance changed the first");
 
-        Check(document.AssignShader(sphereMultiply, {right}), document.GetLastError());
+        apply(sphereMultiply, right);
         const std::vector<uint8> legacy = viewport.Capture(world, {});
         for (SceneEntity entity : {left, right})
         {
             Json asset = ReadJson(content / model);
-            Json surface = {{"rampTexture", "../Surfaces/Ramp.png"}, {"sphereTexture", "../Surfaces/Sphere.png"},
-                            {"sphereMode", entity == left ? "add" : "multiply"}};
+            Json surface = {{"parameters", {{"ToonRamp", "../Surfaces/Ramp.png"}, {"UseRamp", 1},
+                {"SphereMap", "../Surfaces/Sphere.png"}, {"SphereMode", entity == left ? 2 : 1}}}};
             for (Json& slot : asset["materials"]) { slot["extras"]["mikuSurface"] = surface; }
             asset["materials"][0]["name"] = "Body";
             const fs::path path = fs::path(model).parent_path() / (entity == left ? "Add.gltf" : "Multiply.gltf");
             WriteJson(content / path, asset);
             Check(document.AssignModel(path, {entity}), document.GetLastError());
         }
-        Check(document.AssignShader(toon, {left, right}) && viewport.Capture(world, {}) == legacy,
+        Check(document.AssignShaderToAllSlots(toon, {left, right}) && viewport.Capture(world, {}) == legacy,
               "One shared shader did not reproduce the two model-owned texture bindings");
         CheckSlotTextureEditing(document, world, viewport, left, right, content);
-        Check(document.AssignMaterialSlotShader(custom, {right}, "Body"), document.GetLastError());
+        Check(document.AssignSlotShader(custom, {right}, "Body"), document.GetLastError());
         saved = viewport.Capture(world, output / "shader-saved.png");
         const std::array<size_t, 2> slotChange = CountPixelChanges(legacy, saved);
         Check(slotChange[0] == 0 && slotChange[1] > 512, "A named slot override changed the wrong instance");
@@ -728,9 +811,9 @@ static void CheckShaderPixels(const fs::path& shaders, const fs::path& output, R
     Check(!ec, "Could not relocate the shader project: " + ec.message());
     const ProjectDescriptor project = LoadProject(relocated / "PixelTests.project");
     RuntimeAssetDatabase database;
-    World fresh("Relocated shader project");
-    EditorSceneDocument reopened(fresh, database, project.contentDirectory, {});
-    Check(reopened.OpenWorld(project.startupScene), reopened.GetLastError());
+    World fresh("Relocated shader project", TestRenderResources());
+    EditorSceneDocument reopened(fresh, database, project.contentDirectory);
+    Check(reopened.OpenWorld(project.editorStartupMap), reopened.GetLastError());
     Check(viewport.Capture(fresh, output / "shader-relocated.png") == saved,
           "Reopening the relocated project changed the ramp or custom pixel shader");
     std::cout << "Relocated shader project matched " << saved.size() << " RGBA bytes.\n";
@@ -792,9 +875,9 @@ static void CheckSkeletalMotion(EditorSceneDocument& document, World& world, Run
     Check(world.GetAnimationTime(entity) == 1.f && !world.IsAnimationPlaying(entity), "Non-looping playback did not stop at the last key");
     world.GetEntityRegistry().DestroyEntity(copy);
     world.SetAnimationTime(entity, .5f);
-    Check(document.SaveAs("RoundtripAnimation.scene"), document.GetLastError());
-    World reopenedWorld("Reopened animation");
-    EditorSceneDocument reopened(reopenedWorld, database, document.GetContentRoot(), {});
+    Check(document.SaveAs("RoundtripAnimation.map"), document.GetLastError());
+    World reopenedWorld("Reopened animation", TestRenderResources());
+    EditorSceneDocument reopened(reopenedWorld, database, document.GetContentRoot());
     Check(reopened.OpenWorld(document.GetPath()), reopened.GetLastError());
     SceneEntity animated = NullSceneEntity;
     for (SceneEntity candidate : reopenedWorld.GetEntityRegistry().GetEntities())
@@ -813,7 +896,7 @@ static void CheckSkeletalMotion(EditorSceneDocument& document, World& world, Run
           ReadJson(clipFile) == savedClip && viewport.Capture(reopenedWorld, {}) == middle,
           "Failed animation save changed the existing clip on disk or its live pose");
     const std::string& targetKey = reopenedWorld.GetEntityRegistry().GetMesh(animated)->asset;
-    const fs::path meshPath = targetKey.empty() ? reopened.GetPrimaryMesh() : document.GetContentRoot() / fs::u8path(targetKey);
+    const fs::path meshPath = document.GetContentRoot() / fs::u8path(targetKey);
     Check(!reopened.SaveBakedMotion(clipFile, meshPath, invalid, {}) && ReadJson(clipFile) == savedClip &&
           viewport.Capture(reopenedWorld, {}) == middle, "Incompatible reimport replaced the working motion");
     AnimationClip edited = source;
@@ -880,11 +963,11 @@ static void CheckSkeletonAssignment(const fs::path& model, const fs::path& conte
 
 static void CheckSkeletalEditing(const ProjectDescriptor& project, const fs::path& output, RenderFixture& viewport)
 {
-    if (!EditorSceneDocument::IsWorldFile(project.startupScene)) { return; }
+    if (!EditorSceneDocument::IsWorldFile(project.editorStartupMap)) { return; }
     RuntimeAssetDatabase assets;
-    World world("Skeletal editing");
-    EditorSceneDocument document(world, assets, project.contentDirectory, {});
-    Check(document.OpenWorld(project.startupScene), document.GetLastError());
+    World world("Skeletal editing", TestRenderResources());
+    EditorSceneDocument document(world, assets, project.contentDirectory);
+    Check(document.OpenWorld(project.editorStartupMap), document.GetLastError());
     EntityRegistry& registry = world.GetEntityRegistry();
     SceneEntity entity = NullSceneEntity;
     for (SceneEntity candidate : registry.GetEntities())
@@ -897,16 +980,16 @@ static void CheckSkeletalEditing(const ProjectDescriptor& project, const fs::pat
     const SceneAsset* source = assets.ImportAsset(project.contentDirectory / fs::u8path(assetKey));
     Check(source && source->skeleton && !source->skinWeights.empty(), "Expected imported bone weights");
     const MeshAssetInfo* info = world.FindMeshAsset(assetKey);
-    Check(info && !info->materialSlots.empty() && info->boneNames.size() == source->skeleton->bones.size(),
+    Check(info && !info->slots.empty() && info->boneNames.size() == source->skeleton->bones.size(),
           "Mesh metadata differs from the source skeleton");
-    Check(info->slotTextures.size() == info->materialSlots.size() && info->sectionMaterialSlots.size() == source->sections.size(),
+    Check(info->sectionSlots.size() == source->sections.size(),
           "Imported texture metadata did not cover all material slots");
     for (std::size_t i = 0; i < source->sections.size(); ++i)
     {
-        const SceneMaterial& material = source->materials[source->sections[i].material];
-        const MeshSlotTextures& textures = info->slotTextures.at(info->sectionMaterialSlots[i]);
+        const MeshSlot& material = source->slots[source->sections[i].slotIndex];
+        const auto& textures = info->slots.at(info->sectionSlots[i]);
         Check(textures.baseColor == material.baseColor && textures.embeddedBaseColor == material.embeddedBaseColor &&
-              textures.ramp == material.rampTexture && textures.sphere == material.sphereTexture && textures.sphereMode == material.sphereMode,
+              textures.shaderParameters == material.shaderParameters,
               "The inspector would show another material's textures for " + material.name);
     }
     glm::vec3 low, high;
@@ -929,17 +1012,17 @@ static void CheckSkeletalEditing(const ProjectDescriptor& project, const fs::pat
     const std::vector<uint8> posed = viewport.Capture(world, output / "skeletal-posed.png");
     Check(posed != bind && history.Undo(world, selected) && viewport.Capture(world, {}) == bind &&
           history.Redo(world, selected) && viewport.Capture(world, {}) == posed, "Pose, undo or redo changed incorrect pixels");
-    Check(document.SaveAs("RoundtripPose.scene"), document.GetLastError());
-    World reopenedWorld("Reopened pose");
-    EditorSceneDocument reopened(reopenedWorld, assets, project.contentDirectory, {});
+    Check(document.SaveAs("RoundtripPose.map"), document.GetLastError());
+    World reopenedWorld("Reopened pose", TestRenderResources());
+    EditorSceneDocument reopened(reopenedWorld, assets, project.contentDirectory);
     Check(reopened.OpenWorld(document.GetPath()) && viewport.Capture(reopenedWorld, {}) == posed, "Saved pose changed on reopen");
     const SceneEntity another = document.AddModel(fs::u8path(assetKey), {4,0,0});
     Check(another != NullSceneEntity && registry.TryGet<SkeletalMeshComponent>(another) &&
           registry.TryGet<SkeletalMeshComponent>(another)->boneRotations.empty(), "A new copy inherited another instance's pose");
-    Check(!document.AssignMaterialSlotShader({}, {entity}, "__absent_material_slot__"), "Unknown slot was accepted");
+    Check(!document.AssignSlotShader({}, {entity}, "__absent_material_slot__"), "Unknown slot was accepted");
     CheckSkeletalMotion(document, world, assets, entity, bone, output, viewport);
     std::cout << "Verified one skinned instance with " << info->boneNames.size() << " bones, "
-              << info->materialSlots.size() << " material slots, pose undo/redo and exact rendered save/reopen.\n";
+              << info->slots.size() << " material slots, pose undo/redo and exact rendered save/reopen.\n";
 }
 
 static void CheckMultiAssetWorld(const ProjectDescriptor& project, const fs::path& file, const fs::path& output, RenderFixture& viewport)
@@ -948,9 +1031,9 @@ static void CheckMultiAssetWorld(const ProjectDescriptor& project, const fs::pat
     size_t entityCount = 0;
     std::vector<std::string> originalKeys;
     {
-        World world("Multi-asset world");
+        World world("Multi-asset world", TestRenderResources());
         RuntimeAssetDatabase database;
-        EditorSceneDocument document(world, database, project.contentDirectory, {});
+        EditorSceneDocument document(world, database, project.contentDirectory);
         Check(document.OpenWorld(file), document.GetLastError());
         EntityRegistry& registry = world.GetEntityRegistry();
         entityCount = registry.GetEntities().size();
@@ -961,9 +1044,10 @@ static void CheckMultiAssetWorld(const ProjectDescriptor& project, const fs::pat
             const MeshComponent* mesh = registry.GetMesh(entity);
             if (!mesh || !registry.TryGet<VisibilityComponent>(entity)->visible) { continue; }
             glm::vec3 localMin, localMax;
-            Check(!mesh->asset.empty() && world.GetMeshBounds(*mesh, localMin, localMax), "World has a missing visible mesh");
+            Check(!mesh->asset.empty() && world.GetEntityMeshBounds(entity, localMin, localMax), "World has a missing visible mesh");
             groups[mesh->asset].push_back(entity);
-            const glm::mat4 transform = registry.TryGet<TransformComponent>(entity)->LocalToWorld();
+            if (mesh->isSky || !mesh->includeInSceneBounds) { continue; }
+            const glm::mat4 transform = registry.GetWorldTransform(entity);
             for (unsigned i = 0; i < 8; ++i)
             {
                 const glm::vec4 corner(i & 1 ? localMax.x : localMin.x, i & 2 ? localMax.y : localMin.y,
@@ -974,24 +1058,38 @@ static void CheckMultiAssetWorld(const ProjectDescriptor& project, const fs::pat
             }
         }
         Check(groups.size() >= 2, "The optional world must contain at least two distinct visible model assets");
-        Check(viewport.camera.FrameBounds(minimum, maximum, RenderFixture::Width, RenderFixture::Height), "Invalid world bounds");
-        before = viewport.Capture(world, output / "world.png");
+        if (registry.GetActiveCamera() == NullSceneEntity)
+        { Check(viewport.camera.FrameBounds(minimum, maximum, RenderFixture::Width, RenderFixture::Height), "Invalid world bounds"); }
+        before = viewport.CaptureMap(world, output / "world.png");
         for (const std::pair<const std::string, std::vector<SceneEntity>>& group : groups)
         {
             originalKeys.push_back(group.first);
             for (SceneEntity entity : group.second) { registry.TryGet<VisibilityComponent>(entity)->visible = false; }
-            Check(viewport.Capture(world, {}) != before, "World asset contributed no visible pixels: " + group.first);
+            bool contributes = viewport.CaptureMap(world, {}) != before;
+            if (!contributes && std::all_of(group.second.begin(), group.second.end(),
+                [&](SceneEntity entity) { return registry.GetMesh(entity)->isSky; }))
+            {
+                // A studio set may cover the entire sky from the saved camera. Test it against an empty frame.
+                for (const auto& item : groups)
+                { for (SceneEntity entity : item.second) { registry.TryGet<VisibilityComponent>(entity)->visible = false; } }
+                const auto clear = viewport.CaptureMap(world, {});
+                for (SceneEntity entity : group.second) { registry.TryGet<VisibilityComponent>(entity)->visible = true; }
+                contributes = viewport.CaptureMap(world, output / "sky.png") != clear;
+                for (const auto& item : groups)
+                { for (SceneEntity entity : item.second) { registry.TryGet<VisibilityComponent>(entity)->visible = true; } }
+            }
             for (SceneEntity entity : group.second) { registry.TryGet<VisibilityComponent>(entity)->visible = true; }
+            Check(contributes, "World asset contributed no visible pixels: " + group.first);
         }
         Check(document.Save(), document.GetLastError());
     }
-    World reopened("Saved world");
+    World reopened("Saved world", TestRenderResources());
     RuntimeAssetDatabase database;
-    EditorSceneDocument document(reopened, database, project.contentDirectory, {});
+    EditorSceneDocument document(reopened, database, project.contentDirectory);
     Check(document.OpenWorld(file), document.GetLastError());
     Check(reopened.GetEntityRegistry().GetEntities().size() == entityCount, "Saved world changed the entity count");
     for (const std::string& key : originalKeys) { Check(reopened.FindMeshAsset(key), "Saved world lost a model"); }
-    Check(viewport.Capture(reopened, output / "world-reopened.png") == before, "Multi-asset world changed after save and reopen");
+    Check(viewport.CaptureMap(reopened, output / "world-reopened.png") == before, "Multi-asset world changed after save and reopen");
     std::cout << "World save/reopen matched every RGBA byte with " << originalKeys.size()
               << " independently visible assets and " << entityCount << " entities.\n";
 }
@@ -1070,8 +1168,8 @@ static void CheckShaderSourceDependencies(const ProjectDescriptor& project, cons
           !content.Change(ContentChange::Delete, leaf, {}, {}, error), "A referenced HLSL include could be deleted");
     Check(GetAssetFileKind(imported.parent_path() / "Ink.hlsl") != AssetFileKind::Shader,
           "A legacy shader's helper source with a custom entry appeared as a standalone asset");
-    World world("Imported shader");
-    Check(world.RegisterShaderAsset(project.contentDirectory, imported.lexically_relative(project.contentDirectory).generic_u8string(), &error), error);
+    World world("Imported shader", TestRenderResources());
+    Check(world.GetAssets().RegisterShaderAsset(project.contentDirectory, imported.lexically_relative(project.contentDirectory).generic_u8string(), &error), error);
 
     const fs::path singleSource = external / "Surface.hlsl";
     std::ofstream(singleSource) << "float Gain = 1.0;\n#include \"Shared/Common.hlsli\"\n"
@@ -1090,23 +1188,25 @@ static void CheckShaderSourceDependencies(const ProjectDescriptor& project, cons
                              "float4 Multiply(float4 a, float4 b) { return a * b; }\n";
     Check(GetAssetFileKind(helper) != AssetFileKind::Shader, "A comment was mistaken for a shader entry point");
 
-    const fs::path placement = destination / "Placed.scene";
+    const fs::path placement = destination / "Placed.map";
     EntityRegistry saved;
     const SceneEntity mesh = saved.CreateEntity("Single-file shader");
     const std::string sourceKey = imported.lexically_relative(project.contentDirectory).generic_u8string();
-    saved.Add<StaticMeshComponent>(mesh).materialOverrides["Body"].shaderAsset = sourceKey;
-    Check(SaveSceneWorld(placement, saved, {}, &error) && content.Referencers(imported, references, error) &&
+    auto& placed = saved.Add<StaticMeshComponent>(mesh);
+    placed.asset = CreateTestMesh(project.contentDirectory);
+    placed.slotOverrides["Body"].shaderAsset = sourceKey;
+    Check(SaveMap(placement, saved, &error) && content.Referencers(imported, references, error) &&
           references == std::vector<fs::path>{placement}, "Saved scene did not reference its HLSL shader: " + error);
     const fs::path renamed = imported.parent_path() / "Renamed.hlsl";
     Check(content.Change(ContentChange::Move, imported, renamed, {}, error), error);
     const std::string movedKey = renamed.lexically_relative(project.contentDirectory).generic_u8string();
     EntityRegistry loaded;
-    Check(LoadSceneWorld(placement, loaded, MeshComponent::AllSections, &error) && loaded.GetEntities().size() == 1,
+    Check(LoadMap(placement, loaded, &error) && loaded.GetEntities().size() == 1,
           "Renaming the HLSL shader invalidated the referring scene: " + error);
     const MeshComponent* movedMesh = loaded.GetMesh(loaded.GetEntities().front());
-    Check(movedMesh && movedMesh->materialOverrides.count("Body") &&
-          movedMesh->materialOverrides.at("Body").shaderAsset == movedKey &&
-          world.RegisterShaderAsset(project.contentDirectory, movedKey, &error),
+    Check(movedMesh && movedMesh->slotOverrides.count("Body") &&
+          movedMesh->slotOverrides.at("Body").shaderAsset == movedKey &&
+          world.GetAssets().RegisterShaderAsset(project.contentDirectory, movedKey, &error),
           "Renaming the HLSL shader broke its slot reference or relative includes: " + error);
     Check(content.Change(ContentChange::Delete, destination, {}, {}, error), error);
 }
@@ -1146,7 +1246,7 @@ static void CheckCrossProjectAnimationImport(const ProjectDescriptor& destinatio
     fs::create_directories(sourceContent / rigKey.parent_path());
     fs::create_directories(folder);
     WriteJson(sourceRoot / "Source.project", {{"version", 1}, {"name", "Motion source"}, {"contentDirectory", "Game Data"},
-                                              {"startupScene", meshKey.generic_u8string()}});
+                                              {"editorStartupMap", meshKey.generic_u8string()}});
     SkeletonAsset skeleton;
     skeleton.bones.emplace("Wrist", SkeletonAsset::Bone{});
     std::string error;
@@ -1189,15 +1289,15 @@ static void CheckContentManagement(const ProjectDescriptor& project, const fs::p
     fs::create_directory(external, ec);
     Check(!ec, "Cannot create the external import fixture");
     const fs::path source = external / fs::u8path(CreateTestMesh(external));
-    const fs::path sourceShader = source.parent_path() / "Material Toon.shader";
+    const fs::path sourceShader = source.parent_path() / "Material Toon.hlsl";
     WriteColorStrip(source.parent_path() / "Ramp.png", {{{255,255,255,255}, {64,64,64,255}}});
-    WriteJson(sourceShader, {{"version", 2}, {"program", "toon"}});
+    std::ofstream(sourceShader) << "Texture2D ToonRamp; float4 PSMain(VertexOutput input) : SV_Target { return ToonRamp.Sample(linearWrap, input.uv); }";
     WriteColorStrip(source.parent_path() / "Reflection bright.png", {{{160,130,100,255}, {65,45,25,255}}});
     Json authored = ReadJson(source);
     authored["materials"][0]["name"] = "Body";
-    authored["materials"][0]["extras"]["mikuShader"] = "Material%20Toon.shader";
-    authored["materials"][0]["extras"]["mikuSurface"] = {{"rampTexture", "Ramp.png"},
-        {"sphereTexture", "Reflection%20bright.png"}, {"sphereMode", "add"}};
+    authored["materials"][0]["extras"]["mikuShader"] = "Material%20Toon.hlsl";
+    authored["materials"][0]["extras"]["mikuSurface"] = {{"parameters", {{"ToonRamp", "Ramp.png"},
+        {"SphereMap", "Reflection%20bright.png"}, {"SphereMode", 2}}}};
     WriteJson(source, authored);
     ProjectContent content(project.contentDirectory);
     const fs::path destination = project.contentDirectory / "AssetOperations";
@@ -1206,7 +1306,7 @@ static void CheckContentManagement(const ProjectDescriptor& project, const fs::p
     Check(content.Create(destination, true, error) && content.Import(source, destination, imported, error), error);
     CheckBinarySlotReferences(content, authored, source, destination);
     Json escaped = authored;
-    escaped["materials"][0]["extras"]["mikuSurface"]["rampTexture"] = "%2e%2e/Outside.png";
+    escaped["materials"][0]["extras"]["mikuSurface"]["parameters"]["ToonRamp"] = "%2e%2e/Outside.png";
     const fs::path escapedModel = source.parent_path() / "Escape.gltf";
     WriteJson(escapedModel, escaped);
     WriteColorStrip(external / "Outside.png", {{{255,255,255,255}, {0,0,0,255}}});
@@ -1219,35 +1319,35 @@ static void CheckContentManagement(const ProjectDescriptor& project, const fs::p
     const fs::path importedShader = imported.parent_path() / sourceShader.filename();
     const fs::path slotRamp = imported.parent_path() / "Ramp.png";
     const fs::path slotReflection = imported.parent_path() / "Reflection bright.png";
-    Check(content.Dependencies(imported, references, error) && references == std::vector<fs::path>{buffer, importedShader, slotRamp, slotReflection} &&
+    Check(content.Dependencies(imported, references, error) && references == std::vector<fs::path>{buffer, importedShader, slotReflection, slotRamp} &&
           Exists(slotRamp) && Exists(slotReflection), "Model import lost its slot textures");
     Check(content.Dependencies(importedShader, references, error) && references.empty(), "A generic shader acquired model texture dependencies");
     Check(content.Referencers(slotRamp, references, error) && references == std::vector<fs::path>{imported},
           "The slot's ramp does not point back to the owning model");
     Check(!content.Change(ContentChange::Delete, slotReflection, {}, {}, error), "Deleted a used slot reflection");
     Check(content.Change(ContentChange::Move, slotReflection, imported.parent_path() / "New #1.png", {}, error) &&
-          ReadJson(imported)["materials"][0]["extras"]["mikuSurface"]["sphereTexture"] == "New%20%231.png",
+          ReadJson(imported)["materials"][0]["extras"]["mikuSurface"]["parameters"]["SphereMap"] == "New%20%231.png",
           "Renaming a slot texture did not rewrite its encoded glTF URI");
     Check(!content.Change(ContentChange::Delete, importedShader, {}, {}, error), "Deleted a shader declared by glTF material extras");
     Check(content.Referencers(buffer, references, error) && std::find(references.begin(), references.end(), imported) != references.end(),
           "Asset reverse references omitted the model");
     Check(!content.Change(ContentChange::Delete, buffer, {}, {}, error) && Exists(buffer), "Deleted a referenced buffer");
     const fs::path bundle = imported.parent_path(), renamed = destination/"Renamed";
-    const fs::path externalScene = destination / "Placement.scene";
-    const fs::path internalScene = bundle / "Inside.scene";
+    const fs::path externalScene = destination / "Placement.map";
+    const fs::path internalScene = bundle / "Inside.map";
     EntityRegistry fixture;
     const SceneEntity instance = fixture.CreateEntity("Preserved placement");
     StaticMeshComponent& model = fixture.Add<StaticMeshComponent>(instance);
     model.asset = imported.lexically_relative(project.contentDirectory).generic_u8string();
-    const fs::path instanceShader = bundle / "Instance.shader";
+    const fs::path instanceShader = bundle / "Instance.hlsl";
     Check(content.Create(instanceShader, false, error), error);
-    model.materialOverrides["Body"].shaderAsset = instanceShader.lexically_relative(project.contentDirectory).generic_u8string();
+    model.slotOverrides["Body"].shaderAsset = instanceShader.lexically_relative(project.contentDirectory).generic_u8string();
     const fs::path slotTexture = bundle / "Unique slot color.png";
     WriteColorStrip(slotTexture, {{{140,180,200,255}, {140,180,200,255}}});
-    model.materialOverrides["Body"].textures[MeshTextureChannel::BaseColor] =
+    model.slotOverrides["Body"].baseColorTexture =
         slotTexture.lexically_relative(project.contentDirectory).generic_u8string();
-    model.materialOverrides["Body"].textures[MeshTextureChannel::ToonRamp] = "";
-    Check(SaveSceneWorld(externalScene, fixture, {}, &error), error);
+    model.slotOverrides["Body"].shaderParameters["ToonRamp"] = {ShaderParameterType::Texture2D, {}, "white"};
+    Check(SaveMap(externalScene, fixture, &error), error);
     Json originalScene = ReadJson(externalScene);
     originalScene["userData"] = "keep this extension";
     WriteJson(externalScene, originalScene);
@@ -1273,27 +1373,27 @@ static void CheckContentManagement(const ProjectDescriptor& project, const fs::p
     const std::string newKey = renamedFile.lexically_relative(project.contentDirectory).generic_u8string();
     {
         RuntimeAssetDatabase database;
-        World world("Reopen moved model");
-        EditorSceneDocument document(world, database, project.contentDirectory, {});
+        World world("Reopen moved model", TestRenderResources());
+        EditorSceneDocument document(world, database, project.contentDirectory);
         for (const fs::path& scene : {externalScene, renamed / internalScene.filename()})
         {
             Check(ReadJson(scene)["userData"] == "keep this extension", "Move dropped unknown scene metadata");
-            Check(ReadJson(scene)["entities"][0]["meshRenderer"]["materialOverrides"]["Body"]["shaderAsset"] ==
+            Check(ReadJson(scene)["persistentLevel"]["actors"][0]["components"]["staticMesh"]["slotOverrides"]["Body"]["shaderAsset"] ==
                   (renamed / instanceShader.filename()).lexically_relative(project.contentDirectory).generic_u8string(),
                   "Move lost a per-slot shader override");
-            const Json textures = ReadJson(scene)["entities"][0]["meshRenderer"]["materialOverrides"]["Body"]["textures"];
-            Check(textures.at("baseColor") == (renamed / slotTexture.filename()).lexically_relative(project.contentDirectory).generic_u8string() &&
-                  textures.at("toonRamp") == "", "Move lost a per-slot model texture override");
-            Check(document.OpenWorld(scene) && world.FindMeshAsset(newKey) && world.UpdateScene().GetPrimitives().size() == 1,
+    const Json instance = ReadJson(scene)["persistentLevel"]["actors"][0]["components"]["staticMesh"]["slotOverrides"]["Body"];
+    Check(instance.at("baseColorTexture") == (renamed / slotTexture.filename()).lexically_relative(project.contentDirectory).generic_u8string() &&
+          instance.at("shaderParameters").at("ToonRamp") == "white", "Move lost a per-slot model texture override");
+            Check(document.OpenWorld(scene) && world.FindMeshAsset(newKey) && world.SyncScene().GetPrimitives().size() == 1,
                   "A saved scene could not reopen its moved and renamed model");
         }
     }
     const fs::path duplicate = destination/"Duplicate";
     Check(content.Change(ContentChange::Copy, renamed, duplicate, {}, error) && Exists(duplicate/renamedFile.filename()), error);
-    Check(ReadJson(duplicate / internalScene.filename())["entities"][0]["meshRenderer"]["asset"] ==
+    Check(ReadJson(duplicate / internalScene.filename())["persistentLevel"]["actors"][0]["components"]["staticMesh"]["asset"] ==
           (duplicate / renamedFile.filename()).lexically_relative(project.contentDirectory).generic_u8string(),
           "Copied scene still points into the original model package");
-    Check(ReadJson(duplicate / internalScene.filename())["entities"][0]["meshRenderer"]["materialOverrides"]["Body"]["textures"]["baseColor"] ==
+    Check(ReadJson(duplicate / internalScene.filename())["persistentLevel"]["actors"][0]["components"]["staticMesh"]["slotOverrides"]["Body"]["baseColorTexture"] ==
           (duplicate / slotTexture.filename()).lexically_relative(project.contentDirectory).generic_u8string(),
           "Copied scene still points at the original slot texture");
     Check(content.Change(ContentChange::Delete, duplicate, {}, {}, error) && !Exists(duplicate), error);
@@ -1307,12 +1407,12 @@ static void CheckShaderDocuments(const ProjectDescriptor& project)
 {
     const fs::path root = project.contentDirectory;
     const fs::path folder = root / "ShaderReferences";
-    const fs::path scene = root / "ShaderPlacement.scene";
-    const fs::path shader = folder / "Surface.shader";
-    const fs::path custom = folder / "Custom.shader";
+    const fs::path scene = root / "ShaderPlacement.map";
+    const fs::path shader = folder / "Surface.hlsl";
+    const fs::path custom = folder / "Custom.hlsl";
     const fs::path ramp = folder / "Ramp.png";
     const fs::path sphere = folder / "Highlight.png";
-    const fs::path program = folder / "Example.dxil";
+    const fs::path program = folder / "Grade.hlsli";
     const std::string shaderKey = shader.lexically_relative(root).generic_u8string();
     ProjectContent content(root);
     std::string error;
@@ -1323,31 +1423,48 @@ static void CheckShaderDocuments(const ProjectDescriptor& project)
           content.SuggestDuplicate(ramp, error) == folder / "Ramp Copy 2.png", "Duplicate did not avoid overwriting its sibling: " + error);
     Check(content.SuggestDuplicate(folder, error) == root / "ShaderReferences Copy" && content.SuggestDuplicate(root, error).empty(),
           "Duplicating a folder must suggest a sibling and protect the Content root");
-    Check(content.Create(shader, false, error) && ReadJson(shader) == Json{{"version", 2}, {"program", "lit"}}, "New shader lacks a reusable Lit template");
-    WriteJson(shader, {{"version", 1}, {"program", "toon"}, {"rampTexture", "ShaderReferences/Ramp.png"},
-                       {"sphereTexture", "ShaderReferences/Highlight.png"}, {"sphereMode", "add"}});
-    WriteJson(custom, {{"version", 1}, {"pixelShader", "ShaderReferences/Example.dxil"}});
+    Check(content.Create(shader, false, error) && ReadShaderTarget(shader) == ShaderTarget::Surface, "New surface HLSL is invalid");
+    std::ofstream(program) << "float4 Grade(float4 value) { return value; }";
+    std::ofstream(custom) << "// @domain PostProcess\n#include \"Grade.hlsli\"\nTexture2D Lookup;\n"
+                            "float4 PSMain(VertexOutput input) : SV_Target { return Grade(Lookup.Sample(linearWrap, input.uv)); }";
     EntityRegistry registry;
     const SceneEntity selected = registry.CreateEntity("Overridden");
     StaticMeshComponent& mesh = registry.Add<StaticMeshComponent>(selected);
     const SceneEntity inherited = registry.CreateEntity("Inherited");
-    registry.Add<StaticMeshComponent>(inherited);
-    mesh.shaderAsset = shaderKey;
-    Check(SaveSceneWorld(scene, registry, {}, &error), error);
+    mesh.asset = CreateTestMesh(root);
+    registry.Add<StaticMeshComponent>(inherited).asset = mesh.asset;
+    mesh.SetSlotShader("Body", shaderKey);
+    mesh.slotOverrides["Body"].shaderParameters["SphereMap"] = {ShaderParameterType::Texture2D, {}, sphere.lexically_relative(root).generic_u8string()};
+    auto& volume = registry.Add<PostProcessVolumeComponent>(registry.CreateEntity("Screen grade"));
+    volume.settings.postProcessShader = custom.lexically_relative(root).generic_u8string();
+    volume.settings.postProcessParameters["Lookup"] =
+        {ShaderParameterType::Texture2D, {}, ramp.lexically_relative(root).generic_u8string()};
+    Check(SaveMap(scene, registry, &error), error);
     const Json saved = ReadJson(scene);
-    Check(saved["entities"][0]["meshRenderer"]["shaderAsset"] == shaderKey &&
-          !saved["entities"][1]["meshRenderer"].contains("shaderAsset"), "Scene did not preserve shader inheritance");
+    const auto& savedMesh = saved["persistentLevel"]["actors"][0]["components"]["staticMesh"];
+    Check(!savedMesh.contains("shaderAsset") && !savedMesh.contains("shaderParameters") &&
+          savedMesh["slotOverrides"]["Body"]["shaderAsset"] == shaderKey &&
+          !saved["persistentLevel"]["actors"][1]["components"]["staticMesh"].contains("slotOverrides"), "Scene did not preserve shader inheritance");
     EntityRegistry loaded;
-    Check(LoadSceneWorld(scene, loaded) && loaded.TryGet<StaticMeshComponent>(loaded.GetEntities()[0])->shaderAsset == shaderKey &&
-          loaded.TryGet<StaticMeshComponent>(loaded.GetEntities()[1])->shaderAsset.empty(), "Shader override did not round-trip");
+    Check(LoadMap(scene, loaded) && loaded.GetMesh(loaded.GetEntities()[0])->slotOverrides.at("Body").shaderAsset == shaderKey &&
+          loaded.GetMesh(loaded.GetEntities()[1])->slotOverrides.empty(), "Shader override did not round-trip");
+    for (const char* obsolete : {"materialOverrides", "materialTint", "shaderAsset", "shaderParameters"})
+    {
+        Json legacy = saved;
+        legacy["persistentLevel"]["actors"][0]["components"]["staticMesh"][obsolete] = Json::object();
+        WriteJson(scene, legacy);
+        Check(!LoadMap(scene, loaded) && loaded.GetMesh(loaded.GetEntities().front())->slotOverrides.at("Body").shaderAsset == shaderKey,
+              "Reading obsolete surface settings silently discarded edits");
+        WriteJson(scene, saved);
+    }
     for (const char* invalid : {"../Bad.shader", "Shaders/Helper.hlsli", "../Outside.hlsl", "D:/Bad.shader"})
     {
-        mesh.shaderAsset = invalid;
-        Check(!SaveSceneWorld(scene, registry, {}, &error) && ReadJson(scene) == saved, "Invalid shader key replaced a saved scene");
+        mesh.SetSlotShader("Body", invalid);
+        Check(!SaveMap(scene, registry, &error) && ReadJson(scene) == saved, "Invalid shader key replaced a saved scene");
         Json malformed = saved;
-        malformed["entities"][0]["meshRenderer"]["shaderAsset"] = invalid;
+        malformed["persistentLevel"]["actors"][0]["components"]["staticMesh"]["slotOverrides"]["Body"]["shaderAsset"] = invalid;
         WriteJson(scene, malformed);
-        Check(!LoadSceneWorld(scene, loaded) && loaded.TryGet<StaticMeshComponent>(loaded.GetEntities()[0])->shaderAsset == shaderKey,
+        Check(!LoadMap(scene, loaded) && loaded.GetMesh(loaded.GetEntities()[0])->slotOverrides.at("Body").shaderAsset == shaderKey,
               "Invalid shader input changed the live scene");
         WriteJson(scene, saved);
     }
@@ -1355,33 +1472,37 @@ static void CheckShaderDocuments(const ProjectDescriptor& project)
     const fs::path importFolder = root / "ImportedShaders";
     fs::path imported;
     Check(content.Create(importFolder, true, error) && content.Import(shader, importFolder, imported, error), error);
-    Check(content.Dependencies(imported, refs, error) && refs ==
-          std::vector<fs::path>{imported.parent_path() / ramp.filename(), imported.parent_path() / sphere.filename()} &&
-          Exists(refs.front()) && Exists(refs.back()), "Imported shader textures point outside their new package");
+    Check(content.Dependencies(imported, refs, error) && refs.empty(), "Import made a shader own material textures");
     Check(content.Change(ContentChange::Delete, importFolder, {}, {}, error), error);
-    Check(content.Dependencies(shader, refs, error) && refs == std::vector<fs::path>{ramp, sphere}, "Shader textures are missing from dependencies");
-    Check(content.Referencers(sphere, refs, error) && refs == std::vector<fs::path>{shader}, "Sphere map has no referring shader");
-    Check(content.Referencers(program, refs, error) && refs == std::vector<fs::path>{custom}, "Bytecode has no referring shader");
+    Check(content.Dependencies(shader, refs, error) && refs.empty(), "Shader unexpectedly owns texture values");
+    Check(content.Referencers(sphere, refs, error) && refs == std::vector<fs::path>{scene}, "Missing material texture reference");
+    Check(content.Referencers(program, refs, error) && refs == std::vector<fs::path>{custom}, "Include has no referring shader");
     Check(content.Referencers(shader, refs, error) && refs == std::vector<fs::path>{scene}, "Missing scene shader reference");
+    Check(content.Referencers(custom, refs, error) && refs == std::vector<fs::path>{scene} &&
+          content.Referencers(ramp, refs, error) && std::find(refs.begin(), refs.end(), scene) != refs.end(),
+          "Missing post-process volume dependencies");
     Check(!content.Change(ContentChange::Delete, shader, {}, {}, error) &&
           !content.Change(ContentChange::Delete, sphere, {}, {}, error) &&
-          !content.Change(ContentChange::Move, ramp, folder / "Detached.png", {}, error), "Asset operation broke a shader reference");
+          !content.Change(ContentChange::Move, program, folder / "Detached.hlsli", {}, error), "Asset operation broke a shader reference");
     const fs::path moved = root / "MovedShaderReferences";
     Check(content.Change(ContentChange::Move, folder, moved, {}, error), error);
     const fs::path movedShader = moved / shader.filename();
-    Check(ReadJson(movedShader)["rampTexture"] == "MovedShaderReferences/Ramp.png" &&
-          ReadJson(movedShader)["sphereTexture"] == "MovedShaderReferences/Highlight.png" &&
-          ReadJson(moved / custom.filename())["pixelShader"] == "MovedShaderReferences/Example.dxil", "Shader package lost dependencies");
-    Check(LoadSceneWorld(scene, loaded) && loaded.TryGet<StaticMeshComponent>(loaded.GetEntities()[0])->shaderAsset ==
+    Check(content.Dependencies(moved / custom.filename(), refs, error) && refs == std::vector<fs::path>{moved / program.filename()},
+          "Shader package lost its include dependency");
+    Check(LoadMap(scene, loaded) && loaded.GetMesh(loaded.GetEntities()[0])->slotOverrides.at("Body").shaderAsset ==
           movedShader.lexically_relative(root).generic_u8string(), "Moving a shader did not update the saved scene");
+    const auto* grade = loaded.TryGet<PostProcessVolumeComponent>(loaded.GetEntities().back());
+    Check(grade && grade->settings.postProcessShader == "MovedShaderReferences/Custom.hlsl" &&
+          grade->settings.postProcessParameters.at("Lookup").resourceKey == "MovedShaderReferences/Ramp.png",
+          "Moving a folder did not remap the volume shader and texture");
     Check(content.Change(ContentChange::Delete, scene, {}, {}, error) && content.Change(ContentChange::Delete, moved, {}, {}, error), error);
 }
 
 static void CheckModelReimport(const ProjectDescriptor& project)
 {
     RuntimeAssetDatabase database;
-    World world("Reimport");
-    EditorSceneDocument document(world, database, project.contentDirectory, {});
+    World world("Reimport", TestRenderResources());
+    EditorSceneDocument document(world, database, project.contentDirectory);
     const fs::path model = project.contentDirectory / fs::u8path(CreateTestMesh(project.contentDirectory));
     const std::string key = model.lexically_relative(project.contentDirectory).generic_u8string();
     const SceneEntity instance = document.AddModel(model);
@@ -1390,14 +1511,16 @@ static void CheckModelReimport(const ProjectDescriptor& project)
     const SceneEntity sibling = registry.CreateEntity("Second target");
     StaticMeshComponent& mesh = *registry.TryGet<StaticMeshComponent>(instance);
     mesh.sectionIndex = 1;
-    mesh.materialTint = {0.8f, 0.9f, 1.0f, 1.0f};
+    mesh.meshTint = {0.8f, 0.9f, 1.0f, 1.0f};
     Check(!document.AssignModel(model, {instance, NullSceneEntity}) && mesh.sectionIndex == 1,
           "Assigning to one expired target partially changed the selection");
     Check(!document.AssignModel("Missing.gltf", {sibling}) && !registry.TryGet<StaticMeshComponent>(sibling),
           "Failed assignment added an empty mesh");
     Check(document.AssignModel(model, {instance, sibling}) && mesh.sectionIndex == StaticMeshComponent::AllSections &&
-          mesh.materialTint.r == 0.8f && registry.TryGet<StaticMeshComponent>(sibling)->asset == key, "Multi-assignment lost material or binding");
+          mesh.meshTint.r == 0.8f && registry.TryGet<StaticMeshComponent>(sibling)->asset == key, "Multi-assignment lost material or binding");
     mesh.sectionIndex = 1;
+    const auto modelOrder = world.SyncScene().GetPrimitives();
+    Check(modelOrder.size() == 2, "Expected both mesh instances before reimport");
     Json working = ReadJson(model);
     Json broken = working;
     broken["meshes"][0]["primitives"].erase(1);
@@ -1407,8 +1530,9 @@ static void CheckModelReimport(const ProjectDescriptor& project)
     working["materials"][1]["pbrMetallicRoughness"]["baseColorFactor"] = {0.1,0.2,0.3,1.0};
     WriteJson(model, working);
     Check(document.Reimport(model), document.GetLastError());
-    const PrimitiveSceneProxy* proxy = world.UpdateScene().GetPrimitives().front();
-    Check(proxy->meshBatches.size() == 1 && proxy->meshBatches.front().baseColorFactor == glm::vec4(0.1f,0.2f,0.3f,1.0f),
+    Check(world.SyncScene().GetPrimitives() == modelOrder, "Reimport replaced or reordered registered proxies");
+    const PrimitiveSceneProxy* proxy = world.SyncScene().GetPrimitives().front();
+    Check(proxy->meshBatches.size() == 1 && proxy->meshBatches.front().surface->baseColorFactor == glm::vec4(0.1f,0.2f,0.3f,1.0f),
           "Reimport did not publish the updated material on the existing instance");
 }
 
@@ -1421,7 +1545,7 @@ static void CheckViewportShaderDrop(World& world, const fs::path& content, Scene
     }
     std::ofstream(content / key) << "float4 PSMain(VertexOutput input) : SV_Target { return SampleSurface(input); }\n";
     RuntimeAssetDatabase database;
-    EditorSceneDocument document(world, database, content, {});
+    EditorSceneDocument document(world, database, content);
     std::vector<SceneEntity> selection{lower};
     EntityRegistry& entities = world.GetEntityRegistry();
     EditorSceneHistory history;
@@ -1434,10 +1558,10 @@ static void CheckViewportShaderDrop(World& world, const fs::path& content, Scene
     const ImVec2 targetPixel(240, 105);
     std::string status;
     Check(!viewport.ApplyShaderDrop(document, world, {100, 65}, key, status), "A drop in the letterbox assigned a shader");
-    entities.TryGet<StaticMeshComponent>(upper)->materialTint.a = 0;
+    entities.TryGet<StaticMeshComponent>(upper)->meshTint.a = 0;
     Check(!viewport.ApplyShaderDrop(document, world, targetPixel, key, status),
           "A transparent mesh intercepted a shader drop");
-    entities.TryGet<StaticMeshComponent>(upper)->materialTint.a = 1;
+    entities.TryGet<StaticMeshComponent>(upper)->meshTint.a = 1;
     Check(!viewport.ApplyShaderDrop(document, world, targetPixel, "../outside.shader", status),
           "A viewport shader drop accepted an external file");
 
@@ -1504,15 +1628,965 @@ static void CheckViewportShaderDrop(World& world, const fs::path& content, Scene
     Check(deliveries == 2 && edits == 1 && !history.CanRedo() && history.IsDirty(),
           "Two drops of the same shader should produce exactly one edit: " + status);
     const std::string slot = "Upper surface";
-    Check(entities.GetMesh(lower)->materialOverrides.empty() && entities.GetMesh(upper)->shaderAsset.empty() &&
-              entities.GetMesh(upper)->materialOverrides.at(slot).shaderAsset == key,
+    Check(entities.GetMesh(lower)->slotOverrides.empty() && entities.GetMesh(upper)->slotOverrides.size() == 1 &&
+              entities.GetMesh(upper)->slotOverrides.at(slot).shaderAsset == key,
           "Shader drop affected the selection instead of the mesh hit");
     Check(history.Undo(world, selection) && !history.CanUndo() && !history.IsDirty() &&
-              entities.GetMesh(upper)->materialOverrides.empty() &&
+              entities.GetMesh(upper)->slotOverrides.empty() &&
               selection == std::vector<SceneEntity>{lower},
           "Undo did not restore the dropped mesh shader and prior selection");
-    Check(history.Redo(world, selection) && entities.GetMesh(upper)->materialOverrides.at(slot).shaderAsset == key,
+    Check(history.Redo(world, selection) && entities.GetMesh(upper)->slotOverrides.at(slot).shaderAsset == key,
           "Redo did not restore the shader on the hit mesh");
+}
+
+static void CheckNamedMeshData(const fs::path& content, const fs::path& output, RenderFixture& viewport)
+{
+    // The upper triangle is section 1. Its extra stream begins at corner zero, not draw.firstVertex.
+    const auto model = CreateTestMesh(content);
+    const auto directory = fs::u8path(model).parent_path();
+    const auto shader = (directory / "MeshData.hlsl").generic_u8string();
+    const auto map = directory / "Instances.map";
+    const float weights[] = {0, 1, 0};
+    std::ofstream(content / directory / "quad.bin", std::ios::binary | std::ios::app)
+        .write(reinterpret_cast<const char*>(weights), sizeof(weights));
+    Json gltf;
+    std::ifstream(content / model) >> gltf;
+    gltf["buffers"][0]["byteLength"] = 84;
+    gltf["bufferViews"].push_back({{"buffer", 0}, {"byteOffset", 72}, {"byteLength", 12}});
+    gltf["accessors"].push_back({{"bufferView", 1}, {"componentType", 5126}, {"count", 3}, {"type", "SCALAR"}});
+    gltf["meshes"][0]["primitives"][1]["attributes"]["_WindWeight"] = 2;
+    WriteJson(content / model, gltf);
+    std::ofstream(content / shader) << R"HLSL(// @domain Surface
+// @vertexModifier ModifySurfaceVertex
+// @vertexAttribute("WindWeight")
+float Weight = 1.0;
+// @vertexAttribute("WindWeight")
+float3 IncompatibleWidth = float3(1, 0, 1);
+// @primitiveData
+float HitStrength = 0.0; // @range(0, 1)
+// @instanceData
+float2 Channels = float2(0, 1);
+float Gain = 1.0;
+float4 ReadColor(float weight) { return float4(HitStrength, Channels.x, weight * Channels.y * Gain, 1); }
+// Red and green must come from the vertex stage. Blue still uses instance data in the pixel stage.
+void ModifySurfaceVertex(inout VertexOutput v) { v.color.xy = float2(HitStrength, Channels.x); }
+float4 PSMain(VertexOutput Input) : SV_Target
+{
+    return float4(Input.color.xy, ReadColor(Input.Weight * Input.IncompatibleWidth.z).zw);
+}
+float4 DepthNormalsPSMain(VertexOutput v) : SV_Target { return ReadColor(v.Weight); }
+void ShadowDepthPSMain(VertexOutput v) { clip(v.Weight + HitStrength + Channels.x); }
+)HLSL";
+    RuntimeAssetDatabase database;
+    World world("Named mesh data", TestRenderResources());
+    EditorSceneDocument document(world, database, content);
+    const auto left = document.AddModel(model, {-1.2f, 0, 0});
+    const auto right = document.AddModel(model, {1.2f, 0, 0});
+    Check(left != NullSceneEntity && right != NullSceneEntity && document.AssignShaderToAllSlots(shader, {left, right}), document.GetLastError());
+    auto& registry = world.GetEntityRegistry();
+    const auto* layout = world.GetAssets().GetShaderLayout(shader);
+    Check(layout && layout->parameters.size() == 1 && layout->Find("Gain"), "Mesh inputs entered the material layout");
+    const auto* inputs = &layout->inputs;
+    Check(inputs && inputs->fields.size() == 4 && inputs->instanceStride == 8, "Mesh inputs were not published");
+    const SceneCameraPose camera{{0,0,4}, {0,0,-1}, {0,1,0}, 55, .01f, 100};
+    const auto capture = [&](World& level, const fs::path& file = {}) {
+        return viewport.Capture(level, file, SceneViewEnvironment::None, 2.f, &camera);
+    };
+    auto& leftMesh = *registry.GetMesh(left);
+    leftMesh.primitiveData["HitStrength"] = {ShaderParameterType::Float, {1}};
+    const auto initial = capture(world);
+    const auto calls = viewport.LastFrameDrawCalls();
+    const auto compiles = GetShaderCompilationCount();
+    std::vector<SceneEntity> selected{left};
+    EditorSceneHistory history;
+    Check(history.Reset(registry, selected, true), "Cannot initialize instance undo history");
+    leftMesh.instances.resize(2);
+    leftMesh.instances[1].transform.position.x = 1.2f;
+    leftMesh.instances[1].customData["Channels"] = {ShaderParameterType::Float2, {1, 1}};
+    history.NotifyEdit();
+    Check(history.Commit(registry, selected), "Cannot commit mesh data");
+    const auto edited = capture(world, output / "NamedMeshData.png");
+    Check(calls == 5 && viewport.LastFrameDrawCalls() == calls && edited != initial,
+        "Adding an opaque instance should preserve two section draws per component");
+    Check(GetShaderCompilationCount() == compiles, "A mesh data update recompiled the shader");
+    const auto& primitives = world.GetScene().GetPrimitives();
+    Check(primitives.size() == 2 && primitives[0]->meshBatches[0].surface == primitives[1]->meshBatches[0].surface,
+        "Primitive data duplicated the shared material");
+    const auto sample = [&](float x, float y, int channel) {
+        const auto column = uint32(RenderFixture::Width * .5f + x * RenderFixture::Height * .5f);
+        const auto row = uint32((1.f - y) * RenderFixture::Height * .5f);
+        return edited[(row * RenderFixture::Width + column) * 4 + channel];
+    };
+    Check(sample(-1.f, -.2f, 0) > 240 && sample(.2f, -.2f, 0) > 240 && sample(1.4f, -.2f, 0) < 8 &&
+          sample(-1.f, -.2f, 1) < 8 && sample(.2f, -.2f, 1) > 240 && sample(1.4f, -.2f, 1) < 8,
+          "Per-component and per-instance data did not reach the correct pixels");
+    Check(sample(.25f, -.25f, 2) > 240 && sample(-.4f, .4f, 2) + 50 < sample(.2f, .4f, 2) && sample(.2f, .4f, 2) < 235,
+          "Missing mesh attribute fallback or section-local vertex interpolation failed");
+    glm::vec3 low{}, high{};
+    WorldRayHit hit;
+    Check(world.GetEntityMeshBounds(left, low, high) && std::abs(low.x + .5f) < .001f && std::abs(high.x - 1.7f) < .001f &&
+          world.RaycastMeshes({.1f,-.1f,3}, {0,0,-1}, 5, hit) && hit.entity == left && hit.instanceIndex == 1,
+          "Picking or bounds ignored the second instance");
+    // A culled prefix must not renumber custom instance data. Compare with the same
+    // geometry physically compacted into the first slot.
+    const auto both = leftMesh.instances;
+    leftMesh.instances.front().transform.position.x = 1000.f;
+    const auto culled = capture(world);
+    leftMesh.instances.erase(leftMesh.instances.begin());
+    Check(culled != edited && capture(world) == culled && viewport.LastFrameDrawCalls() == calls,
+          "Culling the first instance changed the surviving instance data");
+    leftMesh.instances.front().transform.position.x = 1000.f;
+    capture(world);
+    Check(viewport.LastFrameDrawCalls() == calls - 2, "Offscreen sections still submitted camera draws");
+    leftMesh.instances = both;
+    leftMesh.instances[1].transform.scale.x = -1;
+    const auto reflected = capture(world);
+    Check(viewport.LastFrameDrawCalls() == calls + 2 && reflected != edited,
+        "Mirrored instances should split winding groups without losing their data");
+    leftMesh.instances[1].transform.scale.x = 1;
+    Check(history.Undo(world, selected) && capture(world) == initial &&
+          history.Redo(world, selected) && capture(world) == edited, "Instance undo or redo lost GPU state");
+    Check(document.SaveAs(map), document.GetLastError());
+    RuntimeAssetDatabase fresh;
+    World restored("Saved instances", TestRenderResources());
+    EditorSceneDocument reopen(restored, fresh, content);
+    Check(reopen.OpenWorld(map) && capture(restored) == edited, "Named mesh data changed after save/reopen: " + reopen.GetLastError());
+    auto& sun = registry.Add<DirectionalLightComponent>(registry.CreateEntity("Shadow"));
+    sun.direction = {0,0,-1};
+    sun.castsShadow = true;
+    capture(world);
+    Check(viewport.LastFrameDrawCalls() == calls + 4, "Shadow passes did not instance the two opaque sections");
+    const auto dataOnly = (directory / "InstanceOnly.hlsl").generic_u8string();
+    std::ofstream(content / dataOnly) << "float2 Channels = float2(0,1); // @instanceData\n"
+        "float4 PSMain(VertexOutput v) : SV_Target { return float4(0, Channels.x, 0, 1); }";
+    Check(document.AssignShaderToAllSlots(dataOnly, {left, right}), document.GetLastError());
+    const auto valuesOnly = capture(world);
+    Check(valuesOnly != edited && valuesOnly[((RenderFixture::Height / 2) * RenderFixture::Width + RenderFixture::Width / 2) * 4 + 1] > 240,
+        "The vertex factory was skipped for a shader without material parameters");
+    std::cout << "Verified named vertex interpolation, material sharing, instancing, picking, shadows and scene history.\n";
+}
+
+static void CheckTranslucentSceneColor(const fs::path& content, RenderFixture& viewport)
+{
+    RuntimeAssetDatabase database;
+    World world("Layered translucency", TestRenderResources());
+    EditorSceneDocument document(world, database, content);
+    const auto add = [&](int priority, const char* body, bool afterFocus = false) {
+        const auto model = CreateTestMesh(content);
+        auto gltf = ReadJson(content / model);
+        for (auto& material : gltf["materials"])
+        {
+            material["alphaMode"] = "BLEND";
+            material["extras"]["mikuShader"] = "Layer.hlsl";
+            material["extras"]["mikuRenderState"] = {
+                {"translucencySortPriority", priority}, {"sampleSceneColor", priority > 0}};
+            if (afterFocus) { material["extras"]["mikuRenderState"]["afterDepthOfField"] = true; }
+        }
+        WriteJson(content / model, gltf);
+        std::ofstream shader(content / fs::u8path(model).parent_path() / "Layer.hlsl");
+        shader << "// @domain Surface\nfloat4 PSMain(VertexOutput v) : SV_Target {\n";
+        if (priority > 0)
+        {
+            shader << R"(
+                if (scenePass.sceneColorTextureIndex == 0xffffffffu) return float4(0,0,0,1);
+                Texture2D<float4> bg = ResourceDescriptorHeap[scenePass.sceneColorTextureIndex];
+                float3 previous = bg.Load(int3(v.position.xy, 0)).rgb;
+            )";
+        }
+        shader << body << "\n}\n";
+        shader.close();
+        const auto actor = document.AddModel(model, {});
+        Check(actor != NullSceneEntity, document.GetLastError());
+        return actor;
+    };
+    // Register in reverse order. Each color channel depends on the preceding priority.
+    add(2, "return float4(previous.g, 0, GetViewUniforms().worldTimeSeconds, 1);");
+    const auto middle = add(1, "return float4(0, previous.r, 0, 1);");
+    add(-1, "return float4(1,0,0,1);");
+    const SceneCameraPose camera{{0,0,4}, {0,0,-1}, {0,1,0}, 55, .01f, 100};
+    const auto capture = [&]() { return viewport.Capture(world, {}, SceneViewEnvironment::None, 2.f, &camera); };
+    constexpr size_t pixel = 4 * ((RenderFixture::Height / 2 + 10) * RenderFixture::Width + RenderFixture::Width / 2);
+    auto frame = capture();
+    Check(frame[pixel] > 200 && frame[pixel+1] < 20 && frame[pixel+2] < 20, "Translucent background copy lost a layer");
+    world.Tick(1.f);
+    frame = capture();
+    Check(frame[pixel] > 200 && frame[pixel+2] > 200, "Shader time did not follow the world clock");
+    world.GetEntityRegistry().TryGet<VisibilityComponent>(middle)->visible = false;
+    frame = capture();
+    Check(frame[pixel] < 20 && frame[pixel+2] > 200, "An obsolete scene color snapshot survived a visibility change");
+    // The late layer has a lower priority than the blue writer. It can read blue
+    // only if the regular pass has finished and the late pass takes a fresh copy.
+    add(1, "return float4(0, previous.b, 0, 1);", true);
+    frame = capture();
+    Check(frame[pixel] < 20 && frame[pixel+1] > 200 && frame[pixel+2] < 20,
+          "After-DOF translucency did not sample the completed regular layers");
+
+    // Cover blue with green, then let a second priority sample the
+    // accumulated green. The same draw list must work in direct and separate modes.
+    const auto environment = world.SpawnActor("Separate translucency");
+    environment.AddComponent<WorldEnvironmentComponent>()->settings.separateTranslucency = true;
+    frame = capture();
+    Check(frame[pixel + 1] > 200 && frame[pixel + 2] < 20, "Separate layer failed to read the regular scene");
+    add(2, "return float4(previous.g, 0, 0, 0.5);", true);
+    frame = capture();
+    Check(frame[pixel] > 110 && frame[pixel] < 145 && frame[pixel + 1] > 110 &&
+          frame[pixel + 1] < 145 && frame[pixel + 2] < 20,
+          "A separate layer lost its prior priority or used opacity instead of transmittance");
+    environment.FindComponent<WorldEnvironmentComponent>()->settings.separateTranslucency = false;
+    const auto direct = capture();
+    for (size_t channel = 0; channel < 3; ++channel)
+    {
+        Check(std::abs(int(direct[pixel + channel]) - int(frame[pixel + channel])) <= 2,
+              "Separate composition disagreed with direct blending");
+    }
+}
+
+static void CheckSurfaceFields(const fs::path& content, RenderFixture& viewport)
+{
+    RuntimeAssetDatabase database;
+    World world("Surface fields", TestRenderResources());
+    EditorSceneDocument document(world, database, content);
+    auto& registry = world.GetEntityRegistry();
+    const auto add = [&](const Json& state, const char* code, float z) {
+        const auto model = CreateTestMesh(content);
+        auto gltf = ReadJson(content / model);
+        for (auto& material : gltf["materials"])
+        {
+            if (!state.empty())
+            {
+                material["alphaMode"] = "BLEND";
+                material["extras"]["mikuRenderState"] = state;
+            }
+            material["extras"]["mikuShader"] = "Field.hlsl";
+        }
+        WriteJson(content / model, gltf);
+        std::ofstream(content / fs::u8path(model).parent_path() / "Field.hlsl") << "// @domain Surface\n" << code;
+        const auto actor = document.AddModel(model, {});
+        Check(actor != NullSceneEntity, document.GetLastError());
+        registry.TryGet<TransformComponent>(actor)->position.z = z;
+        return actor;
+    };
+    const SceneCameraPose camera{{0,0,4}, {0,0,-1}, {0,1,0}, 55, .01f, 100};
+    const auto capture = [&]() { return viewport.Capture(world, {}, SceneViewEnvironment::None, 2.f, &camera); };
+    constexpr size_t pixel = 4 * ((RenderFixture::Height / 2 + 6) * RenderFixture::Width + RenderFixture::Width / 2 - 12);
+    const auto plane = add({}, R"(float4 PSMain(VertexOutput v) : SV_Target {
+        return v.position.x < GetViewUniforms().viewportSize.x * 0.5 ? float4(1,0,0,1) : float4(0,0,1,1);
+    })", 0.f);
+    const auto original = capture();
+    Check(original[pixel] > 200 && original[pixel + 2] < 20, "Missing reference plane");
+    const auto heat = add({{"distortion", true}}, R"(float4 PSMain(VertexOutput v) : SV_Target {
+        return DistortionVector(v, float2(0.08,0), 1);
+    })", .12f);
+    auto frame = capture();
+    Check(frame[pixel] < 20 && frame[pixel + 2] > 200, "Distortion did not sample across the color boundary");
+    const auto foreground = add({}, "float4 PSMain(VertexOutput v) : SV_Target { return float4(0,1,0,1); }", 1.f);
+    auto& transform = *registry.TryGet<TransformComponent>(foreground);
+    transform.position.x = .22f;
+    transform.scale = {.18f, .18f, 1.f};
+    frame = capture();
+    Check(frame[pixel] > 200 && frame[pixel + 1] < 20, "Distortion pulled a foreground object across its silhouette");
+    registry.TryGet<VisibilityComponent>(foreground)->visible = false;
+    registry.TryGet<VisibilityComponent>(heat)->visible = false;
+    const auto environment = world.SpawnActor("Additive refraction");
+    environment.AddComponent<WorldEnvironmentComponent>()->settings.additiveDistortion = true;
+    const auto offset = R"(float4 PSMain(VertexOutput v) : SV_Target {
+        return DistortionVector(v, float2(7 * GetViewUniforms().viewportSize.z, 0), 1);
+    })";
+    const auto first = add({{"distortion", true}}, offset, .12f);
+    frame = capture();
+    Check(frame[pixel] > 200, "A single seven-pixel offset crossed a twelve-pixel gap");
+    const auto second = add({{"distortion", true}}, offset, .14f);
+    frame = capture();
+    Check(frame[pixel + 2] > 200, "Overlapping distortion vectors were averaged instead of added");
+    const auto third = add({{"distortion", true}}, R"(float4 PSMain(VertexOutput v) : SV_Target {
+        return DistortionVector(v, float2(-7 * GetViewUniforms().viewportSize.z, 0), 1);
+    })", .16f);
+    frame = capture();
+    Check(frame[pixel] > 200, "Negative distortion did not cancel the positive displacement");
+    for (const auto entity : {first, second, third}) { registry.TryGet<VisibilityComponent>(entity)->visible = false; }
+    const auto mirror = add({{"screenSpaceReflections", true}, {"surfaceContact", true}}, R"(
+        float4 DepthNormalsPSMain(VertexOutput v) : SV_Target { return ReflectionSurface(v, float3(0.88,0,0.475)); }
+        float4 PSMain(VertexOutput v) : SV_Target {
+            if (scenePass.sceneReflectionTextureIndex == 0xffffffffu) return float4(0,0,0,1);
+            Texture2D<float4> reflections = ResourceDescriptorHeap[scenePass.sceneReflectionTextureIndex];
+            float4 hit = reflections.Load(int3(v.position.xy,0));
+            if (scenePass.surfaceContactTextureIndex == 0xffffffffu) return float4(0,0,0,1);
+            Texture2D<float> contact = ResourceDescriptorHeap[scenePass.surfaceContactTextureIndex];
+            float distance = contact.SampleLevel(linearClamp, v.position.xy * GetViewUniforms().viewportSize.zw, 0);
+            return float4(hit.r * hit.a, distance, hit.b * hit.a, 1);
+        })", .12f);
+    registry.TryGet<TransformComponent>(mirror)->scale = {.6f, .6f, 1.f};
+    frame = capture();
+    Check(frame[pixel] < 20 && frame[pixel + 2] > 180, "Screen reflection missed the second half of the opaque plane");
+    Check(frame[pixel + 1] > 42 && frame[pixel + 1] < 94, "Surface contact did not reconstruct a metric edge distance");
+    registry.TryGet<VisibilityComponent>(mirror)->visible = false;
+    // The oblique ray reaches x = 0.62 m on the plane. Keep the plane
+    // wider than the intersection plus a full step of the ray march.
+    registry.TryGet<TransformComponent>(plane)->scale = {4, 1, 1};
+    const auto roughMirror = add({{"screenSpaceReflections", "hierarchical"}}, R"(
+        float4 DepthNormalsPSMain(VertexOutput v) : SV_Target {
+            return HierarchicalReflectionSurface(float3(0.88,0,0.475), 0.2, v.position.z);
+        }
+        float4 PSMain(VertexOutput v) : SV_Target {
+            if (scenePass.sceneReflectionTextureIndex == 0xffffffffu) return float4(0,0,0,1);
+            Texture2D<float4> reflections = ResourceDescriptorHeap[scenePass.sceneReflectionTextureIndex];
+            float4 hit = reflections.Load(int3(v.position.xy, 0));
+            return float4(hit.rgb * hit.a, 1);
+        })", .45f);
+    frame = capture();
+    Check(frame[pixel] < 20 && frame[pixel + 2] > 180, "Hierarchical reflection missed the blue half of the plane");
+    registry.TryGet<VisibilityComponent>(roughMirror)->visible = false;
+    registry.TryGet<TransformComponent>(plane)->scale = {1, 1, 1};
+    Check(capture() == original, "Hidden surface effects changed scene color");
+
+    // Both producers are behind the opaque plane. Their independent depth
+    // order and masked stencil replacements must survive a subsequent read.
+    const auto writer = [&](int order, int bit, float z) {
+        const Json stencil = {{"reference", bit}, {"writeMask", bit}, {"pass", "replace"}};
+        return add({{"customDepth", {{"priority", order}, {"doubleSided", true}, {"stencil", stencil}}}}, R"(
+            // @vertexModifier ModifySurfaceVertex
+            void ModifySurfaceVertex(inout VertexOutput v) {
+                if (!GetViewUniforms().customDepthPass) { v.position.x += 8 * v.position.w; }
+            }
+            void CustomDepthPSMain(VertexOutput v) { clip(v.position.x); }
+            float4 PSMain(VertexOutput v) : SV_Target { return 0; })", z);
+    };
+    const auto nearMask = writer(2, 32, -.2f);
+    const auto farMask = writer(1, 64, -.4f);
+    add({{"translucencySortPriority", 4}}, R"(
+        float4 PSMain(VertexOutput v) : SV_Target {
+            if (GetViewUniforms().customDepthPass) return 0;
+            if (scenePass.customDepthTextureIndex == 0xffffffffu ||
+                scenePass.customStencilTextureIndex == 0xffffffffu) return float4(0,0,1,1);
+            Texture2D<float> depth = ResourceDescriptorHeap[scenePass.customDepthTextureIndex];
+            Texture2D<uint2> stencil = ResourceDescriptorHeap[scenePass.customStencilTextureIndex];
+            int3 coord = int3(v.position.xy, 0);
+            uint mask = stencil.Load(coord).y;
+            return float4((mask & 32u) != 0, (mask & 64u) != 0, depth.Load(coord) > 0, 1);
+        })", .2f);
+    frame = capture();
+    Check(frame[pixel] > 200 && frame[pixel+1] > 200 && frame[pixel+2] > 200, "Missing masked custom depth or stencil plane");
+    registry.TryGet<VisibilityComponent>(nearMask)->visible = false;
+    frame = capture();
+    Check(frame[pixel] < 20 && frame[pixel+1] > 200 && frame[pixel+2] > 200, "Hidden custom stencil was retained");
+    registry.TryGet<VisibilityComponent>(farMask)->visible = false;
+    frame = capture();
+    Check(frame[pixel] < 20 && frame[pixel+1] < 20 && frame[pixel+2] > 200, "Unused custom depth was not removed");
+}
+
+static void CheckParticleInstances(const fs::path& content, RenderFixture& viewport)
+{
+    const auto model = CreateTestMesh(content);
+    const auto directory = fs::u8path(model).parent_path();
+    auto gltf = ReadJson(content / model);
+    for (auto& material : gltf["materials"])
+    {
+        material["alphaMode"] = "BLEND";
+        material["extras"]["mikuShader"] = "Emitter.hlsl";
+        material["extras"]["mikuRenderState"]["blend"] = Json::parse(R"({
+            "enabled":true,"color":{"source":"srcAlpha","destination":"one","operation":"add"},
+            "alpha":{"source":"zero","destination":"one","operation":"add"}})");
+    }
+    WriteJson(content / model, gltf);
+    std::ofstream(content / directory / "Emitter.hlsl") << R"(// @domain Surface
+// @vertexModifier ModifySurfaceVertex
+// @instanceData
+float4 ParticleState = float4(0,0,1,0);
+// @instanceData
+float Blue = 0;
+void ModifySurfaceVertex(inout VertexOutput v) { v.color.b = Blue; }
+float4 PSMain(VertexOutput v) : SV_Target { return float4(ParticleState.y, ParticleState.w, v.color.b, 0.25); }
+)";
+    RuntimeAssetDatabase database;
+    World world("Particle sources", TestRenderResources());
+    EditorSceneDocument document(world, database, content);
+    const auto actor = document.AddModel(model, {});
+    Check(actor != NullSceneEntity, document.GetLastError());
+    auto& mesh = *world.GetEntityRegistry().GetMesh(actor);
+    mesh.instances.resize(2);
+    mesh.instances[0].transform.position.x = -.65f;
+    mesh.instances[1].transform.position.x = .65f;
+    mesh.instances[1].customData["Blue"] = {ShaderParameterType::Float, {1.f}};
+    auto& emitter = mesh.particleEmitter.emplace();
+    emitter.velocity = {};
+    const SceneCameraPose camera{{0,0,4}, {0,0,-1}, {0,1,0}, 55, .01f, 100};
+    const auto capture = [&]() { return viewport.Capture(world, {}, SceneViewEnvironment::None, 2.f, &camera); };
+    capture();
+    const auto calls = viewport.LastFrameDrawCalls();
+    emitter.particlesPerSource = 3;
+    const auto authored = mesh;
+    const auto initial = capture();
+    const auto& scene = world.GetScene();
+    const auto builds = scene.GetPrimitiveBuildCount();
+    Check(scene.GetPrimitives().size() == 1 && scene.GetPrimitives().front()->gpuEmitter &&
+          scene.GetPrimitives().front()->InstanceCount() == 2 && scene.GetPrimitives().front()->DrawInstanceCapacity() == 6 &&
+          viewport.LastFrameDrawCalls() == calls, "GPU particles expanded on the host or lost instance batching");
+    world.Tick(.25f);
+    const auto advanced = capture();
+    Check(initial != advanced && mesh == authored && scene.GetPrimitiveBuildCount() == builds,
+          "Per-instance age did not update in place or modified the authored sources");
+    emitter.playbackRate = 0.f;
+    emitter.startTime = .25f;
+    world.Tick(1.f);
+    Check(capture() == advanced, "Seeking the emitter failed to reproduce the rendered state");
+    auto& sourceData = mesh.instances[1].customData;
+    sourceData["Blue"] = {ShaderParameterType::Float, {0.f}};
+    Check(capture() != advanced, "Vertex modifier did not receive the particle source's custom field");
+    sourceData["Blue"] = {ShaderParameterType::Float, {1.f}};
+    // The first tile is entirely outside the view. The next tiles straddle source
+    // boundaries, and the reflected source starts a second draw range.
+    mesh.instances.resize(3);
+    mesh.instances[0].transform.position.x = -100.f;
+    mesh.instances[1].transform.position.x = -.65f;
+    mesh.instances[2].transform.position.x = .65f;
+    mesh.instances[2].transform.scale.x = -1.f;
+    mesh.castsShadow = false;
+    emitter.faceCamera = false;
+    emitter.particlesPerSource = 129;
+    emitter.spawnExtent = {.48f, .7f, 0.f};
+    emitter.startScale = emitter.endScale = .045f;
+    const auto packed = capture();
+    Check(viewport.LastFrameDrawCalls() == calls + 2 && packed == capture(),
+          "Mirrored particle ranges were merged or compaction was unstable");
+    // Shadow casters use the host reference path. With no lights this produces
+    // the same view, including the custom Blue channel on just the second source.
+    mesh.castsShadow = true;
+    const auto reference = capture();
+    Check(!scene.GetPrimitives().front()->gpuEmitter && scene.GetPrimitives().front()->InstanceCount() == 387,
+          "Shadow-casting particles lost the sorted host fallback");
+    size_t differences = 0;
+    for (size_t i = 0; i < packed.size(); ++i)
+    { differences += std::abs(int(packed[i]) - int(reference[i])) > 1; }
+    Check(differences < 16, "Packed particles lost source transforms, state or instance colors");
+    mesh.castsShadow = false;
+    mesh.instances.resize(1);
+    emitter.particlesPerSource = ParticleEmitter::MaxParticles;
+    const auto empty = capture();
+    Check(empty != packed && scene.GetPrimitives().front()->InstanceCount() == 1 &&
+          scene.GetPrimitives().front()->DrawInstanceCapacity() == ParticleEmitter::MaxParticles,
+          "A fully culled emitter expanded its sources on the host");
+    mesh.instances[0].transform.position.x = 0.f;
+    Check(capture() != empty && viewport.LastFrameDrawCalls() == calls,
+          "Indirect draw count failed to recover after zero visible particles");
+    mesh.instances.clear();
+    Check(capture() != empty && scene.GetPrimitives().front()->gpuEmitter,
+          "Implicit origin did not generate a GPU particle stream");
+    emitter.particlesPerSource = 3;
+    const auto glass = CreateTestMesh(content);
+    auto glassMesh = ReadJson(content / glass);
+    for (auto& material : glassMesh["materials"]) { material["alphaMode"] = "BLEND"; }
+    WriteJson(content / glass, glassMesh);
+    const auto pane = document.AddModel(glass, {});
+    Check(pane != NullSceneEntity, document.GetLastError());
+    capture();
+    Check(scene.GetPrimitives().size() == 2 && !scene.GetPrimitives().front()->gpuEmitter &&
+          scene.GetPrimitives().front()->InstanceCount() == 3,
+          "A sorted alpha surface did not split a shared additive priority");
+    auto& layer = *world.GetEntityRegistry().GetMesh(pane);
+    layer.castsShadow = false;
+    auto& layerEmitter = layer.particleEmitter.emplace();
+    layerEmitter.particlesPerSource = 5;
+    layerEmitter.preserveParticleOrder = true;
+    const auto layerFrame = capture();
+    Check(scene.GetPrimitives().back()->gpuEmitter && scene.GetPrimitives().back()->DrawInstanceCapacity() == 5 &&
+          !scene.GetPrimitives().front()->gpuEmitter && capture() == layerFrame,
+          "An ordered alpha emitter lost its GPU batch or incorrectly reordered a different emitter");
+    layerEmitter.preserveParticleOrder = false;
+    capture();
+    Check(!scene.GetPrimitives().back()->gpuEmitter && scene.GetPrimitives().back()->InstanceCount() == 5,
+          "Disabling source order did not restore depth sorting");
+    world.GetEntityRegistry().TryGet<VisibilityComponent>(pane)->visible = false;
+    capture();
+    Check(scene.GetPrimitives().size() == 1 && scene.GetPrimitives().front()->gpuEmitter,
+          "Removing the alpha sorting constraint did not restore indirect draws");
+    // At the same priority, a separate color pass cannot interleave with this
+    // emitter. Check both the host fallback decision and the raster batch count.
+    const auto lateGlass = CreateTestMesh(content);
+    auto lateMesh = ReadJson(content / lateGlass);
+    for (auto& material : lateMesh["materials"])
+    {
+        material["alphaMode"] = "BLEND";
+        material["extras"]["mikuRenderState"]["afterDepthOfField"] = true;
+    }
+    WriteJson(content / lateGlass, lateMesh);
+    Check(document.AddModel(lateGlass, {}) != NullSceneEntity, document.GetLastError());
+    capture();
+    const auto lateCalls = viewport.LastFrameDrawCalls();
+    world.GetEntityRegistry().GetMesh(actor)->instances.resize(2);
+    capture();
+    Check(scene.GetPrimitives().size() == 2 && scene.GetPrimitives().front()->gpuEmitter &&
+          scene.GetPrimitives().front()->DrawInstanceCapacity() == 6 && viewport.LastFrameDrawCalls() == lateCalls,
+          "An alpha layer in a separate pass split an additive emitter at the same priority");
+    std::cout << "Verified GPU particle seeking, compaction, mirrored sources, host parity and maximum capacity.\n";
+}
+
+static void CheckDirectSurfaceBinding(const fs::path& content, RenderFixture& viewport)
+{
+    const auto model = CreateTestMesh(content);
+    const auto folder = fs::u8path(model).parent_path();
+    auto data = ReadJson(content / model);
+    data["materials"][0]["name"] = "Front";
+    data["materials"][0]["extras"]["mikuShader"] = "Tint.hlsl";
+    data["materials"][1]["name"] = "Back";
+    data["materials"].push_back({{"name", "Unused"}});
+    data["materials"][0]["alphaMode"] = "MASK";
+    data["materials"][0]["alphaCutoff"] = .3;
+    data["materials"][0]["extras"]["mikuRenderState"]["castsDirectionalShadow"] = false;
+    data["materials"][0]["extras"]["mikuRenderState"]["directionalShadowLayer"] = 2;
+    data["materials"][0]["extras"]["mikuRenderState"]["directionalShadowMask"] = 5;
+    data["materials"][1]["extras"]["mikuRenderState"]["castsLocalShadow"] = false;
+    data["materials"][0]["extras"]["mikuRenderState"]["depthPrepass"] = false;
+    WriteJson(content / model, data);
+    const auto authored = (folder / "Tint.hlsl").generic_u8string();
+    const auto compatible = (folder / "TintAlternate.hlsl").generic_u8string();
+    const auto different = (folder / "Reflection.hlsl").generic_u8string();
+    const auto image = (folder / "Mask.png").generic_u8string();
+    WriteColorStrip(content / image, {{{190, 20, 10, 255}, {190, 20, 10, 255}}});
+    const char* body = R"(
+Texture2D Mask;
+float Energy = 1;
+float4 PSMain(VertexOutput input) : SV_Target { return float4(Mask.Sample(linearWrap, input.uv).rgb * Energy, 1); }
+)";
+    std::ofstream(content / authored) << body;
+    std::ofstream(content / compatible) << "// @domain Surface\n// @blend Opaque\n// @twoSided true\n" << body;
+    std::ofstream(content / different) << R"(
+// @domain Surface
+// @blend Translucent
+TextureCube Mask;
+float3 Energy = float3(.1, .3, .8);
+float4 PSMain(VertexOutput input) : SV_Target
+{ return float4(Mask.Sample(linearWrap, float3(input.uv, 1)).rgb * Energy, .7); }
+)";
+    RuntimeAssetDatabase database;
+    World world("Direct shader binding", TestRenderResources());
+    EditorSceneDocument doc(world, database, content);
+    const auto entity = doc.AddModel(model, {0,0,0});
+    std::vector<SceneEntity> selection{entity};
+    auto& registry = world.GetEntityRegistry();
+    Check(entity != NullSceneEntity, doc.GetLastError());
+    auto& component = *registry.GetMesh(entity);
+    component.sectionIndex = 1;
+    Check(doc.AssignShaderToAllSlots(compatible, selection) && component.slotOverrides.size() == 1 &&
+          component.slotOverrides.at("Back").shaderAsset == compatible, "Batch assignment escaped a single-section mesh");
+    component.sectionIndex = MeshComponent::AllSections;
+    Check(doc.AssignShaderToAllSlots(authored, selection), doc.GetLastError());
+    const auto assigned = component.slotOverrides;
+    Check(assigned.size() == 2 && assigned.at("Front").shaderAsset == authored && assigned.at("Back").shaderAsset == authored,
+          "Batch assignment did not replace exactly the two used slots");
+    bool repeated = true;
+    Check(doc.AssignShaderToAllSlots(authored, selection, &repeated) && !repeated,
+          "Repeating the same assignment created an edit");
+    Check(!doc.AssignSlotShader(different, {entity, NullSceneEntity}, "Front") &&
+          !doc.AssignSlotShader(different, selection, "Unused") && !doc.AssignSlotShader(different, selection, {}) &&
+          !doc.AssignShaderToAllSlots(different, {entity, NullSceneEntity}) && component.slotOverrides == assigned,
+          "Invalid slot or group drop changed a valid mesh");
+    const SceneCameraPose camera{{0,0,4}, {0,0,-1}, {0,1,0}, 55, .01f, 100};
+    const auto capture = [&](World& scene) { return viewport.Capture(scene, {}, SceneViewEnvironment::None, 2.f, &camera); };
+    const auto initial = capture(world);
+    bool changed = false;
+    ShaderParameterValue mask{ShaderParameterType::Texture2D};
+    mask.resourceKey = image;
+    Check(doc.SetShaderParameter(selection, "Front", authored, "Mask", mask, changed) && changed &&
+          doc.SetShaderParameter(selection, "Front", authored, "Energy", ShaderParameterValue{ShaderParameterType::Float, {.4f}}, changed) &&
+          changed, doc.GetLastError());
+    const auto tinted = capture(world);
+    Check(initial != tinted, "Slot texture and scalar did not reach the shader");
+    const auto binding = [](World& scene, size_t index = 0) {
+        return scene.SyncScene().GetPrimitives().front()->meshBatches.at(index).surface;
+    };
+    const auto inherited = binding(world);
+    Check(!inherited->renderState.castsDirectionalShadow && inherited->renderState.castsLocalShadow &&
+          binding(world, 1)->renderState.castsDirectionalShadow && !binding(world, 1)->renderState.castsLocalShadow,
+          "Per-section shadow participation leaked between materials");
+    Check(inherited->renderState.alphaMode == SurfaceBlendMode::Mask && inherited->renderState.alphaCutoff == .3f &&
+          inherited->renderState.depthPrepass == false, "Missing shader state did not inherit the source slot");
+    Check(doc.AssignSlotShader(compatible, selection, "Front"), doc.GetLastError());
+    const auto same = binding(world);
+    Check(same->renderState.directionalShadowLayer == 2 && same->renderState.directionalShadowMask == 5 &&
+          binding(world, 1)->renderState.directionalShadowLayer == 0 && binding(world, 1)->renderState.directionalShadowMask == UINT32_MAX,
+          "The shadow layer did not survive a shader change or affected other sections");
+    Check(!same->renderState.castsDirectionalShadow && same->renderState.castsLocalShadow,
+          "Changing the color blend mode reset shadow participation");
+    Check(same->renderState.alphaMode == SurfaceBlendMode::Opaque && !same->renderState.depthPrepass &&
+          same->parameters.textures.at(0).owner == inherited->parameters.textures.at(0).owner &&
+          same->parameters.words == inherited->parameters.words && capture(world) == tinted,
+          "Compatible parameters were not reused or an imported depth override leaked into @blend");
+    EditorSceneHistory history;
+    Check(history.Reset(registry, selection, true), "Cannot snapshot the compatible shader");
+    Check(doc.AssignSlotShader(different, selection, "Front"), doc.GetLastError());
+    history.NotifyEdit();
+    Check(history.Commit(registry, selection), "Cannot commit a direct shader swap");
+    const auto reflected = capture(world);
+    const auto checkCube = [&](World& scene) {
+        const auto bound = binding(scene);
+        const auto& params = bound->parameters;
+        const auto* energy = params.shader->layout.Find("Energy");
+        Check(bound->renderState.alphaMode == SurfaceBlendMode::Blend && params.textures.size() == 1 &&
+              params.textures.front().owner->type == ShaderParameterType::TextureCube &&
+              energy && !std::memcmp(params.words.data() + energy->byteOffset / 4, energy->defaultValue.numbers.data(), 3 * sizeof(float)) &&
+              binding(scene, 1)->parameters.shader != params.shader, "Wrong resource, scalar or secondary slot used after shader swap");
+    };
+    checkCube(world);
+    Check(reflected != tinted && history.Undo(world, selection) && capture(world) == tinted &&
+          history.Redo(world, selection) && capture(world) == reflected, "Shader swap did not survive undo/redo");
+    const auto map = folder / "Surface.map";
+    Check(doc.SaveAs(map), doc.GetLastError());
+    const auto mesh = ReadJson(content / map)["persistentLevel"]["actors"][0]["components"]["staticMesh"];
+    Check(!mesh.contains("shaderAsset") && !mesh.contains("shaderParameters") &&
+          mesh.at("slotOverrides").at("Back").at("shaderAsset") == authored &&
+          mesh.at("slotOverrides").at("Front").at("shaderAsset") == different &&
+          mesh.at("slotOverrides").at("Front").at("shaderParameters").at("Mask") == image &&
+          mesh.at("slotOverrides").at("Front").size() == 2, "The scene should contain only shader references and authored edits");
+    World restored("Reopened direct shaders", TestRenderResources());
+    EditorSceneDocument reopened(restored, database, content);
+    Check(reopened.OpenWorld(map) && capture(restored) == reflected, "Typed fallback did not survive reopen: " + reopened.GetLastError());
+    checkCube(restored);
+    const auto selected = restored.GetEntityRegistry().GetEntities().front();
+    const auto& slots = restored.GetEntityRegistry().GetMesh(selected)->slotOverrides;
+    Check(reopened.AssignSlotShader({}, {selected}, "Front") && capture(restored) == tinted &&
+          slots.at("Front").shaderAsset.empty() && slots.at("Back").shaderAsset == authored,
+          "Clearing the slot shader lost its texture or failed to restore the imported shader");
+    const auto parameters = slots.at("Front").shaderParameters;
+    Check(reopened.AssignShaderToAllSlots(different, {selected}) && reopened.AssignSlotShader({}, {selected}, "Front") &&
+          slots.at("Front").shaderAsset.empty() && slots.at("Front").shaderParameters == parameters &&
+          slots.at("Back").shaderAsset == different && binding(restored)->parameters.shader != binding(restored, 1)->parameters.shader,
+          "A batch assignment became an inherited shader or discarded slot parameters");
+    std::cout << "Verified direct shader assignment, typed resources, pass state, undo, reopen and reset.\n";
+}
+
+static void CheckOcclusionCapsules(const fs::path& content, RenderFixture& viewport)
+{
+    const auto model = CreateTestMesh(content);
+    const auto folder = fs::u8path(model).parent_path();
+    const auto lighting = folder / "Capsules.hlsl";
+    const auto surface = folder / "ReadLighting.hlsl";
+    std::ofstream(content / lighting) << R"(
+// @domain ScreenPass
+// @pass SceneLighting
+float4 PSMain(VertexOutput input) : SV_Target
+{
+    float3 result = 0;
+    for (uint i = 0; i < GetOcclusionCapsuleCount(); ++i)
+    {
+        SceneOcclusionCapsule shape = GetOcclusionCapsule(i);
+        result += float3(0.2, 0.1 + shape.start.x, shape.radius * shape.strength);
+    }
+    return float4(result, 1);
+}
+)";
+    std::ofstream(content / surface) << R"(
+float4 PSMain(VertexOutput input) : SV_Target
+{
+    Texture2D<float4> lighting = ResourceDescriptorHeap[scenePass.sceneLightingTextureIndex];
+    return lighting.Load(int3(0, 0, 0));
+}
+)";
+    RuntimeAssetDatabase database;
+    World world("Capsule collection", TestRenderResources());
+    EditorSceneDocument doc(world, database, content);
+    auto& registry = world.GetEntityRegistry();
+    const auto environment = registry.CreateEntity("Environment");
+    registry.Add<WorldEnvironmentComponent>(environment);
+    bool changed = false;
+    Check(doc.AssignPassShader(ShaderTarget::SceneLighting, lighting, {environment}, changed), doc.GetLastError());
+    const auto receiver = doc.AddModel(model, {});
+    const auto caster = doc.AddModel(model, {0, 0, -.3f});
+    Check(doc.AssignShaderToAllSlots(surface, {receiver, caster}), doc.GetLastError());
+    const auto parent = registry.CreateEntity("Parent");
+    Check(registry.SetParent(caster, parent), "Cannot attach capsule caster");
+    registry.TryGet<TransformComponent>(caster)->scale = glm::vec3(.25f);
+    auto& mesh = *registry.GetMesh(caster);
+    const SceneCameraPose camera{{0,0,4}, {0,0,-1}, {0,1,0}, 55, .01f, 100};
+    const auto capture = [&]() { return viewport.Capture(world, {}, SceneViewEnvironment::None, 2.f, &camera); };
+    const auto empty = capture();
+    mesh.occlusionCapsules.emplace_back();
+    const auto one = capture();
+    Check(one != empty, "Lighting did not receive the capsule buffer");
+    registry.TryGet<TransformComponent>(parent)->position.x = .125f;
+    const auto moved = capture();
+    Check(moved != one, "Parent movement did not reach the GPU capsule endpoints");
+    mesh.instances.resize(2);
+    mesh.instances[1].transform.position.x = .5f;
+    const auto two = capture();
+    Check(two != moved, "Explicit instances shared a single occluder");
+    mesh.instances.clear();
+    mesh.occlusionCapsules.push_back({{.5f,.25f,0.f}, {.5f,1.25f,0.f}, .2f});
+    Check(capture() == two, "Equivalent instance and local capsule transforms differ");
+    mesh.occlusionCapsules.pop_back();
+    const auto other = registry.DuplicateEntity(caster);
+    registry.TryGet<TransformComponent>(other)->position.x = .125f;
+    Check(capture() == two, "Another actor's shadow shape replaced the first one");
+    registry.TryGet<VisibilityComponent>(other)->visible = false;
+    Check(capture() == moved, "Hiding the second actor removed the wrong capsule");
+    registry.GetMesh(caster)->castsShadow = false;
+    Check(capture() == empty, "Disabling shadow casting retained a stale capsule descriptor");
+}
+
+static void CheckSharedCoverage(const fs::path& content, RenderFixture& viewport)
+{
+    const auto model = CreateTestMesh(content);
+    const auto folder = fs::u8path(model).parent_path();
+    const auto program = folder / "Coverage.hlsl";
+    std::ofstream(content / program) << R"(
+float Coverage = 1.0;
+float Offset = 0; // @primitiveData
+float Enabled = 1; // @instanceData
+float GetMaterialCoverage(VertexOutput v) { return Coverage * Enabled + Offset - .5; }
+float4 PSMain(VertexOutput v) : SV_Target { return float4(1,0,0,1); }
+)";
+    const auto background = folder / "Receiver.hlsl";
+    std::ofstream(content / background) << R"(
+float4 PSMain(VertexOutput v) : SV_Target
+{
+    float shadow = SampleSceneShadow(v.worldPosition, float3(0,0,1), 0);
+    return float4(0, shadow, 0, 1);
+}
+)";
+    RuntimeAssetDatabase database;
+    World world("Material coverage", TestRenderResources());
+    EditorSceneDocument doc(world, database, content);
+    const auto back = doc.AddModel(model, {});
+    const auto front = doc.AddModel(model, {0,0,.3f});
+    Check(doc.AssignShaderToAllSlots(program, {front}) && doc.AssignShaderToAllSlots(background, {back}), doc.GetLastError());
+    auto& registry = world.GetEntityRegistry();
+    registry.GetMesh(back)->castsShadow = false;
+    registry.TryGet<TransformComponent>(front)->scale = glm::vec3(.35f);
+    auto& light = registry.Add<DirectionalLightComponent>(registry.CreateEntity("Key"));
+    light.direction = glm::normalize(glm::vec3(.85f, 0, 1));
+    light.shadow.resolution = 256;
+    light.castsShadow = false;
+    const SceneCameraPose camera{{0,0,4}, {0,0,-1}, {0,1,0}, 55, .01f, 100};
+    const auto capture = [&]() { return viewport.Capture(world, {}, SceneViewEnvironment::None, 2.f, &camera); };
+    auto& mesh = *registry.GetMesh(front);
+    auto& visible = registry.TryGet<VisibilityComponent>(front)->visible;
+    const auto setCoverage = [&](std::optional<ShaderParameterValue> value) {
+        for (const auto& entry : mesh.slotOverrides)
+        {
+            bool changed = false;
+            Check(doc.SetShaderParameter({front}, entry.first, program.generic_u8string(), "Coverage", value, changed), doc.GetLastError());
+        }
+    };
+    auto& environment = registry.Add<WorldEnvironmentComponent>(registry.CreateEntity("Environment"));
+    for (const bool hdr : {false, true})
+    {
+        environment.settings.sceneColor = hdr ? SceneColorFormat::RGBA16Float : SceneColorFormat::Automatic;
+        visible = false;
+        const auto hidden = capture();
+        visible = true;
+        setCoverage(std::nullopt);
+        Check(capture() != hidden, "Opaque foreground disappeared");
+        setCoverage(ShaderParameterValue{ShaderParameterType::Float, {0}});
+        Check(capture() == hidden, "Fully masked foreground still occluded the receiver");
+    }
+    setCoverage(std::nullopt);
+    const auto noShadow = capture();
+    light.castsShadow = true;
+    Check(capture() != noShadow, "Coverage fixture did not project a shadow");
+    visible = false;
+    const auto hidden = capture();
+    visible = true;
+    mesh.instances.resize(1);
+    mesh.instances[0].customData["Enabled"] = {ShaderParameterType::Float, {0}};
+    Check(capture() == hidden, "Instance coverage did not discard depth and shadow samples");
+    mesh.instances.clear();
+    mesh.primitiveData["Offset"] = {ShaderParameterType::Float, {-1}};
+    Check(capture() == hidden, "Primitive coverage did not discard depth and shadow samples");
+    mesh.primitiveData.clear();
+    setCoverage(ShaderParameterValue{ShaderParameterType::Float, {0}});
+    Check(capture() == hidden, "Reflected material coverage did not reach all passes");
+    const auto key = program.generic_u8string();
+    auto& assets = world.GetAssets();
+    const auto* layout = assets.GetShaderLayout(key);
+    Check(layout && layout->hasCoverage && !layout->inputs.HasVertexAttributes() &&
+          layout->Find("Coverage") && layout->Find("Coverage")->usedByEntry, "Coverage metadata was not published");
+    for (auto declaration : {"float Enabled; // @primitiveData", "float Offset;", "float Coverage; // @instanceData"})
+    {
+        std::ofstream(content / program) << declaration << "\nfloat4 PSMain(VertexOutput v) : SV_Target { return 1; }\n";
+        std::string error;
+        Check(!assets.RegisterShaderAsset(content, key, &error, true) && !error.empty() &&
+              assets.GetShaderLayout(key) == layout && capture() == hidden, "Reimport silently changed the binding source");
+    }
+    std::cout << "Verified shared coverage in color, depth and shadow passes.\n";
+}
+
+static void CheckPassAssets(const fs::path& content, const fs::path& output, const fs::path& shaders)
+{
+    const std::string display = "Shaders/PostProcess/DisplayTransform/DisplayTransform.hlsl";
+    if (!Exists(content / display)) { return; }
+    const std::string lighting = "Shaders/Lighting/StudioLighting/StudioLighting.hlsl";
+    const std::string mask = "Shaders/Lighting/CharacterShadows/CharacterShadows.hlsl";
+    const std::string dds = "Environments/StudioLighting/SourceData/OcclusionVisibility.dds";
+    RuntimeAssetDatabase database;
+    World world("Pass editing", TestRenderResources());
+    EditorSceneDocument doc(world, database, content);
+    auto& registry = world.GetEntityRegistry();
+    const auto id = registry.CreateEntity("Volume");
+    auto& volume = registry.Add<PostProcessVolumeComponent>(id);
+    volume.unbound = true;
+    bool changed = false;
+    Check(doc.AssignPassShader(ShaderTarget::PostProcess, display, {id}, changed) && changed, doc.GetLastError());
+    const auto environment = registry.CreateEntity("Environment");
+    registry.Add<WorldEnvironmentComponent>(environment);
+    Check(!doc.AssignPassShader(ShaderTarget::SceneLighting, lighting, {}, changed) && !changed &&
+          !doc.AssignPassShader(ShaderTarget::SceneLighting, lighting, {id}, changed) && !changed,
+          "Scene lighting was assigned without an environment target");
+    Check(doc.AssignPassShader(ShaderTarget::SceneLighting, lighting, {environment}, changed) && changed, doc.GetLastError());
+    Check(doc.AssignPassShader(ShaderTarget::ShadingMask, mask, {environment}, changed) && changed, doc.GetLastError());
+    Check(!doc.AssignPassShader(ShaderTarget::PostProcess, lighting, {id}, changed) && !changed &&
+          volume.settings.postProcessShader == display, "Rejected shader changed the destination");
+    Check(doc.SetShaderParameter({id}, {}, display, "DisplayNeighborWeight",
+          ShaderParameterValue{ShaderParameterType::Float, {.4f}}, changed, ShaderTarget::PostProcess) && changed, doc.GetLastError());
+    const auto* resource = world.GetAssets().GetShaderLayout(lighting)->Find("VisibilityLUT");
+    Check(resource != nullptr, "Missing reflected lighting texture");
+    auto texture = resource->defaultValue;
+    texture.resourceKey = dds;
+    Check(doc.SetShaderParameter({environment}, {}, lighting, "VisibilityLUT", texture, changed, ShaderTarget::SceneLighting) && changed,
+          doc.GetLastError());
+    const DecodedImage preview(content / dds);
+    Check(preview.Data() && preview.GetWidth() == 256 && preview.GetHeight() == 1 &&
+          preview.Data()[0] == 0 && preview.Data()[255 * 4] == 255, "Cannot preview the lighting DDS lookup");
+    registry.TryGet<VisibilityComponent>(environment)->visible = false;
+    world.DiscardUnusedShaderAsset(lighting);
+    world.DiscardUnusedShaderResource(dds);
+    Check(world.GetAssets().HasShaderAsset(lighting) && world.GetAssets().HasShaderResource(dds),
+          "Hiding an environment discarded its shader or texture");
+    auto& dormant = registry.TryGet<WorldEnvironmentComponent>(environment)->settings.sceneLighting.parameters;
+    dormant["Unregistered"] = {ShaderParameterType::Texture2D, {}, "Missing.png"};
+    Check(!world.ValidateLevelAssets(registry), "Inactive screen-pass override accepted a missing texture");
+    dormant.erase("Unregistered");
+    registry.TryGet<VisibilityComponent>(environment)->visible = true;
+    const auto path = fs::path("Scenes/PassAssets.map");
+    Check(doc.SaveAs(path), doc.GetLastError());
+    Check(doc.AssignPassShader(ShaderTarget::SceneLighting, {}, {environment}, changed) && changed &&
+          registry.GetRenderSettings().sceneLighting.parameters.empty(), "Cleared lighting retained stale bindings");
+    Check(doc.OpenWorld(path), doc.GetLastError());
+    world.SyncScene();
+    Check(registry.GetRenderSettings().sceneLighting.parameters.at("VisibilityLUT").resourceKey == dds &&
+          world.ResolvePostProcess({}).postProcessParameters.at("DisplayNeighborWeight").numbers[0] == .4f,
+          "Pass program or parameter did not survive map reload");
+    const auto overlay = registry.CreateEntity("Overlay");
+    auto& box = registry.Add<PostProcessVolumeComponent>(overlay);
+    box.unbound = true;
+    box.priority = 5;
+    box.blendWeight = .5f;
+    Check(doc.AssignPassShader(ShaderTarget::PostProcess, display, {overlay}, changed) && changed, doc.GetLastError());
+    Check(doc.SetShaderParameter({overlay}, {}, display, "DisplayNeighborWeight",
+          ShaderParameterValue{ShaderParameterType::Float, {.8f}}, changed, ShaderTarget::PostProcess) && changed, doc.GetLastError());
+    world.SyncScene();
+    const auto blended = world.ResolvePostProcess({});
+    const auto packed = world.GetAssets().BindPostProcess(blended);
+    const auto* weight = world.GetAssets().GetShaderLayout(display)->Find("DisplayNeighborWeight");
+    float gpuValue = 0.f;
+    Check(weight && weight->byteOffset / 4 < packed.words.size(), "Lost post-process shader layout");
+    std::memcpy(&gpuValue, packed.words.data() + weight->byteOffset / 4, sizeof(gpuValue));
+    Check(std::abs(gpuValue - .6f) < .0001f && gpuValue == blended.postProcessParameters.at(weight->name).numbers[0],
+          "Blended post-process value was not written into the bound parameter buffer");
+    const auto root = output / "PassImports";
+    fs::create_directories(root);
+    ProjectContent target(root, shaders);
+    fs::path imported;
+    std::string error;
+    Check(target.Import(content / dds, root, imported, error) && Exists(imported), error);
+    Check(target.Import(content / lighting, root, imported, error), error);
+    const auto program = ShaderAsset::Load(imported, &error);
+    Check(program && program->standalone && Exists(root / program->standalone->lightParameterFile),
+          "Imported shader retained a reference to the old Content root");
+    Check(!target.Change(ContentChange::Delete, root / program->standalone->lightParameterFile, {}, {}, error),
+          "The dependency scanner allowed deleting a referenced light layout");
+    const auto programOnly = root / "LightOnly.hlsl";
+    std::ofstream(programOnly) << "// @domain ScreenPass\n// @pass SceneLighting\n// @lightParameters Layout.hlsli\n"
+        "float4 PSMain(VertexOutput Input) : SV_Target { return 0; }\n";
+    std::ofstream(root / "Layout.hlsli") << "struct LightParameters { float Energy; };\n";
+    std::vector<fs::path> dependencies;
+    Check(target.Dependencies(programOnly, dependencies, error) &&
+          std::find(dependencies.begin(), dependencies.end(), root / "Layout.hlsli") != dependencies.end(),
+          "A lighting layout without a textual include was not tracked");
+    const auto folder = root / *imported.lexically_relative(root).begin();
+    const auto moved = root / "MovedLighting";
+    Check(folder.parent_path() == root && target.Change(ContentChange::Move, folder, moved, {}, error), error);
+    const auto relocated = ShaderAsset::Load(moved / imported.lexically_relative(folder), &error);
+    Check(relocated && relocated->standalone && Exists(root / relocated->standalone->lightParameterFile),
+          "Moving a shader bundle lost its Content-relative layout");
+    std::cout << "Verified pass assignment, sparse overrides, texture import and light layout ownership.\n";
+}
+
+static void CheckSurfaceShaderDrops(const fs::path& content, const fs::path& output, RenderFixture& viewport)
+{
+    const std::string hair = "Characters/Laevatein/Shaders/Hair.hlsl";
+    if (!Exists(content / hair)) { return; }
+    const auto model = CreateTestMesh(content); // Two slots, POSITION only, no normals or UVs.
+    RuntimeAssetDatabase database;
+    World world("Surface shader portability", TestRenderResources());
+    EditorSceneDocument document(world, database, content);
+    const auto target = document.AddModel(model, {0, 0, 0});
+    Check(target != NullSceneEntity, document.GetLastError());
+    const auto* info = world.FindMeshAsset(model);
+    Check(info && info->slots.size() == 2, "Missing fixture slots");
+    const std::string slot = info->slots.front().name;
+    EntityRegistry& registry = world.GetEntityRegistry();
+    auto& sun = registry.Add<DirectionalLightComponent>(registry.CreateEntity("Key"));
+    sun.direction = {0, 0, 1};
+    sun.intensity = 0.35f;
+    sun.castsShadow = false;
+    Check(viewport.camera.FrameBounds({-.55f,-.55f,-.1f}, {.55f,.55f,.1f}, RenderFixture::Width, RenderFixture::Height),
+        "Cannot frame material test");
+    ViewportTools tools;
+    tools.SetView(glm::lookAtRH(glm::vec3(0,0,1), glm::vec3(0), glm::vec3(0,1,0)),
+        glm::orthoRH_ZO(-.5f, .5f, -.5f, .5f, .1f, 5.f), {0,0}, {160,160});
+    std::string status;
+    const ImVec2 point(120,120);
+    std::vector<std::string> surfaces;
+    for (const auto* folder : {"Characters/Laevatein", "Characters/LaevateinLayers", "Environments", "Shaders/Surfaces"})
+    {
+        for (const auto& file : fs::recursive_directory_iterator(content / folder))
+        {
+            if (file.path().extension() != ".hlsl") { continue; }
+            Check(ReadShaderTarget(file.path()) == ShaderTarget::Surface, "Unexpected domain " + file.path().u8string());
+            surfaces.push_back(file.path().lexically_relative(content).generic_u8string());
+        }
+    }
+    std::sort(surfaces.begin(), surfaces.end());
+    for (const auto& key : surfaces)
+    {
+        const bool assigned = tools.ApplyShaderDrop(document, world, point, key, status);
+        Check(assigned, key + " did not drop on a position-only mesh: " + status);
+        const auto& overrides = registry.GetMesh(target)->slotOverrides;
+        Check(overrides.size() == 1 && overrides.at(slot).shaderAsset == key, "Drop edited another section: " + key);
+        viewport.Capture(world, {});
+        Check(viewport.LastFrameDrawCalls() >= 3, "Shader removed a draw: " + key);
+    }
+
+    Check(document.AssignSlotShader(hair, {target}, slot), document.GetLastError());
+    const auto* layout = world.GetAssets().GetShaderLayout(hair);
+    Check(layout && layout->Find("HairBaseColor") && layout->Find("HairNormalPairs") && layout->Find("PrimaryShift") &&
+        layout->Find("SecondaryTint") && layout->Find("CoverageCutoff") && layout->Find("CoverageCutoff")->usedByEntry &&
+        layout->Find("HairBaseColor")->fallback == TextureFallback::BaseColor &&
+        layout->Find("HairNormalPairs")->fallback == TextureFallback::Gray &&
+        layout->Find("PrimaryShift")->range && layout->Find("SecondaryTint")->color,
+        "Missing shader defaults, range or color metadata");
+    const auto initial = viewport.Capture(world, output / "material-original.png");
+    const auto compiles = GetShaderCompilationCount();
+    bool changed = false;
+    std::vector<SceneEntity> selection{target};
+    EditorSceneHistory history;
+    Check(history.Reset(registry, selection, true), "Cannot initialize slot history");
+    Check(document.SetShaderParameter(selection, slot, hair, "CharacterExposure",
+        ShaderParameterValue{ShaderParameterType::Float, {.05f}}, changed) && changed, document.GetLastError());
+    history.NotifyEdit();
+    Check(history.Commit(registry, selection), "Cannot commit slot parameter edit");
+    const auto edited = viewport.Capture(world, output / "material-edited.png");
+    Check(edited != initial && GetShaderCompilationCount() == compiles, "Uniform edit failed or recompiled a shader");
+    Check(history.Undo(world, selection) && viewport.Capture(world, {}) == initial &&
+        history.Redo(world, selection) && viewport.Capture(world, {}) == edited, "Slot undo or redo changed the image");
+    const auto saved = fs::u8path(model).parent_path() / "Material.map";
+    Check(document.SaveAs(saved), document.GetLastError());
+    RuntimeAssetDatabase fresh;
+    World restored("Reopened material", TestRenderResources());
+    EditorSceneDocument reopened(restored, fresh, content);
+    Check(reopened.OpenWorld(saved) && viewport.Capture(restored, {}) == edited, "Reopened slot lost its parameters");
+    Check(document.SetShaderParameter(selection, slot, hair, "CharacterExposure", std::nullopt, changed) && changed &&
+        viewport.Capture(world, {}) == initial, "Reset did not restore the inherited value");
+    std::cout << "Verified " << surfaces.size() << " Surface shader drops on a POSITION-only mesh and slot edit/undo/reopen.\n";
 }
 
 static void CheckTrianglePicking(const fs::path& content)
@@ -1522,20 +2596,20 @@ static void CheckTrianglePicking(const fs::path& content)
         {{0,0,0},{0,0,1},{0,0}}, {{1,0,0},{0,0,1},{0,0}}, {{0,1,0},{0,0,1},{0,0}},
         {{0,1,0.2f},{0,0,1},{0,0}}, {{1,0,0.2f},{0,0,1},{0,0}}, {{1,1,0.2f},{0,0,1},{0,0}}
     };
-    SceneMaterial material;
-    material.alphaMode = MaterialAlphaMode::Mask;
+    MeshSlot material;
+    material.renderState.alphaMode = SurfaceBlendMode::Mask;
     material.name = "Lower surface";
-    asset.materials.push_back(material);
+    asset.slots.push_back(material);
     material.name = "Upper surface";
-    asset.materials.push_back(material);
+    asset.slots.push_back(material);
     asset.sections = {{0,3,0,"Lower"}, {3,3,1,"Upper"}};
-    World world("Pick tests");
-    Check(world.Load(asset), "Could not upload picking fixture");
+    World world("Pick tests", TestRenderResources());
+    Check(world.LoadModel("Picking.glb", asset), "Could not upload picking fixture");
     EntityRegistry& registry = world.GetEntityRegistry();
     const SceneEntity lower = registry.GetEntities().front();
     WorldRayHit hit;
-    Check(world.RaycastMeshes({0.25f,0.25f,1},{0,0,-1},10,hit) && hit.entity == lower && hit.materialSlot == "Lower surface" &&
-          world.RaycastMeshes({0.75f,0.75f,1},{0,0,-1},10,hit) && hit.entity == lower && hit.materialSlot == "Upper surface",
+    Check(world.RaycastMeshes({0.25f,0.25f,1},{0,0,-1},10,hit) && hit.entity == lower && hit.slotName == "Lower surface" &&
+          world.RaycastMeshes({0.75f,0.75f,1},{0,0,-1},10,hit) && hit.entity == lower && hit.slotName == "Upper surface",
           "Different sections must select the same model and report the hit material slot");
     // Exercise picking two independent legacy section instances as well.
     const SceneEntity upper = registry.DuplicateEntity(lower);
@@ -1546,9 +2620,9 @@ static void CheckTrianglePicking(const fs::path& content)
     Check(world.RaycastMeshes({0.75f,0.75f,1},{0,0,-1},10,hit) && hit.entity == upper &&
           std::abs(hit.distance-0.8f) < 1e-5f, "Incorrect nearest section or hit distance");
     CheckViewportShaderDrop(world, content, lower, upper);
-    registry.TryGet<StaticMeshComponent>(upper)->materialTint.a = 0.0f;
+    registry.TryGet<StaticMeshComponent>(upper)->meshTint.a = 0.0f;
     Check(!world.RaycastMeshes({0.75f,0.75f,1},{0,0,-1},10,hit), "A fully masked fragment intercepted selection");
-    registry.TryGet<StaticMeshComponent>(upper)->materialTint.a = 1.0f;
+    registry.TryGet<StaticMeshComponent>(upper)->meshTint.a = 1.0f;
     registry.TryGet<VisibilityComponent>(upper)->visible = false;
     Check(!world.RaycastMeshes({0.75f,0.75f,1},{0,0,-1},10,hit), "An invisible entity intercepted selection");
     const SceneEntity parent = registry.CreateEntity("Parent");
@@ -1565,11 +2639,8 @@ static void CheckProjectCreation(const fs::path& workspace)
     const fs::path templates = workspace / "StarterShaders";
     std::error_code ec;
     Check(fs::create_directory(templates, ec), "Cannot create project template fixture");
-    std::ofstream(templates / "Lit.shader") << R"({"version":1,"program":"lit"})";
-    std::ofstream(templates / "Lit.mikushader") << R"({"version":1,"program":"unlit"})";
-    std::ofstream(templates / "Glow.mikushader") << R"({"version":1,"program":"unlit"})";
-    std::ofstream(templates / "Glow.hlsl") << "float4 PSMain(VertexOutput input) : SV_Target { return 1; }";
-    std::ofstream(templates / "Rim.mikushader") << R"({"version":1,"program":"toon"})";
+    for (const auto* file : {"Lit.hlsl", "Glow.hlsl", "Rim.hlsl"})
+    { std::ofstream(templates / file) << "float4 PSMain(VertexOutput input) : SV_Target { return 1; }"; }
     const fs::path name = fs::u8path(u8"初音 Project");
     const fs::path proposed = workspace / (name.wstring() + L".project");
     std::string error;
@@ -1580,17 +2651,15 @@ static void CheckProjectCreation(const fs::path& workspace)
     { Check(!GetNewProjectPath(workspace, invalid, preview, error) && !error.empty(), "Invalid project name accepted"); }
     const std::optional<ProjectDescriptor> created = CreateBlankProject(proposed, templates, &error);
     Check(created && created->rootDirectory == workspace / name && created->name == name.u8string() &&
-          created->descriptorPath == workspace / name / proposed.filename() && Exists(created->contentDirectory / "Shaders/Lit.shader") &&
-          !Exists(created->contentDirectory / "Shaders/Lit.mikushader") && created->startupScene.extension() == ".scene" &&
-          ReadJson(created->contentDirectory / "Shaders/Lit.shader")["program"] == "lit",
+          created->descriptorPath == workspace / name / proposed.filename() && Exists(created->contentDirectory / "Shaders/Lit.hlsl") &&
+          created->editorStartupMap.extension() == ".map" && ReadShaderTarget(created->contentDirectory / "Shaders/Lit.hlsl") == ShaderTarget::Surface,
           "New project must own its descriptor, starter shaders and content. " + error);
     const fs::path shaders = created->contentDirectory / "Shaders";
-    Check(Exists(shaders / "Glow.hlsl") && !Exists(shaders / "Glow.shader") && !Exists(shaders / "Glow.mikushader") &&
-          Exists(shaders / "Rim.shader") && !Exists(shaders / "Rim.mikushader"),
-          "Installing an older template duplicated a standalone shader or omitted a migrated descriptor");
+    Check(Exists(shaders / "Glow.hlsl") && Exists(shaders / "Rim.hlsl") && !Exists(shaders / "Lit.shader"),
+          "Starter content must contain only the project HLSL files");
     EntityRegistry registry;
     Check(!GetNewProjectPath(workspace, name, preview, error) && !error.empty(), "Existing project location was not flagged before Create");
-    Check(LoadSceneWorld(created->startupScene, registry) && registry.GetEntities().empty(), "Cannot reopen new project's empty startup scene");
+    Check(LoadMap(created->editorStartupMap, registry) && registry.GetEntities().empty(), "Cannot reopen new project's empty startup scene");
     std::ofstream(created->rootDirectory / "user.txt") << "keep";
     Check(!CreateBlankProject(proposed, templates, &error) && !error.empty() && Exists(created->rootDirectory / "user.txt"),
           "Creating a duplicate project must preserve all existing user files");
@@ -1623,8 +2692,8 @@ static void CheckSourceReimport(const ProjectDescriptor& original, const Project
     clip.tracks.clear(); // Only the saved recipe can restore these keys.
     Check(tracks > 0 && clip.Save(file, &error), error);
     RuntimeAssetDatabase database;
-    World world("Source reimport");
-    EditorSceneDocument document(world, database, project.contentDirectory, {}, importer, project.rootDirectory);
+    World world("Source reimport", TestRenderResources());
+    EditorSceneDocument document(world, database, project.contentDirectory, importer, project.rootDirectory);
     Check(document.Reimport(file), "Source reimport failed: " + document.GetLastError());
     Check(clip.Load(file, &error) && clip.tracks.size() == tracks, "Reimport merely reloaded the authored .anim: " + error);
     const fs::path motion = fs::u8path(clip.importSource->motion);
@@ -1647,7 +2716,7 @@ static void Run(const fs::path& descriptor, const std::string& primaryKey, std::
                 const fs::path& requestedOutput, const fs::path& shaders, const fs::path& worldFile,
                 const fs::path& sourceClip, const fs::path& importer)
 {
-    Check(!primaryKey.empty() && IsValidMeshAssetKey(primaryKey) && IsValidMeshAssetKey(secondKey) &&
+    Check(!primaryKey.empty() && IsValidAssetKey(primaryKey) && IsValidAssetKey(secondKey) &&
           primaryKey != secondKey, "Supply distinct Content-relative model keys");
     const ProjectDescriptor original = LoadProject(descriptor);
     std::error_code ec;
@@ -1674,7 +2743,7 @@ static void Run(const fs::path& descriptor, const std::string& primaryKey, std::
     const fs::path second = project.contentDirectory / fs::u8path(secondKey);
     Check(!fs::equivalent(primary, second, ec) && !ec, "Both model arguments selected the same file");
     fs::path saved = primary;
-    saved.replace_extension(".mikuscene"); // A v1 model sidecar predating the short extensions.
+    saved.replace_extension(".map");
     const fs::path savedRelative = saved.lexically_relative(project.contentDirectory);
 
     CheckOfflineShaderDependencies(output / "ShaderSource", shaders);
@@ -1689,9 +2758,18 @@ static void Run(const fs::path& descriptor, const std::string& primaryKey, std::
     CheckShaderDocuments(project);
     CheckModelReimport(project);
     CheckTrianglePicking(project.contentDirectory);
-    RenderFixture viewport(*MikuEngine::GetInstance()->GetSubsystem<RenderSystem>());
-    CheckMeshThumbnails(*MikuEngine::GetInstance()->GetSubsystem<RenderSystem>(), second);
+    RenderFixture viewport(*MikuEngine::GetInstance()->GetSubsystem<Renderer>());
+    CheckMeshThumbnails(*MikuEngine::GetInstance()->GetSubsystem<Renderer>(), second);
     CheckSkeletalEditing(project, output, viewport);
+    CheckNamedMeshData(project.contentDirectory, output, viewport);
+    CheckParticleInstances(project.contentDirectory, viewport);
+    CheckTranslucentSceneColor(project.contentDirectory, viewport);
+    CheckSurfaceFields(project.contentDirectory, viewport);
+    CheckDirectSurfaceBinding(project.contentDirectory, viewport);
+    CheckOcclusionCapsules(project.contentDirectory, viewport);
+    CheckSharedCoverage(project.contentDirectory, viewport);
+    CheckSurfaceShaderDrops(project.contentDirectory, output, viewport);
+    CheckPassAssets(project.contentDirectory, output, shaders);
     std::vector<uint8> editedPixels;
     size_t savedEntities = 0;
     {
@@ -1699,16 +2777,16 @@ static void Run(const fs::path& descriptor, const std::string& primaryKey, std::
         const SceneAsset* base = database.ImportAsset(primary);
         const SceneAsset* other = database.ImportAsset(second);
         Check(base && other, "Cannot import the test models");
-        PrepareLegacyWorld(saved, *base);
+        PrepareModelMap(saved, *base, primaryKey);
         const std::optional<ProjectDescriptor> modelOwner = ProjectDescriptor::FindOwner(primary);
         const std::optional<ProjectDescriptor> worldOwner = ProjectDescriptor::FindOwner(saved);
         Check(modelOwner && worldOwner && modelOwner->descriptorPath == project.descriptorPath &&
               worldOwner->descriptorPath == project.descriptorPath, "Standalone model and world paths did not resolve the same project");
-        World world("Editing");
-        EditorSceneDocument document(world, database, project.contentDirectory, primary);
+        World world("Editing", TestRenderResources());
+        EditorSceneDocument document(world, database, project.contentDirectory);
         Check(document.OpenModel(primary), document.GetLastError());
-        Check(document.HasSavedFile() && document.GetPath() == saved && ReadJson(saved).value("version", 0) == 1,
-              "Opening the primary model did not restore the v1 sidecar");
+        Check(document.HasSavedFile() && document.GetPath() == saved && ReadJson(saved).value("version", 0) == 4,
+              "Opening the primary model did not open the model map");
         const size_t originalCount = world.GetEntityRegistry().GetEntities().size();
         const float span = glm::length(base->boundsMax - base->boundsMin);
         const float otherSpan = glm::length(other->boundsMax - other->boundsMin);
@@ -1716,7 +2794,7 @@ static void Run(const fs::path& descriptor, const std::string& primaryKey, std::
         const glm::vec3 center = (base->boundsMin + base->boundsMax) * 0.5f;
         Check(viewport.camera.FrameBounds(center - glm::vec3(span*1.35f, span*0.58f, span*0.15f),
                                     center + glm::vec3(span*1.35f, span*0.58f, span*0.15f), RenderFixture::Width, RenderFixture::Height), "Invalid camera bounds");
-        const std::vector<uint8> baseline = viewport.Capture(world, output / "legacy.png");
+        const std::vector<uint8> baseline = viewport.Capture(world, output / "baseline.png");
         const SceneEntity first = document.AddModel(second);
         const MeshAssetInfo* registered = world.FindMeshAsset(secondKey);
         const SceneEntity duplicate = document.AddModel(fs::u8path(secondKey));
@@ -1733,15 +2811,15 @@ static void Run(const fs::path& descriptor, const std::string& primaryKey, std::
             transform.position = center + glm::vec3((entity == first ? -0.8f : 0.8f) * span, 0, 0) -
                                  (other->boundsMin + other->boundsMax) * (scale * 0.5f);
         }
-        const std::vector<PrimitiveSceneProxy*>& proxies = world.UpdateScene().GetPrimitives();
+        const std::vector<const PrimitiveSceneProxy*>& proxies = world.SyncScene().GetPrimitives();
         Check(proxies.size() >= 2, "Two added instances must have two render proxies");
         const PrimitiveSceneProxy* a = proxies[proxies.size() - 2];
         const PrimitiveSceneProxy* b = proxies.back();
         const std::ptrdiff_t baseSections = std::count_if(other->sections.begin(), other->sections.end(),
-            [&](const SceneMeshSection& section) { return !other->materials.at(section.material).outlineOnly; });
+            [&](const SceneMeshSection& section) { return !other->slots.at(section.slotIndex).outlineOnly; });
         Check(first != duplicate && registered && registered == world.FindMeshAsset(secondKey) && a != b &&
               !a->meshBatches.empty() && a->meshBatches.size() == static_cast<size_t>(baseSections) && a->meshBatches.size() == b->meshBatches.size() &&
-              a->meshBatches.front().vertexBuffer == b->meshBatches.front().vertexBuffer, "Two instances did not reuse one full GPU asset");
+              a->meshBatches.front().Vertices() == b->meshBatches.front().Vertices(), "Two instances did not reuse one full GPU asset");
         registry.TryGet<VisibilityComponent>(duplicate)->visible = false;
         const std::vector<uint8> oneInstance = viewport.Capture(world, {});
         registry.TryGet<VisibilityComponent>(duplicate)->visible = true;
@@ -1751,12 +2829,13 @@ static void Run(const fs::path& descriptor, const std::string& primaryKey, std::
         savedEntities = registry.GetEntities().size();
         Check(savedEntities == originalCount + 2 && document.HasSavedFile(), "Save changed the entity count or document state");
         const Json json = ReadJson(saved);
-        Check(json.contains("entities") && json["entities"].is_array(), "Saved scene has no entity list");
-        Check(json.contains("version") && json["version"] == 2, "Editor did not upgrade the saved scene");
+        Check(json.contains("persistentLevel") && !json["persistentLevel"]["worldSettings"].contains("renderSettings") && json["persistentLevel"]["actors"].is_array(), "Saved scene has no entity list");
+        Check(json.contains("version") && json["version"] == 4, "Editor did not write the map format");
         size_t primaryRefs = 0, secondRefs = 0;
-        for (const Json& entity : json["entities"])
+        for (const Json& actor : json["persistentLevel"]["actors"])
         {
-            const Json::const_iterator component = entity.contains("skeletalMesh") ? entity.find("skeletalMesh") : entity.find("meshRenderer");
+            const Json& entity = actor["components"];
+            const Json::const_iterator component = entity.contains("skeletalMesh") ? entity.find("skeletalMesh") : entity.find("staticMesh");
             if (component == entity.end()) { continue; }
             const Json& mesh = *component;
             Check(mesh.contains("asset") && mesh.contains("sectionIndex"), "Saved mesh has no source or section");
@@ -1765,13 +2844,13 @@ static void Run(const fs::path& descriptor, const std::string& primaryKey, std::
         }
         Check(primaryRefs > 0 && secondRefs == 2, "Portable save lost the source mesh keys");
         Json broken = json;
-        const char* componentKey = other->skeleton ? "skeletalMesh" : "meshRenderer";
-        Check(broken["entities"].back().contains(componentKey), "Expected a mesh instance for the invalid-section test");
-        broken["entities"].back()[componentKey]["sectionIndex"] = MeshComponent::AllSections - 1;
-        const fs::path badFile = project.contentDirectory / "DocumentTestInvalid.scene";
+        const char* componentKey = other->skeleton ? "skeletalMesh" : "staticMesh";
+        Check(broken["persistentLevel"]["actors"].back()["components"].contains(componentKey), "Expected a mesh instance for the invalid-section test");
+        broken["persistentLevel"]["actors"].back()["components"][componentKey]["sectionIndex"] = MeshComponent::AllSections - 1;
+        const fs::path badFile = project.contentDirectory / "DocumentTestInvalid.map";
         Check(!Exists(badFile), "Malformed fixture would overwrite a supplied file");
         const std::string additional = CreateTestMesh(project.contentDirectory);
-        broken["entities"].front()["meshRenderer"] = {{"asset", additional}, {"sectionIndex", "all"}};
+        broken["persistentLevel"]["actors"].front()["components"]["staticMesh"] = {{"asset", additional}, {"sectionIndex", "all"}};
         WriteJson(badFile, broken);
         const bool rejected = !document.OpenWorld(badFile) && !document.GetLastError().empty() && !world.FindMeshAsset(additional);
         Check(rejected && document.GetPath() == saved && document.HasSavedFile() && registry.IsValid(first) &&
@@ -1781,39 +2860,39 @@ static void Run(const fs::path& descriptor, const std::string& primaryKey, std::
         Check(!document.Save() && !document.GetLastError().empty() && ReadJson(saved) == json,
               "Invalid Save replaced the previously saved world");
         invalid->sectionIndex = MeshComponent::AllSections;
-        Check(!document.OpenWorld(project.contentDirectory / "missing.scene") && !document.GetLastError().empty() &&
+        Check(!document.OpenWorld(project.contentDirectory / "missing.map") && !document.GetLastError().empty() &&
               document.AddModel(project.contentDirectory / "missing.gltf") == NullSceneEntity &&
               registry.GetEntities().size() == savedEntities && viewport.Capture(world, {}) == editedPixels,
               "Missing files changed the visible scene");
-        const fs::path backup = output / "autosave.scene";
+        const fs::path backup = output / "autosave.map";
         Check(document.WriteRecoveryCopy(backup) && document.GetPath() == saved, "Autosave changed the document");
         const MeshAssetInfo* cached = world.FindMeshAsset(secondKey);
         Check(document.NewWorld() && !document.HasSavedFile() && document.GetPath().empty() &&
               registry.GetEntities().empty() && cached && world.FindMeshAsset(secondKey) == cached, "New scene failed to preserve the mesh cache");
-        const fs::path freshPath = project.contentDirectory / "Fresh.scene";
-        Check(document.SaveAs("Fresh") && document.GetPath() == freshPath && ReadJson(freshPath)["entities"].empty() &&
+        const fs::path freshPath = project.contentDirectory / "Fresh.map";
+        Check(document.SaveAs("Fresh") && document.GetPath() == freshPath && ReadJson(freshPath)["persistentLevel"]["actors"].empty() &&
               ReadJson(saved) == json, "Save As modified the original scene");
         const SceneEntity placed = document.AddModel(second, {2.0f, 0.0f, 3.0f});
         Check(placed != NullSceneEntity && registry.TryGet<TransformComponent>(placed)->position == glm::vec3(2,0,3),
               "Dropped model lost the selected position");
-        Check(!document.SaveAs("../Outside.scene") && !document.SaveAs("wrong.gltf") && document.GetPath() == freshPath &&
-              !Exists(project.rootDirectory / "Outside.scene") && ReadJson(saved) == json, "Invalid Save As escaped content or changed the active path");
-        Check(!document.RestoreRecoveryCopy(badFile, saved) && !document.RestoreRecoveryCopy(backup, "../Outside.scene") &&
+        Check(!document.SaveAs("../Outside.map") && !document.SaveAs("wrong.gltf") && document.GetPath() == freshPath &&
+              !Exists(project.rootDirectory / "Outside.map") && ReadJson(saved) == json, "Invalid Save As escaped content or changed the active path");
+        Check(!document.RestoreRecoveryCopy(badFile, saved) && !document.RestoreRecoveryCopy(backup, "../Outside.map") &&
               document.GetPath() == freshPath && registry.IsValid(placed), "Failed recovery replaced the open document");
         Check(document.RestoreRecoveryCopy(backup, {}) && !document.HasSavedFile() && document.GetPath().empty() &&
               registry.GetEntities().size() == savedEntities, "Cannot recover into an unnamed scene");
         Check(document.RestoreRecoveryCopy(backup, saved) && document.GetPath() == saved && document.HasSavedFile() &&
               ReadJson(saved) == json, "Named recovery overwrote its original");
-        Check(CanPlaceMesh(primary) && CanPlaceMesh("mesh.GLB") && !CanPlaceMesh("mesh.fbx") && !CanPlaceMesh(saved),
+        Check(AssetFileExtensions::IsMeshAssetFile(primary) && AssetFileExtensions::IsMeshAssetFile("mesh.GLB") && !AssetFileExtensions::IsMeshAssetFile("mesh.fbx") && !AssetFileExtensions::IsMeshAssetFile(saved),
               "Unexpected browser mesh drag types");
     }
     const auto reopen = [&](const ProjectDescriptor& location, const fs::path& image) {
         RuntimeAssetDatabase database;
-        World fresh("Reopened");
-        EditorSceneDocument document(fresh, database, location.contentDirectory, {});
+        World fresh("Reopened", TestRenderResources());
+        EditorSceneDocument document(fresh, database, location.contentDirectory);
         Check(document.OpenWorld(savedRelative), document.GetLastError());
         Check(document.GetPath() == location.contentDirectory / savedRelative && document.HasSavedFile() && fresh.FindMeshAsset(primaryKey) &&
-              fresh.FindMeshAsset(secondKey) && fresh.GetMeshSectionNames().empty() && fresh.GetEntityRegistry().GetEntities().size() == savedEntities,
+              fresh.FindMeshAsset(secondKey) && !fresh.FindMeshAsset("") && fresh.GetEntityRegistry().GetEntities().size() == savedEntities,
               "Standalone OpenWorld needed a preloaded model or lost an asset");
         Check(viewport.Capture(fresh, image) == editedPixels, "Reopened document produced different RGBA pixels");
     };

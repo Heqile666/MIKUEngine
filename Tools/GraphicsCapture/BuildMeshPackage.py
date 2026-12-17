@@ -9,6 +9,8 @@ from pathlib import Path
 import struct
 from urllib.parse import quote, unquote
 
+from ConversionFiles import work_directory
+
 
 def read_json(path):
     return json.loads(path.read_text(encoding="utf-8-sig"))
@@ -60,6 +62,7 @@ def write_glb(path, document, binary, base_folder):
 
 
 def build_package(root, source_root):
+    root = work_directory(root)
     manifest = read_json(root / "manifest.json")
     selection = manifest["selection"]
     converter_type, converter_path = load_converter(source_root)
@@ -96,6 +99,8 @@ def build_package(root, source_root):
         document["samplers"] = copy.deepcopy(combined["samplers"])
         if choice.get("baseColorResource"):
             base_color = texture_map[choice["baseColorResource"]]
+            if base_color["frameResource"]:
+                raise ValueError("Cannot use a rendered attachment as base color: " + choice["baseColorResource"])
             preview = root / base_color["preview"]
             if preview.suffix.lower() != ".png":
                 raise ValueError("glTF base color preview must be an LDR PNG")

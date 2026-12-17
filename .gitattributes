@@ -12,9 +12,29 @@ Projects/HatsuneMiku/Content/Environments/Studio*/**/*.bin filter=lfs diff=lfs m
 Projects/HatsuneMiku/Content/Environments/Studio*/**/*.buffer filter=lfs diff=lfs merge=lfs -text
 Projects/HatsuneMiku/Content/Environments/Studio*/**/*.dds filter=lfs diff=lfs merge=lfs -text
 Projects/HatsuneMiku/Content/Environments/Studio*/**/*.png filter=lfs diff=lfs merge=lfs -text
+Projects/HatsuneMiku/Content/Characters/Cinderella/**/*.bin filter=lfs diff=lfs merge=lfs -text
+Projects/HatsuneMiku/Content/Characters/Cinderella/**/*.dds filter=lfs diff=lfs merge=lfs -text
+Projects/HatsuneMiku/Content/Characters/Cinderella/**/*.png filter=lfs diff=lfs merge=lfs -text
+Projects/HatsuneMiku/Content/Characters/Feisi/**/*.bin filter=lfs diff=lfs merge=lfs -text
+Projects/HatsuneMiku/Content/Characters/Feisi/**/*.dds filter=lfs diff=lfs merge=lfs -text
+Projects/HatsuneMiku/Content/Characters/Feisi/**/*.png filter=lfs diff=lfs merge=lfs -text
+Projects/HatsuneMiku/Content/Environments/CinderellaStage/**/*.bin filter=lfs diff=lfs merge=lfs -text
+Projects/HatsuneMiku/Content/Environments/CinderellaStage/**/*.dds filter=lfs diff=lfs merge=lfs -text
+Projects/HatsuneMiku/Content/Environments/CinderellaStage/**/*.png filter=lfs diff=lfs merge=lfs -text
+Projects/HatsuneMiku/Content/Environments/FeisiStage/**/*.bin filter=lfs diff=lfs merge=lfs -text
+Projects/HatsuneMiku/Content/Environments/FeisiStage/**/*.dds filter=lfs diff=lfs merge=lfs -text
+Projects/HatsuneMiku/Content/Environments/FeisiStage/**/*.png filter=lfs diff=lfs merge=lfs -text
 
 # These text files are also covered by the resource hash manifest.
 Projects/HatsuneMiku/Content/Characters/Laevatein*/**/*.gltf text eol=lf
 Projects/HatsuneMiku/Content/Characters/Laevatein*/**/*.md text eol=lf
 Projects/HatsuneMiku/Content/Environments/Studio*/**/*.gltf text eol=lf
 Projects/HatsuneMiku/Content/Environments/Studio*/**/*.md text eol=lf
+Projects/HatsuneMiku/Content/Characters/Cinderella/**/*.gltf text eol=lf
+Projects/HatsuneMiku/Content/Characters/Cinderella/**/*.md text eol=lf
+Projects/HatsuneMiku/Content/Characters/Feisi/**/*.gltf text eol=lf
+Projects/HatsuneMiku/Content/Characters/Feisi/**/*.md text eol=lf
+Projects/HatsuneMiku/Content/Environments/CinderellaStage/**/*.gltf text eol=lf
+Projects/HatsuneMiku/Content/Environments/CinderellaStage/**/*.md text eol=lf
+Projects/HatsuneMiku/Content/Environments/FeisiStage/**/*.gltf text eol=lf
+Projects/HatsuneMiku/Content/Environments/FeisiStage/**/*.md text eol=lf

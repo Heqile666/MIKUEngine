@@ -320,6 +320,17 @@ namespace MIKU
         return view->bindlessIndex;
     }
 
+    int32 D3D12RenderBackend::GetStencilSRVBindlessResourceDescriptorIndex(RenderBackendTextureHandle handle)
+    {
+        D3D12Device* device = GetGraphicsDevice();
+        uint32 index = 0;
+        if (!device || !handle || !(handle.GetDeviceMask() & 1u) ||
+            !device->TryGetRenderBackendHandleRepresentation(handle.GetIndex(), &index) ||
+            index >= device->textures.size() || !device->textures[index]) { return -1; }
+        const auto* view = device->textures[index]->stencilResourceView;
+        return view ? view->bindlessIndex : -1;
+    }
+
     int32 D3D12RenderBackend::GetTextureSRVBindlessResourceDescriptorIndex(RenderBackendTextureHandle handle,uint32 mipLevel)
     {
         D3D12Device* device = devices[0];
@@ -406,12 +417,11 @@ namespace MIKU
     }
 
     bool D3D12RenderBackend::ValidateGraphicsShaders(RenderBackendShaderHandle vertex, RenderBackendShaderHandle pixel,
-                                                      RenderBackendTextureFormat color, RenderBackendTextureFormat depth)
+                                                      std::initializer_list<RenderBackendTextureFormat> colors, RenderBackendTextureFormat depth)
     {
-        if (!vertex || !pixel) { return false; }
+        if (!vertex || !pixel || colors.size() > RenderBackendMaxRenderTargetCount) { return false; }
         D3D12RenderPass pass{};
-        pass.numRenderTargets = 1;
-        pass.renderTargetFormats[0] = ConvertToDXGIFormat(color);
+        for (auto color : colors) { pass.renderTargetFormats[pass.numRenderTargets++] = ConvertToDXGIFormat(color); }
         pass.hasDepthStencil = true;
         pass.depthStencilViewFormat = ConvertToDXGIFormat(depth);
         D3D12Device* device = devices[0];
@@ -479,6 +489,7 @@ namespace MIKU
             delete view;
         };
         releaseResourceView(texture->shaderResourceView);
+        releaseResourceView(texture->stencilResourceView);
         for (D3D12ShaderResourceView* view : texture->shaderResourceViews) { releaseResourceView(view); }
         for (D3D12UnorderedAccessView* view : texture->unorderedAccessViews) { releaseResourceView(view); }
         for (D3D12RenderTargetView* view : texture->renderTargetViews)

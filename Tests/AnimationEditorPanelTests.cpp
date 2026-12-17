@@ -1,19 +1,19 @@
 #include "Editor/Animation/AnimationEditor.h"
 #include "Editor/Animation/AnimationPreviewMode.h"
-#include "Editor/Content/AssetBrowser.h"
+#include "Editor/ContentBrowser/AssetBrowser.h"
 #include "Framework/UI/BoneDisplayName.h"
-#include "Editor/Scene/EditorSceneDocument.h"
+#include "Editor/Document/EditorSceneDocument.h"
 #include "Editor/Workspace/EditorSession.h"
 #include "Engine/AssetManagement/RuntimeAssetDatabase.h"
 #include "Engine/Core/MikuEngine.h"
-#include "Engine/Core/RenderSystem.h"
+#include "Rendering/Renderer.h"
 #include "Engine/Project/ProjectDescriptor.h"
 #include "Engine/Scene/World.h"
 #include "Foundation/Log/Log.h"
 #include "Editor/Animation/AnimationPreview.h"
 #include "Framework/Presentation/ImGuiRenderer.h"
 #include "Rendering/RenderBackend/RenderBackendInterface.h"
-#include "Rendering/Renderer/SceneRenderTarget.h"
+#include "Rendering/Renderer/Resources/RenderTarget.h"
 #include <GLFW/glfw3.h>
 #include <algorithm>
 #include <cmath>
@@ -33,7 +33,7 @@ namespace
         std::exit(EXIT_FAILURE);
     }
 
-    std::vector<uint32> ReadPreview(RenderBackend& backend, const SceneRenderTarget& texture)
+    std::vector<uint32> ReadPreview(RenderBackend& backend, const RenderTarget& texture)
     {
         // The offscreen image shown in the panel must be the texture that contains the posed character.
         void* pixels = nullptr;
@@ -146,19 +146,19 @@ namespace
 
     void ExercisePanel(GLFWwindow* hiddenWindow, const ProjectDescriptor& project, const fs::path& scene)
     {
-        RenderSystem& system = *MikuEngine::GetInstance()->GetSubsystem<RenderSystem>();
-        ImGuiRenderer renderer(hiddenWindow, system, 2, RenderBackendTextureFormat::R8G8B8A8Unorm);
-        Require(renderer.IsReady(), "initialize UI renderer");
+        Renderer& renderer = *MikuEngine::GetInstance()->GetSubsystem<Renderer>();
+        ImGuiRenderer uiRenderer(hiddenWindow, renderer, 2, RenderBackendTextureFormat::R8G8B8A8Unorm);
+        Require(uiRenderer.IsReady(), "initialize UI renderer");
         ImGuiIO& io = ImGui::GetIO();
         io.ConfigFlags &= ~ImGuiConfigFlags_ViewportsEnable;
         RuntimeAssetDatabase assets;
-        World world("Animation panel regression");
-        EditorSceneDocument document(world, assets, project.contentDirectory, {}, {}, project.rootDirectory);
+        World world("Animation panel regression", renderer.GetResources());
+        EditorSceneDocument document(world, assets, project.contentDirectory, {}, project.rootDirectory);
         Require(document.OpenWorld(scene), document.GetLastError());
         EditorSession session;
-        AssetBrowser browser(project.contentDirectory, renderer, system, document, session, nullptr);
+        AssetBrowser browser(project.contentDirectory, uiRenderer, renderer, document, session, nullptr);
         AnimationEditor panel(world, document, browser, nullptr);
-        AnimationPreview viewport(world, system, renderer);
+        AnimationPreview viewport(world, renderer, uiRenderer);
 
         SceneEntity selected = NullSceneEntity;
         SceneEntity displayed = NullSceneEntity;
@@ -172,8 +172,8 @@ namespace
         ImGuiWindow* previewWindow = nullptr;
         bool dockCompactPanel = false;
         const auto draw = [&](ImGuiWindow* focus = nullptr, ImGuiID item = 0, bool expectSceneEdit = false) {
-            Require(MikuEngine::GetInstance()->Tick(1.f / 60.f), "begin editor frame");
-            renderer.BeginFrame();
+            Require(MikuEngine::GetInstance()->BeginFrame(), "begin editor frame");
+            uiRenderer.BeginFrame();
             if (focus)
             {
                 ImGui::FocusWindow(focus);
@@ -270,39 +270,39 @@ namespace
                         "draw selected clip and frame controls");
             }
             Require(displayed == entity && viewport.GetDisplayTexture(), "preview follows the selected character");
-            const SceneRenderTarget& display = *viewport.GetDisplayTexture();
-            Require(DisplaysTexture(renderer.GetSceneImage(display)), "insert rendered character image into Animation");
+            const RenderTarget& display = *viewport.GetDisplayTexture();
+            Require(DisplaysTexture(uiRenderer.GetSceneImage(display)), "insert rendered character image into Animation");
             world.SetAnimationTime(entity, 0.f);
             draw();
-            const std::vector<uint32> start = ReadPreview(*system.GetRenderBackend(), display);
+            const std::vector<uint32> start = ReadPreview(*renderer.GetRenderBackend(), display);
             world.SetAnimationTime(entity, clip.duration * .5f);
             draw();
-            const std::vector<uint32> middle = ReadPreview(*system.GetRenderBackend(), display);
+            const std::vector<uint32> middle = ReadPreview(*renderer.GetRenderBackend(), display);
             Require(start != middle, "the character's rendered pose changes when seeking");
             const int modelVertices = viewportVertices;
             selectView("Character + bones");
             Require(previewMode == AnimationPreviewMode::CharacterWithBones && !selectedBone.empty() && viewportVertices > modelVertices,
                     "show the selected skeleton on top of the moving character");
             selectView("Bones only");
-            const std::vector<uint32> backdrop = ReadPreview(*system.GetRenderBackend(), display);
+            const std::vector<uint32> backdrop = ReadPreview(*renderer.GetRenderBackend(), display);
             const std::vector<float> middleSkeleton = overlayPositions;
             Require(previewMode == AnimationPreviewMode::BonesOnly && !middleSkeleton.empty() && backdrop != middle,
                     "bones-only view draws the rig and hides the character mesh");
             world.SetAnimationTime(entity, 0.f);
             draw();
-            Require(ReadPreview(*system.GetRenderBackend(), display) == backdrop && overlayPositions != middleSkeleton,
+            Require(ReadPreview(*renderer.GetRenderBackend(), display) == backdrop && overlayPositions != middleSkeleton,
                     "seeking in bones-only view changes the skeleton pose over the same empty backdrop");
             world.SetAnimationTime(entity, clip.duration * .5f);
             selectView("Character");
             Require(previewMode == AnimationPreviewMode::Character && viewportVertices == modelVertices &&
-                    ReadPreview(*system.GetRenderBackend(), display) == middle, "restore the character mesh and hide the skeleton overlay");
+                    ReadPreview(*renderer.GetRenderBackend(), display) == middle, "restore the character mesh and hide the skeleton overlay");
             if (firstTarget != selected)
             {
                 VisibilityComponent& other = *registry.TryGet<VisibilityComponent>(firstTarget);
                 const bool visible = other.visible;
                 other.visible = !visible;
                 draw();
-                Require(ReadPreview(*system.GetRenderBackend(), display) == middle,
+                Require(ReadPreview(*renderer.GetRenderBackend(), display) == middle,
                         "toggling another character's visibility changed the isolated preview");
                 other.visible = visible;
             }
@@ -511,16 +511,16 @@ namespace
         ClickWindowSizeButton(previewWindow, draw);
         Require(previewWindow == compact && compact->DockTabIsVisible && compact->DockId == compactDock && SameWindowRect(compact->Rect(), dockedRect),
                 "restore the animation preview to its original dock");
-        const SceneRenderTarget* compactTexture = viewport.GetDisplayTexture();
-        Require(compactTexture && DisplaysTexture(renderer.GetSceneImage(*compactTexture)),
+        const RenderTarget* compactTexture = viewport.GetDisplayTexture();
+        Require(compactTexture && DisplaysTexture(uiRenderer.GetSceneImage(*compactTexture)),
                 "show the character image in the compact tab");
         world.SetAnimationPlaying(firstTarget, false);
         world.SetAnimationTime(firstTarget, 0.f);
         draw();
-        const std::vector<uint32> compactStart = ReadPreview(*system.GetRenderBackend(), *compactTexture);
+        const std::vector<uint32> compactStart = ReadPreview(*renderer.GetRenderBackend(), *compactTexture);
         world.SetAnimationTime(firstTarget, .25f);
         draw();
-        Require(compactStart != ReadPreview(*system.GetRenderBackend(), *compactTexture), "compact tab renders live character poses");
+        Require(compactStart != ReadPreview(*renderer.GetRenderBackend(), *compactTexture), "compact tab renders live character poses");
         ImGui::ActivateItemByID(compact->GetID("Play"));
         draw();
         Require(world.IsAnimationPlaying(firstTarget), "play from compact tab");
@@ -537,7 +537,7 @@ namespace
         Require(!expanded->Active && previewWindow == compact && compact->DockTabIsVisible && compact->DockId == compactDock &&
                 compact->Size.x == 425.f && compact->Size.y == 178.f, "close the workspace and return to the same character dock");
         std::fprintf(stderr, "Verified compact character dock, expansion, and return to tab\n");
-        system.GetRenderBackend()->FlushRenderDevices();
+        renderer.GetRenderBackend()->FlushRenderDevices();
     }
 }
 

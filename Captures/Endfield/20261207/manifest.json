@@ -38,33 +38,18 @@
   "projectAssets": [
     {
       "path": "Projects/HatsuneMiku/Content/Characters/Laevatein/Laevatein.bin",
-      "bytes": 12961676,
-      "sha256": "c7509d998ca8f18e4abfc262399f7f7b0ac959526ec4259a1de982ecd0f87f4a"
+      "bytes": 4975132,
+      "sha256": "bd42efebd5c150b6a219bce7f2735a8abbcece8cd39c98ba5b6ac3a229622ccc"
     },
     {
       "path": "Projects/HatsuneMiku/Content/Characters/Laevatein/Laevatein.gltf",
-      "bytes": 57286,
-      "sha256": "bd7598afae30b1fddb07c192a6fe37a7b29775a2826acac0848aa41b7e6e8789"
+      "bytes": 39240,
+      "sha256": "9ba46217a889f1b11637ccba32cabe2842b54de3f8a3636df8ef030ebb9b2c1a"
     },
     {
       "path": "Projects/HatsuneMiku/Content/Characters/Laevatein/MODEL-NOTICE.md",
-      "bytes": 986,
-      "sha256": "80eed96d3dcacd84358c56bae1b6126b4786c41dafd4cf23978a7f9f641a3ff3"
-    },
-    {
-      "path": "Projects/HatsuneMiku/Content/Characters/Laevatein/SourceData/buffer_2955ff5429dc058f.buffer",
-      "bytes": 8413184,
-      "sha256": "2955ff5429dc058fbb235b6ffcdb57786c5d10de9b91b841296f69976eec0e63"
-    },
-    {
-      "path": "Projects/HatsuneMiku/Content/Characters/Laevatein/SourceData/buffer_93a9209c29bc20db.buffer",
-      "bytes": 4194304,
-      "sha256": "93a9209c29bc20db4f20c829a328b52565bc0516c6fec8b7e1621ab75910dd35"
-    },
-    {
-      "path": "Projects/HatsuneMiku/Content/Characters/Laevatein/SourceData/buffer_f31e2fedb80b2f57.buffer",
-      "bytes": 363392,
-      "sha256": "f31e2fedb80b2f576c9482c0fe69eba18495fcdacef649450090ffd46c259dcf"
+      "bytes": 910,
+      "sha256": "417032d46f8b381e7c8ca647f97542d7ee56b27149d169cc5491ad94c06d74b9"
     },
     {
       "path": "Projects/HatsuneMiku/Content/Characters/Laevatein/SourceData/texture_102719.dds",
@@ -125,11 +110,6 @@
       "path": "Projects/HatsuneMiku/Content/Characters/Laevatein/SourceData/texture_62449.dds",
       "bytes": 349700,
       "sha256": "753a10b7edcdba27a81154da0350bdb7ebe2816a07c808608ee5ae8b7171acf7"
-    },
-    {
-      "path": "Projects/HatsuneMiku/Content/Characters/Laevatein/SourceData/texture_71359.dds",
-      "bytes": 131380,
-      "sha256": "248c648c68136d980f3683cf9bde1ef70a5ef30d4358aeaf52898efae6b987ca"
     },
     {
       "path": "Projects/HatsuneMiku/Content/Characters/Laevatein/SourceData/texture_75944.dds",
@@ -317,14 +297,24 @@
       "sha256": "a217e27f7221002a36a8849f3242b2366d0615eb389178e5ab6f482649d10020"
     },
     {
+      "path": "Projects/HatsuneMiku/Content/Characters/LaevateinLayers/EyeShadows.bin",
+      "bytes": 2688,
+      "sha256": "46c7966154abf3d564ede1beb4a35491a2ca933dbc80d178eb38edc783711133"
+    },
+    {
+      "path": "Projects/HatsuneMiku/Content/Characters/LaevateinLayers/EyeShadows.gltf",
+      "bytes": 5485,
+      "sha256": "395ca60e1e309f5ee9ae268a9137dc53aba65429fb90790047e1593fdb3604f3"
+    },
+    {
       "path": "Projects/HatsuneMiku/Content/Characters/LaevateinLayers/LaevateinLayers.bin",
-      "bytes": 10324096,
-      "sha256": "bffa0a8c822e4fb45c8a76f80a3ab721a9c8f125cc75b258a77c61fa69d97f65"
+      "bytes": 5875660,
+      "sha256": "848f169edfc4836abaecac7950761c94231a504d7827008a5c5ae63bc5dd3e57"
     },
     {
       "path": "Projects/HatsuneMiku/Content/Characters/LaevateinLayers/LaevateinLayers.gltf",
-      "bytes": 43464,
-      "sha256": "41fd431c2c8291f2fc9672b19806ac0ea0eb0709ecf251d6cafeb01218cdf981"
+      "bytes": 37128,
+      "sha256": "c70bdaeb4da2e2463fff87256a9e3af6e2c1e262e8b4e8ca55d580358d5696b8"
     },
     {
       "path": "Projects/HatsuneMiku/Content/Characters/LaevateinLayers/SOURCE-NOTICE.md",
@@ -332,94 +322,9 @@
       "sha256": "5005f65c99ac287df2bc0fb12cecd926e5365c3f99cdc78c0feee6c48c1d567c"
     },
     {
-      "path": "Projects/HatsuneMiku/Content/Characters/LaevateinLayers/SourceData/buffer_2955ff5429dc058f.buffer",
-      "bytes": 8413184,
-      "sha256": "2955ff5429dc058fbb235b6ffcdb57786c5d10de9b91b841296f69976eec0e63"
-    },
-    {
-      "path": "Projects/HatsuneMiku/Content/Characters/LaevateinLayers/SourceData/buffer_93a9209c29bc20db.buffer",
-      "bytes": 4194304,
-      "sha256": "93a9209c29bc20db4f20c829a328b52565bc0516c6fec8b7e1621ab75910dd35"
-    },
-    {
-      "path": "Projects/HatsuneMiku/Content/Characters/LaevateinLayers/SourceData/buffer_f31e2fedb80b2f57.buffer",
-      "bytes": 363392,
-      "sha256": "f31e2fedb80b2f576c9482c0fe69eba18495fcdacef649450090ffd46c259dcf"
-    },
-    {
-      "path": "Projects/HatsuneMiku/Content/Characters/LaevateinLayers/SourceData/texture_103071.dds",
-      "bytes": 1152,
-      "sha256": "40a1ad06cc99d97a74848aa64bbabd00861559c0a6aa4a58e14034a783995653"
-    },
-    {
-      "path": "Projects/HatsuneMiku/Content/Characters/LaevateinLayers/SourceData/texture_165.dds",
-      "bytes": 212,
-      "sha256": "5d812ba80ed41ab7979dca8894132f65935115cc2a3522b98b16bebe88b088a6"
-    },
-    {
-      "path": "Projects/HatsuneMiku/Content/Characters/LaevateinLayers/SourceData/texture_44029.dds",
-      "bytes": 1152,
-      "sha256": "b433b07084c2b4672de17117a160b19bf0f7a082f793bfac1e88fc766971a742"
-    },
-    {
-      "path": "Projects/HatsuneMiku/Content/Characters/LaevateinLayers/SourceData/texture_62125.dds",
-      "bytes": 32916,
-      "sha256": "6cf915c33198d3afd064ab182e0378e96a1daea49e6ab2dd52ffc9f376d68b86"
-    },
-    {
-      "path": "Projects/HatsuneMiku/Content/Characters/LaevateinLayers/SourceData/texture_62404.dds",
-      "bytes": 262272,
-      "sha256": "cb0c4a5bf2eb2dcf6b4abc7bec66fe1b7dc6400a79efc49811484b35d17993d4"
-    },
-    {
-      "path": "Projects/HatsuneMiku/Content/Characters/LaevateinLayers/SourceData/texture_76738.dds",
-      "bytes": 5592580,
-      "sha256": "312f4c792e310dc70040f1f9ea544892a84065b5b1c20147fa4f932c32b1d85c"
-    },
-    {
-      "path": "Projects/HatsuneMiku/Content/Characters/LaevateinLayers/SourceData/texture_76840.dds",
-      "bytes": 87556,
-      "sha256": "e7bf01590a32b2897b172008c5b626df2f409c676ca5b2491618163e5b424625"
-    },
-    {
-      "path": "Projects/HatsuneMiku/Content/Characters/LaevateinLayers/SourceData/texture_76998.dds",
-      "bytes": 5592580,
-      "sha256": "c7ea4150acd1461cfe37bf7bfacdb197dd05ab7193e1ca245ab445c4e2fb2324"
-    },
-    {
-      "path": "Projects/HatsuneMiku/Content/Characters/LaevateinLayers/SourceData/texture_77023.dds",
-      "bytes": 5592580,
-      "sha256": "12df068935abc56ac44d86c08a5b342e748f85f5ef3b6d2048485064d8292995"
-    },
-    {
-      "path": "Projects/HatsuneMiku/Content/Characters/LaevateinLayers/SourceData/texture_77040.dds",
-      "bytes": 5592580,
-      "sha256": "4a382264f75c816ccf8fdf70c5e4bccfcf6dc5b31d74c1fcb92b29a9bd556643"
-    },
-    {
-      "path": "Projects/HatsuneMiku/Content/Characters/LaevateinLayers/SourceData/texture_77083.dds",
-      "bytes": 5592580,
-      "sha256": "92e3d28b774e2ac77c2e722c79cf6282d6a678397e4268d4c407328893c83488"
-    },
-    {
-      "path": "Projects/HatsuneMiku/Content/Characters/LaevateinLayers/SourceData/texture_77909.dds",
-      "bytes": 1398276,
-      "sha256": "2ac9344b3693fefd3b74ecfc2b4f6212920b1754173b8212a8f35fcea634a068"
-    },
-    {
-      "path": "Projects/HatsuneMiku/Content/Characters/LaevateinLayers/SourceData/texture_77958.dds",
-      "bytes": 1398276,
-      "sha256": "3abf86a64258dd247dd9a20f2b37080cc7f0a06418dc8dee3deaf78219a36936"
-    },
-    {
       "path": "Projects/HatsuneMiku/Content/Characters/LaevateinLayers/SourceData/texture_86171.dds",
       "bytes": 1152,
       "sha256": "9b8d0046b079daef6b39801714625176c891a44a543c7dc84476422c98479b20"
-    },
-    {
-      "path": "Projects/HatsuneMiku/Content/Characters/LaevateinLayers/SourceData/texture_86503.dds",
-      "bytes": 349700,
-      "sha256": "388813b5465244f3f07a2a383021ca470f60bbd08aa3d4d7daa801a8c09aeaa4"
     },
     {
       "path": "Projects/HatsuneMiku/Content/Characters/LaevateinLayers/SourceData/texture_86522.dds",
@@ -427,39 +332,19 @@
       "sha256": "0b61fbcd23f5ba92e924b3ffcb56542a340d61e4b5ed353d5137a10a0b307503"
     },
     {
-      "path": "Projects/HatsuneMiku/Content/Characters/LaevateinLayers/SourceData/texture_86533.dds",
-      "bytes": 1152,
-      "sha256": "c80280375910575b30a16c59325ecdeaa885d27a139759d6ef840691cf1deb27"
+      "path": "Projects/HatsuneMiku/Content/Characters/LaevateinLayers/SourceData/texture_86545.dds",
+      "bytes": 1540,
+      "sha256": "cea06088920f381b77f8c743ed7bba1e1e66c9081793c5609f5e6e034c2f96f0"
     },
     {
-      "path": "Projects/HatsuneMiku/Content/Characters/LaevateinLayers/SourceData/texture_86668.dds",
-      "bytes": 5592580,
-      "sha256": "876179d4707dfd219f8100a656ff602807535f601888165caf77282f58deda54"
-    },
-    {
-      "path": "Projects/HatsuneMiku/Content/Characters/LaevateinLayers/SourceData/texture_86677.dds",
-      "bytes": 349700,
-      "sha256": "debaf3800b2f6fe068dfb792dff1ed252fcf31c5bc56bd589eaa3ece6b51a705"
-    },
-    {
-      "path": "Projects/HatsuneMiku/Content/Characters/LaevateinLayers/SourceData/texture_89611.dds",
-      "bytes": 32916,
-      "sha256": "c921448a31ddacf864165e784bfef12546bdb01487cbd366edf1f6cbbf86f540"
-    },
-    {
-      "path": "Projects/HatsuneMiku/Content/Characters/LaevateinLayers/SourceData/texture_948.dds",
-      "bytes": 349700,
-      "sha256": "50d95d65b0c381592105fdd6106d390ca56d8baebda0f3b5b9c6da4f0672be93"
+      "path": "Projects/HatsuneMiku/Content/Characters/LaevateinLayers/SourceData/texture_86563.dds",
+      "bytes": 1540,
+      "sha256": "936e723baf5b0714419f0f681db5ee38d67d5abddb5db467781794275ae2f8f1"
     },
     {
       "path": "Projects/HatsuneMiku/Content/Environments/StudioBackdrop/SOURCE-NOTICE.md",
       "bytes": 159,
       "sha256": "5005f65c99ac287df2bc0fb12cecd926e5365c3f99cdc78c0feee6c48c1d567c"
-    },
-    {
-      "path": "Projects/HatsuneMiku/Content/Environments/StudioBackdrop/SourceData/texture_63981.dds",
-      "bytes": 262292,
-      "sha256": "704cdf29373f2a543a57613c72c8192257acdbf0c9dfce0c67c86da0425357fc"
     },
     {
       "path": "Projects/HatsuneMiku/Content/Environments/StudioBackdrop/SourceData/texture_71359.dds",
@@ -468,18 +353,13 @@
     },
     {
       "path": "Projects/HatsuneMiku/Content/Environments/StudioBackdrop/StudioBackdrop.bin",
-      "bytes": 2136,
-      "sha256": "4e6fd8c749215acf27787e883445457dc090de9bedaf3c05738842bcd0f0319f"
+      "bytes": 1968,
+      "sha256": "56625ac8f5e38e313013c44c0f69871ee849c24f26c378313f8b5520dc8e881e"
     },
     {
       "path": "Projects/HatsuneMiku/Content/Environments/StudioBackdrop/StudioBackdrop.gltf",
-      "bytes": 3060,
-      "sha256": "27b2d8865419db2c74fbc296a7341b45d1f38a67f82ec2ed03a9e7de50edb6f3"
-    },
-    {
-      "path": "Projects/HatsuneMiku/Content/Environments/StudioBackdrop/Textures/texture_165.png",
-      "bytes": 77,
-      "sha256": "3be40327dd4662e7b065f7803be41776e68d22f1967efdc19f6d534df29981f9"
+      "bytes": 2364,
+      "sha256": "349e4dc0780950a8c1ea999fa2079fe6103a8168b84095adacfb0b691403da38"
     },
     {
       "path": "Projects/HatsuneMiku/Content/Environments/StudioEffects/SOURCE-NOTICE.md",
@@ -498,13 +378,13 @@
     },
     {
       "path": "Projects/HatsuneMiku/Content/Environments/StudioEffects/StudioEffects.bin",
-      "bytes": 182712,
-      "sha256": "7f52f76acc6d114592484406ddd294c4eed60145aa25c83c94e95d9f62590d66"
+      "bytes": 109208,
+      "sha256": "949277691cc60c41a4dd71fa9784d67b3758cabd4132e217e86997ad92fdedd0"
     },
     {
       "path": "Projects/HatsuneMiku/Content/Environments/StudioEffects/StudioEffects.gltf",
-      "bytes": 6760,
-      "sha256": "23a97462af9a7f37a46591ac9c72e947fdee646f4c7361131d03c7dc814f1695"
+      "bytes": 5235,
+      "sha256": "4b3124daef1ff1eacd1af4f07a12e21c84cbc02eddcdb42c057253b54695bd59"
     },
     {
       "path": "Projects/HatsuneMiku/Content/Environments/StudioFloor/SOURCE-NOTICE.md",
@@ -523,16 +403,16 @@
     },
     {
       "path": "Projects/HatsuneMiku/Content/Environments/StudioFloor/StudioFloor.bin",
-      "bytes": 232,
-      "sha256": "6e1815ea803df120072b92e6981e1de4ce9fc486f05071b283fc8edde099b6b9"
+      "bytes": 104,
+      "sha256": "b7e30ab02b18c559852c8deb19c9f27184ad9cf0b499debb71be88a77ba2a050"
     },
     {
       "path": "Projects/HatsuneMiku/Content/Environments/StudioFloor/StudioFloor.gltf",
-      "bytes": 4224,
-      "sha256": "724ada659df8891bcb97f800ce3715a7783b0ca303a6daf42630614d0e712d71"
+      "bytes": 3096,
+      "sha256": "087e3e07d4ef76bd30bf3d18f45657812dc931c7602ee2d11f5ee3498c441b72"
     },
     {
-      "path": "Projects/HatsuneMiku/Content/Environments/StudioLighting/SourceData/texture_74963.dds",
+      "path": "Projects/HatsuneMiku/Content/Environments/StudioLighting/SourceData/OcclusionVisibility.dds",
       "bytes": 1152,
       "sha256": "c82180de8c0771757b0318a8e2784c3a0e3432c50c15fee1f6091378a313f713"
     }

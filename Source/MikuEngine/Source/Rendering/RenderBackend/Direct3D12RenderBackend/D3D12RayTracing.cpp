@@ -346,8 +346,7 @@ namespace MIKU
         auto* list = commandList->GetID3D12GraphicsCommandList4();
         list->SetPipelineState1(state->stateObject.Get());
         list->SetComputeRoot32BitConstants(0, RenderBackendPushConstantsBytes / 4, constants.data, 0);
-        activeGraphicsPipeline = nullptr;
-        activeComputePipeline = nullptr;
+        activePipeline = nullptr;
         return buffer;
     }
 

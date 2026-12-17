@@ -50,7 +50,7 @@ RenderGraph 收集完整帧里所有 Pass 的读写声明后，自动帮你：
 应用层 (Editor / Game)
    │ 调用 SceneRenderer::RenderScene()
    ▼
-Renderer 框架层  (RasterizationRenderer / PathTracingRenderer)
+Renderer 框架层  (SceneRenderer)
    │ 把每种渲染技术 AddPass 注册进图
    ▼
 ★ RenderGraph 层 ★   ← 本文主角
@@ -398,7 +398,7 @@ builder.SetBindlessResourceSRV(0, data.albedo);
 ```
 SceneRenderer::RenderScene(renderGraph, scene, view)
 │
-├─ RasterizationRenderer::Render(...)   ← 这里全是 AddPass（setup 立即执行，建依赖图）
+├─ SceneRenderer::Render(...)   ← 这里全是 AddPass（setup 立即执行，建依赖图）
 │    AddPass("GBuffer",          Graphics, ...)
 │    AddPass("ShadowMap",        Graphics, ...)
 │    AddPass("DepthPyramid",     Compute,  ...)

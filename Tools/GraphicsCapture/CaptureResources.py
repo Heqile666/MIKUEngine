@@ -8,6 +8,8 @@ from pathlib import Path
 import struct
 import sys
 
+from ConversionFiles import work_directory
+
 
 def write_json(path, value):
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -284,7 +286,7 @@ def main():
     args = parser.parse_args()
     capture_path = args.capture.resolve()
     root = args.tool_root.resolve()
-    output = args.output.resolve()
+    output = work_directory(args.output)
     if not capture_path.is_file():
         parser.error("Capture not found: " + str(capture_path))
     if not (root / "pymodules" / "renderdoc.pyd").is_file():
