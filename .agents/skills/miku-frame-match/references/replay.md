@@ -1,6 +1,6 @@
 # 目标选择、资源提取和绘制分析
 
-从仓库根目录操作。给定 RDC 和目标后先建立目标事件集。用户指定的帧优先，其次看归档 `manifest.json` 的 `primaryCapture`。可用 [check_archive.py](../scripts/check_archive.py) 核对归档和 LFS 指针。不同帧的 EID、资源 ID、姿态和常量分开管理。以下命令沿用同一组变量。先完成离线提取，再对初始事件逐组判断提交、输入和前后依赖。
+从仓库根目录操作。给定 RDC 和目标后先建立目标事件集。用户指定的帧优先，其次看归档 `manifest.json` 的 `primaryCapture`。用 [check_archive.py](../scripts/check_archive.py) 核对归档、LFS 指针、选择文件和转换配方的来源。不同帧的 EID、资源 ID、姿态和常量分开管理。以下命令沿用同一组变量。导出、打包、临时报告和备份都放在含 `.project` 文件的项目目录外。
 
 ## 定位目标并提取
 
@@ -46,11 +46,33 @@ $skill = '.agents/skills/miku-frame-match'
 if ($LASTEXITCODE -ne 0) { throw 'Target inspection failed' }
 ```
 
-缺少 Inspect 时可省略 `--inventory` 做选择统计，保留待查项。工程盘点时可在同一命令中加 `--map $map`，组件计数见[工程盘点](engine.md#盘点工程组件)。
+缺少 Inspect 时可省略 `--inventory` 做选择统计，保留待查项。工程盘点时可附加 `--map` 和多个 `--model`，也可不带选择文件单独盘点工程。`--inventory` 仍需同帧选择文件。组件统计的范围见[工程盘点](engine.md#盘点工程组件)。
 
 - `boundResources` 列出已绑定资源。先用 `action.attributes` 的 `used`、`perInstance` 和 `slot` 排除未用的顶点流，对照命令确认是否使用索引缓冲。`lastCandidate` 只是消费前最近一次同资源 ID 的颜色、深度或读写绑定。深度可能只读，UAV 也可能未写，子资源可能不重叠。核对回放中的资源使用记录（如 `GetUsage`）、写掩码和实际结果，按 mip、slice 或缓冲范围追溯有效生产者。
 - `Inspect` 主要覆盖 Draw 与 Dispatch，拷贝、清除、Resolve、CPU 上传、历史与别名可能不在清单中。拷贝继续追源，读取历史则确定上帧生产和失效条件。当前帧没有发现写入时标记待取证。其他帧和配方仅帮助定位，不能填补目标帧的算法和参数。
 - `ExportResources.py` 用描述符 set 和纹理创建标志分目录，同一纹理通常只在首个选中使用事件保存。若后续被覆写，按版本和消费时刻补取。区分美术法线贴图与实时屏幕法线、手绘阴影遮罩与动态 Shadow Map。记录源帧的实时生产者。
+
+## 建立子网格与绘制对应表
+
+先按部件和源绘制填前三列。到工程盘点阶段补齐模型和材质，再在实渲时核对最后一列。每一行代表某部件的一次用途，重复绘制用相同的几何标识关联。
+
+| 部件与用途 | 源几何和实例 | 源事件和绑定 | 引擎中的子网格 | 材质与实际覆盖 | 验证结果 |
+| --- | --- | --- | --- | --- | --- |
+| 头发、皮肤、服装等，标明主体或附加层 | VB/IB、索引起点与数量、基址、实例、姿势 | EID、Pass、Shader、贴图与常量 | 模型、节点、Mesh、primitive、Section | 槽名、`.mat`、`slotOverrides`、最终 Shader | 引擎 EID、轮廓、深度与代表像素 |
+
+- **识别几何**。先在 Mesh Viewer 分别核对索引范围、顶点布局、变换和姿势。相同 VB/IB 可容纳多个范围，不同绘制也可能复用同一范围。再用像素历史、UV、覆盖区域和绘制状态区分主体、阴影、描边、双面透明层。若只能确认一批几何，保留原资产边界未知这一结论。
+- **盘点工程**。下例只读取已有模型和地图。把 `$map` 和 `$model` 设为实际路径，多个模型可重复传 `--model`。Content 目录名称自定义时传 `--content-root`。
+
+```powershell
+& $python "$skill/scripts/trace_target.py" --map $map --model $model --output "$run/geometry.json"
+if ($LASTEXITCODE -ne 0) { throw 'Geometry inspection failed' }
+$report = Get-Content -LiteralPath "$run/geometry.json" -Encoding UTF8 -Raw | ConvertFrom-Json
+$report.models[0].sections
+$report.models[0].slots
+$report.models[0].instances
+```
+
+- **核实实际绑定**。`--model` 按 glTF/GLB 节点和三角形类 primitive 列出候选 Section。它不解码顶点和索引，全部退化的几何可能被导入器剔除。用导入结果确认编号。按 `sections[].slot` 找到 `slots[]` 中的默认槽和原始 `materialIndex`。同时传入 v6/v7 地图时，`instances[].bindings` 按实体的 `sectionIndex`、槽名和覆盖字段列出请求的材质、Shader 和参数来源。切换 Shader 后不沿用另一程序的默认参数。共享槽会影响多个 Section。实际加载、描边筛选、剔除和绘制仍需现场核对。
 
 ## 对每组事件判断提交方式
 
@@ -107,3 +129,18 @@ $trace.after
 - **逐灯记录**。逐盏填写 `源 EID 与索引 / 类型与作用对象 / 坐标空间与变换 / 颜色与强度 / 半径、长度或锥角 / 范围与衰减 / 投影矩阵、图集区域及遮罩 / 证据与未知项`。核对方向符号、相机相对坐标和光色是否已乘强度。角色主光、环境方向光与主要投影光分别取证，允许同一盏灯兼任。
 - **环境与显示**。分别定位材质采样、直接光、环境贡献及显示变换的输入和计算位置。记录环境贴图或缓冲、变换、曝光和调色等实际读值。源美术贴图中已有的手绘明暗保留原样，禁止把运行时光照或环境结果重新烘进材质。
 - **保留可核实的边界**。如果只能看到合成后的光色或光照纹理，保留原始数值和使用方式，将缺少的逐灯参数或生成过程列为待取证。不要从灯光数组容量、像素亮度或旧场景反推布光。
+
+## 把离线结果接入项目
+
+`Tools/GraphicsCapture/ConversionFiles.py` 负责路径和配方检查。`sourceSpace`、`transform` 和 `surfaceRecipe` 相对当前转换配方解析。先核对导出清单的 `captureSha256` 与坐标规则的 `sourceCaptureSha256`。场景、灯光和材质实例设置留在 Map。
+
+1. **取证期间只生成报告**。`PortSurfaceShader.py` 输出 `.port.json` 分析报告，`PortDepthNormals.py` 生成 `NormalPasses.json`。结合源模块及反汇编核对各输入，不能把报告直接作为可安装的材质或 Shader。
+2. **展示流程后再写入项目**。按[引擎接口](engine.md#纯-shader-的移植路径)等价移植源算法。首次安装时，为各个绘制准备对应同帧 EID 的材质映射，明确 Surface HLSL、具名参数、UV 和附加属性。`InstallCapturedMesh.py --reports` 使用这些映射，其中 Shader 和贴图相对模型目录，`.mat` 内引用转为 Content 资源键。动态附件通过运行时绑定。
+3. **区分首次安装与几何更新**。`$export` 必须是已打包且含 `Meshes/Character.gltf` 和 `Character.bin` 的目录，`$project` 是 `.project` 文件，`$recipe` 是与模型匹配的转换配方。已有模型只更新几何和预览贴图时，省略 `--reports`，按槽名保留已编写的材质。首次安装或重建材质才在命令末尾加 `--reports $mapping1 $mapping2` 等实际路径。
+
+```powershell
+& $python Tools/GraphicsCapture/InstallCapturedMesh.py $export $project --recipe $recipe
+if ($LASTEXITCODE -ne 0) { throw 'Mesh installation failed' }
+```
+
+安装后再次盘点模型和地图，核查材质槽名、共享范围、UV 和骨架绑定。按清单回填差异。当前工具处理 glTF 导出包，不能从固定姿势生成未捕获的骨架或动画。

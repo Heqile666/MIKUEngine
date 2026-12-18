@@ -1,4 +1,4 @@
-"""Measure local RGB error in matching 8-bit PNGs. Ignores alpha, never aligns or rescales."""
+"""Measure local RGB error in equal-size 8-bit PNGs. Ignores alpha. No implicit alignment."""
 import argparse
 import hashlib
 import json
@@ -86,8 +86,12 @@ def measure(reference, rendered, box):
 
 def compare(args):
     reference, ref_id = load(args.reference)
+    flip = getattr(args, "flip_reference_y", False)
+    if flip:
+        reference = reference.transpose(Image.Transpose.FLIP_TOP_BOTTOM)
     regions = boxes_for(ref_id["sha256"], args.roi, *reference.size)
     report = {"reference": ref_id, "extent": reference.size, "units": "RGB8",
+              "referenceFlippedY": flip,
               "preset": None if args.roi else ref_id["archivedReplay"], "regions": {}}
     renders = {}
     for role, path in (("actual", args.actual), ("before", args.before)):
@@ -100,6 +104,8 @@ def compare(args):
         info["sameFileBytesAsReference"] = info["sha256"] == ref_id["sha256"]
         if info["archivedReplay"]:
             info["warning"] = "Archived replay used as render. Do not claim engine fidelity from this comparison."
+        elif info["sameFileBytesAsReference"]:
+            info["warning"] = "Identical reference and render bytes. Verify the render source independently."
         report[role] = info
         renders[role] = image
     for name, box in regions.items():
@@ -117,7 +123,10 @@ def main():
     parser.add_argument("reference", type=Path)
     parser.add_argument("actual", type=Path)
     parser.add_argument("--before", type=Path, help="Earlier render with identical capture settings")
-    parser.add_argument("--roi", action="append", help="Repeat name=x0,y0,x1,y1 (exclusive end); overrides defaults")
+    parser.add_argument("--flip-reference-y", action="store_true",
+                        help="Flip only the reference vertically before cropping, as in CompareFrames.py")
+    parser.add_argument("--roi", action="append",
+                        help="Repeat name=x0,y0,x1,y1 in render coordinates (exclusive end); overrides defaults")
     parser.add_argument("--output", type=Path, help="Optional new JSON file in an existing directory")
     args = parser.parse_args()
     try:

@@ -1,3 +1,3 @@
 interface:
   display_name: "MIKUEngine 角色与物体截帧复刻"
-  short_description: "按截帧原样布光，解耦材质、光照与环境，先列出渲染流程再逐项实现和验证"
+  short_description: "按截帧追踪角色子网格、材质槽和渲染 Pass，原样布光，逐项接入并验证"

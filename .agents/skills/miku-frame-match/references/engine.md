@@ -1,116 +1,120 @@
 # 将绘制依赖接入 MIKUEngine
 
-以下路径对应 `e776445`。`Engine/` 和 `Rendering/` 相对 `Source/MikuEngine/Source/`，`Renderer/` 相对其中的 `Rendering/`。先核对目标分支的同名实现。
+本文按 `9603874` 核对。`Engine/`、`Rendering/` 相对 `Source/MikuEngine/Source/`，`Renderer/` 相对 `Rendering/`，`Passes/` 相对 `Renderer/`。`Shaders/` 相对 `Source/MikuEngine/`，`Editor/` 相对 `Source/MikuEditor/Source/`。
 
-先根据源帧记录核对提交方式、Pass 和组件，形成拟接入方案。向用户展示流程和清单后，再按当前编号查阅下文相应的实现方法。
+第 1、2 步离线提取并还原源帧数据流。第 3 步用下列入口核对工程能力，第 4 步展示源帧流程图和实施清单。第 5 步才按编号写入项目并验证，第 6 步恢复基线做整体回归。**所有计算、状态和效果取自目标截帧**。以下路径只说明引擎能承载什么，不能据此补算法、补光或启用源帧没有的效果。
 
 ## 对齐源帧与引擎的渲染 Pass
 
-从[已查明的源提交方式](replay.md#对每组事件判断提交方式)出发，查找能保留实例选择、可见性、绘制顺序及同步关系的入口。目标引擎的 `Rendering/Renderer/Raster/MeshDrawList.cpp` 组织常规批次，`MeshDrawCommand.cpp` 经 `commands.Draw` 到 DX12 `DrawInstanced`。`RenderBackend/Direct3D12RenderBackend/D3D12Commands.cpp` 的间接绘制调用 `ExecuteIndirect`，当前传固定 `drawCount` 和空计数缓冲。若确需 GPU 生成可变绘制数，把计算、缓冲状态和计数消费的差异列入实施清单。引擎侧实现不能证明源帧使用了同样的命令。
+根据[源端提交证据](replay.md#对每组事件判断提交方式)分别核对实例选择、可见性、排序、参数生产者及同步。
 
-- `SceneRenderer.cpp::Render` 依次调用阴影深度、预通道、屏幕空间光照、屏幕空间阴影、基础绘制、编辑器图元、透明、后处理和场景色解析。结合 Map、开关和引擎截帧核实实际执行的阶段。区分调用顺序和真实数据依赖。
-- `PostProcess/PostProcessing.cpp` 的 HDR 路径依次处理远景景深、屏幕描边和 TAA。TAA 结果既可直接输入显示处理，也可用于生成 Bloom。检查自定义后处理或内置色调映射如何合成二者，区分几何描边和屏幕描边。
-- 对齐每条依赖的资源版本、尺寸、格式、采样数、加载与清除、深度模板、混合、读写顺序及历史有效性。记录源帧与现有实现的差异，注明计划接入的引擎 Pass 和入口。
+- `Renderer/Mesh/MeshDrawList.cpp::Collect` 筛选批次，`MeshPassProcessor.cpp::Add` 生成命令。`MeshDrawCommand.cpp::SubmitMeshDrawCommands` 由 `argumentIndex` 区分 `Draw` 和 `DrawIndirect`。常规路径最终调用 DX12 `DrawInstanced`。引擎提交方式不能证明源帧如何绘制。
+- 对 GPU 生成实例和参数，可查 `Renderer/Scene/Scene.cpp` 中 `PrimitiveSceneProxy::SupportsGpuParticles` 的适用条件，以及 `Passes/ParticlePass.cpp::Build` 中的 `Particles::Simulate`、`Particles::BuildDrawCommands`。追到 `MeshDrawList::DeclareInstances` 声明的 `IndirectArgument` 和实际消费位置。此路径每次提交一条间接记录。核对 `Rendering/RenderBackend/Direct3D12RenderBackend/D3D12Commands.cpp` 的 `ExecuteIndirect`，区分 GPU 改写实例数量和 GPU 决定命令条数。源帧若使用计数缓冲，单列接口缺口。
+
+按 `Renderer/SceneRenderer.cpp::Render` 查实际分支。用源帧和引擎各自的 EID 标明生产者、消费者、附件版本、格式、尺寸、采样数、Load/Store、深度模板、混合及历史条件。以下是引擎调度顺序，空批次和功能开关会跳过部分阶段。
+
+1. 预通道、速度、可选透明深度 → BasePass → 屏幕空间光照 → 阴影深度 → 自定义深度 → 延迟光照。`Passes/DeferredLighting.cpp` 在可选局部光之后调用 `RenderShadowProjection`，随后才处理延迟直接光。即使没有 GBuffer，前向材质仍可消费阴影遮罩。
+2. 等深前向 → 卡通层。普通不透明前向在无 GBuffer 时位于卡通层之前，有 GBuffer 时排在卡通层和延迟反射、天空光之后。编辑器图元另行识别。
+3. 按需要处理透明深度、反射、接触效果。早期透明后更新深度，再查雾、标准透明、扭曲、远景景深、光包裹和独立透明合成。`AfterDOF` 批次可提前绘制，核对实际合成点。
+4. `Passes/PostProcess/PostProcessing.cpp::RenderPostProcessing` 的 HDR 路径先做屏幕描边、时域处理，再按阶段插入后处理材质和 Bloom、色调映射，最后核对 FXAA 与 `ResolveSceneColor`。区分 `renderWidth/Height` 与 `displayWidth/Height`，不要把升采样前后坐标直接对比。
 
 ## 逐项判断 Shader 和渲染功能
 
-先核对[每个阶段的算法与 Shader 来源](replay.md#记录算法与-shader-来源)。下表只列引擎接入位置，逐项按截帧确定哪些阶段实际存在。已有 Pass 可提供资源管理、调度和绑定，着色逻辑须来自目标截帧。引擎内置计算与源帧不同，须接入原算法的移植版本。缺少证据的阶段保留待取证状态。
+先核对[每个阶段的算法与 Shader 来源](replay.md#记录算法与-shader-来源)。当前绘制的输入和时机足够时走[纯 Shader 移植](#纯-shader-的移植路径)。需要其他生产者时优先复用已有 Pass 的调度、附件和绑定。复用已有着色逻辑前，核实同源模块、计算、状态和精度。缺少合适入口时按[新增 Pass](#新增-pass-的最小路径)补齐。证据不足时标为待取证。
 
-| 需求 | 优先接入点 | 核对内容 |
-| --- | --- | --- |
-| 独立材质、Ramp、遮罩、边缘光、自发光 | 项目 `Content/Shaders/` 下的 Surface HLSL，`PSMain` | 现有几何、插值和输入是否足够。额外的几何描边可使用单独材质槽或子网格 |
-| 裁剪、深度、法线、投影 | `Passes/DepthPrepass.cpp`、`ShadowDepthPass.cpp` | 同一个 Surface 可提供 `GetMaterialCoverage`、`DepthNormalsPSMain`、`ShadowDepthPSMain`。分别核对各阶段裁剪逻辑与阈值，源帧一致时才共用 |
-| 屏幕空间光照 | `Passes/ScreenSpaceLighting.cpp` | `// @domain ScreenPass` 与 `// @pass SceneLighting` 分行置于 HLSL 文件头。`worldEnvironment.sceneLighting` 绑定 `shader`、`parameters`、`downsample`，读取深度、法线及阴影，输出 RGBA16F，降采样因子 1–8 |
-| 屏幕空间阴影或遮罩 | `Passes/ScreenSpaceShadows.cpp` | 同一 ScreenPass 域，`// @pass ShadingMask`。绑定 `worldEnvironment.shadingMask`，可读前一步光照，输出全分辨率 RG8。需要额外通道时先核对精度和容量 |
-| 不透明、透明、附加层 | `Passes/BasePass.cpp`、`TranslucencyPass.cpp` | 核对深度比较与写入、模板、剔除、混合、排序和实例变换。附加绘制不一定需要新增 Pass |
-| 屏幕描边、景深、TAA、Bloom、显示变换 | `PostProcess/PostProcessing.cpp` 及 `Passes/OutlinePass.cpp` | 按源帧逐项核对顺序、滤波核、历史采样和色彩变换。`// @domain PostProcess` 可用 `postProcessShader` 和 `postProcessParameters` 接收 TAA 后场景色与独立 Bloom。仅在源帧确有相应输入时使用，避免重复变换 |
+| 源帧需求 | 工程入口与选择条件 |
+| --- | --- |
+| 表面响应、法线、裁剪、投影 | Surface `PSMain`，按证据增加 `DepthNormalsPSMain`、`CustomDepthPSMain`、`ShadowDepthPSMain`。`GetMaterialCoverage` 的共用裁剪不覆盖自定义深度，核对 `Rendering/ShaderCompiler/HlslSource.cpp` 与 `Passes/DepthPrepass.cpp`、`ShadowDepthPass.cpp`。 |
+| 延迟、前向和独立卡通层 | `MeshDrawList::Collect` 按预通道、混合、深度状态、`GBufferPSMain` 等条件分流。`renderState.isolatedLayer` 进入 `Passes/CartoonBasePass.cpp`，以 `layerStencilMask` 分组并按 `layerPriority` 排序。需同时写 GBuffer 时核对 `// @gbuffer Layer` 和对应入口。几何轮廓另查 `// @pass CartoonOutline`，与屏幕描边分开。 |
+| 屏幕光照、遮罩 | `Passes/ScreenSpaceLighting.cpp` 读取深度和法线，可先用 `AmbientOcclusionPSMain` 写遮罩。此时本帧阴影深度尚未生成。`Passes/ScreenSpaceShadows.cpp::RenderShadowProjection` 再读阴影深度、场景深度、法线、光照及可选表面掩码。区分同一附件的先后内容。 |
+| 透明、折射和附加层 | 查 `Passes/TranslucencyPass.cpp`、`SurfaceEffects.cpp` 与 `Engine/AssetManagement/Importers/MaterialRenderState.h`。分别核对 `beforeFog`、`afterDepthOfField`、`distortion`、`sampleSceneColor`、排序和覆盖。能用已有层表达时保留同一几何的多次绘制。 |
+| 景深、时域、泛光和显示变换 | 查 `Passes/PostProcess/` 中 `DepthOfField.cpp`、`Outline.cpp`、`TemporalAA.cpp`、`Bloom.cpp`、`PostProcessing.cpp`。按源帧核对历史、滤波核、曝光、LUT 和显示阶段，避免重复变换。 |
 
-表内 `Passes/` 和 `PostProcess/` 均在 `Renderer/` 下。用 `SceneRenderer.cpp::Render` 核对生产与消费顺序，`Scene/SceneTextures.cpp` 查格式和尺寸，`Resources/ShaderArguments.cpp` 查实际绑定。避免读取尚未生成或正在写入的附件。
+`Renderer/View/SceneTextures.cpp` 决定尺寸与格式。`SceneLighting` 为 RGBA16F，可按 1–8 倍降采样，`ScreenShadingMask` 为渲染分辨率 RG8，`SurfaceMask` 是独立的可选预通道 MRT。按 `Renderer/Resources/ShaderArguments.cpp` 检查绑定，避免采样正在写入的附件。
 
 ## 盘点工程组件
 
-将[同帧事件清单](replay.md#整理同帧事件证据)与目标地图对照。`trace_target.py` 的 `--map` 选项接受 v4 Map 和旧 v2 场景。`scene.declaredCounts` 统计显式声明的业务组件，包含隐藏对象和新组件，不含通用 Transform。缺少地图时保留未知数。可见标记只代表 Actor 自身，还要查父级、组件开关及作用范围。
+把[同帧证据](replay.md#整理同帧事件证据)与实际地图和模型对照。`$skill` 指向本技能目录，`$python` 为 Python 3.12 解释器，`$map`、`$model` 是文件路径。可重复传 `--model`，也可在选择文件盘点命令中加相同选项。
 
-按 `类型 / 对应源记录 / 对目标的作用 / 共享、专属或仅检查 / 已有 / 新增 / 最终 / Actor 名` 盘点。同一盏灯在多个槽位、分簇或 Pass 中只计一次。区分已声明、已启用和实际影响目标的数量。分别判断是否缺少组件类型、实例或配套 Pass，标明每项输入的首次使用位置。
+```powershell
+& $python "$skill/scripts/trace_target.py" --map $map --model $model
+```
 
-根据源帧的输入溯源表填写引擎提供方。以下为绑定示例，逐项核实后使用。
-
-| 待核实的读取与用途 | 直接输入及上游来源 | MIKUEngine 接入点 |
-| --- | --- | --- |
-| 按灯索引取位置、颜色、强度，计算衰减和光照 | 逐灯缓冲中的对应字段，由场景灯光驱动 | Map 灯光组件 → `World::CollectLighting` → `BuildViewLights` → `GetSceneLight(i)` |
-| 按灯光投影坐标读取深度，用于遮挡比较 | 阴影 Pass 写入的 Shadow Map | `ShadowDepthPass` 输出 `shadows.depth`，通过 `shadowTextureIndex` 读取 |
-| 按屏幕坐标读取遮罩，调制光照 | 生成遮罩的 Pass 直接供图，Shadow Map 是它的上游输入 | `ScreenSpaceShadows` 读取 `shadows.depth`，输出 `textures.shadingMask`，通过 `sceneShadingMaskTextureIndex` 读取 |
+- 查 `scene.entityCount`、`declaredCounts`、`visibleCandidateCounts`、`actorsByComponent` 及 `streamingLevels`。分开统计已声明、可见候选和实际有贡献的组件。检查父级、子关卡加载与显隐、组件开关和作用范围。缺少地图时保留未知数。
+- 单独传 `--model` 时用 `models[].sections`、`slots` 核对模型默认绑定。配合 v6/v7 的 `--map` 时再查 `models[].instances[].bindings`，按 Section 与槽名列出 Map 请求的材质、Shader 及默认和覆盖参数名。此结果未经运行时加载、轮廓筛选和剔除，须另查实际绘制。
+- 按 `类型 / 源记录 / 作用 / 共享、专属或仅检查 / 已有 / 需新增 / 预计最终 / 关卡与实体名` 盘点。按实际来源去重，单盏灯跨槽、分簇、多次采样只记一次。分开判断缺少类型、实例或配套 Pass。
+- 对每个实际输入标明直接提供方。例如逐灯字段来自灯光缓冲，阴影深度来自 `shadows.depth`。若只读 `sceneShadingMaskTextureIndex`，直接来源为对应时刻的遮罩写入，再回查是否依赖 Shadow Map。
 
 ## 物件渲染流程清单
 
-先标明目标物件、源帧文件与哈希、相机、分辨率和最终对比位置。给[源帧依赖图](replay.md#双向追踪-pass-依赖)的各阶段编号，每个可独立验证的阶段在清单中占一行。用同一行记录源 Pass、引擎接入点和核验结果，作为 Pass 对照表。输入或模块较多时按编号链接到详细的溯源记录。
+标明物件、源帧文件与哈希、相机、分辨率和最终对比位置。给[源帧依赖图](replay.md#双向追踪-pass-依赖)中的阶段编号。保持图上源执行顺序，清单按实现依赖排序，每个可独立验证的阶段占一行。此表同时记录 Pass 对照，复杂输入或模块按编号链接到溯源记录。
 
-| 编号与前置项 | 部件、用途与源事件 | 输入与计算依据 | 输出及消费者 | 工程接入 | 验证与状态 |
+| 编号与前置项 | 部件、用途与源事件 | 输入与计算依据 | 输出与消费者 | 工程接入 | 验证与状态 |
 | --- | --- | --- | --- | --- | --- |
-| 阶段号、依赖编号 | 物件或共享场景、源 Pass、EID | 资源版本、组件字段、Shader 阶段与入口或固定功能状态 | 附件、缓冲、覆盖区域及下游编号 | 资产路径、Map 组件、参数、HLSL、引擎 Pass 及复用或新增方案 | 源帧参照、预期结果、当前状态、实测差异与证据路径 |
+| 阶段号、依赖编号 | 物件或共享场景、源 Pass、EID | 资源版本、组件字段、Shader 阶段与入口或固定功能状态 | 附件、缓冲、覆盖区域、下游编号 | 资产、组件、参数、HLSL、引擎 Pass、复用或新增方案 | 源参照、预期、引擎 EID、实测差异、证据路径 |
 
-- **展示前**，逐一核实部件、材质槽、Draw、Dispatch 和影响结果的拷贝、清除、Resolve、合成事件。记录算法出处和计划接入点。没有独立 EID 的准备工作关联首次消费事件，历史数据分开标记上帧输入和本帧输出。
-- **排序时**，按数据依赖排列清单。若源帧证明遮罩依赖阴影深度和预通道法线，先完成并验证两个生产阶段，再实现遮罩及读取遮罩的材质。共享阶段只实现一次，列全消费者。
-- **实施后**，按原编号回填实际文件、函数、引擎事件、验证结果和证据路径。源帧和引擎 EID 分栏记录，按功能和数据流对应。
+- 展示前逐一核实部件、槽位、有效 Draw、Dispatch 及拷贝、清除、Resolve、合成事件。无独立 EID 的准备工作关联首次消费事件。分开列上帧历史输入和本帧更新。
+- 先实现生产者，再实现消费者。共享阶段只实现一次，列全消费者。分支汇合时确认各输入版本。实现后按原编号回填实际文件、函数、引擎事件和结果。
+
 
 ## 组件如何落到 Map
 
-按清单先复用已有实例，数量不足时添加。类型缺失时先按[新增组件](#新增组件)接通引擎接口，再在目标地图创建实例。
+按 `Engine/Serialization/MapJson.h`、`MapFile.cpp` 核对 `persistentLevel.entities[]`。实体有 `name`、`visible` 和 `components`，`parent` 使用本关卡实体索引。检查 `components.transform` 及整条父级变换。`persistentLevel.worldSettings.activeCamera` 为实体索引或 `null`，增删重排时维护引用。
 
-- 在编辑器 `Add` 菜单创建或复用相机、Directional light、Point light、Spot light、World Environment、Post Process Volume。将网格放入地图，选中灯光用变换工具拖动或旋转，在 Details 调颜色、强度、半径、长度、衰减、锥角和阴影。方向光用旋转验证，平移通常不会改变照射方向。入口见 `Source/MikuEditor/Source/Editor/Workspace/EditorWorkspace.cpp::DrawAddMenu` 和 `Scene/SceneRenderDetails.cpp`。
-- 直接编辑地图时按 `Engine/Scene/MapJson.h`、`MapFile.cpp`、`SceneSettingsJson.h` 读写 v4 的 `persistentLevel.actors[].components`，使用 `staticMesh` 或 `skeletalMesh`、`camera`、`directionalLight`、`pointLight`、`spotLight`、`worldEnvironment` 和 `postProcessVolume`。检查父子索引与 `worldSettings.activeCamera`。固定姿势导入沿用静态网格。
+- v6 为单关卡。v7 还需读取顶层 `streamingLevels[]` 的 `map`、`loaded`、`visible`、`alwaysLoaded`，逐个盘点其引用的独立 v6 地图。按 `Engine/World/WorldStreaming.cpp` 和 `LevelStreaming.cpp` 查运行时状态。禁止跨关卡引用父实体或嵌套流式关卡。
+- 先在 Map 找已有实体。缺实例时通过 `Editor/Workspace/EditorWorkspace.cpp::DrawAddMenu` 对应的 Add 菜单添加相机、方向光、点光、聚光、世界环境或后处理体积，选中后移动、旋转，在 `Editor/Details/SceneRenderDetails.cpp` 对应的 Details 中设置。复用已有组件类型，按证据决定实例数。`particleEmitter` 需在同一实体上有网格，且实例数通过 `IsValid` 校验。
+
+**从部件找到最终材质**
+
+1. 选 `components.staticMesh` 或 `skeletalMesh`，同一实体二者互斥。`asset` 相对 Content。按 `Engine/AssetManagement/MeshAssetLoader.cpp` 核对实际导入顺序、使用中的槽和重名处理。将 `models[].sections` 中的节点、Mesh、primitive 和 Section 与[源几何范围](replay.md#建立子网格与绘制对应表)配对。模型原始材质索引、运行时槽号与绘制序号分开记。
+2. `sectionIndex` 从 0 起，指定时仅选该 Section。省略或 `"all"` 时需留意 `outlineOnly` 的排除逻辑。按 `Engine/Components/MeshComponent.cpp` 的 `FindSectionOverride`、`IsVisibleSection` 追踪 `sectionSlots[section] → slots[slot].name → slotOverrides.<槽名>`。在 `Editor/Details/MeshSectionDetails.cpp` 核对显隐与覆盖。隐藏后批次会压缩，勿拿批次号反推 Section。
+3. `slotOverrides.<槽名>` 可设置 `visible`、`materialAsset`、`shaderAsset`、`shaderParameters` 和 `tint`。多个 Section 共享槽时覆盖一起生效。确需独立控制时拆成不同槽，或用互不重叠的 Section 实体，保持原有变换和绘制次数。参数优先级见[参数声明与持久化](#参数声明与持久化)。
+
+**核对骨架和附加层**
+
+`Engine/Animation/SkeletalMeshPose.cpp::World::GetPoseSource` 沿直接骨骼网格父级检查 `followParentPose`。每一跳须为同一网格资产，或有相同的非空 `skeletonAsset` 且 `boneNames` 顺序一致。遇到不兼容或中断的父链即停止。跟随姿势的子件仍核对自身材质和图元输入，按证据绑定 `boneRotationInputs`、`bonePositionInputs`。只有 Post-VS 几何时保留固定姿势，不能据此声称已还原骨骼动画。
 
 ## 按源帧布光并配置环境
 
-根据[逐灯数据与环境输入](replay.md#核对逐灯数据与环境输入)建立 `源帧灯光记录 → Map Actor 与组件 → 当前帧 GPU 槽位 → 使用该灯的绘制与阴影` 的对应关系。材质保留源 Shader 的表面响应和逐灯运算，灯光与环境值从实时输入取得。
+**材质、光照、环境分别可调，严格按目标截帧原样布光。** 先对照[逐灯数据与环境输入](replay.md#核对逐灯数据与环境输入)，建立 `源灯记录 → Map 实体 → GPU 灯索引 → 阴影区域与消费者` 的对应关系。逐盏复用或添加，禁止自行补灯、增加增益、把环境或光照烘进材质。只有颜色与强度乘积时保留该乘积并注明拆分未知。
 
-- **还原灯光**。先统一坐标系、长度单位、方向符号和角度单位，再按源记录设置位置、朝向、形状、光色、强度、衰减、范围与投影。`LightComponents.h` 中方向光 `direction` 指向光源，聚光灯 `direction` 沿出射方向，线形点光轴为旋转后的局部 +Z。已乘强度的光色避免再次相乘。
-- **接入逐灯参数**。源帧已确认的逐灯扩展标量按 `LightComponentJson.h` 放入该灯的 `parameters`。有 SceneLighting 时，可在该程序文件头加入 `// @lightParameters Shaders/Light.hlsli`，对应 Content 相对文件中的 `LightParameters` 只声明与源字段对应的 `float` 或 `uint`。按相同灯序和布局读取 `scenePass.lightParametersIndex`，验证绑定和实际取值。旧 `shading` 对象会被拒绝，确认存在的 `diffuseScale`、`specularScale` 用灯光组件直属字段。
-- **核对绑定**。`Scene::ApplyUpdates` 将方向光排到前面，`ShadowDepthPass.cpp` 根据优先级选择主要投影方向光。沿 `WorldScene.cpp`、`View/ViewUniforms.cpp` 和 `GetSceneLight(i)` 核实灯光与阴影的对应关系。灯光增删、显隐或排序变化后重新检查槽位。
-- **配置环境**。`EntityRegistry::GetActiveEnvironment` 按关卡顺序选取首个可见的世界环境组件。核对 `worldEnvironment.sceneLighting` 与 `worldEnvironment.shadingMask` 的实际绑定。`World::ResolvePostProcess` 按相机位置、优先级和权重混合后处理体积，核对最终生效的曝光和显示变换。
+1. **灯光与阴影**。查 `Engine/Components/LightComponents.h` 和 `Engine/SceneManagement.cpp::World::CollectLighting`。方向光向量指向光源，聚光向量沿出射方向。逐灯换算世界位置、方向、范围、锥角、衰减、`sourceRadius`、`softSourceRadius`、`sourceLength`。线状光源另查 `Renderer/Scene/LightSceneProxy.h::GetSourceTangent` 和 Shader 实际用到的轴。核对父级变换、方向光投影的 `localToClip` 与世界逆变换。沿 `Renderer/Scene/Scene.cpp::ApplyUpdates`、`Renderer/View/ViewUniforms.cpp::BuildViewLights` 查 `GetSceneLight(i)`，方向光优先，勿直接使用实体序号。再核对 `Passes/ShadowDepthPass.cpp` 的主光、图集区域及投影。
+2. **逐灯参数**。按 `Engine/Serialization/LightComponentJson.h` 写灯光组件的 `diffuseScale`、`specularScale` 和具名标量 `parameters`。不写旧 `shading`。扩展参数可查 `Shaders/Lighting/Studio/StudioLighting.hlsl` 的 `// @lightParameters Lighting/Studio/LightParameters.hlsli`。按 Shader 根目录解析，验证 `struct LightParameters` 的 `float`、`uint` 字段、布局和灯序，读取前检查 `scenePass.lightParametersIndex` 有效。
+3. **世界环境**。`Engine/World/EntityRegistry.cpp::GetActiveEnvironment` 取首个可见的 `worldEnvironment`。按 `Engine/Serialization/SceneSettingsJson.h` 选 `lightingModel`，可用 `Default`、`ContactShadows`、`Studio`、`Silhouette`。另查 `sceneColor`、`clearColor`、`worldToReference`、`separateTranslucency` 和 `additiveDistortion`。非默认模型才配置 `lightingDownsample`（1–8）、`lightingParameters`、`shadowParameters`。不要在 Map 写 `sceneLighting` 或 `shadingMask`。查 `Engine/AssetManagement/ShaderAssetLoader.cpp` 的 `GetLightingShader`、`GetShadowShader` 及 `Engine/Materials/MaterialBindings.cpp::ResolveEnvironment`。屏幕 Shader 分行声明 `// @domain ScreenPass` 和 `// @pass SceneLighting` 或 `// @pass ShadingMask`。标签仅指定用途，须由实际模型绑定。已有模型无法承载源算法时同步扩展模型映射、序列化和编辑器。
+4. **后处理**。`Engine/World/WorldPostProcess.cpp::ResolvePostProcess` 按相机位置、优先级和权重解析体积。`postProcessVolume.settings.postProcessMaterials[]` 每项用 `material`、`enabled`、`blendWeight`（0–1），再叠加体积权重。对应 v1 `.mat` 设 `domain` 为 `PostProcess`，填 `shader`、`parameters`，`stage` 在材质上选择 `BeforeBloom`、`BeforeTonemapping`、`ReplacingTonemapper` 或默认 `AfterTonemapping`。按 `Renderer/View/SceneView.cpp` 检查最后一个有效的替换色调映射材质及关联的屏幕雾、光包裹、卷积泛光。按 `PostProcessing.cpp` 核对执行顺序和实际曝光。
 
 ## 新增组件
 
-当复刻依赖一种当前引擎无法表达的组件时，直接实现并在目标 Map 中使用。先找最接近的同类组件，沿用该分支的组织方式。判断组件和 Pass 是两个独立问题。例如新组件可以只给已有光照 Pass 提供数据，已有组件也可以驱动新增 Pass。
+仅当已有类型、字段或绑定无法表达已证实的输入时扩展。先查能否增加字段或引用资源。确需新类型时按以下路径接入。
 
-下表中的场景路径相对 `Source/MikuEngine/Source/Engine/Scene/`，`Editor/` 相对 `Source/MikuEditor/Source/`。
-
-| 接入点 | 实现要点 |
-| --- | --- |
-| 类型、注册和历史 | 在 `Components.h` 或同类组件头文件定义可默认构造、复制、比较的值类型。明确初值、单位、有效范围，`operator==` 覆盖影响持久化及更新的字段。加入 `EntityRegistry.h::VisitComponentTypes`，供复制、`CloneTo` 与 `Editor/Document/EditorSceneHistory.cpp::Revision::Diff` 使用。沿用 `Add/TryAdd/Remove`。若有实体引用，处理复制时的 ID 重映射和移除、销毁时的清理。 |
-| Map 读写 | 在 `MapFile.cpp` 的 `ReadActor` 与 `WriteActor` 对称处理 `components.<key>`。验证类型、范围及缺省行为，旧地图缺少该组件时维持原效果。有实体引用时用文件索引保存，加载时在实体创建后解析。 |
-| 编辑器 | 在 `Editor/Scene/ScenePanels.h` 的 `propertyClipboard` 注册类型，`ScenePanels.cpp` 接入 `props.AddItem`、`props.Inspect<T>` 和对应分类。复用 `InspectorGroup<T>`，传回编辑状态，让添加、拖动、复制、重置、移除和撤销重做走现有机制。需要单独放置 Actor 时再接 `Editor/Workspace/EditorWorkspace.cpp::DrawAddMenu`。 |
-| 运行时 | 对参与渲染的组件参考 `World.h` 的 `SceneNode` 和 `WorldScene.cpp` 的 `UpdateComponent`、`UpdateSceneNodes`。覆盖参数修改、父级变换、显隐、移除及 Actor 销毁。经 `CollectSceneUpdates` → `SceneUpdateBatch` → `Scene::ApplyUpdates` 更新渲染代理或参数，由目标 Pass 或 Shader 消费。清理失效状态，避免切换地图后残留。 |
-| 资源引用 | 含 Shader 或纹理时核对 `Assets/SceneShaderReferences.h::VisitActorShaders`、`World::ValidateLevelAssets`、资产加载和变更后的重新绑定。含持久化资产路径时让 `Editor/Content/MapAssetReferences.h::VisitMapAssets` 同步处理收集、移动、重命名与复制。 |
-
-在目标 Map 中创建真实实例，使用现有变换和可视化工具验证。至少核对添加后生效、修改后更新、删除后恢复、撤销重做及保存重开。涉及可复用组件时再验证复制后能独立调节，旧地图仍可打开。只写结构体、手填 Map 字段或在 Shader 中模拟固定值都不能完成组件接入。
+1. 在 `Engine/Components/` 定义默认值、复制和比较，接入 `Components.h` 和 `Engine/World/EntityRegistry.h::VisitComponentTypes`，核对添加、移除、`CloneTo`、引用重映射和销毁。检查 `Editor/Document/EditorSceneHistory.cpp` 的 `Revision::Diff`。
+2. 在 `Engine/Serialization/MapFile.cpp` 同步更新 `DecodeLevel` 的 `CheckFields` 白名单、`ReadEntity`、`WriteEntity`。引用资产时核对 `Engine/Components/SceneShaderReferences.h::VisitEntityShaders`、`Engine/World/LevelAssets.cpp::ValidateLevelAssets` 和 `Editor/AssetTools/MapAssetReferences.h::VisitMapAssets`。
+3. 更新 `Editor/Scene/ScenePanels.h` 的 `propertyClipboard`、`Editor/Details/SceneDetails.cpp` 的 `props.AddItem`、`props.Inspect<T>` 和 `InspectorGroup<T>`，独立实体再接入 `DrawAddMenu`。
+4. 渲染数据沿 `Engine/World/World.h` 的 `SceneNode`、`Engine/SceneManagement.cpp` 的 `UpdateComponent`、`UpdateSceneNodes`、`CollectSceneUpdates` 进入 `SceneUpdateBatch`，再查 `Scene::ApplyUpdates`。在真实 Map 验证新增、编辑、复制、撤销重做、删除及保存重开，确认渲染同步更新。
 
 ## 纯 Shader 的移植路径
 
-1. 用 `Bindings/EID_*/bindings.json`、反射及反汇编把插值、资源、常量和采样器对应起来。对本仓库的 Vulkan 片元路径可从 `Tools/GraphicsCapture/PortSurfaceShader.py` 入手。它使用 SPIRV-Cross、DXC 和配方中的 `sceneInputs` 与 `staticResources`，直接写项目 Content。先在临时项目核对，最终保留可维护的 HLSL 及可重复生成的修改。只需要材质计算时无需改 Renderer。不要把捕获模块当原始源码，也不要把希望开放的常量折叠掉。
-2. 使用 `Source/MikuEngine/Shaders/Public/MeshSurface.hlsli` 与 `Shared/SceneDrawData.h` 的当前接口。`draw` 取物体数据，`scenePass` 取场景纹理索引和灯光数量，`GetViewUniforms()` 取相机，`GetDrawTransform(input)` 取当前实例变换。共享采样器见 `Public/SceneSamplers.hlsli`。区分引擎内置顶点工厂提供的数据与需补充的源 VS 变换。额外输入按 `HlslSource.cpp` 和 `ShaderTranslation.cpp` 使用 `@vertexAttribute`、`@primitiveData`、`@instanceData`，核对属性名、宽度和实例索引。
-3. 按 `Engine/AssetManagement/Importers/GltfSceneImporter.cpp::ReadMaterialExtras` 在 glTF 的材质 `extras` 中绑定 `mikuShader`、`mikuSurface.parameters` 与 `mikuRenderState`。材质引用相对模型文件，Map 引用相对 Content。核对 `@blend`、`@twoSided` 与渲染状态的最终组合。若 HLSL 已归属于 `.shader` 描述文件，引用拥有它的资产。
+1. 按[离线转换与安装](replay.md#把离线结果接入项目)保留原模块和绑定。`Tools/GraphicsCapture/PortSurfaceShader.py` 仅输出标为 `analysisOnly` 的 `*.port.json`。`SpecializeShader.py` 生成 HLSL 和 `.constants.json` 时核对被折叠的常量与平坦输入，恢复动态字段和可调参数。转换配方、分析报告和临时生成物留在项目外。
+2. 将已核对的源计算等价移植至具名 `.hlsl`，声明 `// @domain Surface` 和所需入口。参照 `Shaders/MeshSurface.hlsli`、`Shaders/Shared/SceneDrawData.h`、`Shaders/SceneSamplers.hlsli` 核对 `draw`、`scenePass`、`GetViewUniforms`、`GetDrawTransform(input)`。按 `Rendering/ShaderCompiler/HlslSource.cpp`、`ShaderTranslation.cpp` 处理 `// @vertexModifier ModifySurfaceVertex`、`@vertexAttribute("name")`、`@primitiveData` 和 `@instanceData`。逐项对照顶点空间、精度、插值、通道、采样器及分支。
+3. `InstallCapturedMesh.py` 需要已完成的 Surface HLSL 和具名参数，排除分析结果、`generated/` 路径及 `DataBindingX_Y`、`TextureBindingX_Y` 通用绑定名。按 `Engine/AssetManagement/Importers/GltfSceneImporter.cpp::ReadMaterialReference`，`materials[].extras.mikuMaterial` 使用相对模型文件的 URI 指向 Content 内 `.mat`。移除旧 `mikuShader`、`mikuSurface`、`mikuRenderState` 写法。
+4. 查 `Engine/Materials/Material.cpp::Load`。v1 `.mat` 的 `domain` 默认 `Surface`，`shader` 使用相对 Content 的路径，材质参数放 `parameters`。核对 `baseColorFactor`、`alphaMode`、`alphaCutoff`、`doubleSided`、`renderState` 与 Shader 的 `@blend`、`@twoSided` 等声明，最终以实际管线状态和进入的 Pass 验证。
 
 ## 新增 Pass 的最小路径
 
-仅在源帧已确认该阶段、既有入口无法承载源算法或满足执行时机、读写依赖、输出及历史要求时走此路径。先写出对应 EID、缺口、上游输入、下游使用者、尺寸、格式和生命期。关闭时验证旁路行为，禁止用另一套算法填补缺失的阶段。
-
-- 参考 `Renderer/SceneRenderer.h` 声明函数，在生产者之后、第一位消费者之前接入。屏幕绘制可仿照 `OutlinePass.cpp` 使用 `CreateScreenPassTarget` 和 `AddScreenPass`，双目标参照 `AddScreenPassMrt`。若引入内置 Shader，再核对 `Rendering/Shader/BuiltinShaders.inc` 与编译链。
-- 几何 Pass 参照 `DepthPrepass.cpp`。`graph.AddPass` 的 `RenderGraphBuilder` 显式声明读取、写入、附件、视口、Load/Store 与深度模板访问。延迟回调按值持有可存活的数据，通过 `RenderGraphResourceRegistry` 解析资源，由 `RenderBackendCommandList` 提交。计算 Pass 按对应的计算管线声明缓冲、UAV 及后续读取或间接使用，遵循现有 RHI 边界。
-- 将输出接入实际消费位置，时域数据参照 `PostProcess/TemporalAntiAliasing.cpp` 和 `SceneViewState` 按视图保存。检查开关、尺寸变化、相机变化和历史失效。通用层不引用角色名、截帧 EID 或资源号。按改动检查 `Tests/CheckRenderingBoundaries.ps1`、RenderGraph 和渲染冒烟测试及实渲结果。
+1. 先写清缺失的生产者、首次消费处、输入输出和启用条件。按 `Renderer/SceneRenderer.h` 与 `SceneRenderer.cpp::Render` 或 `Passes/PostProcess/PostProcessing.cpp` 接入调度，内部 Shader 按需注册到 `Rendering/Shader/BuiltinShaders.inc`。
+2. 全屏处理参考 `Passes/PostProcess/Outline.cpp::AddScreenSpaceOutlinePass` 和 `Passes/ScreenPass.cpp` 的 `CreateScreenPassTarget`、`AddScreenPass`、`AddScreenPassMrt`。几何处理参考 `Passes/DepthPrepass.cpp` 的 `graph.AddPass`，声明附件、Load/Store、`SetRenderArea`，执行回调按值捕获所需句柄，经资源注册表取得 RHI 资源并设置视口。计算处理参考 `Passes/ParticlePass.cpp` 或 `AddLocalExposurePasses`，显式声明 SRV、UAV、间接参数及调度范围。
+3. 把结果传给真实消费者，按源帧保留旧版本、拷贝或分离读写。跨帧资源参考 `Passes/PostProcess/TemporalAA.cpp` 和 `Renderer/View/SceneViewState.cpp` 的逐视图历史管理及 `ExportTextureDeferred`，检查首次使用、切镜和尺寸变化时的有效性。禁用路径须能正常传递已有输入。
+4. 核对 `Tests/CheckRenderingBoundaries.ps1`、`Tests/RenderGraphTests.cpp`、`Tests/RenderSmokeTests.cpp` 的边界与覆盖。运行相关检查后再用同一视图截帧验证调度、绑定和数值。
 
 ## 参数声明与持久化
 
-先定位源帧的绑定、字段偏移及实际使用该值的指令。材质参数归对应槽位，逐灯响应归灯光，屏幕效果归环境或后处理。保留原计算中的固定常数，不把中间量或新乘数变成调节项。若源帧只提供已合并的光色，保留可证实的量，不能凭单帧猜测原始颜色与强度的分解。
-
-独立 HLSL 在主文件顶层、条件编译之外声明已确认的参数，接回源运算的同一位置。按捕获值初始化复刻场景。单帧取值无法证明原作者的默认值和允许范围，范围未确认时省略 `@range`。
-
-- 入口识别见 `Rendering/ShaderCompiler/HlslSource.cpp`。可用 `float` 到 `float4`、`Texture2D`、`TextureCube`、`Texture3D`、`ByteAddressBuffer`。`@color` 用于 float3/4，`@srgb` 只用于合适的 Texture2D 颜色输入。法线和数据遮罩保留线性读取。条件块、普通 include 或 static 常量不会自动成为可调参数。检查 `ShaderParameterDetails.cpp` 的 `usedByEntry`，优化掉的未用值可能不会显示。
-- 在 `staticMesh.slotOverrides.<槽名>.shaderParameters` 存入已确认的参数和捕获值，槽名必须匹配实际资产。优先级为 Map 槽位覆盖、模型默认值、Shader 默认值。同槽的 `shaderAsset` 指向已核实来源的移植程序。
+- 记录 `源模块、字段与读取指令 / 类型与单位 / 捕获值 / 原默认值与范围 / 所属组件或材质 / 持久化位置 / 影响范围`。捕获值用作复刻初值，缺证据的默认值或范围记为未知。仅开放原有控制项，内部矩阵、描述符和中间量保持动态。
+- 按 `Rendering/ShaderCompiler/HlslSource.cpp` 在条件编译块外声明具名顶层参数，核对相关入口是否实际读取。数值可用 `float` 至 `float4`，`@color` 适用 `float3/float4`，`@srgb` 仅用于符合源色彩空间的 `Texture2D`。有范围证据才用 `@range`。在 `Editor/Details/ShaderParameterDetails.cpp` 查 `usedByEntry` 过滤。
+- 按 `Engine/AssetManagement/MaterialLoader.cpp::ResolveMaterial` 和 `Engine/AssetManagement/MeshSlot.h::ResolveSurfaceShader`，先以槽的 `materialAsset` 覆盖模型默认材质，再应用可选的 `shaderAsset`。`Engine/Materials/MeshMaterialBindings.cpp::BindSurface` 结合 `Material::ParametersFor` 解析，优先级为槽 `shaderParameters`、同 Shader 的材质参数、HLSL 默认值。`MeshComponent::SetSlotMaterial` 会重置显隐之外的槽覆盖，切换后重新核对。
+- 公用材质值保存到 `.mat`，单实体差异保存到对应槽。图元数据和实例数据分别核对 `primitiveData` 及实例的 `customData`。逐灯参数、环境和体积配置按各自组件保存。重开地图后逐项对比 UI、序列化值和实际 GPU 输入。
 
 ## 逐项验证与回填
 
-1. 固定视角和帧条件。按同一阶段的输入、计算和输出顺序核对。几何检查覆盖、姿态及深度，计算检查缓冲范围和写入值，着色与合成检查对应附件及代表像素。若输出还有下游消费者，接通后核实实际读取的资源版本。
-2. 固定相机，逐次只改一个输入。改材质槽时查目标实例及其他实例。改一盏灯时固定材质、环境和曝光，检查逐灯数据、阴影和显示变换前的线性颜色变化。改环境时固定材质与灯光，检查实际生效的环境输入及合成结果。每次恢复捕获值，确认其他两类参数未被改写。
-3. 移动物件或投影物，检查实时照明、遮挡与投影是否随之更新。重置并保存重开，复核材质、逐灯和环境设置及原始画面。
-4. 记录最早的偏差和受影响的后续阶段。修复后按依赖顺序复测。只完成编译或静态检查时明确注明，源帧证据不足时保留待取证状态，实测通过后才标为已验证。
+每项先查输入，再查事件范围、覆盖、状态和输出。逐 Section 或实例对比代表像素与附件，定位首个分歧后再检查下游。分别改动一个材质参数、一盏灯、一项环境设置，确认共享槽影响范围和另外两类输入不变。必要时移动相机或骨骼验证跟随、遮罩和历史更新。每次恢复捕获基线。
+
+按流程编号回填 `已验证 / 仅静态核验 / 存在偏差 / 待验证 / 待取证`。注明无法回放、构建或实测的环节及影响。最后恢复相机、分辨率、曝光、抖动和历史条件，复测各分支、合成点、目标区域和全帧，记录对比结果和证据路径。
