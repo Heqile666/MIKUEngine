@@ -32,9 +32,9 @@ cd MIKUEngine
 
 Debug 构建会把仓库提供的 `glfw3.dll` 放在可执行文件旁，Release 和 Dist 继续静态链接 GLFW。使用 Visual Studio 调试时，打开生成的 `MIKUEngine.sln`，切到 **Debug / x64**，选择启动项目 **MikuEditorLauncher** 并按 F5。新增源码或修改 Premake 配置后，再运行构建脚本即可更新工程。
 
-**RenderDocBread**　普通启动不加载抓帧 DLL。需要抓帧时，用 `Build/Bin/Dist/MikuEditorLauncher.exe --renderdoc --project Projects/HatsuneMiku/HatsuneMiku.project` 显式开启捕获模式，再点击顶部的 **Attach to Editor** 连接当前编辑器；再次点击会唤起已连接的窗口。在连接页抓取一帧，双击记录可检查 D3D12 绘制和纹理。**Launch RenderDoc Standalone** 只单独启动工具，不向当前编辑器加载抓帧 DLL。窄窗口下两个按钮分别显示为 **Attach** 和 **Launch**。插件位于 `Source/MikuEditor/Plugins/DevelopmentTools/RenderDocBread/Source/`。第三方源码和便携包固定为同一版本 v1.46.145。[源码子模块](ThirdParty/RenderDocBread) · [作者的使用教程](https://zhuanlan.zhihu.com/p/2098534987763131428)
+**[RenderDocBread 截帧和 Skill 索引](Docs/RenderDocBread.md)**　用 `--renderdoc` 启动编辑器，点击 **Attach to Editor** 捕获 D3D12 画面。已有 `.rdc` 可点 **Launch RenderDoc Standalone**。查像素、绘制或 Shader 用 [`$miku-renderdoc-bread`](.agents/skills/miku-renderdoc-bread/SKILL.md)，把效果接入 Miku 地图用 [`$miku-frame-match`](.agents/skills/miku-frame-match/SKILL.md)。[源码子模块](ThirdParty/RenderDocBread) · [作者教程](https://zhuanlan.zhihu.com/p/2098534987763131428)
 
-**离线截帧与资源提取**　`Tools/GraphicsCapture/Run.ps1` 提供回放校验、绘制盘点、资源导出和 glTF/GLB 打包。长期保留的原始 `.rdc`、参考图和哈希清单位于 `Captures/`，通过 Git LFS 上传；分析记录放在 `Build/Evidence/`，可再生成的导出包放在 `Build/Exports/`，仍不提交这些中间文件。克隆后运行 `git lfs install` 和 `git lfs pull` 下载完整捕获及项目资源；仅运行研究场景可用 `git lfs pull --include="Projects/HatsuneMiku/Content/**"`。[截帧流程、目录和命令](Docs/GraphicsCapture.md)
+**[离线回放与资源提取](Docs/GraphicsCapture.md)**　`Tools/GraphicsCapture/Run.ps1` 可核对回放、盘点绘制并导出资源。glTF/GLB 打包示例适用于莱万汀的 Vulkan 截帧。`Captures/` 中的原帧和参考图通过 Git LFS 保存，分析记录和临时导出分别放在 `Build/Evidence/` 和 `Build/Exports/`。克隆后运行 `git lfs install` 和 `git lfs pull` 下载完整捕获及项目资源。仅运行研究场景可用 `git lfs pull --include="Projects/HatsuneMiku/Content/**"`。
 
 **可选的 VMD 导入器**用于把 MMD 动作烘焙成 `.anim`。仓库中的示例动作已烘焙好，可以直接播放。要导入自己的 VMD，另装 CMake 3.24 或更高版本，运行 `powershell -ExecutionPolicy Bypass -File Tools/MmdMotion/Build.ps1`，再运行 `.\Build.bat`，即可将导入器及其许可放入编辑器输出目录。[MMD 导入器说明](Tools/MmdMotion/README.md)
 

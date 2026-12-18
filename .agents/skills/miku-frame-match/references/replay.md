@@ -4,6 +4,8 @@
 
 ## 定位目标并提取
 
+需要连接编辑器、查看当前回放或选择 Bread 内置导出时，查[工具与 Skill 索引](../../../../Docs/RenderDocBread.md)。下文使用 Miku 的离线脚本。`Package` 读取 `rasterizer` 和 `colorBlend[0]`，当前只在 Vulkan 路径写出这些状态。D3D12 或无颜色附件的绘制须另查对应状态，`Catalog` 对 `.spv` 的检查也不覆盖 DXIL 和 DXBC。
+
 `Tools/GraphicsCapture/Run.ps1` 的 `Inspect`、`Probe`、`Export`、`Verify` 使用仓库配套的 RenderDocBread v1.46.145、同版 DLL 和 `pymodules/renderdoc.pyd`。该绑定需要 Python 3.6 x64。脚本默认查 `py -3.6` 和 `Build/Bin/Dist/Tools/RenderDocBread`，也可传 `-PythonPath`、`-ToolRoot`。分析既有截帧无需启动游戏。
 
 ```powershell

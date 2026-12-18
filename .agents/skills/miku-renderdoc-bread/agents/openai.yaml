@@ -1,0 +1,3 @@
+interface:
+  display_name: "MIKUEngine · RenderDocBread 截帧分析"
+  short_description: "连接编辑器抓帧，追踪像素、绘制事件与 Shader 输入，检查离线导出"

@@ -412,12 +412,13 @@ float4 PSMain(VertexOutput input) : SV_Target0
 
 ### 更新角色几何
 
-使用 Python 3.12 和 NumPy。先按截帧说明导出并打包网格。在仓库根目录执行下列命令，沿用现有 glTF 的材质引用。该命令只更新角色网格和 glTF 用于预览的基础颜色纹理，保持已有 `.mat` 与场景文件不变。
+使用 Python 3.12 和 NumPy。先按[离线工具用法](GraphicsCapture.md#离线工具用法)导出并打包主体网格，沿用该次的 `$exportDirectory`。另开终端时将它设为含 `MeshPackage.json` 的实际批次目录。在仓库根目录执行下列命令，沿用现有 glTF 的材质引用。该命令只更新角色网格和 glTF 用于预览的基础颜色纹理，保持已有 `.mat` 与场景文件不变。
 
 ```powershell
 $project = 'Projects/HatsuneMiku/HatsuneMiku.project'
 $rules = 'Captures/Endfield/20261207/Conversion'
-$mesh = 'Build/Exports/Endfield/Laevatein/Frame6532'
+$mesh = $exportDirectory
+if (!$mesh -or !(Test-Path -LiteralPath "$mesh/MeshPackage.json")) { throw 'Set $exportDirectory to the packaged mesh directory' }
 $tools = 'Build/Bin/Dist/Tools/RenderDocBread/replaylab/tools'
 $work = 'Build/Evidence/Endfield/Conversion'
 py -3.12 Tools/GraphicsCapture/InstallCapturedMesh.py $mesh $project --recipe "$rules/CharacterPort.json"

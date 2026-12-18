@@ -1,6 +1,6 @@
 # GPU 截帧与角色资源导出
 
-捕获文件、分析记录和导出资产各自存放，工具放在 `Tools/GraphicsCapture/`。此流程处理已有 `.rdc`，不会启动游戏、注入进程或修改游戏文件，也不依赖桌面自动化。
+本文以莱万汀的 **Vulkan** 截帧为例，使用 `Tools/GraphicsCapture/` 离线处理已有 `.rdc`，无需启动游戏。抓取 MikuEditor 的 D3D12 画面、查某个像素或使用 Bread AI 时，先看 [RenderDocBread 截帧与 Skill 索引](RenderDocBread.md)。
 
 ## 当前结果
 
@@ -22,8 +22,8 @@ Captures/Endfield/20261207/                    原始 RDC、回放图、校验�
   Selections/                                各组导出选择文件
   Conversion/                                离线 Shader 和网格转换规则、坐标变换
 Build/Captures/Endfield/20261207/Diagnostics/  本机启动探测、图形层快照和恢复记录
-Build/Evidence/Endfield/20261207/Frame6532/     绘制盘点、Shader 语义分析
-Build/Exports/Endfield/Laevatein/Frame6532/     角色资源包
+Build/Evidence/Endfield/20261207/Frame6532/<批次>/  绘制盘点、Shader 语义分析
+Build/Exports/Endfield/Laevatein/Frame6532/<批次>/  角色资源包
   index.html                                 本地资源索引
   Meshes/Character.glb                        贴图内嵌的完整静态角色
   Meshes/Character.gltf                       完整角色，外部贴图
@@ -41,11 +41,13 @@ Build/Exports/Endfield/Laevatein/Frame6532/     角色资源包
 
 导出、打包、生成资源索引时请将输出放到内容项目之外。离线转换读取 `Conversion/`，工作文件留在 `Build/`。把运行所需的网格、材质与着色器安装到项目的步骤见[角色渲染说明](CharacterRendering.md#来源和可复现导入)。场景设置由编辑器通过 `.map` 保存。
 
-使用 Python 3.12 和 NumPy 执行 `py -3.12 Tests/GraphicsCaptureConversionTests.py -v` 可检查重导入、目录隔离、坐标变换和帧资源过滤。测试使用临时项目，不需要 RDC 或 GPU。
+使用 Python 3.12 和 NumPy 执行 `py -3.12 Tests/GraphicsCaptureConversionTests.py -v` 可检查重导入、目录隔离、坐标变换和帧资源过滤。转换测试使用临时项目，资源校验还会读取仓库中的模型、材质和 Shader，无需 GPU 回放。
 
 克隆后先运行 `git lfs install`、`git lfs pull`，再用 `git lfs fsck` 检查本地对象。只需要运行场景时，可用 `git lfs pull --include="Projects/HatsuneMiku/Content/**"` 下载项目资源，暂不下载两份 RDC。
 
 ## 捕获阶段的已验证流程
+
+以下是 2026-12-07 这两帧的采集记录。复查归档可直接跳到[离线工具用法](#离线工具用法)。
 
 使用随工程固定的 **RenderDocBread v1.46.145**。先确认其 Vulkan 捕获层的实际注册状态，再启动**新的官方启动器进程**，通过启动器进入人物界面，按 F12 保存捕获。现有启动器单例不会继承随后设置的进程环境；本次成功文件来自 Vulkan 路径，没有使用 DX11 回退模式。
 
@@ -61,34 +63,50 @@ Build/Exports/Endfield/Laevatein/Frame6532/     角色资源包
 
 在仓库根目录执行。运行前关闭占用同一捕获的回放窗口以释放显存；同时打开多个 4K 捕获可能增加显存占用。
 
-本版本便携包的 `pymodules/renderdoc.pyd` 对应 **Python 3.6 x64**。`Run.ps1` 默认使用 `py -3.6`，也可传 `-PythonPath`；它不能导入到 Python 3.12。资源打包及索引使用 Python 3.12；索引校验另外使用 NumPy 和 Pillow。
+| [Run.ps1](../Tools/GraphicsCapture/Run.ps1) 操作 | 运行环境 | 主要输出 |
+| --- | --- | --- |
+| `Verify`、`Inspect`、`Probe`、`Export` | Python 3.6 x64 与同版 `renderdoc.pyd`、`renderdoc.dll`。默认 `py -3.6` 和 Dist 便携包，可传 `-PythonPath`、`-Configuration` 或 `-ToolRoot` | 最后一次 Present 的 PNG 和回放报告、`inventory.json`、`Probe/EID_*/` 和 `Shaders/`、导出包 |
+| `Package` | `py -3.12` 和已初始化的 RenderDocBread 源码子模块 | glTF、GLB 和 `MeshPackage.json` |
+| `Catalog` | `py -3.12`、NumPy、Pillow，运行前需完成 `Package` | `index.html`、`ExportVerification.json` 和文件哈希 |
+
+后两项直接调用 `py -3.12`，忽略 `-PythonPath` 和 `-ToolRoot`。没有 `py` 启动器时，前四项指定解释器路径，后两项参考[直接运行 Python 脚本](../.agents/skills/miku-frame-match/references/replay.md#定位目标并提取)。`Verify` 报告的 `sha256` 对应原始 RDC。需要无 UI 画面或 HDR 时应另取目标 EID 的附件。
+
+以下示例每次使用新目录，避免上次的 Shader 文件混入结果。`Probe` 会自行追加 `Probe/EID_*/`。`Package` 依赖 Vulkan 光栅化状态和首个颜色附件的混合状态，其他捕获请先确认[导出路径和适用范围](RenderDocBread.md#两条导出路径)。
 
 ```powershell
 $captureFile = '.\Captures\Endfield\20261207\Endfield_2026.12.07_19.40_frame6532.rdc'
 $selectionFile = '.\Captures\Endfield\20261207\Selections\Laevatein\selection.json'
-$exportDirectory = '.\Build\Exports\Endfield\Laevatein\Frame6532'
+$run = Get-Date -Format 'yyyyMMdd-HHmmss-fff'
+$evidence = ".\Build\Evidence\Endfield\20261207\Frame6532\$run"
+$exportDirectory = ".\Build\Exports\Endfield\Laevatein\Frame6532\$run"
 
 # 重新回放，保存最终呈现图与文件哈希。
 .\Tools\GraphicsCapture\Run.ps1 -Action Verify -Capture $captureFile `
-    -OutputDirectory '.\Build\Evidence\Endfield\ReplayVerification'
+    -OutputDirectory "$evidence\ReplayVerification"
+if ($LASTEXITCODE) { throw 'Verify failed' }
 
 # 盘点全部绘制、顶点布局、Shader 和实际资源绑定。
 .\Tools\GraphicsCapture\Run.ps1 -Action Inspect -Capture $captureFile `
-    -OutputDirectory '.\Build\Evidence\Endfield\Inventory'
+    -OutputDirectory "$evidence\Inventory"
+if ($LASTEXITCODE) { throw 'Inspect failed' }
 
 # 检查指定绘制的顶点 Shader 输出和常量，核对属性含义。
 .\Tools\GraphicsCapture\Run.ps1 -Action Probe -Capture $captureFile `
-    -Events '621,631' -OutputDirectory '.\Build\Evidence\Endfield\Probe'
+    -Events '621,631' -OutputDirectory $evidence
+if ($LASTEXITCODE) { throw 'Probe failed' }
 
 # 按已核对的选择文件导出当前帧的资源。
 .\Tools\GraphicsCapture\Run.ps1 -Action Export -Capture $captureFile `
     -SelectionFile $selectionFile -OutputDirectory $exportDirectory
+if ($LASTEXITCODE) { throw 'Export failed' }
 
 # 使用固定子模块中的 Bread 转换器生成 glTF 和自包含 GLB。
 .\Tools\GraphicsCapture\Run.ps1 -Action Package -OutputDirectory $exportDirectory
+if ($LASTEXITCODE) { throw 'Package failed' }
 
 # 核对资源数据，生成 HTML、CSV、联系表和完整文件哈希清单。
 .\Tools\GraphicsCapture\Run.ps1 -Action Catalog -OutputDirectory $exportDirectory
+if ($LASTEXITCODE) { throw 'Catalog failed' }
 ```
 
 `selection.json` 必须带源 RDC 的 SHA-256、绘制事件和明确的输出语义映射。可复制 [选择文件模板](../Tools/GraphicsCapture/selection.example.json)，按 `Inspect` 和 `Probe` 的实际结果填写；占位内容不能直接运行。换捕获后应重新盘点，不能直接复用这些事件编号。此工具导出 Vertex/Pixel 绘制路径，并要求网格事件只有一个实例；实例化特效保留在支持绘制的证据中，不自动拼成角色。
@@ -121,4 +139,4 @@ node Tools/GraphicsCapture/ValidateGltf.cjs Build/Tools/GraphicsCapture/node_mod
 
 本次两种格式均为 **0 error / 0 warning**。提示信息是预览材质没有绑定法线贴图，因而未使用保留的切线，不影响导出数据。
 
-实现复用了 [Bread 资源导出转换器](../ThirdParty/RenderDocBread/replaylab/mcp_host/src/resource_export.py)；仅在 `BuildMeshPackage.py` 中适配其固定版本的转换入口，没有修改第三方源码。捕获方式参考用户提供的[工具使用文章](https://zhuanlan.zhihu.com/p/2098534987763131428)和[Vulkan 捕获层文章](https://zhuanlan.zhihu.com/p/2106474078102201578)，图形层注册规则可对照 [Vulkan Loader 文档](https://github.com/KhronosGroup/Vulkan-Loader/blob/main/docs/LoaderLayerInterface.md)。
+实现复用了 [Bread 资源导出转换器](https://github.com/Straw1997/renderdocBread/blob/v1.46.145/replaylab/mcp_host/src/resource_export.py)。`BuildMeshPackage.py` 直接读取固定版本的源码子模块，无需启动 Bread AI。捕获方式参考用户提供的[工具使用文章](https://zhuanlan.zhihu.com/p/2098534987763131428)和[Vulkan 捕获层文章](https://zhuanlan.zhihu.com/p/2106474078102201578)，图形层注册规则可对照 [Vulkan Loader 文档](https://github.com/KhronosGroup/Vulkan-Loader/blob/main/docs/LoaderLayerInterface.md)。
