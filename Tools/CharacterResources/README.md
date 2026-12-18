@@ -2,6 +2,8 @@
 
 在 `HatsuneMiku.project` 的内容浏览器打开 `Content/Scenes`。运行时所需文件都在项目内，原导出包和 Python 只在重建时使用。
 
+需要定位原始资源或补查缺失数据时，先看[《白银之城》PC 客户端资源获取与核对](SilverPalace.md)。下文的导入步骤从整理好的 `CharacterResources` 目录开始。
+
 | 场景 | 选择哪个实体 | 默认表现 | 语音和音效 |
 | --- | --- | --- | ---: |
 | [Alf.map](../../Projects/HatsuneMiku/Content/Scenes/Alf.map) | 阿芙 | 展示脸和步枪配套播放六秒循环，提供 Showcase、Full body 和 Portrait 三个机位 | 294 |
@@ -50,7 +52,7 @@
 
 ## 重新生成和验证
 
-从仓库根目录执行。需要 Python 3.10 以上、NumPy 和 SciPy。重建会覆盖同名生成文件和四张生成地图，并更新灰姑娘、菲斯原场景中的角色引用。若已手工修改这些内容，先保留修改。二进制资源和批量动作库使用 Git LFS。
+从仓库根目录执行。需要 Python 3.10 以上、NumPy 和 SciPy。重建会覆盖同名生成文件和 `Alf.map`，并更新 `Cinderella.map`、`Feisi.map` 中的角色引用。若已手工修改这些内容，先保留修改。二进制资源和批量动作库使用 Git LFS。
 
 ```powershell
 $resources = "../sandlance/Build/CharacterResources"

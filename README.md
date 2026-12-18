@@ -170,6 +170,8 @@ Debug 构建会把仓库提供的 `glfw3.dll` 放在可执行文件旁，Release
 
 在 Outliner 选中角色的骨骼网格，灰姑娘原舞台选 `灰姑娘 → Body`。在 **Details → Audio Source** 里选择语言和片段，点击 **Play** 试听。默认关闭自动播放。动作、材质、语音的资源位置、支持范围和重建步骤见[角色资源接入](Tools/CharacterResources/README.md)。
 
+需要追溯模型、动作、语音或着色器的客户端来源时，参阅[《白银之城》PC 客户端资源获取与核对](Tools/CharacterResources/SilverPalace.md)。文档收录角色内部名、工具版本、导出路径和从材质实例查找 Shader 的示例。
+
 ## 骨骼动画
 
 网格和动画通过 Content 相对路径引用。对于 VRM 0.x / 1.0 人形资产，可运行 `python Tools/Import/BakeVrmAvatar.py input.vrm output.glb` 转换，需要 NumPy。
