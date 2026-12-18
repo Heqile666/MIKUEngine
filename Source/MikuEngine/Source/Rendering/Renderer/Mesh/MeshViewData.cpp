@@ -10,7 +10,7 @@ namespace MIKU
 {
     static const CompiledShader* FindEntry(const ShaderResource& shader, RenderBackendShaderHandle handle)
     {
-        for (const auto* entry : {shader.primary.get(), shader.depthNormals.get(), shader.shadowDepth.get(), shader.customDepth.get()})
+        for (const auto* entry : {shader.primary.get(), shader.gBuffer.get(), shader.depthNormals.get(), shader.shadowDepth.get(), shader.customDepth.get()})
         { if (entry && entry->GetHandle() == handle) { return entry; } }
         return nullptr;
     }
@@ -22,13 +22,30 @@ namespace MIKU
         draw->instanceCount = instances;
         if (!parameters.shader) { return true; }
         const auto* entry = FindEntry(*parameters.shader, draw->pixelShader);
-        // A fallback pixel shader can still be paired with a material vertex modifier.
-        if (!entry && !parameters.shader->layout.vertexModifier) { return true; }
+        const auto& layout = parameters.shader->layout;
         if (parameters.shader->vertex) { draw->vertexOverride = parameters.shader->vertex->GetHandle(); }
         if (parameters.words.empty()) { return true; }
-        const auto [offset, added] = offsets.try_emplace(surface.id, 0u);
-        if (added && !AppendShaderParameters(graph, parameters, block, offset->second, entry ? &entry->GetUsage() : nullptr)) { return false; }
-        draw->parameterOffset = offset->second;
+        // Built-in passes consume the matching texture directly in the material
+        // buffer. Vertex modifiers always address the original layout from its start.
+        const auto* texture = entry ? nullptr : layout.Find(DefaultSurfaceTextureName);
+        if (texture && (!texture->usedByEntry || texture->defaultValue.type != ShaderParameterType::Texture2D)) { texture = nullptr; }
+        if (!entry && !texture && !layout.vertexModifier) { return true; }
+        const auto [offset, added] = offsets.try_emplace(std::make_pair(surface.id, entry != nullptr), 0u);
+        if (added)
+        {
+            ShaderParameterUsage builtIn;
+            const auto* usage = entry ? &entry->GetUsage() : nullptr;
+            if (!entry && !layout.vertexModifier)
+            {
+                builtIn.mask.assign(parameters.words.size(), '0');
+                builtIn.Mark(*texture);
+                usage = &builtIn;
+            }
+            if (!AppendShaderParameters(graph, parameters, block, offset->second, usage)) { return false; }
+        }
+        draw->vertexParameterOffset = offset->second;
+        if (entry) { draw->parameterOffset = offset->second; }
+        else if (texture) { draw->parameterOffset = offset->second + texture->byteOffset; }
         return true;
     }
 
@@ -49,7 +66,7 @@ namespace MIKU
             }
             for (const auto& batch : primitive->meshBatches)
             {
-                if (!batch.geometry || !batch.surface || !batch.surface->baseColor || !batch.Vertices() || !batch.surface->baseColor->view)
+                if (!batch.geometry || !batch.surface || !batch.Vertices())
                 { return Log::Error("Mesh batch resources are missing"); }
                 if (count > UINT32_MAX - bounds.size()) { return Log::Error("Too many mesh bounds"); }
                 sections.push_back({primitive, &batch, base, static_cast<uint32>(bounds.size())});
@@ -115,7 +132,6 @@ namespace MIKU
         }
         records.Append(data);
         records.Bind(start + offsetof(Data, vertexBufferIndex), graph.ImportExternalBuffer(batch.Vertices(), "SceneVertices"));
-        records.Bind(start + offsetof(Data, baseColorIndex), graph.ImportExternalTexture(batch.surface->baseColor->view, "BaseColor"));
         index = record = start / sizeof(Data);
         return true;
     }

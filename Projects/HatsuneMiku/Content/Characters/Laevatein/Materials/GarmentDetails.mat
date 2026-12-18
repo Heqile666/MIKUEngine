@@ -1,0 +1,55 @@
+{
+  "version": 1,
+  "shader": "Characters/Laevatein/Shaders/GarmentDetails.hlsl",
+  "doubleSided": true,
+  "parameters": {
+    "EdgeEmission": "Characters/Laevatein/SourceData/texture_165.dds",
+    "EdgePattern": "Characters/Laevatein/SourceData/texture_86620.dds",
+    "SpecularRamp": "Characters/Laevatein/SourceData/texture_103069.dds",
+    "SurfaceProperties": "Characters/Laevatein/SourceData/texture_76747.dds",
+    "EmissiveMap": "Characters/Laevatein/SourceData/texture_76723.dds",
+    "DiffuseRamp": "Characters/Laevatein/SourceData/texture_103071.dds",
+    "NormalMap": "Characters/Laevatein/SourceData/texture_75944.dds",
+    "BaseColorMap": "Characters/Laevatein/SourceData/texture_76738.dds",
+    "EnvironmentMap": "Characters/Laevatein/SourceData/texture_93459.dds",
+    "LightingPivot": [
+      -0.052910786122083664,
+      1.1177700757980347,
+      0.20997634530067444
+    ]
+  },
+  "renderState": {
+    "depthPrepass": true,
+    "depthCompare": "equal",
+    "depthWrite": true,
+    "blend": {
+      "enabled": false,
+      "writeMask": 15,
+      "color": {
+        "source": "zero",
+        "destination": "zero",
+        "operation": "add"
+      },
+      "alpha": {
+        "source": "zero",
+        "destination": "zero",
+        "operation": "add"
+      }
+    },
+    "prepassStencilReference": 36,
+    "prepass": {
+      "depthCompare": "greaterOrEqual",
+      "depthWrite": true,
+      "stencil": {
+        "reference": 36,
+        "compare": "always",
+        "readMask": 255,
+        "writeMask": 255,
+        "pass": "replace",
+        "fail": "keep",
+        "depthFail": "keep"
+      },
+      "normalWrite": true
+    }
+  }
+}

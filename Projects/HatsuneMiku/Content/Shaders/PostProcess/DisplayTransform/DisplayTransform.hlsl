@@ -7,7 +7,7 @@ float VignettePower = 2.05; // @range(0.01, 8) @label("Vignette falloff")
 float3 VignetteTint = float3(0.06666667, 0.067174576, 0.07450981); // @color @label("Vignette color")
 float DitherStrength = 0.35; // @range(0, 1) @label("Dither strength")
 
-#include "../../Common/Studio/StudioScene.hlsli"
+#include "Lighting/Studio/StudioScene.hlsli"
 
 #include "StudioGrade.hlsli"
 

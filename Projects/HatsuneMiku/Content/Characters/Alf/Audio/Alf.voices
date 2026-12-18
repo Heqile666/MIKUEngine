@@ -1,0 +1,2772 @@
+{
+  "clips": [
+    {
+      "id": "Chinese/VO_Game_Explore_C04_Ride_Fly__7CA54A6412",
+      "name": "Ride Fly",
+      "locale": "Chinese",
+      "file": "Characters/Alf/Audio/Chinese/VO_Game_Explore_C04_Ride_Fly__7CA54A6412.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C04_Ride_Fly"
+      ]
+    },
+    {
+      "id": "Chinese/VO_Game_Explore_C04_Ride_Sprint__089FEF642F",
+      "name": "Ride Sprint",
+      "locale": "Chinese",
+      "file": "Characters/Alf/Audio/Chinese/VO_Game_Explore_C04_Ride_Sprint__089FEF642F.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C04_Ride_Sprint"
+      ]
+    },
+    {
+      "id": "Chinese/VO_Game_Explore_C04_Ride_Stop__E67E80434C",
+      "name": "Ride Stop",
+      "locale": "Chinese",
+      "file": "Characters/Alf/Audio/Chinese/VO_Game_Explore_C04_Ride_Stop__E67E80434C.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C04_Ride_Stop"
+      ]
+    },
+    {
+      "id": "Chinese/VO_Game_Explore_C04_Ride_Time__618E644B57",
+      "name": "Ride Time (1)",
+      "locale": "Chinese",
+      "file": "Characters/Alf/Audio/Chinese/VO_Game_Explore_C04_Ride_Time__618E644B57.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C04_Ride_Time"
+      ]
+    },
+    {
+      "id": "Chinese/VO_Game_Explore_C04_Ride_Time__F377365677",
+      "name": "Ride Time (2)",
+      "locale": "Chinese",
+      "file": "Characters/Alf/Audio/Chinese/VO_Game_Explore_C04_Ride_Time__F377365677.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C04_Ride_Time"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Battle_Dia_C04_Battle_End__2A95D0A06F",
+      "name": "Battle End (1)",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Battle_Dia_C04_Battle_End__2A95D0A06F.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Dia_C04_Battle_End",
+        "AKE_Play_VO_Game_Battle_Dia_C04_Battle_End_S"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Battle_Dia_C04_Battle_End__AA1500720A",
+      "name": "Battle End (2)",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Battle_Dia_C04_Battle_End__AA1500720A.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Dia_C04_Battle_End",
+        "AKE_Play_VO_Game_Battle_Dia_C04_Battle_End_R02"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Battle_Shout_C04_Atk_Hvy_01__FD7919EEDB",
+      "name": "Battle Shout C04 Atk Hvy 01",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Battle_Shout_C04_Atk_Hvy_01__FD7919EEDB.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C04_Atk_Hvy_01",
+        "AKE_Play_VO_Game_Battle_Shout_C04_Atk_Hvy_01_S"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Battle_Shout_C04_Atk_Hvy_02__697B400AD1",
+      "name": "Battle Shout C04 Atk Hvy 02",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Battle_Shout_C04_Atk_Hvy_02__697B400AD1.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C04_Atk_Hvy_02",
+        "AKE_Play_VO_Game_Battle_Shout_C04_Atk_Hvy_02_S"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Battle_Shout_C04_Atk_Hvy_03__AB1F82A4FB",
+      "name": "Battle Shout C04 Atk Hvy 03",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Battle_Shout_C04_Atk_Hvy_03__AB1F82A4FB.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C04_Atk_Hvy_03",
+        "AKE_Play_VO_Game_Battle_Shout_C04_Atk_Hvy_03_S"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Battle_Shout_C04_Atk_Lit_01__0892DCE607",
+      "name": "Battle Shout C04 Atk Lit 01",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Battle_Shout_C04_Atk_Lit_01__0892DCE607.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C04_Atk_Lit_01",
+        "AKE_Play_VO_Game_Battle_Shout_C04_Atk_Lit_01_S"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Battle_Shout_C04_Atk_Lit_02__6424AAEA3D",
+      "name": "Battle Shout C04 Atk Lit 02",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Battle_Shout_C04_Atk_Lit_02__6424AAEA3D.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C04_Atk_Lit_02",
+        "AKE_Play_VO_Game_Battle_Shout_C04_Atk_Lit_02_S"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Battle_Shout_C04_Atk_Lit_03__A1681D021D",
+      "name": "Battle Shout C04 Atk Lit 03",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Battle_Shout_C04_Atk_Lit_03__A1681D021D.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C04_Atk_Lit_03",
+        "AKE_Play_VO_Game_Battle_Shout_C04_Atk_Lit_03_S"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Battle_Shout_C04_Atk_Mid_01__D3496A15AD",
+      "name": "Battle Shout C04 Atk Mid 01",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Battle_Shout_C04_Atk_Mid_01__D3496A15AD.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C04_Atk_Mid_01",
+        "AKE_Play_VO_Game_Battle_Shout_C04_Atk_Mid_01_S"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Battle_Shout_C04_Atk_Mid_02__5EA7E40ABB",
+      "name": "Battle Shout C04 Atk Mid 02",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Battle_Shout_C04_Atk_Mid_02__5EA7E40ABB.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C04_Atk_Mid_02",
+        "AKE_Play_VO_Game_Battle_Shout_C04_Atk_Mid_02_S"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Battle_Shout_C04_Atk_Mid_03__6713C47546",
+      "name": "Battle Shout C04 Atk Mid 03",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Battle_Shout_C04_Atk_Mid_03__6713C47546.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C04_Atk_Mid_03",
+        "AKE_Play_VO_Game_Battle_Shout_C04_Atk_Mid_03_S"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Battle_Shout_C04_Counter__581805D6CC",
+      "name": "Battle Shout C04 Counter (1)",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Battle_Shout_C04_Counter__581805D6CC.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C04_Counter"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Battle_Shout_C04_Counter__6E149AA609",
+      "name": "Battle Shout C04 Counter (2)",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Battle_Shout_C04_Counter__6E149AA609.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C04_Counter"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Battle_Shout_C04_Counter__EE7DAE9228",
+      "name": "Battle Shout C04 Counter (3)",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Battle_Shout_C04_Counter__EE7DAE9228.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C04_Counter"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Battle_Shout_C04_Dodge__063445B48E",
+      "name": "Battle Shout C04 Dodge (1)",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Battle_Shout_C04_Dodge__063445B48E.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C04_Dodge",
+        "AKE_Play_VO_Game_Battle_Shout_C04_Dodge_R02"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Battle_Shout_C04_Dodge__5827DEF352",
+      "name": "Battle Shout C04 Dodge (2)",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Battle_Shout_C04_Dodge__5827DEF352.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C04_Dodge",
+        "AKE_Play_VO_Game_Battle_Shout_C04_Dodge_R03"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Battle_Shout_C04_Dodge__CF4AD0463D",
+      "name": "Battle Shout C04 Dodge (3)",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Battle_Shout_C04_Dodge__CF4AD0463D.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C04_Dodge",
+        "AKE_Play_VO_Game_Battle_Shout_C04_Dodge_S"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Battle_Shout_C04_Focus__53674FD836",
+      "name": "Battle Shout C04 Focus (1)",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Battle_Shout_C04_Focus__53674FD836.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C04_Focus",
+        "AKE_Play_VO_Game_Battle_Shout_C04_Focus_R02"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Battle_Shout_C04_Focus__92B720E926",
+      "name": "Battle Shout C04 Focus (2)",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Battle_Shout_C04_Focus__92B720E926.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C04_Focus",
+        "AKE_Play_VO_Game_Battle_Shout_C04_Focus_S"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Battle_Shout_C04_Focus__AE3C012360",
+      "name": "Battle Shout C04 Focus (3)",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Battle_Shout_C04_Focus__AE3C012360.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C04_Focus",
+        "AKE_Play_VO_Game_Battle_Shout_C04_Focus_R03"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Battle_Shout_C04_Focus_Pre__7E7F457C07",
+      "name": "Battle Shout C04 Focus Pre (1)",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Battle_Shout_C04_Focus_Pre__7E7F457C07.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C04_Focus_Pre",
+        "AKE_Play_VO_Game_Battle_Shout_C04_Focus_Pre_R03"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Battle_Shout_C04_Focus_Pre__8F29A2B7A8",
+      "name": "Battle Shout C04 Focus Pre (2)",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Battle_Shout_C04_Focus_Pre__8F29A2B7A8.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C04_Focus_Pre",
+        "AKE_Play_VO_Game_Battle_Shout_C04_Focus_Pre_S"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Battle_Shout_C04_Focus_Pre__A8E6A270FA",
+      "name": "Battle Shout C04 Focus Pre (3)",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Battle_Shout_C04_Focus_Pre__A8E6A270FA.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C04_Focus_Pre",
+        "AKE_Play_VO_Game_Battle_Shout_C04_Focus_Pre_R02"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Battle_Shout_C04_Hit_Hvy__1C71AFB03C",
+      "name": "Battle Shout C04 Hit Hvy (1)",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Battle_Shout_C04_Hit_Hvy__1C71AFB03C.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C04_Hit_Hvy",
+        "AKE_Play_VO_Game_Battle_Shout_C04_Hit_Hvy_S"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Battle_Shout_C04_Hit_Hvy__30B9B2F924",
+      "name": "Battle Shout C04 Hit Hvy (2)",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Battle_Shout_C04_Hit_Hvy__30B9B2F924.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C04_Hit_Hvy",
+        "AKE_Play_VO_Game_Battle_Shout_C04_Hit_Hvy_R02"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Battle_Shout_C04_Hit_Hvy__7B30ED5CB9",
+      "name": "Battle Shout C04 Hit Hvy (3)",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Battle_Shout_C04_Hit_Hvy__7B30ED5CB9.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C04_Hit_Hvy",
+        "AKE_Play_VO_Game_Battle_Shout_C04_Hit_Hvy_R03"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Battle_Shout_C04_Hit_Lit__22EA80A231",
+      "name": "Battle Shout C04 Hit Lit (1)",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Battle_Shout_C04_Hit_Lit__22EA80A231.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C04_Hit_Lit",
+        "AKE_Play_VO_Game_Battle_Shout_C04_Hit_Lit_R02"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Battle_Shout_C04_Hit_Lit__73A2D41FF5",
+      "name": "Battle Shout C04 Hit Lit (2)",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Battle_Shout_C04_Hit_Lit__73A2D41FF5.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C04_Hit_Lit",
+        "AKE_Play_VO_Game_Battle_Shout_C04_Hit_Lit_S"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Battle_Shout_C04_Hit_Lit__C1690FB838",
+      "name": "Battle Shout C04 Hit Lit (3)",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Battle_Shout_C04_Hit_Lit__C1690FB838.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C04_Hit_Lit",
+        "AKE_Play_VO_Game_Battle_Shout_C04_Hit_Lit_R03"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Battle_Dia_C04_Battle_Start__E0C5D17557",
+      "name": "Battle Start (1)",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Battle_Dia_C04_Battle_Start__E0C5D17557.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Dia_C04_Battle_Start",
+        "AKE_Play_VO_Game_Battle_Dia_C04_Battle_Start_S"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Battle_Dia_C04_Battle_Start__EDD53BE43D",
+      "name": "Battle Start (2)",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Battle_Dia_C04_Battle_Start__EDD53BE43D.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Dia_C04_Battle_Start",
+        "AKE_Play_VO_Game_Battle_Dia_C04_Battle_Start_R02"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Battle_Dia_C04_Chain_Skill__0F1B820C0C",
+      "name": "Chain Skill (1)",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Battle_Dia_C04_Chain_Skill__0F1B820C0C.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Dia_C04_Chain_Skill",
+        "AKE_Play_VO_Game_Battle_Dia_C04_Chain_Skill_R02"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Battle_Dia_C04_Chain_Skill__212231793D",
+      "name": "Chain Skill (2)",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Battle_Dia_C04_Chain_Skill__212231793D.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Dia_C04_Chain_Skill",
+        "AKE_Play_VO_Game_Battle_Dia_C04_Chain_Skill_S"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Battle_Dia_C04_Death__2BAFC50C59",
+      "name": "Death",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Battle_Dia_C04_Death__2BAFC50C59.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Dia_C04_Death",
+        "AKE_Play_VO_Game_Battle_Dia_C04_Death_S"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Battle_Dia_C04_ESkill__7E0D70B64B",
+      "name": "ESkill",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Battle_Dia_C04_ESkill__7E0D70B64B.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Dia_C04_ESkill"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Battle_Dia_C04_Execu__566F71527F",
+      "name": "Execu (1)",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Battle_Dia_C04_Execu__566F71527F.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Dia_C04_Execu"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Battle_Dia_C04_Execu__D86FBA2CC0",
+      "name": "Execu (2)",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Battle_Dia_C04_Execu__D86FBA2CC0.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Dia_C04_Execu"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Explore_C04_Expose__608EDDCF6D",
+      "name": "Expose",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Explore_C04_Expose__608EDDCF6D.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C04_Expose"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Explore_C04_Falling__02B750C388",
+      "name": "Falling (1)",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Explore_C04_Falling__02B750C388.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C04_Falling"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Explore_C04_Falling__C53A57695B",
+      "name": "Falling (2)",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Explore_C04_Falling__C53A57695B.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C04_Falling"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Explore_C04_Focus_Actor__B7E05DFD8A",
+      "name": "Focus Actor",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Explore_C04_Focus_Actor__B7E05DFD8A.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C04_Focus_Actor"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_GP_Eliminate_C04_Skill__1C164727D1",
+      "name": "GP Eliminate C04 Skill",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_GP_Eliminate_C04_Skill__1C164727D1.wav",
+      "events": [
+        "AKE_Play_VO_Game_GP_Eliminate_C04_Skill"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Explore_C04_Greeting__F43213F8DD",
+      "name": "Greeting",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Explore_C04_Greeting__F43213F8DD.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C04_Greeting"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Battle_Dia_C04_HP_Low__7AA1BFA39B",
+      "name": "HP Low",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Battle_Dia_C04_HP_Low__7AA1BFA39B.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Dia_C04_HP_Low",
+        "AKE_Play_VO_Game_Battle_Dia_C04_HP_Low_S"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Explore_C04_Hook__C269A87DE0",
+      "name": "Hook",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Explore_C04_Hook__C269A87DE0.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C04_Hook"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Explore_C04_Keepfocus__1225949FD7",
+      "name": "Keepfocus",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Explore_C04_Keepfocus__1225949FD7.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C04_Keepfocus"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Menu_Affinity_C04_Battle_Chain_Skill__19A068134C",
+      "name": "Menu Affinity C04 Battle Chain Skill",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Menu_Affinity_C04_Battle_Chain_Skill__19A068134C.wav",
+      "events": [
+        "AKE_Play_VO_Game_Menu_Affinity_C04_Battle_Chain_Skill"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Menu_Affinity_C04_Battle_Chain_Skill_AR02__B6FC0873D5",
+      "name": "Menu Affinity C04 Battle Chain Skill AR02",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Menu_Affinity_C04_Battle_Chain_Skill_AR02__B6FC0873D5.wav",
+      "events": [
+        "AKE_Play_VO_Game_Menu_Affinity_C04_Battle_Chain_Skill_AR02"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Menu_Affinity_C04_Battle_Death__980E291939",
+      "name": "Menu Affinity C04 Battle Death",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Menu_Affinity_C04_Battle_Death__980E291939.wav",
+      "events": [
+        "AKE_Play_VO_Game_Menu_Affinity_C04_Battle_Death"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Menu_Affinity_C04_Battle_ESkill__688FC4BBA2",
+      "name": "Menu Affinity C04 Battle ESkill",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Menu_Affinity_C04_Battle_ESkill__688FC4BBA2.wav",
+      "events": [
+        "AKE_Play_VO_Game_Menu_Affinity_C04_Battle_ESkill"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Menu_Affinity_C04_Battle_End__2BCDCB35FC",
+      "name": "Menu Affinity C04 Battle End",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Menu_Affinity_C04_Battle_End__2BCDCB35FC.wav",
+      "events": [
+        "AKE_Play_VO_Game_Menu_Affinity_C04_Battle_End"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Menu_Affinity_C04_Battle_End_AR02__131E931E12",
+      "name": "Menu Affinity C04 Battle End AR02",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Menu_Affinity_C04_Battle_End_AR02__131E931E12.wav",
+      "events": [
+        "AKE_Play_VO_Game_Menu_Affinity_C04_Battle_End_AR02"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Menu_Affinity_C04_Battle_Execu__9C7753E0EC",
+      "name": "Menu Affinity C04 Battle Execu",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Menu_Affinity_C04_Battle_Execu__9C7753E0EC.wav",
+      "events": [
+        "AKE_Play_VO_Game_Menu_Affinity_C04_Battle_Execu"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Menu_Affinity_C04_Battle_Execu_AR02__D0AC8A3DA2",
+      "name": "Menu Affinity C04 Battle Execu AR02",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Menu_Affinity_C04_Battle_Execu_AR02__D0AC8A3DA2.wav",
+      "events": [
+        "AKE_Play_VO_Game_Menu_Affinity_C04_Battle_Execu_AR02"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Menu_Affinity_C04_Battle_HP_Low__3550C5229B",
+      "name": "Menu Affinity C04 Battle HP Low",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Menu_Affinity_C04_Battle_HP_Low__3550C5229B.wav",
+      "events": [
+        "AKE_Play_VO_Game_Menu_Affinity_C04_Battle_HP_Low"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Menu_Affinity_C04_Battle_Perfect_Dodge__6BDE1B78F0",
+      "name": "Menu Affinity C04 Battle Perfect Dodge",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Menu_Affinity_C04_Battle_Perfect_Dodge__6BDE1B78F0.wav",
+      "events": [
+        "AKE_Play_VO_Game_Menu_Affinity_C04_Battle_Perfect_Dodge"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Menu_Affinity_C04_Battle_Showing_Skill__90ECF3533E",
+      "name": "Menu Affinity C04 Battle Showing Skill",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Menu_Affinity_C04_Battle_Showing_Skill__90ECF3533E.wav",
+      "events": [
+        "AKE_Play_VO_Game_Menu_Affinity_C04_Battle_Showing_Skill"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Menu_Affinity_C04_Battle_Start__F652605B55",
+      "name": "Menu Affinity C04 Battle Start",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Menu_Affinity_C04_Battle_Start__F652605B55.wav",
+      "events": [
+        "AKE_Play_VO_Game_Menu_Affinity_C04_Battle_Start"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Menu_Affinity_C04_Battle_Start_AR02__155772B965",
+      "name": "Menu Affinity C04 Battle Start AR02",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Menu_Affinity_C04_Battle_Start_AR02__155772B965.wav",
+      "events": [
+        "AKE_Play_VO_Game_Menu_Affinity_C04_Battle_Start_AR02"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Menu_Affinity_C04_Battle_Ult__5E4EC0B4DC",
+      "name": "Menu Affinity C04 Battle Ult",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Menu_Affinity_C04_Battle_Ult__5E4EC0B4DC.wav",
+      "events": [
+        "AKE_Play_VO_Game_Menu_Affinity_C04_Battle_Ult"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Menu_Affinity_C04_Battle_Ult_AR02__F7477AE873",
+      "name": "Menu Affinity C04 Battle Ult AR02",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Menu_Affinity_C04_Battle_Ult_AR02__F7477AE873.wav",
+      "events": [
+        "AKE_Play_VO_Game_Menu_Affinity_C04_Battle_Ult_AR02"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Menu_Affinity_C04_Const__69ADD1E298",
+      "name": "Menu Affinity C04 Const",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Menu_Affinity_C04_Const__69ADD1E298.wav",
+      "events": [
+        "AKE_Play_VO_Game_Menu_Affinity_C04_Const"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Menu_Affinity_C04_Const_Full__AC677987D2",
+      "name": "Menu Affinity C04 Const Full",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Menu_Affinity_C04_Const_Full__AC677987D2.wav",
+      "events": [
+        "AKE_Play_VO_Game_Menu_Affinity_C04_Const_Full"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Menu_Affinity_C04_Explore_Expose__9DE3FD7180",
+      "name": "Menu Affinity C04 Explore Expose",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Menu_Affinity_C04_Explore_Expose__9DE3FD7180.wav",
+      "events": [
+        "AKE_Play_VO_Game_Menu_Affinity_C04_Explore_Expose"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Menu_Affinity_C04_Explore_Focus_Actor__6C7F56EE2D",
+      "name": "Menu Affinity C04 Explore Focus Actor",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Menu_Affinity_C04_Explore_Focus_Actor__6C7F56EE2D.wav",
+      "events": [
+        "AKE_Play_VO_Game_Menu_Affinity_C04_Explore_Focus_Actor"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Menu_Affinity_C04_Explore_Greeting__9B3CC79B3C",
+      "name": "Menu Affinity C04 Explore Greeting",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Menu_Affinity_C04_Explore_Greeting__9B3CC79B3C.wav",
+      "events": [
+        "AKE_Play_VO_Game_Menu_Affinity_C04_Explore_Greeting"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Menu_Affinity_C04_Explore_Office__257CA42D5D",
+      "name": "Menu Affinity C04 Explore Office",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Menu_Affinity_C04_Explore_Office__257CA42D5D.wav",
+      "events": [
+        "AKE_Play_VO_Game_Menu_Affinity_C04_Explore_Office"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Menu_Affinity_C04_Explore_Ride_Fly__F08FC7B250",
+      "name": "Menu Affinity C04 Explore Ride Fly",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Menu_Affinity_C04_Explore_Ride_Fly__F08FC7B250.wav",
+      "events": [
+        "AKE_Play_VO_Game_Menu_Affinity_C04_Explore_Ride_Fly"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Menu_Affinity_C04_Explore_Ride_Sprint__6522ABEF4C",
+      "name": "Menu Affinity C04 Explore Ride Sprint",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Menu_Affinity_C04_Explore_Ride_Sprint__6522ABEF4C.wav",
+      "events": [
+        "AKE_Play_VO_Game_Menu_Affinity_C04_Explore_Ride_Sprint"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Menu_Affinity_C04_Explore_Ride_Stop__48237823D8",
+      "name": "Menu Affinity C04 Explore Ride Stop",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Menu_Affinity_C04_Explore_Ride_Stop__48237823D8.wav",
+      "events": [
+        "AKE_Play_VO_Game_Menu_Affinity_C04_Explore_Ride_Stop"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Menu_Affinity_C04_Explore_Ride_Time__10C2DB07F6",
+      "name": "Menu Affinity C04 Explore Ride Time",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Menu_Affinity_C04_Explore_Ride_Time__10C2DB07F6.wav",
+      "events": [
+        "AKE_Play_VO_Game_Menu_Affinity_C04_Explore_Ride_Time"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Menu_Affinity_C04_Explore_Ride_Time_AR02__2E6FAA2B00",
+      "name": "Menu Affinity C04 Explore Ride Time AR02",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Menu_Affinity_C04_Explore_Ride_Time_AR02__2E6FAA2B00.wav",
+      "events": [
+        "AKE_Play_VO_Game_Menu_Affinity_C04_Explore_Ride_Time_AR02"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Menu_Affinity_C04_Explore_Smalltalk__9C7A3E53D8",
+      "name": "Menu Affinity C04 Explore Smalltalk",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Menu_Affinity_C04_Explore_Smalltalk__9C7A3E53D8.wav",
+      "events": [
+        "AKE_Play_VO_Game_Menu_Affinity_C04_Explore_Smalltalk"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Menu_Affinity_C04_Explore_Smalltalk_AfterRain__6A07F985B7",
+      "name": "Menu Affinity C04 Explore Smalltalk AfterRain",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Menu_Affinity_C04_Explore_Smalltalk_AfterRain__6A07F985B7.wav",
+      "events": [
+        "AKE_Play_VO_Game_Menu_Affinity_C04_Explore_Smalltalk_AfterRain"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Menu_Affinity_C04_Explore_Smalltalk_Bakery__73372F2557",
+      "name": "Menu Affinity C04 Explore Smalltalk Bakery",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Menu_Affinity_C04_Explore_Smalltalk_Bakery__73372F2557.wav",
+      "events": [
+        "AKE_Play_VO_Game_Menu_Affinity_C04_Explore_Smalltalk_Bakery"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Menu_Affinity_C04_Explore_Smalltalk_Bar__16B4C059ED",
+      "name": "Menu Affinity C04 Explore Smalltalk Bar",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Menu_Affinity_C04_Explore_Smalltalk_Bar__16B4C059ED.wav",
+      "events": [
+        "AKE_Play_VO_Game_Menu_Affinity_C04_Explore_Smalltalk_Bar"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Menu_Affinity_C04_Explore_Smalltalk_Dusk__2DFC3958DE",
+      "name": "Menu Affinity C04 Explore Smalltalk Dusk",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Menu_Affinity_C04_Explore_Smalltalk_Dusk__2DFC3958DE.wav",
+      "events": [
+        "AKE_Play_VO_Game_Menu_Affinity_C04_Explore_Smalltalk_Dusk"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Menu_Affinity_C04_Explore_Smalltalk_Night__CC604A0EB9",
+      "name": "Menu Affinity C04 Explore Smalltalk Night",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Menu_Affinity_C04_Explore_Smalltalk_Night__CC604A0EB9.wav",
+      "events": [
+        "AKE_Play_VO_Game_Menu_Affinity_C04_Explore_Smalltalk_Night"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Menu_Affinity_C04_Explore_Smalltalk_Office__1015830BF7",
+      "name": "Menu Affinity C04 Explore Smalltalk Office",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Menu_Affinity_C04_Explore_Smalltalk_Office__1015830BF7.wav",
+      "events": [
+        "AKE_Play_VO_Game_Menu_Affinity_C04_Explore_Smalltalk_Office"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Menu_Affinity_C04_Explore_Smalltalk_Rain__456C0D5C59",
+      "name": "Menu Affinity C04 Explore Smalltalk Rain",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Menu_Affinity_C04_Explore_Smalltalk_Rain__456C0D5C59.wav",
+      "events": [
+        "AKE_Play_VO_Game_Menu_Affinity_C04_Explore_Smalltalk_Rain"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Menu_Affinity_C04_Explore_Treasure__B4337B6956",
+      "name": "Menu Affinity C04 Explore Treasure",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Menu_Affinity_C04_Explore_Treasure__B4337B6956.wav",
+      "events": [
+        "AKE_Play_VO_Game_Menu_Affinity_C04_Explore_Treasure"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Menu_Affinity_C04_Explore_Treasure_AR02__CD2109D85E",
+      "name": "Menu Affinity C04 Explore Treasure AR02",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Menu_Affinity_C04_Explore_Treasure_AR02__CD2109D85E.wav",
+      "events": [
+        "AKE_Play_VO_Game_Menu_Affinity_C04_Explore_Treasure_AR02"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Menu_Affinity_C04_Gacha_Obtain__BA3199A5B8",
+      "name": "Menu Affinity C04 Gacha Obtain",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Menu_Affinity_C04_Gacha_Obtain__BA3199A5B8.wav",
+      "events": [
+        "AKE_Play_VO_Game_Menu_Affinity_C04_Gacha_Obtain"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Menu_Affinity_C04_Gift_Like__8F2A596BAB",
+      "name": "Menu Affinity C04 Gift Like",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Menu_Affinity_C04_Gift_Like__8F2A596BAB.wav",
+      "events": [
+        "AKE_Play_VO_Game_Menu_Affinity_C04_Gift_Like"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Menu_Affinity_C04_Gift_Normal__EF42B25FD8",
+      "name": "Menu Affinity C04 Gift Normal",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Menu_Affinity_C04_Gift_Normal__EF42B25FD8.wav",
+      "events": [
+        "AKE_Play_VO_Game_Menu_Affinity_C04_Gift_Normal"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Menu_Affinity_C04_Gift_Return01__1653BC16DA",
+      "name": "Menu Affinity C04 Gift Return01",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Menu_Affinity_C04_Gift_Return01__1653BC16DA.wav",
+      "events": [
+        "AKE_Play_VO_Game_Menu_Affinity_C04_Gift_Return01"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Menu_Affinity_C04_Gift_Return02__BB04AD54BE",
+      "name": "Menu Affinity C04 Gift Return02",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Menu_Affinity_C04_Gift_Return02__BB04AD54BE.wav",
+      "events": [
+        "AKE_Play_VO_Game_Menu_Affinity_C04_Gift_Return02"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Menu_Affinity_C04_Gift_Return03__7530D04870",
+      "name": "Menu Affinity C04 Gift Return03",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Menu_Affinity_C04_Gift_Return03__7530D04870.wav",
+      "events": [
+        "AKE_Play_VO_Game_Menu_Affinity_C04_Gift_Return03"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Menu_Affinity_C04_Lead_04__2AB2EE07DA",
+      "name": "Menu Affinity C04 Lead 04",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Menu_Affinity_C04_Lead_04__2AB2EE07DA.wav",
+      "events": [
+        "AKE_Play_VO_Game_Menu_Affinity_C04_Lead_04"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Menu_Affinity_C04_Lead_04_AR02__6B108CE1AB",
+      "name": "Menu Affinity C04 Lead 04 AR02",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Menu_Affinity_C04_Lead_04_AR02__6B108CE1AB.wav",
+      "events": [
+        "AKE_Play_VO_Game_Menu_Affinity_C04_Lead_04_AR02"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Menu_Affinity_C04_Level__8713069DAC",
+      "name": "Menu Affinity C04 Level",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Menu_Affinity_C04_Level__8713069DAC.wav",
+      "events": [
+        "AKE_Play_VO_Game_Menu_Affinity_C04_Level"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Menu_Affinity_C04_Level_Full__089B0C51B5",
+      "name": "Menu Affinity C04 Level Full",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Menu_Affinity_C04_Level_Full__089B0C51B5.wav",
+      "events": [
+        "AKE_Play_VO_Game_Menu_Affinity_C04_Level_Full"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Menu_Affinity_C04_Show_Symbol__FAE18680A5",
+      "name": "Menu Affinity C04 Show Symbol",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Menu_Affinity_C04_Show_Symbol__FAE18680A5.wav",
+      "events": [
+        "AKE_Play_VO_Game_Menu_Affinity_C04_Show_Symbol"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Menu_Affinity_C04_Talk_Original01__A111A049C1",
+      "name": "Menu Affinity C04 Talk Original01",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Menu_Affinity_C04_Talk_Original01__A111A049C1.wav",
+      "events": [
+        "AKE_Play_VO_Game_Menu_Affinity_C04_Talk_Original01"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Menu_Affinity_C04_Talk_Original02__BAB7DEB53A",
+      "name": "Menu Affinity C04 Talk Original02",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Menu_Affinity_C04_Talk_Original02__BAB7DEB53A.wav",
+      "events": [
+        "AKE_Play_VO_Game_Menu_Affinity_C04_Talk_Original02"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Menu_Affinity_C04_Talk_Original03__E6F8CA66F3",
+      "name": "Menu Affinity C04 Talk Original03",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Menu_Affinity_C04_Talk_Original03__E6F8CA66F3.wav",
+      "events": [
+        "AKE_Play_VO_Game_Menu_Affinity_C04_Talk_Original03"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Menu_Affinity_C04_Talk_Unlock01__E5EB8D25B5",
+      "name": "Menu Affinity C04 Talk Unlock01",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Menu_Affinity_C04_Talk_Unlock01__E5EB8D25B5.wav",
+      "events": [
+        "AKE_Play_VO_Game_Menu_Affinity_C04_Talk_Unlock01"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Menu_Affinity_C04_Talk_Unlock02__1846260117",
+      "name": "Menu Affinity C04 Talk Unlock02",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Menu_Affinity_C04_Talk_Unlock02__1846260117.wav",
+      "events": [
+        "AKE_Play_VO_Game_Menu_Affinity_C04_Talk_Unlock02"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Menu_Const_C04_Full__FBB9D0EA96",
+      "name": "Menu Const C04 Full",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Menu_Const_C04_Full__FBB9D0EA96.wav",
+      "events": [
+        "AKE_Play_VO_Game_Menu_Const_C04_Full"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Menu_Gacha_C04_Obtain__B6F6279CA2",
+      "name": "Menu Gacha C04 Obtain",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Menu_Gacha_C04_Obtain__B6F6279CA2.wav",
+      "events": [
+        "AKE_Play_VO_Game_Menu_Gacha_C04_Obtain"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Menu_Lead_C04_04__1E721BA0CF",
+      "name": "Menu Lead C04 04 (1)",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Menu_Lead_C04_04__1E721BA0CF.wav",
+      "events": [
+        "AKE_Play_VO_Game_Menu_Lead_C04_04"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Menu_Lead_C04_04__600272F525",
+      "name": "Menu Lead C04 04 (2)",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Menu_Lead_C04_04__600272F525.wav",
+      "events": [
+        "AKE_Play_VO_Game_Menu_Lead_C04_04"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Menu_Level_C04_Full__2866904275",
+      "name": "Menu Level C04 Full",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Menu_Level_C04_Full__2866904275.wav",
+      "events": [
+        "AKE_Play_VO_Game_Menu_Level_C04_Full"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Menu_Show_C04_Symbol__3BFA486ECC",
+      "name": "Menu Show C04 Symbol",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Menu_Show_C04_Symbol__3BFA486ECC.wav",
+      "events": [
+        "AKE_Play_VO_Game_Menu_Show_C04_Symbol"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Explore_C04_Office__CA69A937B9",
+      "name": "Office",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Explore_C04_Office__CA69A937B9.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C04_Office"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Battle_Dia_C04_Perfect_Dodge__FB18207366",
+      "name": "Perfect Dodge",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Battle_Dia_C04_Perfect_Dodge__FB18207366.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Dia_C04_Perfect_Dodge",
+        "AKE_Play_VO_Game_Battle_Dia_C04_Perfect_Dodge_S"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Explore_C04_Ride__5168F73107",
+      "name": "Ride (1)",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Explore_C04_Ride__5168F73107.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C04_Ride"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Explore_C04_Ride__8622AF3AA5",
+      "name": "Ride (2)",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Explore_C04_Ride__8622AF3AA5.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C04_Ride"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Explore_C04_Ride__ABB630BB29",
+      "name": "Ride (3)",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Explore_C04_Ride__ABB630BB29.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C04_Ride"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Explore_C04_Ride_Fly__34D47DF224",
+      "name": "Ride Fly",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Explore_C04_Ride_Fly__34D47DF224.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C04_Ride_Fly"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Explore_C04_Ride_Sprint__2AA4F50980",
+      "name": "Ride Sprint",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Explore_C04_Ride_Sprint__2AA4F50980.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C04_Ride_Sprint"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Explore_C04_Ride_Stop__3BE95DCEC4",
+      "name": "Ride Stop",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Explore_C04_Ride_Stop__3BE95DCEC4.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C04_Ride_Stop"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Explore_C04_Ride_Time__26EAA5374E",
+      "name": "Ride Time (1)",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Explore_C04_Ride_Time__26EAA5374E.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C04_Ride_Time"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Explore_C04_Ride_Time__DD2B7C72AD",
+      "name": "Ride Time (2)",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Explore_C04_Ride_Time__DD2B7C72AD.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C04_Ride_Time"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Battle_Dia_C04_Showing_Skill__37296766C6",
+      "name": "Showing Skill",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Battle_Dia_C04_Showing_Skill__37296766C6.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Dia_C04_Showing_Skill",
+        "AKE_Play_VO_Game_Battle_Dia_C04_Showing_Skill_S"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Explore_C04_Smalltalk__D7E00017CD",
+      "name": "Smalltalk",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Explore_C04_Smalltalk__D7E00017CD.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C04_Smalltalk"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Explore_C04_Smalltalk_AfterRain__3E6BFB981D",
+      "name": "Smalltalk AfterRain",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Explore_C04_Smalltalk_AfterRain__3E6BFB981D.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C04_Smalltalk_AfterRain",
+        "AKE_Play_VO_Game_Explore_C04_Smalltalk_AfterRain_Dusk",
+        "AKE_Play_VO_Game_Explore_C04_Smalltalk_AfterRain_Night"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Explore_C04_Smalltalk_AfterRain_Dusk__BB7546D00E",
+      "name": "Smalltalk AfterRain Dusk",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Explore_C04_Smalltalk_AfterRain_Dusk__BB7546D00E.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C04_Smalltalk_AfterRain_Dusk",
+        "AKE_Play_VO_Game_Explore_C04_Smalltalk_Dusk",
+        "AKE_Play_VO_Game_Explore_C04_Smalltalk_Rain_Dusk"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Explore_C04_Smalltalk_AfterRain_Night__5705BAAFB8",
+      "name": "Smalltalk AfterRain Night",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Explore_C04_Smalltalk_AfterRain_Night__5705BAAFB8.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C04_Smalltalk_AfterRain_Night",
+        "AKE_Play_VO_Game_Explore_C04_Smalltalk_Night",
+        "AKE_Play_VO_Game_Explore_C04_Smalltalk_Rain_Night"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Explore_C04_Smalltalk_Bakery__68B536FD5D",
+      "name": "Smalltalk Bakery",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Explore_C04_Smalltalk_Bakery__68B536FD5D.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C04_Smalltalk_Bakery"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Explore_C04_Smalltalk_Bar__0969588460",
+      "name": "Smalltalk Bar",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Explore_C04_Smalltalk_Bar__0969588460.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C04_Smalltalk_Bar"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Explore_C04_Smalltalk_Office__F39670B55B",
+      "name": "Smalltalk Office",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Explore_C04_Smalltalk_Office__F39670B55B.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C04_Smalltalk_Office"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Explore_C04_Smalltalk_Rain__E957A823A4",
+      "name": "Smalltalk Rain",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Explore_C04_Smalltalk_Rain__E957A823A4.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C04_Smalltalk_Rain",
+        "AKE_Play_VO_Game_Explore_C04_Smalltalk_Rain_Dusk",
+        "AKE_Play_VO_Game_Explore_C04_Smalltalk_Rain_Night"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Explore_C04_Sprint__28D5E712FD",
+      "name": "Sprint (1)",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Explore_C04_Sprint__28D5E712FD.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C04_Sprint"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Explore_C04_Sprint__F4CC67092B",
+      "name": "Sprint (2)",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Explore_C04_Sprint__F4CC67092B.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C04_Sprint"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Explore_C04_Treasure__64944ED507",
+      "name": "Treasure (1)",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Explore_C04_Treasure__64944ED507.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C04_Treasure"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Explore_C04_Treasure__E3D0DF4D55",
+      "name": "Treasure (2)",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Explore_C04_Treasure__E3D0DF4D55.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C04_Treasure"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Battle_Dia_C04_Ult__174488D8BE",
+      "name": "Ult (1)",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Battle_Dia_C04_Ult__174488D8BE.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Dia_C04_Ult",
+        "AKE_Play_VO_Game_Battle_Dia_C04_Ult_S"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Battle_Dia_C04_Ult__E7B21AEC55",
+      "name": "Ult (2)",
+      "locale": "Japanese",
+      "file": "Characters/Alf/Audio/Japanese/VO_Game_Battle_Dia_C04_Ult__E7B21AEC55.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Dia_C04_Ult",
+        "AKE_Play_VO_Game_Battle_Dia_C04_Ult_R02"
+      ]
+    },
+    {
+      "id": "English/VO_Game_Explore_C04_Ride_Fly__4E206308BF",
+      "name": "Ride Fly",
+      "locale": "English",
+      "file": "Characters/Alf/Audio/English/VO_Game_Explore_C04_Ride_Fly__4E206308BF.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C04_Ride_Fly"
+      ]
+    },
+    {
+      "id": "English/VO_Game_Explore_C04_Ride_Sprint__9314400A2D",
+      "name": "Ride Sprint",
+      "locale": "English",
+      "file": "Characters/Alf/Audio/English/VO_Game_Explore_C04_Ride_Sprint__9314400A2D.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C04_Ride_Sprint"
+      ]
+    },
+    {
+      "id": "English/VO_Game_Explore_C04_Ride_Stop__2D7038884E",
+      "name": "Ride Stop",
+      "locale": "English",
+      "file": "Characters/Alf/Audio/English/VO_Game_Explore_C04_Ride_Stop__2D7038884E.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C04_Ride_Stop"
+      ]
+    },
+    {
+      "id": "English/VO_Game_Explore_C04_Ride_Time__99E9764FCB",
+      "name": "Ride Time (1)",
+      "locale": "English",
+      "file": "Characters/Alf/Audio/English/VO_Game_Explore_C04_Ride_Time__99E9764FCB.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C04_Ride_Time"
+      ]
+    },
+    {
+      "id": "English/VO_Game_Explore_C04_Ride_Time__FCAE6D36EA",
+      "name": "Ride Time (2)",
+      "locale": "English",
+      "file": "Characters/Alf/Audio/English/VO_Game_Explore_C04_Ride_Time__FCAE6D36EA.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C04_Ride_Time"
+      ]
+    },
+    {
+      "id": "Korean/VO_Game_Explore_C04_Ride_Fly__6A80489853",
+      "name": "Ride Fly",
+      "locale": "Korean",
+      "file": "Characters/Alf/Audio/Korean/VO_Game_Explore_C04_Ride_Fly__6A80489853.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C04_Ride_Fly"
+      ]
+    },
+    {
+      "id": "Korean/VO_Game_Explore_C04_Ride_Sprint__60DEC00C89",
+      "name": "Ride Sprint",
+      "locale": "Korean",
+      "file": "Characters/Alf/Audio/Korean/VO_Game_Explore_C04_Ride_Sprint__60DEC00C89.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C04_Ride_Sprint"
+      ]
+    },
+    {
+      "id": "Korean/VO_Game_Explore_C04_Ride_Stop__41D2A2810D",
+      "name": "Ride Stop",
+      "locale": "Korean",
+      "file": "Characters/Alf/Audio/Korean/VO_Game_Explore_C04_Ride_Stop__41D2A2810D.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C04_Ride_Stop"
+      ]
+    },
+    {
+      "id": "Korean/VO_Game_Explore_C04_Ride_Time__13508635A7",
+      "name": "Ride Time (1)",
+      "locale": "Korean",
+      "file": "Characters/Alf/Audio/Korean/VO_Game_Explore_C04_Ride_Time__13508635A7.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C04_Ride_Time"
+      ]
+    },
+    {
+      "id": "Korean/VO_Game_Explore_C04_Ride_Time__C26A8A3618",
+      "name": "Ride Time (2)",
+      "locale": "Korean",
+      "file": "Characters/Alf/Audio/Korean/VO_Game_Explore_C04_Ride_Time__C26A8A3618.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C04_Ride_Time"
+      ]
+    },
+    {
+      "id": "SFX/CG_Cutscene_31252_Alf_Footstep01__A8394A4754",
+      "name": "CG Cutscene 31252 Alf Footstep01",
+      "locale": "SFX",
+      "file": "Characters/Alf/Audio/SFX/CG_Cutscene_31252_Alf_Footstep01__A8394A4754.wav",
+      "events": [
+        "AKE_Play_CG_Cutscene_31252_Alf_Footstep01"
+      ]
+    },
+    {
+      "id": "SFX/CG_Cutscene_31254_Alf_FootStep01__114034318E",
+      "name": "CG Cutscene 31254 Alf FootStep01",
+      "locale": "SFX",
+      "file": "Characters/Alf/Audio/SFX/CG_Cutscene_31254_Alf_FootStep01__114034318E.wav",
+      "events": [
+        "AKE_Play_CG_Cutscene_31254_Alf_FootStep01"
+      ]
+    },
+    {
+      "id": "SFX/CG_Cutscene_31254_Alf_FootStep02__8E50B8DB67",
+      "name": "CG Cutscene 31254 Alf FootStep02",
+      "locale": "SFX",
+      "file": "Characters/Alf/Audio/SFX/CG_Cutscene_31254_Alf_FootStep02__8E50B8DB67.wav",
+      "events": [
+        "AKE_Play_CG_Cutscene_31254_Alf_FootStep02"
+      ]
+    },
+    {
+      "id": "SFX/CG_Cutscene_31255_Alf_FootStep01__F0F885885B",
+      "name": "CG Cutscene 31255 Alf FootStep01",
+      "locale": "SFX",
+      "file": "Characters/Alf/Audio/SFX/CG_Cutscene_31255_Alf_FootStep01__F0F885885B.wav",
+      "events": [
+        "AKE_Play_CG_Cutscene_31255_Alf_FootStep01"
+      ]
+    },
+    {
+      "id": "SFX/CG_Cutscene_31255_Alf_FootStep02__CD5361EE02",
+      "name": "CG Cutscene 31255 Alf FootStep02",
+      "locale": "SFX",
+      "file": "Characters/Alf/Audio/SFX/CG_Cutscene_31255_Alf_FootStep02__CD5361EE02.wav",
+      "events": [
+        "AKE_Play_CG_Cutscene_31255_Alf_FootStep02"
+      ]
+    },
+    {
+      "id": "SFX/CG_Cutscene_31255_Alf_FootStep03__5A3382C5AD",
+      "name": "CG Cutscene 31255 Alf FootStep03",
+      "locale": "SFX",
+      "file": "Characters/Alf/Audio/SFX/CG_Cutscene_31255_Alf_FootStep03__5A3382C5AD.wav",
+      "events": [
+        "AKE_Play_CG_Cutscene_31255_Alf_FootStep03"
+      ]
+    },
+    {
+      "id": "SFX/CG_Cutscene_31286_Alf_FootStep01__CCE5D705C0",
+      "name": "CG Cutscene 31286 Alf FootStep01",
+      "locale": "SFX",
+      "file": "Characters/Alf/Audio/SFX/CG_Cutscene_31286_Alf_FootStep01__CCE5D705C0.wav",
+      "events": [
+        "AKE_Play_CG_Cutscene_31286_Alf_FootStep01"
+      ]
+    },
+    {
+      "id": "SFX/CG_Cutscene_31286_Alf_FootStep02__27787B7FF4",
+      "name": "CG Cutscene 31286 Alf FootStep02",
+      "locale": "SFX",
+      "file": "Characters/Alf/Audio/SFX/CG_Cutscene_31286_Alf_FootStep02__27787B7FF4.wav",
+      "events": [
+        "AKE_Play_CG_Cutscene_31286_Alf_FootStep02"
+      ]
+    },
+    {
+      "id": "SFX/CG_Cutscene_31286_Alf_FootStep03__E40446FB3A",
+      "name": "CG Cutscene 31286 Alf FootStep03",
+      "locale": "SFX",
+      "file": "Characters/Alf/Audio/SFX/CG_Cutscene_31286_Alf_FootStep03__E40446FB3A.wav",
+      "events": [
+        "AKE_Play_CG_Cutscene_31286_Alf_FootStep03"
+      ]
+    },
+    {
+      "id": "SFX/CG_Cutscene_31289_Alf_FootStep01__F524640577",
+      "name": "CG Cutscene 31289 Alf FootStep01",
+      "locale": "SFX",
+      "file": "Characters/Alf/Audio/SFX/CG_Cutscene_31289_Alf_FootStep01__F524640577.wav",
+      "events": [
+        "AKE_Play_CG_Cutscene_31289_Alf_FootStep01"
+      ]
+    },
+    {
+      "id": "SFX/Char_Foley_C04_3C_Sit__37B43F6299",
+      "name": "Char Foley C04 3C Sit",
+      "locale": "SFX",
+      "file": "Characters/Alf/Audio/SFX/Char_Foley_C04_3C_Sit__37B43F6299.wav",
+      "events": [
+        "AKE_Play_Char_Foley_C04_3C_Sit"
+      ]
+    },
+    {
+      "id": "SFX/Char_Foley_C04_3C_Stand__448109F97F",
+      "name": "Char Foley C04 3C Stand",
+      "locale": "SFX",
+      "file": "Characters/Alf/Audio/SFX/Char_Foley_C04_3C_Stand__448109F97F.wav",
+      "events": [
+        "AKE_Play_Char_Foley_C04_3C_Stand"
+      ]
+    },
+    {
+      "id": "SFX/Char_Foley_C04_Combat_Dodge__12F5861882",
+      "name": "Char Foley C04 Combat Dodge (1)",
+      "locale": "SFX",
+      "file": "Characters/Alf/Audio/SFX/Char_Foley_C04_Combat_Dodge__12F5861882.wav",
+      "events": [
+        "AKE_Play_Char_Foley_C04_Combat_Dodge"
+      ]
+    },
+    {
+      "id": "SFX/Char_Foley_C04_Combat_Dodge__149390BF29",
+      "name": "Char Foley C04 Combat Dodge (2)",
+      "locale": "SFX",
+      "file": "Characters/Alf/Audio/SFX/Char_Foley_C04_Combat_Dodge__149390BF29.wav",
+      "events": [
+        "AKE_Play_Char_Foley_C04_Combat_Dodge"
+      ]
+    },
+    {
+      "id": "SFX/Char_Foley_C04_Combat_Dodge__2D61A14AC6",
+      "name": "Char Foley C04 Combat Dodge (3)",
+      "locale": "SFX",
+      "file": "Characters/Alf/Audio/SFX/Char_Foley_C04_Combat_Dodge__2D61A14AC6.wav",
+      "events": [
+        "AKE_Play_Char_Foley_C04_Combat_Dodge"
+      ]
+    },
+    {
+      "id": "SFX/Char_Foley_C04_Combat_Dodge2__2F4A08DFE6",
+      "name": "Char Foley C04 Combat Dodge2 (1)",
+      "locale": "SFX",
+      "file": "Characters/Alf/Audio/SFX/Char_Foley_C04_Combat_Dodge2__2F4A08DFE6.wav",
+      "events": [
+        "AKE_Play_Char_Foley_C04_Combat_Dodge2"
+      ]
+    },
+    {
+      "id": "SFX/Char_Foley_C04_Combat_Dodge2__A8E69109F5",
+      "name": "Char Foley C04 Combat Dodge2 (2)",
+      "locale": "SFX",
+      "file": "Characters/Alf/Audio/SFX/Char_Foley_C04_Combat_Dodge2__A8E69109F5.wav",
+      "events": [
+        "AKE_Play_Char_Foley_C04_Combat_Dodge2"
+      ]
+    },
+    {
+      "id": "SFX/Char_Foley_C04_Combat_Dodge2__F206FCEA1A",
+      "name": "Char Foley C04 Combat Dodge2 (3)",
+      "locale": "SFX",
+      "file": "Characters/Alf/Audio/SFX/Char_Foley_C04_Combat_Dodge2__F206FCEA1A.wav",
+      "events": [
+        "AKE_Play_Char_Foley_C04_Combat_Dodge2"
+      ]
+    },
+    {
+      "id": "SFX/Char_Mov_C04_SP_Bagu_Run__648B8B0AC3",
+      "name": "Char Mov C04 SP Bagu Run (1)",
+      "locale": "SFX",
+      "file": "Characters/Alf/Audio/SFX/Char_Mov_C04_SP_Bagu_Run__648B8B0AC3.wav",
+      "events": [
+        "AKE_Play_Char_Mov_C04_SP_Bagu_Run",
+        "AKE_Play_Char_Mov_C04_SP_Bagu_Sprint",
+        "AKE_Play_Char_Mov_C04_SP_Bagu_Walk"
+      ]
+    },
+    {
+      "id": "SFX/Char_Mov_C04_SP_Bagu_Run__7AA9206FB9",
+      "name": "Char Mov C04 SP Bagu Run (2)",
+      "locale": "SFX",
+      "file": "Characters/Alf/Audio/SFX/Char_Mov_C04_SP_Bagu_Run__7AA9206FB9.wav",
+      "events": [
+        "AKE_Play_Char_Mov_C04_SP_Bagu_Run",
+        "AKE_Play_Char_Mov_C04_SP_Bagu_Sprint",
+        "AKE_Play_Char_Mov_C04_SP_Bagu_Walk"
+      ]
+    },
+    {
+      "id": "SFX/Char_Mov_C04_SP_Bagu_Run__9F36F0AA15",
+      "name": "Char Mov C04 SP Bagu Run (3)",
+      "locale": "SFX",
+      "file": "Characters/Alf/Audio/SFX/Char_Mov_C04_SP_Bagu_Run__9F36F0AA15.wav",
+      "events": [
+        "AKE_Play_Char_Mov_C04_SP_Bagu_Run",
+        "AKE_Play_Char_Mov_C04_SP_Bagu_Sprint",
+        "AKE_Play_Char_Mov_C04_SP_Bagu_Walk"
+      ]
+    },
+    {
+      "id": "SFX/Char_Mov_C04_SP_Bagu_Run__D93D3C81E2",
+      "name": "Char Mov C04 SP Bagu Run (4)",
+      "locale": "SFX",
+      "file": "Characters/Alf/Audio/SFX/Char_Mov_C04_SP_Bagu_Run__D93D3C81E2.wav",
+      "events": [
+        "AKE_Play_Char_Mov_C04_SP_Bagu_Run",
+        "AKE_Play_Char_Mov_C04_SP_Bagu_Sprint",
+        "AKE_Play_Char_Mov_C04_SP_Bagu_Walk"
+      ]
+    },
+    {
+      "id": "SFX/Char_Mov_C04_SP_Bagu_Run__F9C4020F4B",
+      "name": "Char Mov C04 SP Bagu Run (5)",
+      "locale": "SFX",
+      "file": "Characters/Alf/Audio/SFX/Char_Mov_C04_SP_Bagu_Run__F9C4020F4B.wav",
+      "events": [
+        "AKE_Play_Char_Mov_C04_SP_Bagu_Run",
+        "AKE_Play_Char_Mov_C04_SP_Bagu_Sprint",
+        "AKE_Play_Char_Mov_C04_SP_Bagu_Walk"
+      ]
+    },
+    {
+      "id": "SFX/Char_Mov_C04_SP_Donut_Run__2E45BF7022",
+      "name": "Char Mov C04 SP Donut Run (1)",
+      "locale": "SFX",
+      "file": "Characters/Alf/Audio/SFX/Char_Mov_C04_SP_Donut_Run__2E45BF7022.wav",
+      "events": [
+        "AKE_Play_Char_Mov_C04_SP_Donut_Run",
+        "AKE_Play_Char_Mov_C04_SP_Donut_Sprint",
+        "AKE_Play_Char_Mov_C04_SP_Donut_Walk"
+      ]
+    },
+    {
+      "id": "SFX/Char_Mov_C04_SP_Donut_Run__39CB1F0F70",
+      "name": "Char Mov C04 SP Donut Run (2)",
+      "locale": "SFX",
+      "file": "Characters/Alf/Audio/SFX/Char_Mov_C04_SP_Donut_Run__39CB1F0F70.wav",
+      "events": [
+        "AKE_Play_Char_Mov_C04_SP_Donut_Run",
+        "AKE_Play_Char_Mov_C04_SP_Donut_Sprint",
+        "AKE_Play_Char_Mov_C04_SP_Donut_Walk"
+      ]
+    },
+    {
+      "id": "SFX/Char_Mov_C04_SP_Donut_Run__741EB3E6AA",
+      "name": "Char Mov C04 SP Donut Run (3)",
+      "locale": "SFX",
+      "file": "Characters/Alf/Audio/SFX/Char_Mov_C04_SP_Donut_Run__741EB3E6AA.wav",
+      "events": [
+        "AKE_Play_Char_Mov_C04_SP_Donut_Run",
+        "AKE_Play_Char_Mov_C04_SP_Donut_Sprint",
+        "AKE_Play_Char_Mov_C04_SP_Donut_Walk"
+      ]
+    },
+    {
+      "id": "SFX/Char_Mov_C04_SP_Donut_Run__8B35C90EDC",
+      "name": "Char Mov C04 SP Donut Run (4)",
+      "locale": "SFX",
+      "file": "Characters/Alf/Audio/SFX/Char_Mov_C04_SP_Donut_Run__8B35C90EDC.wav",
+      "events": [
+        "AKE_Play_Char_Mov_C04_SP_Donut_Run",
+        "AKE_Play_Char_Mov_C04_SP_Donut_Sprint",
+        "AKE_Play_Char_Mov_C04_SP_Donut_Walk"
+      ]
+    },
+    {
+      "id": "SFX/Char_Mov_C04_SP_Donut_Run__C1E9F57372",
+      "name": "Char Mov C04 SP Donut Run (5)",
+      "locale": "SFX",
+      "file": "Characters/Alf/Audio/SFX/Char_Mov_C04_SP_Donut_Run__C1E9F57372.wav",
+      "events": [
+        "AKE_Play_Char_Mov_C04_SP_Donut_Run",
+        "AKE_Play_Char_Mov_C04_SP_Donut_Sprint",
+        "AKE_Play_Char_Mov_C04_SP_Donut_Walk"
+      ]
+    },
+    {
+      "id": "SFX/Char_Mov_C04_SP_Sprint_End__DB6F8FE59D",
+      "name": "Char Mov C04 SP Sprint End",
+      "locale": "SFX",
+      "file": "Characters/Alf/Audio/SFX/Char_Mov_C04_SP_Sprint_End__DB6F8FE59D.wav",
+      "events": [
+        "AKE_Play_Char_Mov_C04_SP_Sprint_End"
+      ]
+    },
+    {
+      "id": "SFX/Char_Mov_C04_SP_Sprint_Start__914B9BF605",
+      "name": "Char Mov C04 SP Sprint Start",
+      "locale": "SFX",
+      "file": "Characters/Alf/Audio/SFX/Char_Mov_C04_SP_Sprint_Start__914B9BF605.wav",
+      "events": [
+        "AKE_Play_Char_Mov_C04_SP_Sprint_Start"
+      ]
+    },
+    {
+      "id": "SFX/Char_Mov_C04_SP_Timbit_Run__1D818B3E31",
+      "name": "Char Mov C04 SP Timbit Run (1)",
+      "locale": "SFX",
+      "file": "Characters/Alf/Audio/SFX/Char_Mov_C04_SP_Timbit_Run__1D818B3E31.wav",
+      "events": [
+        "AKE_Play_Char_Mov_C04_SP_Timbit_Run",
+        "AKE_Play_Char_Mov_C04_SP_Timbit_Sprint",
+        "AKE_Play_Char_Mov_C04_SP_Timbit_Walk"
+      ]
+    },
+    {
+      "id": "SFX/Char_Mov_C04_SP_Timbit_Run__8552A54278",
+      "name": "Char Mov C04 SP Timbit Run (2)",
+      "locale": "SFX",
+      "file": "Characters/Alf/Audio/SFX/Char_Mov_C04_SP_Timbit_Run__8552A54278.wav",
+      "events": [
+        "AKE_Play_Char_Mov_C04_SP_Timbit_Run",
+        "AKE_Play_Char_Mov_C04_SP_Timbit_Sprint",
+        "AKE_Play_Char_Mov_C04_SP_Timbit_Walk"
+      ]
+    },
+    {
+      "id": "SFX/Char_Mov_C04_SP_Timbit_Run__9B001B4E0B",
+      "name": "Char Mov C04 SP Timbit Run (3)",
+      "locale": "SFX",
+      "file": "Characters/Alf/Audio/SFX/Char_Mov_C04_SP_Timbit_Run__9B001B4E0B.wav",
+      "events": [
+        "AKE_Play_Char_Mov_C04_SP_Timbit_Run",
+        "AKE_Play_Char_Mov_C04_SP_Timbit_Sprint",
+        "AKE_Play_Char_Mov_C04_SP_Timbit_Walk"
+      ]
+    },
+    {
+      "id": "SFX/Char_Mov_C04_SP_Timbit_Run__9EAC12EA0F",
+      "name": "Char Mov C04 SP Timbit Run (4)",
+      "locale": "SFX",
+      "file": "Characters/Alf/Audio/SFX/Char_Mov_C04_SP_Timbit_Run__9EAC12EA0F.wav",
+      "events": [
+        "AKE_Play_Char_Mov_C04_SP_Timbit_Run",
+        "AKE_Play_Char_Mov_C04_SP_Timbit_Sprint",
+        "AKE_Play_Char_Mov_C04_SP_Timbit_Walk"
+      ]
+    },
+    {
+      "id": "SFX/Char_Mov_C04_SP_Timbit_Run__BBF33D921C",
+      "name": "Char Mov C04 SP Timbit Run (5)",
+      "locale": "SFX",
+      "file": "Characters/Alf/Audio/SFX/Char_Mov_C04_SP_Timbit_Run__BBF33D921C.wav",
+      "events": [
+        "AKE_Play_Char_Mov_C04_SP_Timbit_Run",
+        "AKE_Play_Char_Mov_C04_SP_Timbit_Sprint",
+        "AKE_Play_Char_Mov_C04_SP_Timbit_Walk"
+      ]
+    },
+    {
+      "id": "SFX/Char_Mov_C04_SP_Toast_Run__22C2D7F223",
+      "name": "Char Mov C04 SP Toast Run (1)",
+      "locale": "SFX",
+      "file": "Characters/Alf/Audio/SFX/Char_Mov_C04_SP_Toast_Run__22C2D7F223.wav",
+      "events": [
+        "AKE_Play_Char_Mov_C04_SP_Toast_Run",
+        "AKE_Play_Char_Mov_C04_SP_Toast_Sprint",
+        "AKE_Play_Char_Mov_C04_SP_Toast_Walk"
+      ]
+    },
+    {
+      "id": "SFX/Char_Mov_C04_SP_Toast_Run__3F9116532B",
+      "name": "Char Mov C04 SP Toast Run (2)",
+      "locale": "SFX",
+      "file": "Characters/Alf/Audio/SFX/Char_Mov_C04_SP_Toast_Run__3F9116532B.wav",
+      "events": [
+        "AKE_Play_Char_Mov_C04_SP_Toast_Run",
+        "AKE_Play_Char_Mov_C04_SP_Toast_Sprint",
+        "AKE_Play_Char_Mov_C04_SP_Toast_Walk"
+      ]
+    },
+    {
+      "id": "SFX/Char_Mov_C04_SP_Toast_Run__A4D2C51A5A",
+      "name": "Char Mov C04 SP Toast Run (3)",
+      "locale": "SFX",
+      "file": "Characters/Alf/Audio/SFX/Char_Mov_C04_SP_Toast_Run__A4D2C51A5A.wav",
+      "events": [
+        "AKE_Play_Char_Mov_C04_SP_Toast_Run",
+        "AKE_Play_Char_Mov_C04_SP_Toast_Sprint",
+        "AKE_Play_Char_Mov_C04_SP_Toast_Walk"
+      ]
+    },
+    {
+      "id": "SFX/Char_Mov_C04_SP_Toast_Run__BB8354E2BE",
+      "name": "Char Mov C04 SP Toast Run (4)",
+      "locale": "SFX",
+      "file": "Characters/Alf/Audio/SFX/Char_Mov_C04_SP_Toast_Run__BB8354E2BE.wav",
+      "events": [
+        "AKE_Play_Char_Mov_C04_SP_Toast_Run",
+        "AKE_Play_Char_Mov_C04_SP_Toast_Sprint",
+        "AKE_Play_Char_Mov_C04_SP_Toast_Walk"
+      ]
+    },
+    {
+      "id": "SFX/Char_Mov_C04_SP_Toast_Run__CC7EEAFF67",
+      "name": "Char Mov C04 SP Toast Run (5)",
+      "locale": "SFX",
+      "file": "Characters/Alf/Audio/SFX/Char_Mov_C04_SP_Toast_Run__CC7EEAFF67.wav",
+      "events": [
+        "AKE_Play_Char_Mov_C04_SP_Toast_Run",
+        "AKE_Play_Char_Mov_C04_SP_Toast_Sprint",
+        "AKE_Play_Char_Mov_C04_SP_Toast_Walk"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C04_Atk_Counter_Focus__25519583E7",
+      "name": "Char Skill C04 Atk Counter Focus",
+      "locale": "SFX",
+      "file": "Characters/Alf/Audio/SFX/Char_Skill_C04_Atk_Counter_Focus__25519583E7.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C04_Atk_Counter_Focus"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C04_Atk_Dodge__428805A71C",
+      "name": "Char Skill C04 Atk Dodge",
+      "locale": "SFX",
+      "file": "Characters/Alf/Audio/SFX/Char_Skill_C04_Atk_Dodge__428805A71C.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C04_Atk_Dodge"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C04_Atk_Dodge_Bagu__4AB2FA0934",
+      "name": "Char Skill C04 Atk Dodge Bagu",
+      "locale": "SFX",
+      "file": "Characters/Alf/Audio/SFX/Char_Skill_C04_Atk_Dodge_Bagu__4AB2FA0934.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C04_Atk_Dodge_Bagu"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C04_Atk_Dodge_LP__B959FFD364",
+      "name": "Char Skill C04 Atk Dodge LP",
+      "locale": "SFX",
+      "file": "Characters/Alf/Audio/SFX/Char_Skill_C04_Atk_Dodge_LP__B959FFD364.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C04_Atk_Dodge_LP"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C04_Atk_Rush__2ED46FC707",
+      "name": "Char Skill C04 Atk Rush",
+      "locale": "SFX",
+      "file": "Characters/Alf/Audio/SFX/Char_Skill_C04_Atk_Rush__2ED46FC707.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C04_Atk_Rush"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C04_Atk1__7E0E88F6EF",
+      "name": "Char Skill C04 Atk1",
+      "locale": "SFX",
+      "file": "Characters/Alf/Audio/SFX/Char_Skill_C04_Atk1__7E0E88F6EF.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C04_Atk1"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C04_Atk2__940103CEA0",
+      "name": "Char Skill C04 Atk2",
+      "locale": "SFX",
+      "file": "Characters/Alf/Audio/SFX/Char_Skill_C04_Atk2__940103CEA0.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C04_Atk2"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C04_Atk2_2nd__B2E0DD3350",
+      "name": "Char Skill C04 Atk2 2nd",
+      "locale": "SFX",
+      "file": "Characters/Alf/Audio/SFX/Char_Skill_C04_Atk2_2nd__B2E0DD3350.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C04_Atk2_2nd"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C04_Atk3__24C31AD070",
+      "name": "Char Skill C04 Atk3",
+      "locale": "SFX",
+      "file": "Characters/Alf/Audio/SFX/Char_Skill_C04_Atk3__24C31AD070.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C04_Atk3"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C04_Atk4_End__448B81A131",
+      "name": "Char Skill C04 Atk4 End",
+      "locale": "SFX",
+      "file": "Characters/Alf/Audio/SFX/Char_Skill_C04_Atk4_End__448B81A131.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C04_Atk4_End"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C04_Atk4_Start__D2067E758B",
+      "name": "Char Skill C04 Atk4 Start",
+      "locale": "SFX",
+      "file": "Characters/Alf/Audio/SFX/Char_Skill_C04_Atk4_Start__D2067E758B.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C04_Atk4_Start"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C04_Atk5__E74F5315D3",
+      "name": "Char Skill C04 Atk5",
+      "locale": "SFX",
+      "file": "Characters/Alf/Audio/SFX/Char_Skill_C04_Atk5__E74F5315D3.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C04_Atk5"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C04_Chain_Skill__71EBF94399",
+      "name": "Char Skill C04 Chain Skill",
+      "locale": "SFX",
+      "file": "Characters/Alf/Audio/SFX/Char_Skill_C04_Chain_Skill__71EBF94399.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C04_Chain_Skill",
+        "AKE_Play_Char_Skill_C04_Chain_Skill_2nd"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C04_Chain_Skill_2nd__89D0F94B8E",
+      "name": "Char Skill C04 Chain Skill 2nd",
+      "locale": "SFX",
+      "file": "Characters/Alf/Audio/SFX/Char_Skill_C04_Chain_Skill_2nd__89D0F94B8E.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C04_Chain_Skill_2nd"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C04_ChainIn__5F27A0C917",
+      "name": "Char Skill C04 ChainIn (1)",
+      "locale": "SFX",
+      "file": "Characters/Alf/Audio/SFX/Char_Skill_C04_ChainIn__5F27A0C917.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C04_ChainIn"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C04_ChainIn__9AEB0BFF71",
+      "name": "Char Skill C04 ChainIn (2)",
+      "locale": "SFX",
+      "file": "Characters/Alf/Audio/SFX/Char_Skill_C04_ChainIn__9AEB0BFF71.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C04_ChainIn"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C04_ChainIn__A907C81B13",
+      "name": "Char Skill C04 ChainIn (3)",
+      "locale": "SFX",
+      "file": "Characters/Alf/Audio/SFX/Char_Skill_C04_ChainIn__A907C81B13.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C04_ChainIn"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C04_Counter__4D0AF3C9EA",
+      "name": "Char Skill C04 Counter (1)",
+      "locale": "SFX",
+      "file": "Characters/Alf/Audio/SFX/Char_Skill_C04_Counter__4D0AF3C9EA.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C04_Counter"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C04_Counter__538B78E0E1",
+      "name": "Char Skill C04 Counter (2)",
+      "locale": "SFX",
+      "file": "Characters/Alf/Audio/SFX/Char_Skill_C04_Counter__538B78E0E1.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C04_Counter"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C04_Counter__F3EEE74D45",
+      "name": "Char Skill C04 Counter (3)",
+      "locale": "SFX",
+      "file": "Characters/Alf/Audio/SFX/Char_Skill_C04_Counter__F3EEE74D45.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C04_Counter"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C04_ESkill_Bounce_End_Fail__048AD6B53F",
+      "name": "Char Skill C04 ESkill Bounce End Fail",
+      "locale": "SFX",
+      "file": "Characters/Alf/Audio/SFX/Char_Skill_C04_ESkill_Bounce_End_Fail__048AD6B53F.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C04_ESkill_Bounce_End_Fail"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C04_ESkill_Bounce_End_Sucs__5225577BDC",
+      "name": "Char Skill C04 ESkill Bounce End Sucs",
+      "locale": "SFX",
+      "file": "Characters/Alf/Audio/SFX/Char_Skill_C04_ESkill_Bounce_End_Sucs__5225577BDC.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C04_ESkill_Bounce_End_Sucs"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C04_ESkill_Bounce_Start__57A0605DCD",
+      "name": "Char Skill C04 ESkill Bounce Start",
+      "locale": "SFX",
+      "file": "Characters/Alf/Audio/SFX/Char_Skill_C04_ESkill_Bounce_Start__57A0605DCD.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C04_ESkill_Bounce_Start"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C04_ESkill_Bounce1__18570C8C57",
+      "name": "Char Skill C04 ESkill Bounce1",
+      "locale": "SFX",
+      "file": "Characters/Alf/Audio/SFX/Char_Skill_C04_ESkill_Bounce1__18570C8C57.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C04_ESkill_Bounce1"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C04_ESkill_Bounce2__52CB307DDE",
+      "name": "Char Skill C04 ESkill Bounce2",
+      "locale": "SFX",
+      "file": "Characters/Alf/Audio/SFX/Char_Skill_C04_ESkill_Bounce2__52CB307DDE.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C04_ESkill_Bounce2"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C04_ESkill_Bounce3__D42CD3C7C0",
+      "name": "Char Skill C04 ESkill Bounce3",
+      "locale": "SFX",
+      "file": "Characters/Alf/Audio/SFX/Char_Skill_C04_ESkill_Bounce3__D42CD3C7C0.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C04_ESkill_Bounce3"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C04_ESkill2__218C1EE5BE",
+      "name": "Char Skill C04 ESkill2",
+      "locale": "SFX",
+      "file": "Characters/Alf/Audio/SFX/Char_Skill_C04_ESkill2__218C1EE5BE.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C04_ESkill2"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C04_Execu__876FF4492D",
+      "name": "Char Skill C04 Execu",
+      "locale": "SFX",
+      "file": "Characters/Alf/Audio/SFX/Char_Skill_C04_Execu__876FF4492D.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C04_Execu"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C04_Execu_Explo__097D6B2169",
+      "name": "Char Skill C04 Execu Explo",
+      "locale": "SFX",
+      "file": "Characters/Alf/Audio/SFX/Char_Skill_C04_Execu_Explo__097D6B2169.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C04_Execu_Explo"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C04_Focus_Atk__BA3D2EDFA1",
+      "name": "Char Skill C04 Focus Atk",
+      "locale": "SFX",
+      "file": "Characters/Alf/Audio/SFX/Char_Skill_C04_Focus_Atk__BA3D2EDFA1.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C04_Focus_Atk"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C04_Focus_Atk_Explo__02C2CF5295",
+      "name": "Char Skill C04 Focus Atk Explo",
+      "locale": "SFX",
+      "file": "Characters/Alf/Audio/SFX/Char_Skill_C04_Focus_Atk_Explo__02C2CF5295.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C04_Focus_Atk_Explo"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C04_Focus_Atk_Explo2__65203C6077",
+      "name": "Char Skill C04 Focus Atk Explo2",
+      "locale": "SFX",
+      "file": "Characters/Alf/Audio/SFX/Char_Skill_C04_Focus_Atk_Explo2__65203C6077.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C04_Focus_Atk_Explo2"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C04_Strafe_Explo_Hvy__12937F8296",
+      "name": "Char Skill C04 Strafe Explo Hvy",
+      "locale": "SFX",
+      "file": "Characters/Alf/Audio/SFX/Char_Skill_C04_Strafe_Explo_Hvy__12937F8296.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C04_Strafe_Explo_Hvy"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C04_Strafe_Explo_Lit__14AB964440",
+      "name": "Char Skill C04 Strafe Explo Lit",
+      "locale": "SFX",
+      "file": "Characters/Alf/Audio/SFX/Char_Skill_C04_Strafe_Explo_Lit__14AB964440.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C04_Strafe_Explo_Lit"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C04_Strafe_Focus__13BE5DBCFB",
+      "name": "Char Skill C04 Strafe Focus",
+      "locale": "SFX",
+      "file": "Characters/Alf/Audio/SFX/Char_Skill_C04_Strafe_Focus__13BE5DBCFB.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C04_Strafe_Focus",
+        "AKE_Play_Char_Skill_C04_Strafe_Shoot"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C04_Strafe_Focus_Ready__FA7C0ED2D0",
+      "name": "Char Skill C04 Strafe Focus Ready",
+      "locale": "SFX",
+      "file": "Characters/Alf/Audio/SFX/Char_Skill_C04_Strafe_Focus_Ready__FA7C0ED2D0.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C04_Strafe_Focus_Ready",
+        "AKE_Play_Char_Skill_C04_Strafe_Shoot"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C04_Strafe_Shoot__3C201A7DBB",
+      "name": "Char Skill C04 Strafe Shoot",
+      "locale": "SFX",
+      "file": "Characters/Alf/Audio/SFX/Char_Skill_C04_Strafe_Shoot__3C201A7DBB.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C04_Strafe_Shoot"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C04_Ult__05F52239E6",
+      "name": "Char Skill C04 Ult",
+      "locale": "SFX",
+      "file": "Characters/Alf/Audio/SFX/Char_Skill_C04_Ult__05F52239E6.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C04_Ult"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C04_Ult_Swirl__DD84C13F34",
+      "name": "Char Skill C04 Ult Swirl",
+      "locale": "SFX",
+      "file": "Characters/Alf/Audio/SFX/Char_Skill_C04_Ult_Swirl__DD84C13F34.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C04_Ult_Swirl"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C04_Ult_Throw__FF5FD038C3",
+      "name": "Char Skill C04 Ult Throw",
+      "locale": "SFX",
+      "file": "Characters/Alf/Audio/SFX/Char_Skill_C04_Ult_Throw__FF5FD038C3.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C04_Ult_Throw"
+      ]
+    },
+    {
+      "id": "SFX/Sys_Expose_Role_C04_Atk_Foley_Bigbattle__510B346D9A",
+      "name": "Sys Expose Role C04 Atk Foley Bigbattle",
+      "locale": "SFX",
+      "file": "Characters/Alf/Audio/SFX/Sys_Expose_Role_C04_Atk_Foley_Bigbattle__510B346D9A.wav",
+      "events": [
+        "AKE_Play_Sys_Expose_Role_C04_Atk_Foley_Bigbattle"
+      ]
+    },
+    {
+      "id": "SFX/Sys_Expose_Role_C04_Atk_Foley_Litbattle__62626FD6F2",
+      "name": "Sys Expose Role C04 Atk Foley Litbattle",
+      "locale": "SFX",
+      "file": "Characters/Alf/Audio/SFX/Sys_Expose_Role_C04_Atk_Foley_Litbattle__62626FD6F2.wav",
+      "events": [
+        "AKE_Play_Sys_Expose_Role_C04_Atk_Foley_Litbattle"
+      ]
+    },
+    {
+      "id": "SFX/Sys_Expose_Role_C04_Atk_SP__CCA43F87B4",
+      "name": "Sys Expose Role C04 Atk SP",
+      "locale": "SFX",
+      "file": "Characters/Alf/Audio/SFX/Sys_Expose_Role_C04_Atk_SP__CCA43F87B4.wav",
+      "events": [
+        "AKE_Play_Sys_Expose_Role_C04_Atk_SP"
+      ]
+    },
+    {
+      "id": "SFX/Sys_Expose_Role_C04_Battle_Enter__085E069932",
+      "name": "Sys Expose Role C04 Battle Enter (1)",
+      "locale": "SFX",
+      "file": "Characters/Alf/Audio/SFX/Sys_Expose_Role_C04_Battle_Enter__085E069932.wav",
+      "events": [
+        "AKE_Play_Sys_Expose_Role_C04_Battle_Enter"
+      ]
+    },
+    {
+      "id": "SFX/Sys_Expose_Role_C04_Battle_Enter__B7E0CFCC32",
+      "name": "Sys Expose Role C04 Battle Enter (2)",
+      "locale": "SFX",
+      "file": "Characters/Alf/Audio/SFX/Sys_Expose_Role_C04_Battle_Enter__B7E0CFCC32.wav",
+      "events": [
+        "AKE_Play_Sys_Expose_Role_C04_Battle_Enter"
+      ]
+    },
+    {
+      "id": "SFX/Sys_Expose_Role_C04_Battle_Enter__B8DB15F8D2",
+      "name": "Sys Expose Role C04 Battle Enter (3)",
+      "locale": "SFX",
+      "file": "Characters/Alf/Audio/SFX/Sys_Expose_Role_C04_Battle_Enter__B8DB15F8D2.wav",
+      "events": [
+        "AKE_Play_Sys_Expose_Role_C04_Battle_Enter"
+      ]
+    },
+    {
+      "id": "SFX/Sys_Expose_Role_C04_Battle_Enter_Horse__428B8EFBEF",
+      "name": "Sys Expose Role C04 Battle Enter Horse (1)",
+      "locale": "SFX",
+      "file": "Characters/Alf/Audio/SFX/Sys_Expose_Role_C04_Battle_Enter_Horse__428B8EFBEF.wav",
+      "events": [
+        "AKE_Play_Sys_Expose_Role_C04_Battle_Enter_Horse"
+      ]
+    },
+    {
+      "id": "SFX/Sys_Expose_Role_C04_Battle_Enter_Horse__7D7144B0C1",
+      "name": "Sys Expose Role C04 Battle Enter Horse (2)",
+      "locale": "SFX",
+      "file": "Characters/Alf/Audio/SFX/Sys_Expose_Role_C04_Battle_Enter_Horse__7D7144B0C1.wav",
+      "events": [
+        "AKE_Play_Sys_Expose_Role_C04_Battle_Enter_Horse"
+      ]
+    },
+    {
+      "id": "SFX/Sys_Expose_Role_C04_Battle_Enter_Horse__C28DCE7D2A",
+      "name": "Sys Expose Role C04 Battle Enter Horse (3)",
+      "locale": "SFX",
+      "file": "Characters/Alf/Audio/SFX/Sys_Expose_Role_C04_Battle_Enter_Horse__C28DCE7D2A.wav",
+      "events": [
+        "AKE_Play_Sys_Expose_Role_C04_Battle_Enter_Horse"
+      ]
+    },
+    {
+      "id": "SFX/Sys_Expose_Role_C04_Battle_Exit__695C064BA0",
+      "name": "Sys Expose Role C04 Battle Exit (1)",
+      "locale": "SFX",
+      "file": "Characters/Alf/Audio/SFX/Sys_Expose_Role_C04_Battle_Exit__695C064BA0.wav",
+      "events": [
+        "AKE_Play_Sys_Expose_Role_C04_Battle_Exit"
+      ]
+    },
+    {
+      "id": "SFX/Sys_Expose_Role_C04_Battle_Exit__C894689562",
+      "name": "Sys Expose Role C04 Battle Exit (2)",
+      "locale": "SFX",
+      "file": "Characters/Alf/Audio/SFX/Sys_Expose_Role_C04_Battle_Exit__C894689562.wav",
+      "events": [
+        "AKE_Play_Sys_Expose_Role_C04_Battle_Exit"
+      ]
+    },
+    {
+      "id": "SFX/Sys_Expose_Role_C04_Battle_Exit__E23E00B729",
+      "name": "Sys Expose Role C04 Battle Exit (3)",
+      "locale": "SFX",
+      "file": "Characters/Alf/Audio/SFX/Sys_Expose_Role_C04_Battle_Exit__E23E00B729.wav",
+      "events": [
+        "AKE_Play_Sys_Expose_Role_C04_Battle_Exit"
+      ]
+    },
+    {
+      "id": "SFX/Sys_Expose_Role_C04_Battle_Exit_Move__4E3244DFCD",
+      "name": "Sys Expose Role C04 Battle Exit Move (1)",
+      "locale": "SFX",
+      "file": "Characters/Alf/Audio/SFX/Sys_Expose_Role_C04_Battle_Exit_Move__4E3244DFCD.wav",
+      "events": [
+        "AKE_Play_Sys_Expose_Role_C04_Battle_Exit_Move"
+      ]
+    },
+    {
+      "id": "SFX/Sys_Expose_Role_C04_Battle_Exit_Move__81DE4DE6C5",
+      "name": "Sys Expose Role C04 Battle Exit Move (2)",
+      "locale": "SFX",
+      "file": "Characters/Alf/Audio/SFX/Sys_Expose_Role_C04_Battle_Exit_Move__81DE4DE6C5.wav",
+      "events": [
+        "AKE_Play_Sys_Expose_Role_C04_Battle_Exit_Move"
+      ]
+    },
+    {
+      "id": "SFX/Sys_Expose_Role_C04_Battle_Exit_Move__E63B35ED78",
+      "name": "Sys Expose Role C04 Battle Exit Move (3)",
+      "locale": "SFX",
+      "file": "Characters/Alf/Audio/SFX/Sys_Expose_Role_C04_Battle_Exit_Move__E63B35ED78.wav",
+      "events": [
+        "AKE_Play_Sys_Expose_Role_C04_Battle_Exit_Move"
+      ]
+    },
+    {
+      "id": "SFX/Sys_Expose_Role_C04_Battle_Exit_Seq_Foley__8AAEABEC2A",
+      "name": "Sys Expose Role C04 Battle Exit Seq Foley",
+      "locale": "SFX",
+      "file": "Characters/Alf/Audio/SFX/Sys_Expose_Role_C04_Battle_Exit_Seq_Foley__8AAEABEC2A.wav",
+      "events": [
+        "AKE_Play_Sys_Expose_Role_C04_Battle_Exit_Seq_Foley"
+      ]
+    },
+    {
+      "id": "SFX/Sys_Show_Gacha_C04_Seq__5AC5623191",
+      "name": "Sys Show Gacha C04 Seq",
+      "locale": "SFX",
+      "file": "Characters/Alf/Audio/SFX/Sys_Show_Gacha_C04_Seq__5AC5623191.wav",
+      "events": [
+        "AKE_Play_Sys_Show_Gacha_C04_Seq"
+      ]
+    },
+    {
+      "id": "SFX/Sys_Show_Role_C04_AtoS_Enter_Foley__EC4B42DBEC",
+      "name": "Sys Show Role C04 AtoS Enter Foley",
+      "locale": "SFX",
+      "file": "Characters/Alf/Audio/SFX/Sys_Show_Role_C04_AtoS_Enter_Foley__EC4B42DBEC.wav",
+      "events": [
+        "AKE_Play_Sys_Show_Role_C04_AtoS_Enter_Foley"
+      ]
+    },
+    {
+      "id": "SFX/Sys_Show_Role_C04_AtoT_Enter_Effect__A2CADF4CB2",
+      "name": "Sys Show Role C04 AtoT Enter Effect",
+      "locale": "SFX",
+      "file": "Characters/Alf/Audio/SFX/Sys_Show_Role_C04_AtoT_Enter_Effect__A2CADF4CB2.wav",
+      "events": [
+        "AKE_Play_Sys_Show_Role_C04_AtoT_Enter_Effect"
+      ]
+    },
+    {
+      "id": "SFX/Sys_Show_Role_C04_Attrs_Enter_Foley__F09E17CFC7",
+      "name": "Sys Show Role C04 Attrs Enter Foley",
+      "locale": "SFX",
+      "file": "Characters/Alf/Audio/SFX/Sys_Show_Role_C04_Attrs_Enter_Foley__F09E17CFC7.wav",
+      "events": [
+        "AKE_Play_Sys_Show_Role_C04_Attrs_Enter_Foley"
+      ]
+    },
+    {
+      "id": "SFX/Sys_Show_Role_C04_Attrs_Exit_Foley__F18A60F85B",
+      "name": "Sys Show Role C04 Attrs Exit Foley",
+      "locale": "SFX",
+      "file": "Characters/Alf/Audio/SFX/Sys_Show_Role_C04_Attrs_Exit_Foley__F18A60F85B.wav",
+      "events": [
+        "AKE_Play_Sys_Show_Role_C04_Attrs_Exit_Foley"
+      ]
+    },
+    {
+      "id": "SFX/Sys_Show_Role_C04_Attrsup_Enter_Foley__708241146E",
+      "name": "Sys Show Role C04 Attrsup Enter Foley",
+      "locale": "SFX",
+      "file": "Characters/Alf/Audio/SFX/Sys_Show_Role_C04_Attrsup_Enter_Foley__708241146E.wav",
+      "events": [
+        "AKE_Play_Sys_Show_Role_C04_Attrsup_Enter_Foley"
+      ]
+    },
+    {
+      "id": "SFX/Sys_Show_Role_C04_Attrsup_Exit_Effect__E3F28BA254",
+      "name": "Sys Show Role C04 Attrsup Exit Effect",
+      "locale": "SFX",
+      "file": "Characters/Alf/Audio/SFX/Sys_Show_Role_C04_Attrsup_Exit_Effect__E3F28BA254.wav",
+      "events": [
+        "AKE_Play_Sys_Show_Role_C04_Attrsup_Exit_Effect"
+      ]
+    },
+    {
+      "id": "SFX/Sys_Show_Role_C04_Attrsup_Exit_Foley__C00EC9983B",
+      "name": "Sys Show Role C04 Attrsup Exit Foley",
+      "locale": "SFX",
+      "file": "Characters/Alf/Audio/SFX/Sys_Show_Role_C04_Attrsup_Exit_Foley__C00EC9983B.wav",
+      "events": [
+        "AKE_Play_Sys_Show_Role_C04_Attrsup_Exit_Foley"
+      ]
+    },
+    {
+      "id": "SFX/Sys_Show_Role_C04_CtoA_Enter__5CC154C650",
+      "name": "Sys Show Role C04 CtoA Enter",
+      "locale": "SFX",
+      "file": "Characters/Alf/Audio/SFX/Sys_Show_Role_C04_CtoA_Enter__5CC154C650.wav",
+      "events": [
+        "AKE_Play_Sys_Show_Role_C04_CtoA_Enter"
+      ]
+    },
+    {
+      "id": "SFX/Sys_Show_Role_C04_CtoR_Enter__4ABC86AB6E",
+      "name": "Sys Show Role C04 CtoR Enter",
+      "locale": "SFX",
+      "file": "Characters/Alf/Audio/SFX/Sys_Show_Role_C04_CtoR_Enter__4ABC86AB6E.wav",
+      "events": [
+        "AKE_Play_Sys_Show_Role_C04_CtoR_Enter"
+      ]
+    },
+    {
+      "id": "SFX/Sys_Show_Role_C04_CtoS_Enter__7BD6A72B53",
+      "name": "Sys Show Role C04 CtoS Enter",
+      "locale": "SFX",
+      "file": "Characters/Alf/Audio/SFX/Sys_Show_Role_C04_CtoS_Enter__7BD6A72B53.wav",
+      "events": [
+        "AKE_Play_Sys_Show_Role_C04_CtoS_Enter"
+      ]
+    },
+    {
+      "id": "SFX/Sys_Show_Role_C04_CtoT_Enter__27782E9268",
+      "name": "Sys Show Role C04 CtoT Enter",
+      "locale": "SFX",
+      "file": "Characters/Alf/Audio/SFX/Sys_Show_Role_C04_CtoT_Enter__27782E9268.wav",
+      "events": [
+        "AKE_Play_Sys_Show_Role_C04_CtoT_Enter"
+      ]
+    },
+    {
+      "id": "SFX/Sys_Show_Role_C04_StoA_Enter_Foley__8B7461AAEA",
+      "name": "Sys Show Role C04 StoA Enter Foley",
+      "locale": "SFX",
+      "file": "Characters/Alf/Audio/SFX/Sys_Show_Role_C04_StoA_Enter_Foley__8B7461AAEA.wav",
+      "events": [
+        "AKE_Play_Sys_Show_Role_C04_StoA_Enter_Foley"
+      ]
+    },
+    {
+      "id": "SFX/Sys_Show_Role_C04_StoT_Enter_Effect__6F54B02733",
+      "name": "Sys Show Role C04 StoT Enter Effect",
+      "locale": "SFX",
+      "file": "Characters/Alf/Audio/SFX/Sys_Show_Role_C04_StoT_Enter_Effect__6F54B02733.wav",
+      "events": [
+        "AKE_Play_Sys_Show_Role_C04_StoT_Enter_Effect"
+      ]
+    },
+    {
+      "id": "SFX/Sys_Show_Role_C04_TtoA_Enter_Foley__A475BE8EB0",
+      "name": "Sys Show Role C04 TtoA Enter Foley",
+      "locale": "SFX",
+      "file": "Characters/Alf/Audio/SFX/Sys_Show_Role_C04_TtoA_Enter_Foley__A475BE8EB0.wav",
+      "events": [
+        "AKE_Play_Sys_Show_Role_C04_TtoA_Enter_Foley"
+      ]
+    },
+    {
+      "id": "SFX/Sys_Show_Role_C04_WoEnter_Foley__11350400C2",
+      "name": "Sys Show Role C04 WoEnter Foley",
+      "locale": "SFX",
+      "file": "Characters/Alf/Audio/SFX/Sys_Show_Role_C04_WoEnter_Foley__11350400C2.wav",
+      "events": [
+        "AKE_Play_Sys_Show_Role_C04_WoEnter_Foley"
+      ]
+    },
+    {
+      "id": "SFX/Sys_Show_Role_C04_WoToAttrs_Foley__C06031F80E",
+      "name": "Sys Show Role C04 WoToAttrs Foley",
+      "locale": "SFX",
+      "file": "Characters/Alf/Audio/SFX/Sys_Show_Role_C04_WoToAttrs_Foley__C06031F80E.wav",
+      "events": [
+        "AKE_Play_Sys_Show_Role_C04_WoToAttrs_Foley"
+      ]
+    },
+    {
+      "id": "SFX/Sys_UI_Interact_Screen_SkillUI_Alf_Emoji_Good__FBD23C7B3C",
+      "name": "Sys UI Interact Screen SkillUI Alf Emoji Good",
+      "locale": "SFX",
+      "file": "Characters/Alf/Audio/SFX/Sys_UI_Interact_Screen_SkillUI_Alf_Emoji_Good__FBD23C7B3C.wav",
+      "events": [
+        "AKE_Play_Sys_UI_Interact_Screen_SkillUI_Alf_Emoji_Good"
+      ]
+    },
+    {
+      "id": "SFX/Sys_UI_Interact_Screen_SkillUI_Alf_Emoji_Worry__E749EA99FF",
+      "name": "Sys UI Interact Screen SkillUI Alf Emoji Worry",
+      "locale": "SFX",
+      "file": "Characters/Alf/Audio/SFX/Sys_UI_Interact_Screen_SkillUI_Alf_Emoji_Worry__E749EA99FF.wav",
+      "events": [
+        "AKE_Play_Sys_UI_Interact_Screen_SkillUI_Alf_Emoji_Worry"
+      ]
+    },
+    {
+      "id": "Unspecified/Char_Mov_C04_SP_Sprint_End__31918F47CD",
+      "name": "Char Mov C04 SP Sprint End",
+      "locale": "Unspecified",
+      "file": "Characters/Alf/Audio/Unspecified/Char_Mov_C04_SP_Sprint_End__31918F47CD.wav",
+      "events": [
+        "AKE_Play_Char_Mov_C04_SP_Sprint_End",
+        "AKE_Play_Char_Mov_C04_SP_Sprint_LP"
+      ]
+    },
+    {
+      "id": "Unspecified/Char_Skill_C04_Atk4_End__99E8C52256",
+      "name": "Char Skill C04 Atk4 End",
+      "locale": "Unspecified",
+      "file": "Characters/Alf/Audio/Unspecified/Char_Skill_C04_Atk4_End__99E8C52256.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C04_Atk4_End",
+        "AKE_Play_Char_Skill_C04_Atk4_LP",
+        "AKE_Play_Char_Skill_C04_Atk5"
+      ]
+    },
+    {
+      "id": "Unspecified/Char_Skill_C04_Focus_Atk__EA335786FF",
+      "name": "Char Skill C04 Focus Atk",
+      "locale": "Unspecified",
+      "file": "Characters/Alf/Audio/Unspecified/Char_Skill_C04_Focus_Atk__EA335786FF.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C04_Focus_Atk",
+        "AKE_Play_Char_Skill_C04_Focus_Pre"
+      ]
+    },
+    {
+      "id": "Unspecified/Item_Mission_Task_Alf_Faxmachine_LP__FC163FC585",
+      "name": "Item Mission Task Alf Faxmachine LP",
+      "locale": "Unspecified",
+      "file": "Characters/Alf/Audio/Unspecified/Item_Mission_Task_Alf_Faxmachine_LP__FC163FC585.wav",
+      "events": [
+        "AKE_Play_Item_Mission_Task_Alf_Faxmachine_LP"
+      ]
+    },
+    {
+      "id": "Unspecified/Sys_Expose_Role_C04_Atk__5207A4B906",
+      "name": "Sys Expose Role C04 Atk",
+      "locale": "Unspecified",
+      "file": "Characters/Alf/Audio/Unspecified/Sys_Expose_Role_C04_Atk__5207A4B906.wav",
+      "events": [
+        "AKE_Play_Sys_Expose_Role_C04_Atk"
+      ]
+    },
+    {
+      "id": "Unspecified/Sys_Expose_Role_C04_Battle_Enter_Seq__D2AEE71BF4",
+      "name": "Sys Expose Role C04 Battle Enter Seq",
+      "locale": "Unspecified",
+      "file": "Characters/Alf/Audio/Unspecified/Sys_Expose_Role_C04_Battle_Enter_Seq__D2AEE71BF4.wav",
+      "events": [
+        "AKE_Play_Sys_Expose_Role_C04_Battle_Enter_Seq"
+      ]
+    },
+    {
+      "id": "Unspecified/Sys_Expose_Role_C04_Battle_Enter_Seq_Foley__A3F176D0A3",
+      "name": "Sys Expose Role C04 Battle Enter Seq Foley",
+      "locale": "Unspecified",
+      "file": "Characters/Alf/Audio/Unspecified/Sys_Expose_Role_C04_Battle_Enter_Seq_Foley__A3F176D0A3.wav",
+      "events": [
+        "AKE_Play_Sys_Expose_Role_C04_Battle_Enter_Seq_Foley"
+      ]
+    },
+    {
+      "id": "Unspecified/Sys_Expose_Role_C04_Battle_Exit_Seq__E08B9EDC2A",
+      "name": "Sys Expose Role C04 Battle Exit Seq",
+      "locale": "Unspecified",
+      "file": "Characters/Alf/Audio/Unspecified/Sys_Expose_Role_C04_Battle_Exit_Seq__E08B9EDC2A.wav",
+      "events": [
+        "AKE_Play_Sys_Expose_Role_C04_Battle_Exit_Seq"
+      ]
+    },
+    {
+      "id": "Unspecified/Sys_Show_Explore_Idle_C04_01__750B9C8066",
+      "name": "Sys Show Explore Idle C04 01",
+      "locale": "Unspecified",
+      "file": "Characters/Alf/Audio/Unspecified/Sys_Show_Explore_Idle_C04_01__750B9C8066.wav",
+      "events": [
+        "AKE_Play_Sys_Show_Explore_Idle_C04_01"
+      ]
+    },
+    {
+      "id": "Unspecified/Sys_Show_Explore_Idle_C04_02__71A78F54B7",
+      "name": "Sys Show Explore Idle C04 02",
+      "locale": "Unspecified",
+      "file": "Characters/Alf/Audio/Unspecified/Sys_Show_Explore_Idle_C04_02__71A78F54B7.wav",
+      "events": [
+        "AKE_Play_Sys_Show_Explore_Idle_C04_02"
+      ]
+    },
+    {
+      "id": "Unspecified/Sys_Show_Role_C04_AtoC_Enter__5C38756DBE",
+      "name": "Sys Show Role C04 AtoC Enter (1)",
+      "locale": "Unspecified",
+      "file": "Characters/Alf/Audio/Unspecified/Sys_Show_Role_C04_AtoC_Enter__5C38756DBE.wav",
+      "events": [
+        "AKE_Play_Sys_Show_Role_C04_AtoC_Enter",
+        "AKE_Play_Sys_Show_Role_C04_Const_GraVis",
+        "AKE_Play_Sys_Show_Role_C04_CtoA_Enter",
+        "AKE_Play_Sys_Show_Role_C04_CtoR_Enter",
+        "AKE_Play_Sys_Show_Role_C04_CtoS_Enter",
+        "AKE_Play_Sys_Show_Role_C04_CtoT_Enter",
+        "AKE_Play_Sys_Show_Role_C04_Reactor_GraVis",
+        "AKE_Play_Sys_Show_Role_C04_RtoC_Enter",
+        "AKE_Play_Sys_Show_Role_C04_RtoS_Enter",
+        "AKE_Play_Sys_Show_Role_C04_SC_GraVis",
+        "AKE_Play_Sys_Show_Role_C04_StoC_Enter",
+        "AKE_Play_Sys_Show_Role_C04_TtoC_Enter"
+      ]
+    },
+    {
+      "id": "Unspecified/Sys_Show_Role_C04_AtoC_Enter__6567554D11",
+      "name": "Sys Show Role C04 AtoC Enter (2)",
+      "locale": "Unspecified",
+      "file": "Characters/Alf/Audio/Unspecified/Sys_Show_Role_C04_AtoC_Enter__6567554D11.wav",
+      "events": [
+        "AKE_Play_Sys_Show_Role_C04_AtoC_Enter",
+        "AKE_Play_Sys_Show_Role_C04_Attrs_Exit",
+        "AKE_Play_Sys_Show_Role_C04_StoC_Enter",
+        "AKE_Play_Sys_Show_Role_C04_WoEnter"
+      ]
+    },
+    {
+      "id": "Unspecified/Sys_Show_Role_C04_AtoC_Enter__D9D4D4F60F",
+      "name": "Sys Show Role C04 AtoC Enter (3)",
+      "locale": "Unspecified",
+      "file": "Characters/Alf/Audio/Unspecified/Sys_Show_Role_C04_AtoC_Enter__D9D4D4F60F.wav",
+      "events": [
+        "AKE_Play_Sys_Show_Role_C04_AtoC_Enter"
+      ]
+    },
+    {
+      "id": "Unspecified/Sys_Show_Role_C04_AtoR_Enter__2B8B006B39",
+      "name": "Sys Show Role C04 AtoR Enter (1)",
+      "locale": "Unspecified",
+      "file": "Characters/Alf/Audio/Unspecified/Sys_Show_Role_C04_AtoR_Enter__2B8B006B39.wav",
+      "events": [
+        "AKE_Play_Sys_Show_Role_C04_AtoR_Enter"
+      ]
+    },
+    {
+      "id": "Unspecified/Sys_Show_Role_C04_AtoR_Enter__CC9533ED6E",
+      "name": "Sys Show Role C04 AtoR Enter (2)",
+      "locale": "Unspecified",
+      "file": "Characters/Alf/Audio/Unspecified/Sys_Show_Role_C04_AtoR_Enter__CC9533ED6E.wav",
+      "events": [
+        "AKE_Play_Sys_Show_Role_C04_AtoR_Enter",
+        "AKE_Play_Sys_Show_Role_C04_AtoS_Enter",
+        "AKE_Play_Sys_Show_Role_C04_Attrsup_Enter",
+        "AKE_Play_Sys_Show_Role_C04_RtoA_Enter",
+        "AKE_Play_Sys_Show_Role_C04_RtoC_Enter",
+        "AKE_Play_Sys_Show_Role_C04_RtoS_Enter",
+        "AKE_Play_Sys_Show_Role_C04_StoA_Enter",
+        "AKE_Play_Sys_Show_Role_C04_StoR_Enter"
+      ]
+    },
+    {
+      "id": "Unspecified/Sys_Show_Role_C04_AtoS_Enter__DF1414803F",
+      "name": "Sys Show Role C04 AtoS Enter",
+      "locale": "Unspecified",
+      "file": "Characters/Alf/Audio/Unspecified/Sys_Show_Role_C04_AtoS_Enter__DF1414803F.wav",
+      "events": [
+        "AKE_Play_Sys_Show_Role_C04_AtoS_Enter",
+        "AKE_Play_Sys_Show_Role_C04_RtoS_Enter"
+      ]
+    },
+    {
+      "id": "Unspecified/Sys_Show_Role_C04_AtoT_Enter__3F5A5495A9",
+      "name": "Sys Show Role C04 AtoT Enter (1)",
+      "locale": "Unspecified",
+      "file": "Characters/Alf/Audio/Unspecified/Sys_Show_Role_C04_AtoT_Enter__3F5A5495A9.wav",
+      "events": [
+        "AKE_Play_Sys_Show_Role_C04_AtoT_Enter"
+      ]
+    },
+    {
+      "id": "Unspecified/Sys_Show_Role_C04_AtoT_Enter__98130A2C84",
+      "name": "Sys Show Role C04 AtoT Enter (2)",
+      "locale": "Unspecified",
+      "file": "Characters/Alf/Audio/Unspecified/Sys_Show_Role_C04_AtoT_Enter__98130A2C84.wav",
+      "events": [
+        "AKE_Play_Sys_Show_Role_C04_AtoT_Enter",
+        "AKE_Play_Sys_Show_Role_C04_RtoT_Enter",
+        "AKE_Play_Sys_Show_Role_C04_StoT_Enter",
+        "AKE_Play_Sys_Show_Role_C04_TtoA_Enter",
+        "AKE_Play_Sys_Show_Role_C04_TtoR_Enter"
+      ]
+    },
+    {
+      "id": "Unspecified/Sys_Show_Role_C04_Attrs_Enter__E0587B4B1E",
+      "name": "Sys Show Role C04 Attrs Enter",
+      "locale": "Unspecified",
+      "file": "Characters/Alf/Audio/Unspecified/Sys_Show_Role_C04_Attrs_Enter__E0587B4B1E.wav",
+      "events": [
+        "AKE_Play_Sys_Show_Role_C04_Attrs_Enter",
+        "AKE_Play_Sys_Show_Role_C04_Attrs_GraVis"
+      ]
+    },
+    {
+      "id": "Unspecified/Sys_Show_Role_C04_Attrs_Exit__D0CD5A60C0",
+      "name": "Sys Show Role C04 Attrs Exit",
+      "locale": "Unspecified",
+      "file": "Characters/Alf/Audio/Unspecified/Sys_Show_Role_C04_Attrs_Exit__D0CD5A60C0.wav",
+      "events": [
+        "AKE_Play_Sys_Show_Role_C04_Attrs_Exit"
+      ]
+    },
+    {
+      "id": "Unspecified/Sys_Show_Role_C04_Attrsup_Enter__2D66AFE768",
+      "name": "Sys Show Role C04 Attrsup Enter",
+      "locale": "Unspecified",
+      "file": "Characters/Alf/Audio/Unspecified/Sys_Show_Role_C04_Attrsup_Enter__2D66AFE768.wav",
+      "events": [
+        "AKE_Play_Sys_Show_Role_C04_Attrsup_Enter"
+      ]
+    },
+    {
+      "id": "Unspecified/Sys_Show_Role_C04_Attrsup_Exit__7F8D6E7A63",
+      "name": "Sys Show Role C04 Attrsup Exit (1)",
+      "locale": "Unspecified",
+      "file": "Characters/Alf/Audio/Unspecified/Sys_Show_Role_C04_Attrsup_Exit__7F8D6E7A63.wav",
+      "events": [
+        "AKE_Play_Sys_Show_Role_C04_Attrsup_Exit"
+      ]
+    },
+    {
+      "id": "Unspecified/Sys_Show_Role_C04_Attrsup_Exit__FF7EF76E89",
+      "name": "Sys Show Role C04 Attrsup Exit (2)",
+      "locale": "Unspecified",
+      "file": "Characters/Alf/Audio/Unspecified/Sys_Show_Role_C04_Attrsup_Exit__FF7EF76E89.wav",
+      "events": [
+        "AKE_Play_Sys_Show_Role_C04_Attrs_Enter",
+        "AKE_Play_Sys_Show_Role_C04_Attrs_GraVis",
+        "AKE_Play_Sys_Show_Role_C04_Attrsup_Exit",
+        "AKE_Play_Sys_Show_Role_C04_TtoC_Enter",
+        "AKE_Play_Sys_Show_Role_C04_WoToAttrs"
+      ]
+    },
+    {
+      "id": "Unspecified/Sys_Show_Role_C04_RtoA_Enter__903062D4B8",
+      "name": "Sys Show Role C04 RtoA Enter",
+      "locale": "Unspecified",
+      "file": "Characters/Alf/Audio/Unspecified/Sys_Show_Role_C04_RtoA_Enter__903062D4B8.wav",
+      "events": [
+        "AKE_Play_Sys_Show_Role_C04_RtoA_Enter"
+      ]
+    },
+    {
+      "id": "Unspecified/Sys_Show_Role_C04_RtoC_Enter__BF2FB06D9A",
+      "name": "Sys Show Role C04 RtoC Enter",
+      "locale": "Unspecified",
+      "file": "Characters/Alf/Audio/Unspecified/Sys_Show_Role_C04_RtoC_Enter__BF2FB06D9A.wav",
+      "events": [
+        "AKE_Play_Sys_Show_Role_C04_RtoC_Enter"
+      ]
+    },
+    {
+      "id": "Unspecified/Sys_Show_Role_C04_RtoT_Enter__7E7E6510F8",
+      "name": "Sys Show Role C04 RtoT Enter",
+      "locale": "Unspecified",
+      "file": "Characters/Alf/Audio/Unspecified/Sys_Show_Role_C04_RtoT_Enter__7E7E6510F8.wav",
+      "events": [
+        "AKE_Play_Sys_Show_Role_C04_RtoT_Enter"
+      ]
+    },
+    {
+      "id": "Unspecified/Sys_Show_Role_C04_StoA_Enter__BAE355A0DB",
+      "name": "Sys Show Role C04 StoA Enter",
+      "locale": "Unspecified",
+      "file": "Characters/Alf/Audio/Unspecified/Sys_Show_Role_C04_StoA_Enter__BAE355A0DB.wav",
+      "events": [
+        "AKE_Play_Sys_Show_Role_C04_StoA_Enter"
+      ]
+    },
+    {
+      "id": "Unspecified/Sys_Show_Role_C04_StoC_Enter__B5E0A2343E",
+      "name": "Sys Show Role C04 StoC Enter",
+      "locale": "Unspecified",
+      "file": "Characters/Alf/Audio/Unspecified/Sys_Show_Role_C04_StoC_Enter__B5E0A2343E.wav",
+      "events": [
+        "AKE_Play_Sys_Show_Role_C04_StoC_Enter"
+      ]
+    },
+    {
+      "id": "Unspecified/Sys_Show_Role_C04_StoR_Enter__F695422836",
+      "name": "Sys Show Role C04 StoR Enter",
+      "locale": "Unspecified",
+      "file": "Characters/Alf/Audio/Unspecified/Sys_Show_Role_C04_StoR_Enter__F695422836.wav",
+      "events": [
+        "AKE_Play_Sys_Show_Role_C04_StoR_Enter"
+      ]
+    },
+    {
+      "id": "Unspecified/Sys_Show_Role_C04_StoT_Enter__848DC72BCB",
+      "name": "Sys Show Role C04 StoT Enter",
+      "locale": "Unspecified",
+      "file": "Characters/Alf/Audio/Unspecified/Sys_Show_Role_C04_StoT_Enter__848DC72BCB.wav",
+      "events": [
+        "AKE_Play_Sys_Show_Role_C04_StoT_Enter"
+      ]
+    },
+    {
+      "id": "Unspecified/Sys_Show_Role_C04_TtoA_Enter__43D308BB02",
+      "name": "Sys Show Role C04 TtoA Enter",
+      "locale": "Unspecified",
+      "file": "Characters/Alf/Audio/Unspecified/Sys_Show_Role_C04_TtoA_Enter__43D308BB02.wav",
+      "events": [
+        "AKE_Play_Sys_Show_Role_C04_TtoA_Enter"
+      ]
+    },
+    {
+      "id": "Unspecified/Sys_Show_Role_C04_TtoC_Enter__C9F5048A29",
+      "name": "Sys Show Role C04 TtoC Enter",
+      "locale": "Unspecified",
+      "file": "Characters/Alf/Audio/Unspecified/Sys_Show_Role_C04_TtoC_Enter__C9F5048A29.wav",
+      "events": [
+        "AKE_Play_Sys_Show_Role_C04_TtoC_Enter"
+      ]
+    },
+    {
+      "id": "Unspecified/Sys_Show_Role_C04_TtoR_Enter__901D9016BC",
+      "name": "Sys Show Role C04 TtoR Enter",
+      "locale": "Unspecified",
+      "file": "Characters/Alf/Audio/Unspecified/Sys_Show_Role_C04_TtoR_Enter__901D9016BC.wav",
+      "events": [
+        "AKE_Play_Sys_Show_Role_C04_TtoR_Enter"
+      ]
+    },
+    {
+      "id": "Unspecified/Sys_Show_Role_C04_WoEnter__198B6D498A",
+      "name": "Sys Show Role C04 WoEnter",
+      "locale": "Unspecified",
+      "file": "Characters/Alf/Audio/Unspecified/Sys_Show_Role_C04_WoEnter__198B6D498A.wav",
+      "events": [
+        "AKE_Play_Sys_Show_Role_C04_WoEnter"
+      ]
+    },
+    {
+      "id": "Unspecified/Sys_Show_Role_C04_WoToAttrs__57B3FAEC56",
+      "name": "Sys Show Role C04 WoToAttrs",
+      "locale": "Unspecified",
+      "file": "Characters/Alf/Audio/Unspecified/Sys_Show_Role_C04_WoToAttrs__57B3FAEC56.wav",
+      "events": [
+        "AKE_Play_Sys_Show_Role_C04_WoToAttrs"
+      ]
+    }
+  ]
+}

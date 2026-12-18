@@ -38,25 +38,7 @@
       "alphaMode": "BLEND",
       "doubleSided": true,
       "extras": {
-        "mikuShader": "../Shaders/Surfaces/Particles/AtlasSprite.hlsl",
-        "mikuRenderState": {
-          "translucencySortPriority": 35,
-          "depthCompare": "greaterOrEqual",
-          "depthWrite": false,
-          "blend": {
-            "enabled": true,
-            "color": {
-              "source": "srcAlpha",
-              "destination": "one",
-              "operation": "add"
-            },
-            "alpha": {
-              "source": "zero",
-              "destination": "one",
-              "operation": "add"
-            }
-          }
-        }
+        "mikuMaterial": "Materials/ParticleSprite.mat"
       }
     }
   ],

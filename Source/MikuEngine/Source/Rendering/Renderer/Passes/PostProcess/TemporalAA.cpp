@@ -7,7 +7,7 @@
 
 namespace MIKU
 {
-    bool SceneRenderer::AddTemporalMotionPasses(RenderGraph& graph, ScreenPassInputs& inputs,
+    bool SceneRenderer::AddTemporalAAMotionPasses(RenderGraph& graph, ScreenPassInputs& inputs,
         SceneShader::ScreenPassConstants& constants, RenderGraphTextureHandle& dilatedVelocity)
     {
         using Data = SceneShader::ScreenPassConstants;
@@ -22,14 +22,14 @@ namespace MIKU
             desc.flags = RenderBackendTextureCreateFlags::UnorderedAccess | RenderBackendTextureCreateFlags::ShaderResource;
             return graph.CreateTexture(desc, name);
         };
-        auto dispatch = [&](const char* name, ShaderID id, RenderGraphParameters&& parameters,
+        auto dispatch = [&](const char* eventName, ShaderID id, RenderGraphParameters&& parameters,
                             RenderGraphBufferHandle camera = {}) {
             const auto shader = shaders.GetOrLoadShader(id);
             if (!shader) { return false; }
             ShaderArguments args;
             args.view = camera;
-            args.pass = graph.CreateParameterBuffer(std::move(parameters), name, sizeof(Data));
-            graph.AddPass(name, RenderGraphPassFlags::Compute, [=](RenderGraphBuilder& builder) {
+            args.pass = graph.CreateParameterBuffer(std::move(parameters), "TemporalMotionConstants", sizeof(Data));
+            graph.AddPass(eventName, RenderGraphPassFlags::Compute, [=](RenderGraphBuilder& builder) {
                 args.Declare(builder);
                 return [=](RenderBackendCommandList& commands, const RenderGraphResourceRegistry& registry) {
                     commands.Dispatch(shader, args.Resolve(registry), (w + 7) / 8, (h + 7) / 8, 1);
@@ -46,7 +46,7 @@ namespace MIKU
         clear.Append(constants);
         clear.Bind(offsetof(Data, motionVotesIndex), votes, Access::UAV, 0);
         clear.Bind(offsetof(Data, motionDepthIndex), nearest, Access::UAV, 0);
-        if (!dispatch("TemporalMotionClear", ShaderID::TemporalMotionClearCS, std::move(clear))) { return false; }
+        if (!dispatch("TemporalAA::ClearMotion", ShaderID::TemporalMotionClearCS, std::move(clear))) { return false; }
 
         dilatedVelocity = target("DilatedVelocity", Format::R16G16Unorm);
         const auto depth = target("DilatedDepth", Format::R16Float);
@@ -66,7 +66,7 @@ namespace MIKU
         dilate.Bind(offsetof(Data, dilatedDepthIndex), depth, Access::UAV, 0);
         dilate.Bind(offsetof(Data, motionVotesIndex), votes, Access::ReadWriteUAV, 0);
         dilate.Bind(offsetof(Data, motionDepthIndex), nearest, Access::ReadWriteUAV, 0);
-        if (!dispatch("TemporalMotionDilate", ShaderID::TemporalMotionDilateCS, std::move(dilate), camera)) { return false; }
+        if (!dispatch("TemporalAA::DilateVelocity", ShaderID::TemporalMotionDilateCS, std::move(dilate), camera)) { return false; }
 
         inputs.motion = target("TemporalMotion", Format::R16G16B16A16Unorm);
         RenderGraphParameters resolve;
@@ -76,10 +76,10 @@ namespace MIKU
         resolve.Bind(offsetof(Data, motionVotesIndex), votes);
         resolve.Bind(offsetof(Data, motionDepthIndex), nearest);
         resolve.Bind(offsetof(Data, motionIndex), inputs.motion, Access::UAV, 0);
-        return dispatch("TemporalMotionResolve", ShaderID::TemporalMotionResolveCS, std::move(resolve));
+        return dispatch("TemporalAA::ResolveMotion", ShaderID::TemporalMotionResolveCS, std::move(resolve));
     }
 
-    RenderGraphTextureHandle SceneRenderer::AddTemporalAntiAliasingPass(RenderGraph& graph, RenderGraphTextureHandle color)
+    RenderGraphTextureHandle SceneRenderer::AddTemporalAAPasses(RenderGraph& graph, RenderGraphTextureHandle color)
     {
         if (!postProcess.antiAliasing || !postProcess.temporalAA || !view.GetViewState()) { return color; }
         const TemporalAASettings& settings = *postProcess.temporalAA;
@@ -136,7 +136,7 @@ namespace MIKU
             RenderGraphTextureHandle dilatedVelocity;
             constants.motionIndex = UINT32_MAX;
             if ((textures.velocity || view.GetViewState()->GetClipToPreviousClip()) && constants.parameters.z != 0 &&
-                !AddTemporalMotionPasses(graph, inputs, constants, dilatedVelocity))
+                !AddTemporalAAMotionPasses(graph, inputs, constants, dilatedVelocity))
             { valid = false; return color; }
             RenderGraphParameters block;
             block.Append(constants);
@@ -157,8 +157,8 @@ namespace MIKU
             block.Bind(offsetof(Data, rejectionIndex), inputs.rejection, Access::UAV, 0);
             block.Bind(offsetof(Data, lumaIndex), luma, Access::UAV, 0);
             ShaderArguments args;
-            args.pass = graph.CreateParameterBuffer(std::move(block), "TemporalRejection", sizeof(Data));
-            graph.AddPass("TemporalRejection", RenderGraphPassFlags::Compute, [=](RenderGraphBuilder& builder) {
+            args.pass = graph.CreateParameterBuffer(std::move(block), "TemporalRejectionConstants", sizeof(Data));
+            graph.AddPass("TemporalAA::RejectShading", RenderGraphPassFlags::Compute, [=](RenderGraphBuilder& builder) {
                 args.Declare(builder);
                 return [=](RenderBackendCommandList& commands, const RenderGraphResourceRegistry& registry) {
                     commands.Dispatch(reject, args.Resolve(registry), (w + 29) / 30, (h + 29) / 30, 1);
@@ -170,14 +170,14 @@ namespace MIKU
             ScreenPassInputs edge;
             edge.Color(luma);
             edge.rejection = inputs.rejection;
-            AddScreenPass(graph, "TemporalSpatialAA", ShaderID::TemporalSpatialPS, edge, inputs.spatialOffset, w, h, constants);
-            AddScreenPassMrt(graph, "TemporalUpscale", ShaderID::TemporalUpscalePS, inputs,
+            AddScreenPass(graph, "TemporalAA::SpatialAA", ShaderID::TemporalSpatialPS, edge, inputs.spatialOffset, w, h, constants);
+            AddScreenPassMrt(graph, "TemporalAA::Upscale", ShaderID::TemporalUpscalePS, inputs,
                 {output, confidence}, width, height, constants);
             graph.ExportTextureDeferred(confidence, &history.confidence);
         }
         else
         {
-            AddScreenPass(graph, "TemporalAntiAliasing", ShaderID::TemporalAntiAliasingPS,
+            AddScreenPass(graph, "TemporalAA", ShaderID::TemporalAntiAliasingPS,
                 inputs, output, width, height, constants);
         }
         graph.ExportTextureDeferred(output, &history.color);

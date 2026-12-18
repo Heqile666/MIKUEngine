@@ -127,44 +127,7 @@
       "doubleSided": true,
       "alphaMode": "BLEND",
       "extras": {
-        "mikuShader": "../../Shaders/Surfaces/NightStage/Backdrop.hlsl",
-        "mikuSurface": {
-          "parameters": {
-            "PanelMap": "Textures/Backdrop_CardRow.dds",
-            "PanelNoise": "Textures/Backdrop_CardRowGradient.dds",
-            "FogHeight": -0.008588595,
-            "PanelTint": [
-              1,
-              1,
-              1
-            ],
-            "PatternContrast": 0.65,
-            "Dissolve": 0,
-            "DissolveScale": 6.6515,
-            "NoiseFloor": 0.1,
-            "NoiseRotation": [
-              0,
-              -1
-            ],
-            "NoiseScale": [
-              1,
-              1
-            ],
-            "NoiseOffset": [
-              0,
-              0
-            ],
-            "PanelOffset": [
-              0,
-              0
-            ]
-          }
-        },
-        "mikuRenderState": {
-          "translucencySortPriority": -60,
-          "depthCompare": "greaterOrEqual",
-          "depthWrite": false
-        }
+        "mikuMaterial": "Materials/CardRow.mat"
       }
     },
     {
@@ -185,44 +148,7 @@
       "doubleSided": true,
       "alphaMode": "BLEND",
       "extras": {
-        "mikuShader": "../../Shaders/Surfaces/NightStage/Backdrop.hlsl",
-        "mikuSurface": {
-          "parameters": {
-            "PanelMap": "Textures/Backdrop_DistantPanel.dds",
-            "PanelNoise": "Textures/Backdrop_PanelNoise.dds",
-            "FogHeight": -0.008588595,
-            "PanelTint": [
-              4,
-              4,
-              4
-            ],
-            "PatternContrast": 1,
-            "Dissolve": 0,
-            "DissolveScale": 7.1,
-            "NoiseFloor": 0.1,
-            "NoiseRotation": [
-              1,
-              0
-            ],
-            "NoiseScale": [
-              0.96,
-              -0.5
-            ],
-            "NoiseOffset": [
-              0.216,
-              0
-            ],
-            "PanelOffset": [
-              0,
-              0
-            ]
-          }
-        },
-        "mikuRenderState": {
-          "translucencySortPriority": -59,
-          "depthCompare": "greaterOrEqual",
-          "depthWrite": false
-        }
+        "mikuMaterial": "Materials/DistantPanel.mat"
       }
     },
     {
@@ -243,44 +169,7 @@
       "doubleSided": true,
       "alphaMode": "BLEND",
       "extras": {
-        "mikuShader": "../../Shaders/Surfaces/NightStage/Backdrop.hlsl",
-        "mikuSurface": {
-          "parameters": {
-            "PanelMap": "Textures/Backdrop_PaintedPanel.dds",
-            "PanelNoise": "Textures/Backdrop_PanelNoise.dds",
-            "FogHeight": -0.008588595,
-            "PanelTint": [
-              0.5,
-              0.5,
-              0.5
-            ],
-            "PatternContrast": 1,
-            "Dissolve": -0.1,
-            "DissolveScale": 5,
-            "NoiseFloor": 0.1,
-            "NoiseRotation": [
-              -1,
-              0
-            ],
-            "NoiseScale": [
-              0.80201,
-              -0.5
-            ],
-            "NoiseOffset": [
-              0,
-              -0.2
-            ],
-            "PanelOffset": [
-              0,
-              0.001
-            ]
-          }
-        },
-        "mikuRenderState": {
-          "translucencySortPriority": -58,
-          "depthCompare": "greaterOrEqual",
-          "depthWrite": false
-        }
+        "mikuMaterial": "Materials/PaintedPanel.mat"
       }
     },
     {
@@ -301,45 +190,7 @@
       "doubleSided": true,
       "alphaMode": "BLEND",
       "extras": {
-        "mikuShader": "../../Shaders/Surfaces/NightStage/Backdrop.hlsl",
-        "mikuSurface": {
-          "parameters": {
-            "PanelMap": "Textures/Backdrop_Divider.dds",
-            "PanelNoise": "Textures/Backdrop_DividerGradient.dds",
-            "FogHeight": -0.008588595,
-            "PanelTint": [
-              0.16,
-              0.16,
-              0.16
-            ],
-            "PatternContrast": 0.5,
-            "Dissolve": -0.4,
-            "DissolveScale": 5,
-            "NoiseFloor": 0.1,
-            "NoiseRotation": [
-              0,
-              1
-            ],
-            "NoiseScale": [
-              1,
-              1
-            ],
-            "NoiseOffset": [
-              0,
-              0
-            ],
-            "PanelOffset": [
-              0,
-              -0.136
-            ],
-            "Desaturation": 0.6000000238418579
-          }
-        },
-        "mikuRenderState": {
-          "translucencySortPriority": -57,
-          "depthCompare": "greaterOrEqual",
-          "depthWrite": false
-        }
+        "mikuMaterial": "Materials/Divider.mat"
       }
     },
     {
@@ -360,45 +211,7 @@
       "doubleSided": true,
       "alphaMode": "BLEND",
       "extras": {
-        "mikuShader": "../../Shaders/Surfaces/NightStage/Backdrop.hlsl",
-        "mikuSurface": {
-          "parameters": {
-            "PanelMap": "Textures/Backdrop_CardRow.dds",
-            "PanelNoise": "Textures/Backdrop_LeftCardsSoftMask.dds",
-            "FogHeight": -0.008588595,
-            "PanelTint": [
-              2,
-              2,
-              2
-            ],
-            "PatternContrast": 1,
-            "Dissolve": 0,
-            "DissolveScale": 2,
-            "NoiseFloor": 0.1,
-            "NoiseRotation": [
-              1,
-              0
-            ],
-            "NoiseScale": [
-              1,
-              1
-            ],
-            "NoiseOffset": [
-              -0.08,
-              0.16
-            ],
-            "PanelOffset": [
-              0,
-              0
-            ],
-            "Desaturation": 0.20000000298023224
-          }
-        },
-        "mikuRenderState": {
-          "translucencySortPriority": -56,
-          "depthCompare": "greaterOrEqual",
-          "depthWrite": false
-        }
+        "mikuMaterial": "Materials/CardRowLeft.mat"
       }
     },
     {
@@ -419,44 +232,7 @@
       "doubleSided": true,
       "alphaMode": "BLEND",
       "extras": {
-        "mikuShader": "../../Shaders/Surfaces/NightStage/Backdrop.hlsl",
-        "mikuSurface": {
-          "parameters": {
-            "PanelMap": "Textures/Backdrop_MoonColumn.dds",
-            "PanelNoise": "Textures/Backdrop_PanelCloudNoise.dds",
-            "FogHeight": -0.008588595,
-            "PanelTint": [
-              0.3,
-              0.3,
-              0.3
-            ],
-            "PatternContrast": 0.8,
-            "Dissolve": -0.2,
-            "DissolveScale": 2,
-            "NoiseFloor": 0,
-            "NoiseRotation": [
-              -1,
-              0
-            ],
-            "NoiseScale": [
-              1,
-              1
-            ],
-            "NoiseOffset": [
-              0,
-              0
-            ],
-            "PanelOffset": [
-              -0.001,
-              0.001
-            ]
-          }
-        },
-        "mikuRenderState": {
-          "translucencySortPriority": -55,
-          "depthCompare": "greaterOrEqual",
-          "depthWrite": false
-        }
+        "mikuMaterial": "Materials/MoonColumn.mat"
       }
     },
     {
@@ -477,47 +253,7 @@
       "doubleSided": true,
       "alphaMode": "BLEND",
       "extras": {
-        "mikuShader": "../../Shaders/Surfaces/NightStage/Backdrop.hlsl",
-        "mikuSurface": {
-          "parameters": {
-            "PanelMap": "Textures/Backdrop_CheckerPanel.dds",
-            "PanelNoise": "Textures/Backdrop_PanelCloudNoise.dds",
-            "FogHeight": -0.008588595,
-            "PanelTint": [
-              0.5,
-              0.5,
-              0.5
-            ],
-            "PatternContrast": 0.8,
-            "Dissolve": -0.2,
-            "DissolveScale": 2,
-            "NoiseFloor": 0,
-            "NoiseRotation": [
-              -1,
-              0
-            ],
-            "NoiseScale": [
-              1,
-              1
-            ],
-            "NoiseOffset": [
-              0,
-              0
-            ],
-            "PanelOffset": [
-              0,
-              0
-            ],
-            "MaskStrength": 1,
-            "OpacityMask": "Textures/Backdrop_CheckerMask.dds",
-            "Desaturation": 0.10000000149011612
-          }
-        },
-        "mikuRenderState": {
-          "translucencySortPriority": -54,
-          "depthCompare": "greaterOrEqual",
-          "depthWrite": false
-        }
+        "mikuMaterial": "Materials/CheckerPanel.mat"
       }
     }
   ],

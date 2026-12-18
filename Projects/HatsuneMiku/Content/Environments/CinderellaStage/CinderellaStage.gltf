@@ -99,52 +99,7 @@
       "doubleSided": false,
       "alphaMode": "OPAQUE",
       "extras": {
-        "mikuShader": "../../Shaders/Surfaces/NightStage/Rocks.hlsl",
-        "mikuSurface": {
-          "parameters": {
-            "BaseColorMap": "Textures/Rocks_BaseColor.dds",
-            "NormalMap": "Textures/Rocks_Normal.dds",
-            "ReflectionCube": "Textures/Rocks_ReflectionCube.dds",
-            "ReflectionAmount": 0.20000000298023224,
-            "CloudNoise": "Textures/Rocks_CloudNoise.dds",
-            "StoneTint": [
-              0.7576500177383423,
-              0.7752010226249695,
-              0.9895830154418945
-            ],
-            "CloudTint": [
-              0.11999999731779099,
-              0.14100299775600433,
-              0.30000001192092896
-            ],
-            "EdgeTint": [
-              0.7250000238418579,
-              0.7975000143051147,
-              1.4500000476837158
-            ],
-            "ReflectionAnchor": [
-              55.28365997314453,
-              1003.4984194601748,
-              -12.103709106445313
-            ],
-            "ReflectionRotation": 6.812656879425049,
-            "FogHeight": -0.008588595,
-            "ShoreHeight": -0.028588595,
-            "DitherNoise": "Textures/Shared_DitherNoise.dds",
-            "HeightScale": 0.2561286324635148,
-            "FadeRange": [
-              -0.03279900178313255,
-              0.10000000149011612
-            ],
-            "Coverage": 0.800000011920929,
-            "CloudTiling": 0.4880000054836273,
-            "CloudOffset": [
-              -0.03680000081658363,
-              0.7328000068664551
-            ],
-            "CloudFadeHeight": 1.2
-          }
-        }
+        "mikuMaterial": "Materials/Rocks.mat"
       }
     },
     {
@@ -165,52 +120,7 @@
       "doubleSided": false,
       "alphaMode": "OPAQUE",
       "extras": {
-        "mikuShader": "../../Shaders/Surfaces/NightStage/Rocks.hlsl",
-        "mikuSurface": {
-          "parameters": {
-            "BaseColorMap": "Textures/RockRidge_BaseColor.dds",
-            "NormalMap": "Textures/RockRidge_Normal.dds",
-            "ReflectionCube": "Textures/Rocks_ReflectionCube.dds",
-            "ReflectionAmount": 0.20000000298023224,
-            "CloudNoise": "Textures/Rocks_CloudNoise.dds",
-            "StoneTint": [
-              0.7576500177383423,
-              0.7752010226249695,
-              0.9895830154418945
-            ],
-            "CloudTint": [
-              0.11999999731779099,
-              0.14100299775600433,
-              0.30000001192092896
-            ],
-            "EdgeTint": [
-              0.7250000238418579,
-              0.7975000143051147,
-              1.4500000476837158
-            ],
-            "ReflectionAnchor": [
-              55.28365997314453,
-              1003.4984194601748,
-              -12.103709106445313
-            ],
-            "ReflectionRotation": 6.812656879425049,
-            "FogHeight": -0.008588595,
-            "ShoreHeight": -0.028588595,
-            "DitherNoise": "Textures/Shared_DitherNoise.dds",
-            "HeightScale": 0.2482061507180333,
-            "FadeRange": [
-              -0.03279900178313255,
-              0.10000000149011612
-            ],
-            "Coverage": 0.800000011920929,
-            "CloudTiling": 0.19200000166893005,
-            "CloudOffset": [
-              0.21119999885559082,
-              0.7328000068664551
-            ],
-            "CloudFadeHeight": 0.9
-          }
-        }
+        "mikuMaterial": "Materials/RockRidge.mat"
       }
     },
     {
@@ -231,52 +141,7 @@
       "doubleSided": false,
       "alphaMode": "OPAQUE",
       "extras": {
-        "mikuShader": "../../Shaders/Surfaces/NightStage/Rocks.hlsl",
-        "mikuSurface": {
-          "parameters": {
-            "BaseColorMap": "Textures/Rocks_BaseColor.dds",
-            "NormalMap": "Textures/Rocks_Normal.dds",
-            "ReflectionCube": "Textures/Rocks_ReflectionCube.dds",
-            "ReflectionAmount": 0.20000000298023224,
-            "CloudNoise": "Textures/Rocks_CloudNoise.dds",
-            "StoneTint": [
-              0.7576500177383423,
-              0.7752010226249695,
-              0.9895830154418945
-            ],
-            "CloudTint": [
-              0.11999999731779099,
-              0.14100299775600433,
-              0.30000001192092896
-            ],
-            "EdgeTint": [
-              0.7250000238418579,
-              0.7975000143051147,
-              1.4500000476837158
-            ],
-            "ReflectionAnchor": [
-              55.28365997314453,
-              1003.4984194601748,
-              -12.103709106445313
-            ],
-            "ReflectionRotation": 6.812656879425049,
-            "FogHeight": -0.008588595,
-            "ShoreHeight": -0.028588595,
-            "DitherNoise": "Textures/Shared_DitherNoise.dds",
-            "HeightScale": 0.2561286324635148,
-            "FadeRange": [
-              -0.03279900178313255,
-              0.10000000149011612
-            ],
-            "Coverage": 0.800000011920929,
-            "CloudTiling": 0.4880000054836273,
-            "CloudOffset": [
-              -0.03680000081658363,
-              0.7328000068664551
-            ],
-            "CloudFadeHeight": 1.2
-          }
-        }
+        "mikuMaterial": "Materials/Rocks.mat"
       }
     },
     {
@@ -297,43 +162,7 @@
       "doubleSided": false,
       "alphaMode": "OPAQUE",
       "extras": {
-        "mikuShader": "../../Shaders/Surfaces/NightStage/Shore.hlsl",
-        "mikuSurface": {
-          "parameters": {
-            "BaseColorMap": "Textures/StageFloor_BaseColor.dds",
-            "SurfaceDetail": "Textures/StageFloor_SurfaceDetail.dds",
-            "GrainNoise": "Textures/StageFloor_GrainNoise.dds",
-            "TintMap": "Textures/StageFloor_ColorSample.dds",
-            "RippleDirection": [
-              -0.809017,
-              -0.587785
-            ],
-            "GrainTiling": 25,
-            "SandTiling": 12,
-            "PhaseSeconds": 55.53236,
-            "FlatNormal": "Textures/StageFloor_FlatNormal.dds",
-            "FogHeight": -0.008588595,
-            "ReflectionCenter": [
-              0.05469802014633107,
-              0.013368864626428278,
-              -1.8909111722998075
-            ],
-            "ReflectionRadius": 5.0,
-            "ReflectionOffset": [
-              0.0,
-              0.0,
-              0.0
-            ],
-            "ReflectionTint": [
-              1.0,
-              1.0,
-              1.0
-            ],
-            "ReflectionMip": 4.0,
-            "ReflectionCube": "Textures/CinderellaProbe.dds",
-            "EnvironmentBRDF": "Textures/Water_EnvironmentBRDF.dds"
-          }
-        }
+        "mikuMaterial": "Materials/StageFloor.mat"
       }
     },
     {
@@ -351,54 +180,7 @@
       "doubleSided": false,
       "alphaMode": "BLEND",
       "extras": {
-        "mikuShader": "../../Shaders/Surfaces/NightStage/Water.hlsl",
-        "mikuSurface": {
-          "parameters": {
-            "WaveNormalMask": "Textures/Water_WaveNormalMask.dds",
-            "WaveVectorMask": "Textures/Water_WaveVectorMask.dds",
-            "RippleNoise": "Textures/Water_RippleNoise.dds",
-            "EnvironmentBRDF": "Textures/Water_EnvironmentBRDF.dds",
-            "FoamMask": "Textures/Water_SurfaceMasks.dds",
-            "VectorField": "Textures/Water_VectorField.dds",
-            "GradientField": "Textures/Water_GradientField.dds",
-            "ScalarField": "Textures/Water_ScalarField.dds",
-            "FineGrain": "Textures/Water_FineGrain.dds",
-            "FogHeight": -0.008588595,
-            "PhaseSeconds": 55.5323600769043,
-            "ReflectionCenter": [
-              0.05469802014633107,
-              0.013368864626428278,
-              -1.8909111722998075
-            ],
-            "ReflectionRadius": 5.0,
-            "ReflectionOffset": [
-              0.0,
-              0.0,
-              0.0
-            ],
-            "ReflectionTint": [
-              1.0,
-              1.0,
-              1.0
-            ],
-            "ReflectionMip": 4.0,
-            "ReflectionCube": "Textures/CinderellaProbe.dds",
-            "DitherNoise": "Textures/Shared_DitherNoise.dds",
-            "WaveOrigin": [
-              0.2836599349975586,
-              -2.312809944152832
-            ]
-          }
-        },
-        "mikuRenderState": {
-          "translucencySortPriority": -90,
-          "beforeFog": true,
-          "depthCompare": "greaterOrEqual",
-          "depthWrite": true,
-          "sampleSceneColor": true,
-          "screenSpaceReflections": "hierarchical",
-          "reflectTranslucency": true
-        }
+        "mikuMaterial": "Materials/Water.mat"
       }
     }
   ],

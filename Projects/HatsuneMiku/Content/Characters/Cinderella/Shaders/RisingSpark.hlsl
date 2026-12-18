@@ -8,7 +8,7 @@ Texture2D EmissionMap; // @group("Sparks")
 float IntersectionFade = 0.5; // @label("Soft intersection (m)") @range(0, 1)
 float NearFade = 0.32; // @label("Distance fade (m)") @range(0, 1)
 
-#include "../../../Shaders/Common/Surface/SurfaceView.hlsli"
+#include "Lighting/SurfaceView.hlsli"
 #include "../../../Shaders/Common/Surface/MaterialSampling.hlsli"
 
 float4 PSMain(VertexOutput Input) : SV_Target0

@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "domain": "PostProcess",
+  "stage": "ReplacingTonemapper",
+  "shader": "Shaders/PostProcess/PortraitFilm/PortraitFilm.hlsl",
+  "parameters": {
+    "WrapStrength": 0.20000000298023224,
+    "RimIntensity": 80.0,
+    "RimDistance": 0.20000001788139343,
+    "AtmosphereBaseHeight": 0.00405123,
+    "FilmLUT": "Textures/ColorGrading/Portrait_PQ.dds",
+    "SceneTint": [
+      0.8497604131698608,
+      0.8497604131698608,
+      0.8497604131698608
+    ],
+    "BlurWeight": 0.6,
+    "ShadowContrast": 0.85,
+    "ExposureScale": 1.0,
+    "BloomSpectrum": "Textures/ColorGrading/Portrait_BloomSpectrum.dds",
+    "HighlightContrastOffset": -0.05000000074505806
+  }
+}

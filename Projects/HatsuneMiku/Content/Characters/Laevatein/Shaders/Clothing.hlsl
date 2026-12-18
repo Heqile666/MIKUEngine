@@ -6,7 +6,7 @@ Texture2D SurfaceProperties; // @default(gray)
 Texture2D EmissiveMap; // @default(black)
 Texture2D DiffuseRamp;
 Texture2D NormalMap; // @default(normal)
-Texture2D BaseColorMap; // @default(baseColor)
+Texture2D BaseColorMap;
 TextureCube EnvironmentMap;
 float ShadowLevel = 0.5; // @group("Shade") @range(0, 1) @label("Shadow level")
 #include "ClothingEmissionParameters.hlsli" // @parameters
@@ -15,7 +15,7 @@ float ShadowLevel = 0.5; // @group("Shade") @range(0, 1) @label("Shadow level")
 
 #include "../../../Shaders/Common/Character/CharacterParameters.hlsli" // @parameters
 
-#include "../../../Shaders/Common/Studio/StudioScene.hlsli"
+#include "Lighting/Studio/StudioScene.hlsli"
 
 #include "SurfaceShading.hlsli"
 

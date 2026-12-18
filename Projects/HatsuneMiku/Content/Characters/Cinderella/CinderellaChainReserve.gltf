@@ -57,27 +57,7 @@
       "doubleSided": false,
       "alphaMode": "OPAQUE",
       "extras": {
-        "mikuShader": "Shaders/Gilding.hlsl",
-        "mikuSurface": {
-          "parameters": {
-            "BaseColorMap": "Textures/Chains_BaseColor.dds",
-            "NormalMap": "Textures/Chains_Normal.dds",
-            "SurfaceMasks": "Textures/Chains_SurfaceMasks.dds",
-            "HighlightMatCap": "Textures/Surface_HighlightMatCap.dds",
-            "MetalTint": [
-              0.53,
-              0.56,
-              0.59
-            ],
-            "SpecularStrength": 0.36,
-            "RampStrength": 0,
-            "EmberStrength": 0.74,
-            "RimStrength": 0.6,
-            "AmbientStrength": 0.5,
-            "DiffuseStrength": 0.47,
-            "ContourInfluence": 0.58
-          }
-        }
+        "mikuMaterial": "Materials/ParkedChains.mat"
       }
     }
   ],

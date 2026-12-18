@@ -6,12 +6,6 @@
 
 namespace MIKU
 {
-    void EntityRegistry::Bind(const std::shared_ptr<ActorContext>& context)
-    {
-        persistentLevel.context = context;
-        for (auto& entry : streamingLevels) { if (entry.level) { entry.level->context = context; } }
-    }
-
     const LevelStreaming* EntityRegistry::FindStreamingLevel(LevelId id) const
     {
         for (const auto& entry : streamingLevels) { if (entry.id == id) { return &entry; } }
@@ -52,8 +46,13 @@ namespace MIKU
 
     bool EntityRegistry::IsVisible(SceneEntity entity) const
     {
-        const auto* actor = TryGet<VisibilityComponent>(entity);
-        return actor && actor->visible && IsLevelVisible(GetLevelId(entity));
+        if (!IsValid(entity) || !IsLevelVisible(GetLevelId(entity))) { return false; }
+        for (; entity != NullSceneEntity; entity = GetParent(entity))
+        {
+            const auto* visibility = TryGet<VisibilityComponent>(entity);
+            if (!visibility || !visibility->visible) { return false; }
+        }
+        return true;
     }
 
     bool EntityRegistry::SetCurrentLevel(LevelId id)
@@ -85,7 +84,7 @@ namespace MIKU
         entry.level.reset();
         entry.loaded = false;
         streamingLevels.push_back(std::move(entry));
-        if (source && !LoadLevelActors(nextLevel, *source, error))
+        if (source && !LoadLevelEntities(nextLevel, *source, error))
         {
             streamingLevels.pop_back();
             return false;
@@ -94,14 +93,13 @@ namespace MIKU
         return true;
     }
 
-    bool EntityRegistry::LoadLevelActors(LevelId id, const EntityRegistry& source, std::string* error)
+    bool EntityRegistry::LoadLevelEntities(LevelId id, const EntityRegistry& source, std::string* error)
     {
         auto* entry = StreamingLevel(id);
         if (!entry || entry->loaded || !source.streamingLevels.empty() || &source == this)
         { return Log::Error("Expected one unloaded level and a standalone sublevel map", error); }
         entry->level = std::make_unique<Level>();
         entry->level->id = id;
-        entry->level->context = persistentLevel.context;
         entry->loaded = true;
         const LevelId previous = currentLevel;
         currentLevel = id;
@@ -124,12 +122,12 @@ namespace MIKU
         return true;
     }
 
-    void EntityRegistry::RebuildActorOrder()
+    void EntityRegistry::RebuildEntityOrder()
     {
-        entities.assign(persistentLevel.actors.begin(), persistentLevel.actors.end());
+        entities.assign(persistentLevel.entities.begin(), persistentLevel.entities.end());
         for (const auto& entry : streamingLevels)
         {
-            if (entry.level) { entities.insert(entities.end(), entry.level->actors.begin(), entry.level->actors.end()); }
+            if (entry.level) { entities.insert(entities.end(), entry.level->entities.begin(), entry.level->entities.end()); }
         }
     }
 
@@ -138,19 +136,19 @@ namespace MIKU
         if (currentLevel == entry.id) { currentLevel = PersistentLevelId; }
         // A hierarchy cannot straddle two packages. No child outside this package needs detaching.
         if (!entry.level) { return; }
-        for (auto entity : entry.level->actors) { registry.destroy(entity); }
+        for (auto entity : entry.level->entities) { ReleaseEntity(entity); }
         entry.level.reset();
         entry.loaded = entry.visible = false;
-        RebuildActorOrder();
+        RebuildEntityOrder();
     }
 
-    bool EntityRegistry::MoveActorsToLevel(const std::vector<SceneEntity>& actors, LevelId target, std::string* error)
+    bool EntityRegistry::MoveEntitiesToLevel(const std::vector<SceneEntity>& selection, LevelId target, std::string* error)
     {
-        if (actors.empty() || !IsLevelVisible(target)) { return Log::Error("Select actors and a visible target level", error); }
-        std::unordered_set<SceneEntity> moving(actors.begin(), actors.end());
+        if (selection.empty() || !IsLevelVisible(target)) { return Log::Error("Select entities and a visible target level", error); }
+        std::unordered_set<SceneEntity> moving(selection.begin(), selection.end());
         for (auto entity : moving)
         {
-            if (!IsValid(entity)) { return Log::Error("The selection contains an expired actor", error); }
+            if (!IsValid(entity)) { return Log::Error("The selection contains an expired entity", error); }
         }
         for (auto entity : entities)
         {
@@ -159,7 +157,7 @@ namespace MIKU
             { return Log::Error("Move the complete attachment hierarchy together", error); }
         }
         Level& destination = *LoadedLevel(target);
-        destination.actors.reserve(destination.actors.size() + moving.size());
+        destination.entities.reserve(destination.entities.size() + moving.size());
         for (auto entity : entities)
         {
             if (!moving.count(entity) || GetLevelId(entity) == target) { continue; }
@@ -169,11 +167,11 @@ namespace MIKU
                 if (destination.settings.activeCamera == NullSceneEntity) { destination.settings.activeCamera = entity; }
                 source.settings.activeCamera = NullSceneEntity;
             }
-            source.actors.erase(std::find(source.actors.begin(), source.actors.end(), entity));
-            destination.actors.push_back(entity);
+            source.entities.erase(std::find(source.entities.begin(), source.entities.end(), entity));
+            destination.entities.push_back(entity);
             registry.get<Membership>(entity).level = target;
         }
-        RebuildActorOrder();
+        RebuildEntityOrder();
         return true;
     }
 }

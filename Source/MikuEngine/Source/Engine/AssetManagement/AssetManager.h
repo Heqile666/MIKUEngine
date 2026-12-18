@@ -1,6 +1,6 @@
 #pragma once
 #include "MeshAsset.h"
-#include "TextureAsset.h"
+#include "AlphaMask.h"
 #include <filesystem>
 #include <map>
 #include <optional>
@@ -11,6 +11,7 @@
 namespace MIKU
 {
     class AssetLoadProgress;
+    struct LightingSettings;
 
     // One registry per world. Content-relative keys and reloads stay local to this instance.
     // RuntimeAssetDatabase caches imported data and RenderResources owns the shared device caches.
@@ -27,13 +28,16 @@ namespace MIKU
                                std::vector<std::string>* addedShaders = nullptr, std::vector<std::string>* addedResources = nullptr,
                                AssetLoadProgress* progress = nullptr);
 
-        bool RegisterModelTexture(const std::filesystem::path& contentRoot, const std::string& key,
-                                  std::string* error = nullptr, bool reload = false);
-        const TextureAsset* FindModelTexture(const std::string& key) const;
-        bool HasModelTexture(const std::string& key) const { return FindModelTexture(key) != nullptr; }
-        std::vector<std::string> GetModelTextureKeys() const;
-        void ReleaseModelTexture(const std::string& key);
-
+        bool RegisterMaterial(const std::filesystem::path& contentRoot, const std::string& key,
+                              std::string* error = nullptr, bool reload = false, AssetLoadProgress* progress = nullptr,
+                              std::optional<MaterialDomain> expected = MaterialDomain::Surface);
+        const Material* FindMaterial(const std::string& key) const;
+        std::vector<std::string> GetMaterialKeys() const;
+        const Material& ResolveMaterial(const MeshSlot& slot, const MeshSlotOverrides* edits) const;
+        bool PrepareEnvironment(const std::filesystem::path& contentRoot, LightingSettings& settings,
+                                std::vector<std::string>& addedResources, std::string* error = nullptr,
+                                AssetLoadProgress* progress = nullptr);
+        bool ValidateEnvironment(const LightingSettings& settings, std::string* error = nullptr) const;
         bool RegisterShaderAsset(const std::filesystem::path& contentRoot, const std::string& key,
                                  std::string* error = nullptr, bool reload = false, AssetLoadProgress* progress = nullptr,
                                  std::optional<ShaderTarget> expected = ShaderTarget::Surface);
@@ -51,6 +55,7 @@ namespace MIKU
                                     std::string* error = nullptr, bool reload = false);
         bool HasShaderTexture(const std::string& key) const { return shaderResources.textures.count(key) != 0; }
         bool HasShaderResource(const std::string& key) const;
+        const AlphaMask* FindAlphaMask(const std::string& key) const;
         bool PrepareShaderResource(const std::filesystem::path& root, ShaderParameterValue& value, std::string* error);
         bool PrepareShaderResources(const std::filesystem::path& contentRoot, ShaderParameterValues& values,
                                     std::vector<std::string>& added, std::string* error, AssetLoadProgress* progress);
@@ -72,6 +77,8 @@ namespace MIKU
     private:
         // Only the world can replace or release a published mesh after checking its active instances.
         friend class World;
+        bool LoadShader(const std::filesystem::path& contentRoot, const std::string& key, std::string* error, bool reload,
+                        AssetLoadProgress* progress, std::optional<ShaderTarget> expected);
         bool PrepareMeshAsset(const SceneAsset& asset, MeshAsset& prepared, std::string* error);
         // Return the displaced slots so the caller can release dependencies after synchronizing the scene.
         MeshAssetInfo PublishMesh(const std::string& key, MeshAsset&& prepared);
@@ -82,13 +89,14 @@ namespace MIKU
                                           AssetLoadProgress* progress = nullptr);
 
         void MarkChanged(const std::string& key) { changed.insert(key); }
-        bool LoadTextureViews(const std::filesystem::path& contentRoot, const std::string& key,
-                              bool linear, bool srgb, std::string* error);
+        bool LoadTextureViews(const std::filesystem::path& root, const std::string& key,
+                              const std::vector<std::uint8_t>* embedded, std::string* error);
         std::optional<ShaderParameterType> FindResourceType(const std::string& key) const;
 
         RenderResources* renderResources = nullptr;
         MeshAssetMap meshes;
-        std::map<std::string, TextureAsset> modelTextures;
+        std::map<std::string, Material> materials;
+        std::map<std::string, std::shared_ptr<const AlphaMask>> alphaMasks;
         std::map<std::string, ShaderRef> shaderAssets;
         ShaderParameterResources shaderResources;
         std::set<std::string> changed;

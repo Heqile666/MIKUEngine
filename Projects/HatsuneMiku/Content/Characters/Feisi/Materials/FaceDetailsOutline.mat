@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "shader": "Shaders/Surfaces/Portrait/FaceOutline.hlsl",
+  "parameters": {
+    "OutlineSettings": [
+      10.0,
+      0.0010000000474974513,
+      0.5
+    ],
+    "DitherNoise": "Characters/Feisi/Textures/Shared_DitherNoise.dds",
+    "HeadUpLocal": [
+      -0.186396092,
+      0.969999969,
+      0.156065956
+    ],
+    "HeadForwardLocal": [
+      -0.185922682,
+      -0.190805152,
+      0.963860035
+    ],
+    "HeadSideLocal": [
+      -0.964722395,
+      -0.150643542,
+      -0.21591033
+    ],
+    "FaceLightRotation": [
+      0,
+      0,
+      0,
+      1
+    ],
+    "DirectionControl": [
+      0,
+      1.0
+    ],
+    "BaseColorMap": "Characters/Feisi/Textures/FaceDetails_BaseColor.dds",
+    "MouthMasks": "Characters/Feisi/Textures/FaceDetails_RegionMask.dds",
+    "ShadingMasks": "Characters/Feisi/Textures/Face_DirectionalMask.dds",
+    "SideMask": "Characters/Feisi/Textures/FaceDetails_EyeMask.dds",
+    "DetailMask": "Characters/Feisi/Textures/Surface_BlackMask.dds"
+  },
+  "renderState": {
+    "depthCompare": "equal",
+    "depthWrite": false,
+    "depthPrepass": true,
+    "prepass": {
+      "depthCompare": "greaterOrEqual",
+      "depthWrite": true,
+      "normalWrite": true,
+      "stencil": {
+        "reference": 8,
+        "readMask": 255,
+        "writeMask": 255,
+        "compare": "always",
+        "pass": "replace"
+      }
+    },
+    "castsDirectionalShadow": false,
+    "castsLocalShadow": false,
+    "directionalShadowMask": 15,
+    "prepassPriority": 13
+  }
+}

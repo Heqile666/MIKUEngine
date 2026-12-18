@@ -1,8 +1,9 @@
 // @domain Surface
+// @pass CartoonOutline
 // @vertexModifier ModifySurfaceVertex
 // Generated from DXIL. See the material program manifest for stage and resource bindings.
 float3 OutlineSettings = float3(10, 0.04, 0.5); // @group("Outline")
-Texture2D BaseColorMap; // @default(baseColor)
+Texture2D BaseColorMap; // @srgb
 Texture2D SurfaceMasks; // @default(black)
 Texture2D NormalMap; // @default(normal)
 Texture2D DitherNoise; // @default(black)
@@ -14,9 +15,9 @@ float4 MaterialWeights = float4(1, 1, 1, 1);
 float4 ModelData = float4(0, 0, 0, 0);
 #include "../../../../Shaders/Surfaces/Portrait/PortraitSpotParameters.hlsli" // @parameters
 #include "../../../../Shaders/Surfaces/Portrait/PortraitProbeParameters.hlsli" // @parameters
-#include "../../../../Shaders/Common/Surface/SurfaceView.hlsli"
-#include "../../../../Shaders/Surfaces/Portrait/PortraitSpot.hlsli"
-#include "../../../../Shaders/Surfaces/Portrait/PortraitProbe.hlsli"
+#include "Lighting/SurfaceView.hlsli"
+#include "Lighting/Portrait/PortraitSpot.hlsli"
+#include "Lighting/Portrait/PortraitProbe.hlsli"
 #include "../../../../Shaders/Surfaces/Portrait/PortraitSurfaceInputs.hlsli"
 #include "../../../../Shaders/Surfaces/Portrait/PortraitOutline.hlsli"
 

@@ -1,0 +1,73 @@
+{
+  "version": 1,
+  "shader": "Characters/Alf/Shaders/Generated/Stockings.hlsl",
+  "parameters": {
+    "BaseColorMap": "Characters/Alf/Client/Textures/T_AlfDefault_Body01_B_D.png",
+    "NormalMap": "Characters/Alf/Client/Textures/T_AlfDefault_Body01_B_N.png",
+    "DetailNormal": "Characters/Alf/Client/Textures/T_Common_Detail_Stocks02_N.png",
+    "SurfaceMasks": "Characters/Alf/Client/Textures/T_AlfDefault_Body01_B_MRA.png",
+    "DetailMask": "Characters/Alf/Client/Textures/T_AlfDefault_Body01_B_LBMaskSP.png",
+    "RegionMasks": "Characters/Alf/Client/Textures/T_AlfDefault_Body01_B_WetMaskSP.png",
+    "StreakMasks": "Characters/Alf/Client/Textures/T_Drip_02.png",
+    "DitherNoise": "Characters/Feisi/Textures/Shared_DitherNoise.dds",
+    "SilkTint": [
+      0.49380600452423096,
+      0.5184080004692078,
+      0.6443459987640381
+    ],
+    "SilkNormalStrength": 1.0,
+    "SilkWidth": [
+      1.0,
+      1.5
+    ],
+    "SilkSmooth": [
+      1.5,
+      0.3999999761581421
+    ],
+    "SilkStrength": [
+      0.800000011920929,
+      0.5
+    ],
+    "DividingLine": [
+      0.6000000238418579,
+      0.4000000059604645,
+      0.5,
+      0.10000000149011612
+    ],
+    "LightResponse": [
+      1.0,
+      1.0,
+      1.0,
+      0.6000000238418579
+    ],
+    "DetailScale": [
+      24.0,
+      12.0
+    ],
+    "DetailStrength": 0.5,
+    "HighlightTint": [
+      1.0,
+      0.739778995513916,
+      0.6688989996910095
+    ],
+    "HighlightTint2": [
+      0.6623010039329529,
+      0.8638349771499634,
+      1.0
+    ],
+    "HighlightBaseBlend": 1.0,
+    "AnisotropyDirection": [
+      -0.30000001192092896,
+      -0.5
+    ],
+    "AnisotropyRoughness": [
+      0.75,
+      0.75
+    ],
+    "AnisotropyOffset": 0.0,
+    "AnisotropyIntensity": 1.0
+  },
+  "doubleSided": false,
+  "alphaMode": "MASK",
+  "alphaCutoff": 0.3333
+}

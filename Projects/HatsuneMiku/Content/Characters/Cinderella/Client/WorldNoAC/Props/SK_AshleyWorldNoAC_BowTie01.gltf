@@ -1,0 +1,715 @@
+{
+  "asset": {
+    "version": "2.0",
+    "generator": "MIKUEngine CharacterResources"
+  },
+  "scene": 0,
+  "nodes": [
+    {
+      "name": "SK_AshleyWorldNoAC_BowTie01.ao",
+      "children": [
+        1
+      ]
+    },
+    {
+      "name": "root",
+      "children": [
+        2
+      ],
+      "rotation": [
+        -3.061617e-17,
+        0,
+        0,
+        -1
+      ]
+    },
+    {
+      "name": "main01",
+      "children": [
+        3
+      ]
+    },
+    {
+      "name": "pr_bow1_01_m",
+      "children": [
+        4
+      ],
+      "rotation": [
+        0.57363486,
+        -0.57363486,
+        0.4134526,
+        0.4134526
+      ],
+      "translation": [
+        0,
+        0.03568864,
+        -0.07484969
+      ]
+    },
+    {
+      "name": "pr_bow1_02_m",
+      "children": [
+        5
+      ],
+      "rotation": [
+        0,
+        -0.12184654,
+        0,
+        0.99254894
+      ],
+      "translation": [
+        0.04310348,
+        -9.860761e-34,
+        -2.4424906e-17
+      ]
+    },
+    {
+      "name": "pr_bow1_03_m",
+      "children": [
+        6,
+        9,
+        14,
+        19,
+        22
+      ],
+      "rotation": [
+        6.683141e-33,
+        -0.25109985,
+        4.9171638e-33,
+        0.9679612
+      ],
+      "translation": [
+        0.047944788,
+        9.359818e-20,
+        -2.6090241e-17
+      ]
+    },
+    {
+      "name": "pr_bow2_01_m",
+      "children": [
+        7
+      ],
+      "rotation": [
+        5.166136e-07,
+        0.0038860552,
+        -9.43414e-07,
+        0.99999243
+      ],
+      "translation": [
+        0.011339068,
+        -9.0457913e-10,
+        -0.008966502
+      ]
+    },
+    {
+      "name": "pr_bow2_02_m",
+      "children": [
+        8
+      ],
+      "rotation": [
+        -1.4265916e-17,
+        0.079265885,
+        7.978172e-07,
+        0.99685353
+      ],
+      "translation": [
+        0.010124815,
+        8.680319e-15,
+        1.5707435e-14
+      ]
+    },
+    {
+      "name": "pr_bow2_03_m_end",
+      "rotation": [
+        5.293956e-23,
+        0,
+        0,
+        1
+      ],
+      "translation": [
+        0.03427324,
+        -1.439956e-22,
+        0
+      ]
+    },
+    {
+      "name": "pr_bow3_01_r",
+      "children": [
+        10
+      ],
+      "rotation": [
+        -0.04956504,
+        0.10769461,
+        0.071611494,
+        0.99036205
+      ],
+      "translation": [
+        0.013028624,
+        0.00775722,
+        -0.00398832
+      ]
+    },
+    {
+      "name": "pr_bow3_02_r",
+      "children": [
+        11
+      ],
+      "rotation": [
+        0.013716477,
+        -0.029581146,
+        -0.016818559,
+        0.99932677
+      ],
+      "translation": [
+        0.06309354,
+        1.3322676e-17,
+        -2.3314683e-17
+      ]
+    },
+    {
+      "name": "pr_bow3_03_r",
+      "children": [
+        12
+      ],
+      "rotation": [
+        0.0051143696,
+        -0.21831731,
+        -0.011021752,
+        0.9758022
+      ],
+      "translation": [
+        0.06624097,
+        -1.11022296e-17,
+        3.9968027e-17
+      ]
+    },
+    {
+      "name": "pr_bow3_04_r",
+      "children": [
+        13
+      ],
+      "rotation": [
+        0.00081302307,
+        -0.054477498,
+        -0.0050429525,
+        0.99850196
+      ],
+      "translation": [
+        0.07764635,
+        1.3322676e-17,
+        3.5527136e-17
+      ]
+    },
+    {
+      "name": "pr_bow3_05_r_end",
+      "rotation": [
+        8.6736174e-19,
+        -1.3877788e-17,
+        1.2037062e-35,
+        1
+      ],
+      "translation": [
+        0.02756197,
+        -1.5543122e-17,
+        -7.105427e-17
+      ]
+    },
+    {
+      "name": "pr_bow3_01_l",
+      "children": [
+        15
+      ],
+      "rotation": [
+        0.049564954,
+        0.10769468,
+        -0.07161136,
+        0.99036205
+      ],
+      "translation": [
+        0.013028607,
+        -0.007757224,
+        -0.0039883084
+      ]
+    },
+    {
+      "name": "pr_bow3_02_l",
+      "children": [
+        16
+      ],
+      "rotation": [
+        -0.013508857,
+        -0.041838482,
+        0.016985232,
+        0.9988887
+      ],
+      "translation": [
+        0.06309361,
+        -2.5535128e-17,
+        -1.7763568e-17
+      ]
+    },
+    {
+      "name": "pr_bow3_03_l",
+      "children": [
+        17
+      ],
+      "rotation": [
+        -0.0042781765,
+        -0.2669329,
+        0.0113729695,
+        0.9636385
+      ],
+      "translation": [
+        0.065035895,
+        2.2204459e-17,
+        1.7763568e-17
+      ]
+    },
+    {
+      "name": "pr_bow3_04_l",
+      "children": [
+        18
+      ],
+      "rotation": [
+        0.00010255409,
+        -0.06887638,
+        -0.00496915,
+        0.99761283
+      ],
+      "translation": [
+        0.07617474,
+        2.220446e-18,
+        8.8817837e-17
+      ]
+    },
+    {
+      "name": "pr_bow3_05_l_end",
+      "rotation": [
+        0,
+        0,
+        -1.3877788e-17,
+        1
+      ],
+      "translation": [
+        0.09226156,
+        -1.3322676e-17,
+        1.7763568e-17
+      ]
+    },
+    {
+      "name": "pr_bow2_01_r",
+      "children": [
+        20
+      ],
+      "rotation": [
+        -0.19960654,
+        -0.10522453,
+        0.5135911,
+        0.82783407
+      ],
+      "translation": [
+        0.0033524933,
+        0.013800699,
+        -0.000802781
+      ]
+    },
+    {
+      "name": "pr_bow2_02_r",
+      "children": [
+        21
+      ],
+      "rotation": [
+        0.0027779539,
+        0.09466079,
+        -0.007876745,
+        0.9954746
+      ],
+      "translation": [
+        0.023405582,
+        -3.0271476e-08,
+        -2.5198517e-08
+      ]
+    },
+    {
+      "name": "pr_bow2_03_r_end",
+      "rotation": [
+        -1.3877788e-17,
+        2.0816682e-17,
+        5.551115e-17,
+        1
+      ],
+      "translation": [
+        0.026999926,
+        3.441712e-08,
+        4.402309e-08
+      ]
+    },
+    {
+      "name": "pr_bow2_01_l",
+      "children": [
+        23
+      ],
+      "rotation": [
+        0.19960654,
+        -0.10522453,
+        -0.5135911,
+        0.82783407
+      ],
+      "translation": [
+        0.0033524923,
+        -0.013800691,
+        -0.0008027791
+      ]
+    },
+    {
+      "name": "pr_bow2_02_l",
+      "children": [
+        24
+      ],
+      "rotation": [
+        -0.0027779539,
+        0.09466079,
+        0.007876745,
+        0.9954746
+      ],
+      "translation": [
+        0.023405537,
+        1.110223e-18,
+        -3.330669e-18
+      ]
+    },
+    {
+      "name": "pr_bow2_03_l_end",
+      "rotation": [
+        -1.3877788e-17,
+        6.938894e-18,
+        9.62965e-35,
+        1
+      ],
+      "translation": [
+        0.027000021,
+        -8.881784e-18,
+        -1.498801e-17
+      ]
+    },
+    {
+      "mesh": 0,
+      "skin": 0,
+      "name": "SK_AshleyWorldNoAC_BowTie01"
+    }
+  ],
+  "scenes": [
+    {
+      "nodes": [
+        0,
+        25
+      ]
+    }
+  ],
+  "skins": [
+    {
+      "inverseBindMatrices": 0,
+      "joints": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        22,
+        23,
+        24,
+        19,
+        20,
+        21,
+        14,
+        15,
+        16,
+        17,
+        18,
+        9,
+        10,
+        11,
+        12,
+        13,
+        6,
+        7,
+        8
+      ],
+      "extras": {
+        "mikuSkeleton": "SK_AshleyWorldNoAC_BowTie01.skeleton"
+      }
+    }
+  ],
+  "buffers": [
+    {
+      "byteLength": 249924,
+      "uri": "Geometry/SK_AshleyWorldNoAC_BowTie01.bin"
+    }
+  ],
+  "bufferViews": [
+    {
+      "buffer": 0,
+      "byteLength": 1536,
+      "byteOffset": 0
+    },
+    {
+      "buffer": 0,
+      "byteLength": 14916,
+      "byteOffset": 1536,
+      "target": 34963
+    },
+    {
+      "buffer": 0,
+      "byteLength": 233472,
+      "byteOffset": 16452,
+      "byteStride": 128,
+      "target": 34962
+    }
+  ],
+  "accessors": [
+    {
+      "name": "Bind Matrices",
+      "bufferView": 0,
+      "componentType": 5126,
+      "count": 24,
+      "type": "MAT4"
+    },
+    {
+      "bufferView": 1,
+      "componentType": 5123,
+      "count": 7458,
+      "type": "SCALAR"
+    },
+    {
+      "name": "POSITION",
+      "bufferView": 2,
+      "componentType": 5126,
+      "count": 1824,
+      "max": [
+        0.06743466109037399,
+        0.042430877685546875,
+        0.121645487844944
+      ],
+      "min": [
+        -0.06743466854095459,
+        -0.2905932664871216,
+        -0.07798737287521362
+      ],
+      "type": "VEC3"
+    },
+    {
+      "name": "NORMAL",
+      "bufferView": 2,
+      "byteOffset": 12,
+      "componentType": 5126,
+      "count": 1824,
+      "max": [
+        0.9914414286613464,
+        0.997532069683075,
+        0.9982339143753052
+      ],
+      "min": [
+        -0.9930906891822815,
+        -0.9970619082450867,
+        -0.9976847767829895
+      ],
+      "type": "VEC3"
+    },
+    {
+      "name": "TANGENT",
+      "bufferView": 2,
+      "byteOffset": 24,
+      "componentType": 5126,
+      "count": 1824,
+      "type": "VEC4"
+    },
+    {
+      "name": "_UE_COLOR_0",
+      "bufferView": 2,
+      "byteOffset": 40,
+      "componentType": 5121,
+      "count": 1824,
+      "normalized": true,
+      "type": "VEC4"
+    },
+    {
+      "name": "TEXCOORD_0",
+      "bufferView": 2,
+      "byteOffset": 44,
+      "componentType": 5126,
+      "count": 1824,
+      "max": [
+        0.99560546875,
+        0.837890625
+      ],
+      "min": [
+        0.00390625,
+        0.01531982421875
+      ],
+      "type": "VEC2"
+    },
+    {
+      "name": "TEXCOORD_1",
+      "bufferView": 2,
+      "byteOffset": 52,
+      "componentType": 5126,
+      "count": 1824,
+      "max": [
+        0.97265625,
+        0.53759765625
+      ],
+      "min": [
+        0.44775390625,
+        0.0181732177734375
+      ],
+      "type": "VEC2"
+    },
+    {
+      "name": "TEXCOORD_2",
+      "bufferView": 2,
+      "byteOffset": 60,
+      "componentType": 5126,
+      "count": 1824,
+      "max": [
+        0,
+        0
+      ],
+      "min": [
+        0,
+        0
+      ],
+      "type": "VEC2"
+    },
+    {
+      "name": "TEXCOORD_3",
+      "bufferView": 2,
+      "byteOffset": 68,
+      "componentType": 5126,
+      "count": 1824,
+      "max": [
+        0,
+        0
+      ],
+      "min": [
+        0,
+        0
+      ],
+      "type": "VEC2"
+    },
+    {
+      "name": "TEXCOORD_4",
+      "bufferView": 2,
+      "byteOffset": 76,
+      "componentType": 5126,
+      "count": 1824,
+      "max": [
+        0,
+        0
+      ],
+      "min": [
+        0,
+        0
+      ],
+      "type": "VEC2"
+    },
+    {
+      "name": "TEXCOORD_5",
+      "bufferView": 2,
+      "byteOffset": 84,
+      "componentType": 5126,
+      "count": 1824,
+      "max": [
+        0,
+        0
+      ],
+      "min": [
+        0,
+        0
+      ],
+      "type": "VEC2"
+    },
+    {
+      "name": "TEXCOORD_6",
+      "bufferView": 2,
+      "byteOffset": 92,
+      "componentType": 5126,
+      "count": 1824,
+      "max": [
+        0,
+        0
+      ],
+      "min": [
+        0,
+        0
+      ],
+      "type": "VEC2"
+    },
+    {
+      "name": "TEXCOORD_7",
+      "bufferView": 2,
+      "byteOffset": 100,
+      "componentType": 5126,
+      "count": 1824,
+      "max": [
+        0,
+        0
+      ],
+      "min": [
+        0,
+        0
+      ],
+      "type": "VEC2"
+    },
+    {
+      "name": "JOINTS_0",
+      "bufferView": 2,
+      "byteOffset": 108,
+      "componentType": 5121,
+      "count": 1824,
+      "type": "VEC4"
+    },
+    {
+      "name": "WEIGHTS_0",
+      "bufferView": 2,
+      "byteOffset": 112,
+      "componentType": 5126,
+      "count": 1824,
+      "type": "VEC4"
+    }
+  ],
+  "materials": [
+    {
+      "name": "MI_AshleyWorld_C_Body01_B01",
+      "extras": {
+        "mikuMaterial": "../../Materials/MI_AshleyWorld_C_Body01_B01.mat"
+      }
+    }
+  ],
+  "meshes": [
+    {
+      "name": "SK_AshleyWorldNoAC_BowTie01",
+      "primitives": [
+        {
+          "attributes": {
+            "POSITION": 2,
+            "NORMAL": 3,
+            "TANGENT": 4,
+            "_UE_COLOR_0": 5,
+            "TEXCOORD_0": 6,
+            "TEXCOORD_1": 7,
+            "TEXCOORD_2": 8,
+            "TEXCOORD_3": 9,
+            "TEXCOORD_4": 10,
+            "TEXCOORD_5": 11,
+            "TEXCOORD_6": 12,
+            "TEXCOORD_7": 13,
+            "JOINTS_0": 14,
+            "WEIGHTS_0": 15
+          },
+          "indices": 1,
+          "material": 0
+        }
+      ]
+    }
+  ]
+}

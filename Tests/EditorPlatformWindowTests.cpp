@@ -1,14 +1,20 @@
 #include "Editor/MikuEditorModule.h"
+#include "Engine/AssetManagement/ImageDecoder.h"
 #include "Engine/Project/ProjectDescriptor.h"
+#include "Engine/World/World.h"
+#include "Foundation/Log/Log.h"
 #include <imgui_internal.h>
 #include <Windows.h>
 #include <algorithm>
 #include <cfloat>
 #include <cmath>
 #include <cstdio>
+#include <cwchar>
 #include <iterator>
 #include <string>
+#include <string_view>
 #include <utility>
+#include <vector>
 
 static bool Failed(const char* step)
 {
@@ -25,32 +31,26 @@ static bool DisplaysPreview(const ImDrawList& list)
     return false;
 }
 
-static ImRect SelectionBounds(const ImGuiWindow& viewport)
+static ImRect SelectionBounds(const MIKU::MikuEditor& editor)
 {
-    // Read the projected selection outline from ViewportTools::Bounds, including offscreen edges.
-    ImRect rect(FLT_MAX, FLT_MAX, -FLT_MAX, -FLT_MAX);
-    for (const ImDrawVert& vertex : viewport.DrawList->VtxBuffer)
-    {
-        if (vertex.col == IM_COL32(255, 194, 89, 230)) { rect.Add(vertex.pos); }
-    }
+    // Framing needs projected geometry even where it extends beyond the clipped viewport image.
+    ImRect rect;
+    if (!editor.GetSelectionScreenBounds(rect.Min.x, rect.Min.y, rect.Max.x, rect.Max.y))
+    { return {FLT_MAX, FLT_MAX, -FLT_MAX, -FLT_MAX}; }
     return rect;
 }
 
-static bool SelectOutlinerActor(MIKU::MikuEditor& editor, int actor, ImRect* beforeFocus = nullptr)
+static bool PressKey(MIKU::MikuEditor& editor, ImGuiKey key)
 {
-    ImGuiWindow* viewport = ImGui::FindWindowByName("Viewport");
-    ImGuiWindow* outliner = ImGui::FindWindowByName("Outliner");
-    if (!viewport || !outliner || outliner->DC.ChildWindows.empty()) { return Failed("locate scene tree"); }
-    ImGuiWindow* tree = outliner->DC.ChildWindows.front();
-    const ImGuiID scope = ImHashData(&actor, sizeof(actor), tree->GetID("Scene root"));
-    const ImGuiID row = ImHashStr("##Entity", 0, scope);
-    ImGui::FocusWindow(tree);
-    ImGui::SetFocusID(row, tree);
-    if (!editor.Tick(false) || !ImGui::GetCurrentContext()->NavIdIsAlive ||
-        ImGui::GetCurrentContext()->NavId != row) { return Failed("locate the character row"); }
-    ImVec2 point = ImGui::WindowRectRelToAbs(tree, tree->NavRectRel[ImGuiNavLayer_Main]).GetCenter();
-    if (!tree->InnerClipRect.Contains(point)) { return Failed("character row outside the tree"); }
+    ImGuiIO& io = ImGui::GetIO();
+    io.AddKeyEvent(key, true);
+    const bool pressed = editor.Tick(false);
+    io.AddKeyEvent(key, false);
+    return pressed && editor.Tick(false);
+}
 
+static bool ClickAndFrame(MIKU::MikuEditor& editor, ImGuiWindow* window, ImVec2 point, ImRect* beforeFocus)
+{
     // Inject only into this ImGui context after platform polling, leaving the OS cursor untouched.
     ImGuiContextHook hook{};
     hook.Type = ImGuiContextHookType_NewFramePre;
@@ -68,26 +68,78 @@ static bool SelectOutlinerActor(MIKU::MikuEditor& editor, int actor, ImRect* bef
     io.AddMouseButtonEvent(ImGuiMouseButton_Left, true);
     const bool clicked = editor.Tick(false);
     io.AddMouseButtonEvent(ImGuiMouseButton_Left, false);
-    const bool selected = clicked && editor.Tick(false) && context->NavWindow == tree && context->HoveredWindow == tree;
+    const bool selected = clicked && editor.Tick(false) && context->HoveredWindow == window &&
+                          (!beforeFocus || context->NavWindow == window);
     bool released = true;
     if (selected && beforeFocus)
     {
-        *beforeFocus = SelectionBounds(*viewport);
-        io.AddKeyEvent(ImGuiKey_F, true);
-        const bool pressed = editor.Tick(false);
-        io.AddKeyEvent(ImGuiKey_F, false);
-        released = pressed && editor.Tick(false);
+        *beforeFocus = SelectionBounds(editor);
+        released = PressKey(editor, ImGuiKey_F);
     }
     io.ConfigInputTrickleEventQueue = trickle;
     ImGui::RemoveContextHook(context, hookId);
-    return (selected && released) || Failed("select character in Outliner");
+    return selected && released;
+}
+
+static constexpr const char* portraitMesh = "Characters/BreathYou/BreathYou-Skeletal.gltf";
+
+static MIKU::SceneEntity FindCharacter(const MIKU::MikuEditor& editor, const std::string& asset,
+                                       const std::string& clip = {})
+{
+    const auto* world = editor.GetWorld();
+    if (!world) { return MIKU::NullSceneEntity; }
+    const auto& registry = world->GetEntityRegistry();
+    for (const auto entity : world->GetPersistentLevel().GetEntities())
+    {
+        const auto* mesh = registry.GetMesh(entity);
+        if (!mesh || mesh->asset != asset) { continue; }
+        if (clip.empty()) { return entity; }
+        const auto* rig = registry.TryGet<MIKU::SkeletalMeshComponent>(entity);
+        if (rig && rig->animationClip == clip) { return entity; }
+    }
+    return MIKU::NullSceneEntity;
+}
+
+static bool SelectOutlinerEntity(MIKU::MikuEditor& editor, MIKU::SceneEntity entity, ImRect* beforeFocus = nullptr)
+{
+    if (entity == MIKU::NullSceneEntity) { return Failed("find entity in the active world"); }
+    ImGuiWindow* viewport = ImGui::FindWindowByName("Viewport");
+    ImGuiWindow* outliner = ImGui::FindWindowByName("Outliner");
+    if (!viewport || !outliner || outliner->DC.ChildWindows.empty()) { return Failed("locate scene tree"); }
+    ImGuiWindow* tree = outliner->DC.ChildWindows.front();
+    // Each expanded ancestor contributes an ID scope. Use live handles, including their generations.
+    const auto& registry = editor.GetWorld()->GetEntityRegistry();
+    std::vector<int> path;
+    for (auto node = entity; node != MIKU::NullSceneEntity; node = registry.GetParent(node))
+    { path.push_back(static_cast<int>(node)); }
+    ImGuiID scope = tree->GetID("Scene root");
+    for (auto id = path.rbegin(); id != path.rend(); ++id)
+    {
+        scope = ImHashData(&*id, sizeof(int), scope);
+        if (id + 1 != path.rend()) { tree->StateStorage.SetInt(ImHashStr("##Entity", 0, scope), 1); }
+    }
+    const ImGuiID row = ImHashStr("##Entity", 0, scope);
+    ImGui::FocusWindow(tree);
+    ImGui::SetFocusID(row, tree);
+    if (!editor.Tick(false) || !ImGui::GetCurrentContext()->NavIdIsAlive ||
+        ImGui::GetCurrentContext()->NavId != row) { return Failed("locate entity row"); }
+    ImRect rect = ImGui::WindowRectRelToAbs(tree, tree->NavRectRel[ImGuiNavLayer_Main]);
+    if (!tree->InnerClipRect.Contains(rect.GetCenter()))
+    {
+        ImGui::ScrollToRect(tree, rect, ImGuiScrollFlags_AlwaysCenterY);
+        if (!editor.Tick(false) || ImGui::GetCurrentContext()->NavId != row) { return Failed("scroll to entity row"); }
+        rect = ImGui::WindowRectRelToAbs(tree, tree->NavRectRel[ImGuiNavLayer_Main]);
+    }
+    if (!tree->InnerClipRect.Contains(rect.GetCenter())) { return Failed("entity row outside the tree"); }
+    return ClickAndFrame(editor, tree, rect.GetCenter(), beforeFocus) || Failed("select entity in Outliner");
 }
 
 static bool CheckOutlinerFocus(MIKU::MikuEditor& editor, bool portrait)
 {
     // BreathYou starts with a cropped portrait. In MotionStudy the second character starts on the right.
     ImRect before;
-    if (!SelectOutlinerActor(editor, portrait ? 0 : 1, &before)) { return false; }
+    const auto entity = FindCharacter(editor, portraitMesh, portrait ? "" : "Animations/Wave.anim");
+    if (!SelectOutlinerEntity(editor, entity, &before)) { return false; }
     ImGuiWindow* viewport = ImGui::FindWindowByName("Viewport");
     const ImRect image = viewport->InnerRect;
     const auto offCenter = [&](const ImRect& bounds) {
@@ -95,7 +147,7 @@ static bool CheckOutlinerFocus(MIKU::MikuEditor& editor, bool portrait)
     };
     if (before.IsInverted() || (portrait ? image.Contains(before) : !offCenter(before)))
     { return Failed("select character with pointer and focus in Outliner"); }
-    const ImRect after = SelectionBounds(*viewport);
+    const ImRect after = SelectionBounds(editor);
     if (after.IsInverted() || !image.Contains(after) ||
         (portrait ? after.GetHeight() >= before.GetHeight() : offCenter(after)))
     {
@@ -107,22 +159,254 @@ static bool CheckOutlinerFocus(MIKU::MikuEditor& editor, bool portrait)
     return true;
 }
 
-bool CaptureEditorDetails(std::string projectFile, std::string output, bool previewBatch)
+static bool CaptureMeshSelection(MIKU::MikuEditor& editor, const std::filesystem::path& output, bool staticMesh)
+{
+    ImGuiWindow* viewport = ImGui::FindWindowByName("Viewport");
+    if (!viewport) { return Failed("locate viewport"); }
+    ImGui::FocusWindow(viewport);
+    // Select mode keeps the transform gizmo out of the image. Immersive mode gives the mesh the whole window.
+    if (!PressKey(editor, ImGuiKey_Q) || !PressKey(editor, ImGuiKey_F11) || !editor.Tick(false))
+    { return Failed("enter immersive selection mode"); }
+    viewport = ImGui::FindWindowByName("###ImmersiveViewport");
+    if (!viewport || !viewport->Active || !SelectionBounds(editor).IsInverted())
+    { return Failed("start with an empty viewport selection"); }
+
+    // Click the character in the initial portrait. Selection updates on release, after that frame's render.
+    const ImRect image = viewport->InnerRect;
+    const ImVec2 point{image.Min.x + (staticMesh ? .68f : .50f) * image.GetWidth(),
+                       image.Min.y + (staticMesh ? .34f : .42f) * image.GetHeight()};
+    if (!ClickAndFrame(editor, viewport, point, nullptr) || SelectionBounds(editor).IsInverted())
+    { return Failed("pick the character in the viewport"); }
+    if (!editor.Tick(true)) { return Failed("capture mesh selection"); }
+
+    // Inspect the actual composited image. The outline should span the mesh, well away from toolbar icons.
+    const MIKU::DecodedImage capture(output);
+    if (!capture.Data()) { return Failed("read selection capture"); }
+    const int width = capture.GetWidth(), height = capture.GetHeight();
+    int rows = 0;
+    for (int y = height / 8; y < height; ++y)
+    {
+        int hits = 0;
+        for (int x = width / 8; x < width * 7 / 8; ++x)
+        {
+            const auto* pixel = capture.Data() + (size_t(y) * width + x) * 4;
+            if (pixel[0] >= 235 && std::abs(pixel[1] - 164) <= 18 && std::abs(pixel[2] - 48) <= 24) { ++hits; }
+        }
+        if (hits >= 2) { ++rows; }
+    }
+    if (rows < height / 4) { return Failed("missing orange mesh outline in viewport pixels"); }
+    if (!staticMesh)
+    {
+        // Only the studio portrait has an empty background. Feisi's stage is selectable geometry.
+        const ImVec2 empty{image.Min.x + .08f * image.GetWidth(), image.Min.y + .14f * image.GetHeight()};
+        if (!ClickAndFrame(editor, viewport, empty, nullptr) || !SelectionBounds(editor).IsInverted())
+        { return Failed("clear mesh selection by clicking the background"); }
+    }
+    return true;
+}
+
+static bool CaptureStageSelection(MIKU::MikuEditor& editor, const std::filesystem::path& output)
+{
+    const auto stage = FindCharacter(editor, "Environments/CinderellaStage/CinderellaStage.gltf");
+    if (!SelectOutlinerEntity(editor, stage) || !editor.Tick(true)) { return Failed("select Shore and water"); }
+    const MIKU::DecodedImage capture(output);
+    auto* viewport = ImGui::FindWindowByName("Viewport");
+    if (!capture.Data() || !viewport) { return Failed("read stage selection capture"); }
+    // The stage spans the horizon. Its attached sky surrounds the camera, so including
+    // both in the silhouette would eliminate the orange line across the viewport.
+    ImRect bounds = viewport->InnerRect;
+    const auto origin = ImGui::GetMainViewport()->Pos;
+    bounds.Translate(ImVec2(-origin.x, -origin.y));
+    bounds.ClipWith(ImRect(0, 0, float(capture.GetWidth()), float(capture.GetHeight())));
+    int columns = 0;
+    for (int x = int(bounds.Min.x); x < int(bounds.Max.x); ++x)
+    {
+        for (int y = int(bounds.Min.y + bounds.GetHeight() / 5); y < int(bounds.Max.y); ++y)
+        {
+            const auto* pixel = capture.Data() + (size_t(y) * capture.GetWidth() + x) * 4;
+            if (pixel[0] >= 252 && std::abs(pixel[1] - 164) <= 3 && std::abs(pixel[2] - 48) <= 3)
+            { ++columns; break; }
+        }
+    }
+    std::printf("Shore and water outline covers %d of %d viewport columns.\n", columns, int(bounds.GetWidth()));
+    return (bounds.GetWidth() > 0 && columns > bounds.GetWidth() / 4) || Failed("missing stage silhouette");
+}
+
+static bool CaptureCameraPreview(MIKU::MikuEditor& editor, const std::filesystem::path& output)
+{
+    auto* viewport = ImGui::FindWindowByName("Viewport");
+    if (!viewport) { return Failed("locate camera preview viewport"); }
+    const auto& registry = editor.GetWorld()->GetEntityRegistry();
+    const auto camera = [&](const char* name) {
+        for (const auto entity : registry.GetEntities())
+        {
+            const auto* label = registry.TryGet<MIKU::NameComponent>(entity);
+            if (label && label->name == name && registry.TryGet<MIKU::CameraComponent>(entity)) { return entity; }
+        }
+        return MIKU::NullSceneEntity;
+    };
+    // Scene images use external SRVs. Toolbar icons and text are drawn from the font atlas or as geometry.
+    struct Image { ImTextureID id; ImRect bounds; };
+    const auto images = [&]() {
+        std::vector<Image> result;
+        const auto& list = *viewport->DrawList;
+        for (const auto& cmd : list.CmdBuffer)
+        {
+            if (!cmd.ElemCount || cmd.TexRef._TexData || cmd.TexRef.GetTexID() == ImTextureID_Invalid) { continue; }
+            ImRect bounds{FLT_MAX, FLT_MAX, -FLT_MAX, -FLT_MAX};
+            for (unsigned i = 0; i < cmd.ElemCount; ++i)
+            { bounds.Add(list.VtxBuffer[cmd.VtxOffset + list.IdxBuffer[cmd.IdxOffset + i]].pos); }
+            result.push_back({cmd.TexRef.GetTexID(), bounds});
+        }
+        return result;
+    };
+    const auto initial = images();
+    if (initial.size() != 1 || !SelectOutlinerEntity(editor, camera("Portrait")) || images().size() != 2 ||
+        !SelectOutlinerEntity(editor, camera("Full body")) || !editor.Tick(false))
+    { return Failed("show and switch the selected camera"); }
+    const auto views = images();
+    if (views.size() != 2 || views.front().id != initial.front().id || views.front().id == views.back().id)
+    { return Failed("camera preview must leave the main target intact"); }
+    const auto main = views.front().bounds, preview = views.back().bounds;
+    const float fraction = preview.GetWidth() / main.GetWidth();
+    if (!main.Contains(preview) || preview.Min.x < main.GetCenter().x || preview.Min.y < main.GetCenter().y ||
+        fraction < .24f || fraction > .36f || std::abs(fraction - preview.GetHeight() / main.GetHeight()) > .01f)
+    { return Failed("camera preview framing and bottom-right placement"); }
+    if (!ClickAndFrame(editor, viewport, preview.GetCenter(), nullptr) || images().size() != 2)
+    { return Failed("camera preview let a click reach the scene"); }
+    ImGui::FocusWindow(viewport);
+    if (!PressKey(editor, ImGuiKey_G) || images().size() != 1 ||
+        !PressKey(editor, ImGuiKey_G) || images().size() != 2 || !editor.Tick(true))
+    { return Failed("hide the camera preview in Game View and restore it"); }
+    const MIKU::DecodedImage capture(output);
+    if (!capture.Data()) { return Failed("read the camera preview capture"); }
+    const auto* window = ImGui::GetMainViewport();
+    const auto sample = [&](ImRect rect, float u, float v) {
+        const int x = int((rect.Min.x + u * rect.GetWidth() - window->Pos.x) * capture.GetWidth() / window->Size.x);
+        const int y = int((rect.Min.y + v * rect.GetHeight() - window->Pos.y) * capture.GetHeight() / window->Size.y);
+        if (x < 0 || x >= capture.GetWidth() || y < 0 || y >= capture.GetHeight()) { return 0; }
+        return int(capture.Data()[(size_t(y) * capture.GetWidth() + x) * 4]);
+    };
+    int low = 255, high = 0, different = 0;
+    for (int y = 1; y < 20; ++y)
+    {
+        for (int x = 1; x < 20; ++x)
+        {
+            const int value = sample(preview, x / 20.f, y / 20.f);
+            low = (std::min)(low, value);
+            high = (std::max)(high, value);
+            different += std::abs(value - sample(main, x / 20.f, y / 20.f)) > 20;
+        }
+    }
+    if (high - low < 60 || different < 15) { return Failed("preview is blank or repeats the main image"); }
+    return (SelectOutlinerEntity(editor, registry.GetActiveCamera()) && images().size() == 1) ||
+           Failed("hide redundant preview when already looking through this camera");
+}
+
+static bool CheckMapSwitch(MIKU::MikuEditor& editor, const std::string& projectFile)
+{
+    namespace fs = std::filesystem;
+    const auto project = MIKU::ProjectDescriptor::ReadMetadata(fs::u8path(projectFile));
+    if (!project || FindCharacter(editor, portraitMesh, "Animations/Wave.anim") == MIKU::NullSceneEntity)
+    { return Failed("start from MotionStudy.map"); }
+    ImGuiWindow* assets = nullptr;
+    for (auto* window : ImGui::GetCurrentContext()->Windows)
+    {
+        if (window->Active && std::string_view(window->Name).find("##Assets") != std::string_view::npos)
+        { assets = window; break; }
+    }
+    if (!assets) { return Failed("locate Content Browser asset pane"); }
+    const auto path = fs::canonical(project->contentDirectory / "Scenes/Feisi.map").u8string();
+    const auto scope = ImHashStr(path.c_str(), 0, assets->GetID("##Thumbnails"));
+    const auto id = ImHashStr("##Asset", 0, scope);
+    ImGui::FocusWindow(assets);
+    ImGui::SetFocusID(id, assets);
+    if (!editor.Tick(false) || !ImGui::GetCurrentContext()->NavIdIsAlive || ImGui::GetCurrentContext()->NavId != id)
+    { return Failed("locate Feisi.map by its actual asset tile ID"); }
+    auto tile = ImGui::WindowRectRelToAbs(assets, assets->NavRectRel[ImGuiNavLayer_Main]);
+    if (!assets->InnerClipRect.Contains(tile.GetCenter()))
+    {
+        ImGui::ScrollToRect(assets, tile, ImGuiScrollFlags_AlwaysCenterY);
+        if (!editor.Tick(false)) { return Failed("scroll to Feisi.map"); }
+        tile = ImGui::WindowRectRelToAbs(assets, assets->NavRectRel[ImGuiNavLayer_Main]);
+    }
+    if (!ClickAndFrame(editor, assets, tile.GetCenter(), nullptr) ||
+        FindCharacter(editor, portraitMesh, "Animations/Wave.anim") == MIKU::NullSceneEntity)
+    { return Failed("single click changed the map"); }
+
+    // A native timer fires on the UI thread only if the loading loop continues to dispatch messages.
+    struct Observation { HWND owner; int percent; bool regressed; };
+    static thread_local Observation progress{};
+    progress = {static_cast<HWND>(ImGui::GetMainViewport()->PlatformHandleRaw), -1, false};
+    const auto timer = SetTimer(nullptr, 0, 10, [](HWND, UINT, UINT_PTR, DWORD) {
+        HWND overlay = FindWindowExW(progress.owner, nullptr, L"MikuEditor.LoadingOverlay", nullptr);
+        if (!overlay || !IsWindowVisible(overlay)) { return; }
+        wchar_t title[256]{};
+        GetWindowTextW(overlay, title, static_cast<int>(std::size(title)));
+        if (!std::wcsstr(title, L"Feisi.map")) { return; }
+        wchar_t* end = nullptr;
+        const int value = static_cast<int>(std::wcstol(title, &end, 10));
+        if (!end || *end != L'%') { return; }
+        if (value < progress.percent || value > 100) { progress.regressed = true; }
+        progress.percent = value;
+    });
+    if (!timer) { return Failed("monitor the map progress window"); }
+    const bool clicked = ClickAndFrame(editor, assets, tile.GetCenter(), nullptr);
+    KillTimer(nullptr, timer);
+    if (!clicked || !editor.Tick(false)) { return Failed("double-click the Feisi.map tile"); }
+    if (progress.percent <= 0 || progress.regressed ||
+        FindWindowExW(progress.owner, nullptr, L"MikuEditor.LoadingOverlay", nullptr))
+    { return Failed("display measurable map progress while pumping events and close the overlay on completion"); }
+    const auto character = FindCharacter(editor, "Characters/Feisi/Feisi-Skeletal.gltf");
+    if (character == MIKU::NullSceneEntity || FindCharacter(editor, portraitMesh) != MIKU::NullSceneEntity ||
+        !SelectOutlinerEntity(editor, character) || !editor.Tick(true) || SelectionBounds(editor).IsInverted())
+    { return Failed("show the new world in Outliner and render its selected character"); }
+    for (const auto& record : MIKU::Log::GetHistory()->last_raw())
+    {
+        const std::string_view message(record.payload.data(), record.payload.size());
+        if (message.find("Scene load finished") != message.npos && message.find("Feisi.map") != message.npos)
+        {
+            std::printf("MotionStudy -> Feisi via Content Browser, observed %d%% during import, verified Outliner and Output Log.\n",
+                        progress.percent);
+            return true;
+        }
+    }
+    return Failed("publish map load completion to Output Log");
+}
+
+bool CaptureEditorPanel(std::string projectFile, std::string output, std::wstring_view mode)
 {
     // Frame-limited sessions skip the user's layout, recent files and autosave.
-    std::string options[] = {"EditorScenePanelsTests", "--project", std::move(projectFile), "--map", "Scenes/BreathYou.map",
-                             "--frames", "60", "--width", "1280", "--height", "1280", "--capture-ui", output};
-    char* arguments[std::size(options)];
-    for (size_t i = 0; i < std::size(options); ++i) { arguments[i] = options[i].data(); }
+    const bool textures = mode == L"--capture-textures";
+    const bool groups = mode == L"--capture-mesh-groups";
+    const bool camera = mode == L"--capture-camera";
+    const bool mapSwitch = mode == L"--map-switch";
+    const bool staticMesh = mode == L"--capture-static-selection";
+    const bool stage = mode == L"--capture-stage-selection";
+    std::vector<std::string> options = {"EditorScenePanelsTests", "--project", std::move(projectFile), "--map",
+        mapSwitch ? "Scenes/MotionStudy.map" : (groups || textures || camera || stage) ? "Scenes/Cinderella.map" :
+        staticMesh ? "Scenes/Feisi.map" : "Scenes/BreathYou.map",
+        "--frames", "60", "--width", "1280", "--height", "1280", "--capture-ui", output};
+    if (mapSwitch) { options.insert(options.end(), {"--inspect", "Scenes"}); }
+    std::vector<char*> arguments;
+    for (auto& option : options) { arguments.push_back(option.data()); }
     MIKU::MikuEditor editor;
-    if (!editor.Init(static_cast<int>(std::size(arguments)), arguments)) { return Failed("initialize Details capture"); }
+    if (!editor.Init(static_cast<int>(arguments.size()), arguments.data())) { return Failed("initialize panel capture"); }
     const auto advance = [&editor](int frames)
     {
         while (frames-- > 0) { if (!editor.Tick(false)) { return false; } }
         return true;
     };
-    constexpr int actor = 0;
-    if (!advance(4) || !SelectOutlinerActor(editor, actor)) { return false; }
+    if (!advance(4)) { return Failed("prepare editor panels"); }
+    if (mapSwitch) { return CheckMapSwitch(editor, options[2]); }
+    if (stage) { return CaptureStageSelection(editor, std::filesystem::u8path(output)); }
+    if (camera) { return CaptureCameraPreview(editor, std::filesystem::u8path(output)); }
+    if (mode == L"--capture-selection" || staticMesh)
+    { return CaptureMeshSelection(editor, std::filesystem::u8path(output), staticMesh); }
+    const std::string asset = groups ? "Characters/Cinderella/CinderellaEffects-Skeletal.gltf" :
+                              textures ? "Characters/Cinderella/Cinderella-Skeletal.gltf" : portraitMesh;
+    const auto entity = FindCharacter(editor, asset);
+    if (!SelectOutlinerEntity(editor, entity)) { return false; }
     ImGuiWindow* details = ImGui::FindWindowByName("Details");
     if (!details || !details->DockNode) { return Failed("locate Details dock"); }
 
@@ -136,12 +420,23 @@ bool CaptureEditorDetails(std::string projectFile, std::string output, bool prev
     if (!advance(2) || !details->DockTabIsVisible || details->Viewport != ImGui::GetMainViewport())
     { return Failed("show Details on main viewport"); }
 
-    const ImGuiID mesh = ImHashData(&actor, sizeof(actor), details->ID);
+    const ImGuiID mesh = details->GetID(static_cast<int>(entity));
     const ImGuiID meshCategory = ImHashStr("Mesh", 0, ImHashStr("Details categories", 0, mesh));
-    constexpr int bodySection = 0;
-    const ImGuiID model = ImHashStr("Characters/BreathYou/BreathYou-Skeletal.gltf", 0, mesh);
-    const ImGuiID row = ImHashStr("Batch properties", 0, ImHashData(&bodySection, sizeof(bodySection), model));
-    const ImGuiID body = ImHashStr("##MeshBatch", 0, row);
+    int section = 0;
+    if (textures)
+    {
+        const auto* info = editor.GetWorld()->GetAssetManager().FindMeshAsset(asset);
+        if (!info) { return Failed("find Cinderella mesh asset"); }
+        const auto slot = info->FindSlot("Hair");
+        if (!slot) { return Failed("find Hair material slot"); }
+        const auto found = std::find(info->sectionSlots.begin(), info->sectionSlots.end(), *slot);
+        if (found == info->sectionSlots.end()) { return Failed("find section using the Hair material"); }
+        section = static_cast<int>(found - info->sectionSlots.begin());
+    }
+    const ImGuiID model = ImHashStr(asset.c_str(), 0, mesh);
+    const ImGuiID scope = ImHashData(&section, sizeof(section), model);
+    const ImGuiID row = ImHashStr("Section properties", 0, scope);
+    const ImGuiID heading = ImHashStr("##MeshSection", 0, row);
     const auto activate = [&](ImGuiID control)
     {
         ImGui::SetFocusID(control, details);
@@ -150,14 +445,36 @@ bool CaptureEditorDetails(std::string projectFile, std::string output, bool prev
         ImGui::ActivateItemByID(control);
         return advance(2);
     };
-    if (!activate(meshCategory)) { return Failed("select Mesh category"); }
-    if (!activate(body) || !details->StateStorage.GetInt(body)) { return Failed("expand Body batch #0"); }
-    if (previewBatch)
+    if (groups)
     {
-        if (!activate(ImHashStr("##ViewBatch", 0, row)) || !advance(3)) { return Failed("open Body batch #0"); }
+        const auto sections = ImHashStr("Mesh Sections", 0, ImHashStr("Section headings", 0, mesh));
+        const auto capsules = ImHashStr("##OcclusionCapsules", 0, ImHashStr("Occlusion headings", 0, mesh));
+        if (!activate(sections) || details->StateStorage.GetInt(sections) ||
+            !activate(capsules) || !details->StateStorage.GetInt(capsules) ||
+            !activate(capsules) || !activate(sections) || !details->StateStorage.GetInt(sections))
+        { return Failed("toggle independent Mesh Sections and Occlusion capsules groups"); }
+        ImGui::GetCurrentContext()->NavCursorVisible = false;
+        return advance(6) && editor.Tick(true) && std::filesystem::is_regular_file(std::filesystem::u8path(output));
+    }
+    if (!activate(meshCategory)) { return Failed("select Mesh category"); }
+    if (!activate(heading) || !details->StateStorage.GetInt(heading)) { return Failed("expand mesh section"); }
+    if (textures)
+    {
+        // Hair declares texture inputs both locally and in a shared parameter include.
+        if (!activate(ImHashStr("##ShaderParametersGroup", 0, scope))) { return Failed("collapse shader parameters"); }
+        const ImGuiID table = ImHashStr("Textures", 0, scope);
+        const ImGuiID map = ImHashStr("##Value", 0, ImHashStr("BaseColorMap", 0, table));
+        ImGui::SetFocusID(map, details);
+        if (!advance(2) || !ImGui::GetCurrentContext()->NavIdIsAlive || ImGui::GetCurrentContext()->NavId != map)
+        { return Failed("locate Hair BaseColorMap in Textures"); }
+        ImGui::SetScrollFromPosY(details, details->NavRectRel[ImGuiNavLayer_Main].Min.y, .35f);
+    }
+    if (mode == L"--capture-section")
+    {
+        if (!activate(ImHashStr("##ViewSection", 0, row)) || !advance(3)) { return Failed("open Body section #0"); }
         ImGuiWindow* viewer = ImGui::FindWindowByName("Asset Viewer");
         if (!viewer || !viewer->DockTabIsVisible || viewer->Viewport != ImGui::GetMainViewport())
-        { return Failed("show batch in Asset Viewer"); }
+        { return Failed("show section in Asset Viewer"); }
 
         // Rotate model is a mouse-only InvisibleButton. Probe its hit area inside ImGui, then hide the tooltip.
         ImGuiContext* context = ImGui::GetCurrentContext();
@@ -176,12 +493,12 @@ bool CaptureEditorDetails(std::string projectFile, std::string output, bool prev
         point = {-FLT_MAX, -FLT_MAX};
         const bool captured = rendered && advance(2) && editor.Tick(true);
         ImGui::RemoveContextHook(context, hookId);
-        if (!captured) { return Failed("render Body batch #0 in Asset Viewer"); }
+        if (!captured) { return Failed("render Body section #0 in Asset Viewer"); }
     }
     else
     {
         ImGui::GetCurrentContext()->NavCursorVisible = false;
-        if (!advance(6) || !editor.Tick(true)) { return Failed("render Details"); }
+        if (!advance(textures ? 32 : 6) || !editor.Tick(true)) { return Failed("render Details"); }
     }
     if (!std::filesystem::is_regular_file(std::filesystem::u8path(output)))
     { return Failed("write Details capture"); }

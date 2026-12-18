@@ -1,4 +1,5 @@
 // @domain Surface
+// @pass CartoonOutline
 // @vertexModifier ModifySurfaceVertex
 float3 OutlineSettings = float3(10, 0.001, 0.5); // @group("Outline")
 // Generated from DXIL. See the material program manifest for stage and resource bindings.

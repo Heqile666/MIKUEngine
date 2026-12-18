@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "shader": "Shaders/Surfaces/NightStage/Backdrop.hlsl",
+  "baseColorFactor": [
+    1,
+    1,
+    1,
+    0.82
+  ],
+  "alphaMode": "BLEND",
+  "doubleSided": true,
+  "parameters": {
+    "PanelMap": "Environments/FeisiStage/Textures/Backdrop_DistantPanel.dds",
+    "PanelNoise": "Environments/FeisiStage/Textures/Backdrop_PanelNoise.dds",
+    "FogHeight": 0.00405123,
+    "PanelTint": [
+      4,
+      4,
+      4
+    ],
+    "PatternContrast": 1,
+    "Dissolve": 0,
+    "DissolveScale": 7.1,
+    "NoiseFloor": 0.1,
+    "NoiseRotation": [
+      1,
+      0
+    ],
+    "NoiseScale": [
+      0.96,
+      -0.5
+    ],
+    "NoiseOffset": [
+      0.216,
+      0
+    ],
+    "PanelOffset": [
+      0,
+      0
+    ]
+  },
+  "renderState": {
+    "translucencySortPriority": -59,
+    "depthCompare": "greaterOrEqual",
+    "depthWrite": false
+  }
+}

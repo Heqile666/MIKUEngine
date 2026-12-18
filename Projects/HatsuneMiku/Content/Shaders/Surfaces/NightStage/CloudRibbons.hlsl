@@ -22,7 +22,7 @@ float2 DistortionDrift = float2(0.01, 0.01);
 float MipBias = 0; // @range(-3, 1)
 
 #include "../../Common/Surface/MaterialSampling.hlsli"
-#include "HeightFog.hlsli"
+#include "Lighting/HeightFog.hlsli"
 
 // The source passes scattering and transmittance through a perspective
 // interpolator. These materials do not otherwise read COLOR0.

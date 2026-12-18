@@ -1,6 +1,7 @@
 #include "mikupch.h"
 #include "RenderGraph.h"
 #include <algorithm>
+#include <iomanip>
 #include <unordered_map>
 #include "RenderGraphPass.h"
 #include "RenderGraphResources.h"
@@ -44,13 +45,31 @@ namespace MIKU
                << "\t\tcolor = lightgrey;\n"
                << "\t\tlabel = \"Graphics\"\n"
                << "\t\tnode[shape = rect, style = filled, color = white];\n";
+        // Labels may repeat across draws, views and resources. Only the node identifies an edge.
+        std::unordered_map<const RenderGraphNode*, size_t> ids;
+        auto emit = [&](const RenderGraphNode* node, const char* color) {
+            const auto [entry, inserted] = ids.emplace(node, ids.size());
+            if (inserted)
+            {
+                stream << "\t\tn" << entry->second << " [label=" << std::quoted(node->GetName())
+                       << ", color=" << color << "];\n";
+            }
+            return entry->second;
+        };
         for (const RenderGraphPass* pass : passes)
         {
-            if (pass->IsCulled())
+            if (pass->IsCulled()) { continue; }
+            const auto id = emit(pass, "orange");
+            for (const auto* input : pass->GetInputs())
             {
-                continue;
+                const auto source = emit(input, "green");
+                stream << "\t\tn" << source << " -> n" << id << ";\n";
             }
-            pass->Graphviz(stream);
+            for (const auto* output : pass->GetOutputs())
+            {
+                const auto target = emit(output, "green");
+                stream << "\t\tn" << id << " -> n" << target << ";\n";
+            }
         }
         stream << "\t}\n}\n";
         return std::move(stream.str());

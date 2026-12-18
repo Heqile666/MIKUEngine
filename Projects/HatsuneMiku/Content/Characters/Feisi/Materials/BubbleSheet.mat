@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "shader": "Characters/Feisi/Shaders/BubbleSheet.hlsl",
+  "alphaMode": "BLEND",
+  "doubleSided": true,
+  "parameters": {
+    "BubbleAtlas": "Characters/Feisi/Textures/BubbleParticles_BubbleAtlas.dds",
+    "Emission": 15
+  },
+  "renderState": {
+    "translucencySortPriority": 60,
+    "depthCompare": "greaterOrEqual",
+    "depthWrite": false,
+    "blend": {
+      "enabled": true,
+      "color": {
+        "source": "srcAlpha",
+        "destination": "oneMinusSrcAlpha",
+        "operation": "add"
+      },
+      "alpha": {
+        "source": "zero",
+        "destination": "oneMinusSrcAlpha",
+        "operation": "add"
+      }
+    },
+    "afterDepthOfField": true
+  }
+}

@@ -1,10 +1,10 @@
 {
-  "version": 4,
+  "version": 6,
   "persistentLevel": {
     "worldSettings": {
       "activeCamera": 3
     },
-    "actors": [
+    "entities": [
       {
         "name": "莱万汀",
         "visible": true,
@@ -866,10 +866,13 @@
               "outlineNormalThreshold": 0.65,
               "outlineDepthThreshold": 0.008,
               "antiAliasing": true,
-              "postProcessShader": "Shaders/PostProcess/DisplayTransform/DisplayTransform.hlsl",
-              "postProcessParameters": {
-                "DisplayNeighborWeight": 0.125
-              },
+              "postProcessMaterials": [
+                {
+                  "material": "Materials/PostProcess/DisplayTransform.mat",
+                  "enabled": true,
+                  "blendWeight": 1.0
+                }
+              ],
               "bloomKnee": 0.5,
               "bloomScatter": 0.7699999809265137,
               "bloomMipCount": 9,
@@ -907,7 +910,11 @@
           },
           "worldEnvironment": {
             "sceneColor": "R11G11B10F",
-            "clearColor": [0.29, 0.3, 0.29],
+            "clearColor": [
+              0.29,
+              0.3,
+              0.29
+            ],
             "worldToReference": [
               -0.999225231441,
               1.88724113794e-10,
@@ -926,15 +933,10 @@
               -300.271702792,
               1.0
             ],
-            "shadingMask": {
-              "shader": "Shaders/Lighting/CharacterShadows/CharacterShadows.hlsl"
-            },
-            "sceneLighting": {
-              "shader": "Shaders/Lighting/StudioLighting/StudioLighting.hlsl",
-              "downsample": 2,
-              "parameters": {
-                "VisibilityLUT": "Environments/StudioLighting/SourceData/OcclusionVisibility.dds"
-              }
+            "lightingModel": "Studio",
+            "lightingDownsample": 2,
+            "lightingParameters": {
+              "VisibilityLUT": "Environments/StudioLighting/SourceData/OcclusionVisibility.dds"
             }
           }
         }

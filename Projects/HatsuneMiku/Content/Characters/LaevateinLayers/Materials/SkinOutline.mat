@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "shader": "Characters/LaevateinLayers/Shaders/SkinOutline.hlsl",
+  "parameters": {
+    "OutlineAlbedo": "Characters/Laevatein/SourceData/texture_77909.dds",
+    "DiffuseRamp": "Characters/Laevatein/SourceData/texture_86533.dds",
+    "ShadowColorLUT": "Characters/Laevatein/SourceData/texture_62125.dds",
+    "LightingPivot": [
+      -0.1562044620513916,
+      1.003969430923462,
+      0.2828333377838135
+    ]
+  },
+  "renderState": {
+    "depthPrepass": false,
+    "depthCompare": "greater",
+    "depthWrite": true,
+    "blend": {
+      "enabled": false,
+      "writeMask": 15,
+      "color": {
+        "source": "zero",
+        "destination": "zero",
+        "operation": "add"
+      },
+      "alpha": {
+        "source": "zero",
+        "destination": "zero",
+        "operation": "add"
+      }
+    },
+    "stencil": {
+      "reference": 36,
+      "compare": "always",
+      "readMask": 255,
+      "writeMask": 255,
+      "pass": "replace",
+      "fail": "keep",
+      "depthFail": "keep"
+    }
+  }
+}

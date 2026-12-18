@@ -1,6 +1,11 @@
 #include "EditorSceneDocument.h"
+#include "Editor/AssetTools/ContentReferences.h"
+#include "Editor/AssetTools/ProjectContent.h"
+#include "Engine/AssetManagement/AssetKey.h"
 #include "Engine/World/World.h"
+#include "Foundation/IO/TextFile.h"
 #include "Foundation/Log/Log.h"
+#include "Foundation/Text/Unicode.h"
 #include <algorithm>
 #include <cmath>
 
@@ -20,7 +25,7 @@ namespace MIKU
 
     bool EditorSceneDocument::AssignShaderToAllSlots(const fs::path& file, const std::vector<SceneEntity>& targets, bool* changed)
     {
-        return ApplyShader(file, targets, {}, changed);
+        return ApplySurface(false, file, targets, {}, changed);
     }
 
     bool EditorSceneDocument::AssignSlotShader(const fs::path& file, const std::vector<SceneEntity>& targets,
@@ -31,10 +36,64 @@ namespace MIKU
             if (changed) { *changed = false; }
             return Log::Error("Choose a mesh slot to assign a shader", &error);
         }
-        return ApplyShader(file, targets, slot, changed);
+        return ApplySurface(false, file, targets, slot, changed);
     }
 
-    bool EditorSceneDocument::ApplyShader(const fs::path& file, const std::vector<SceneEntity>& targets,
+    bool EditorSceneDocument::SaveShaderSource(const fs::path& file, const std::string& expectedSource,
+                                               const std::string& source, bool& sourceSaved)
+    {
+        error.clear();
+        sourceSaved = false;
+        const fs::path resolved = ResolveContentFile(file);
+        if (resolved.empty()) { return false; }
+        if (!IsValidShaderAssetKey(resolved.lexically_relative(root).generic_u8string()))
+        { return Log::Error("Expected a .hlsl file: " + file.u8string(), &error); }
+        if (!IsValidUTF8(source) || source.find('\0') != std::string::npos)
+        { return Log::Error("Shader source must be UTF-8 text.", &error); }
+
+        std::string current;
+        if (!ContentReferences::ReadOriginalBytes(resolved, current, error)) { return false; }
+        if (current != expectedSource)
+        { return Log::Error("Shader changed on disk. Reload it before saving: " + file.u8string(), &error); }
+        if (current != source && !WriteTextFileAtomically(resolved, source, &error)) { return false; }
+        sourceSaved = true;
+        // Recompile even when only an include changed. Reimport publishes the new program only on success.
+        return Reimport(resolved);
+    }
+
+    bool EditorSceneDocument::SaveSlotMaterialAs(const fs::path& file, SceneEntity entity, const std::string& slot)
+    {
+        const auto& assets = world.GetAssetManager();
+        const auto* mesh = world.GetEntityRegistry().GetMesh(entity);
+        const auto* defaults = mesh ? FindMeshSlot(*mesh, assets.FindMeshAsset(mesh->asset), slot) : nullptr;
+        if (!defaults) { return Log::Error("Choose a live mesh section to save its material", &error); }
+        const auto* edits = mesh->FindSlotOverride(slot);
+        Material value = assets.ResolveMaterial(*defaults, edits);
+        if (edits)
+        {
+            if (!edits->shaderAsset.empty() && edits->shaderAsset != value.shader)
+            {
+                value.shader = edits->shaderAsset;
+                value.parameters.clear();
+            }
+            for (const auto& [name, parameter] : edits->shaderParameters) { value.parameters[name] = parameter; }
+            value.baseColorFactor *= edits->tint;
+        }
+        return ProjectContent(root).CreateMaterial(file, value, error) && AssignSlotMaterial(file, {entity}, slot);
+    }
+
+    bool EditorSceneDocument::AssignSlotMaterial(const fs::path& file, const std::vector<SceneEntity>& targets,
+                                                  const std::string& slot, bool* changed)
+    {
+        if (slot.empty())
+        {
+            if (changed) { *changed = false; }
+            return Log::Error("Choose a mesh slot to assign a material", &error);
+        }
+        return ApplySurface(true, file, targets, slot, changed);
+    }
+
+    bool EditorSceneDocument::ApplySurface(bool material, const fs::path& file, const std::vector<SceneEntity>& targets,
                                          const std::string& slot, bool* changed)
     {
         error.clear();
@@ -69,134 +128,115 @@ namespace MIKU
             const fs::path resolved = ResolveContentFile(file);
             if (resolved.empty()) { return false; }
             key = resolved.lexically_relative(root).generic_u8string();
-            if (!world.GetAssetManager().RegisterShaderAsset(root, key, &error)) { return false; }
+            auto& assets = world.GetAssetManager();
+            if (material ? !assets.RegisterMaterial(root, key, &error) : !assets.RegisterShaderAsset(root, key, &error))
+            { return false; }
         }
         bool edited = false;
         for (const auto& [mesh, destination] : destinations)
         {
-            edited |= mesh->SetSlotShader(destination->name, key);
+            edited |= material ? mesh->SetSlotMaterial(destination->name, key) : mesh->SetSlotShader(destination->name, key);
         }
         if (changed) { *changed = edited; }
         return true;
     }
 
-    bool EditorSceneDocument::SetBaseColorTexture(const std::vector<SceneEntity>& targets, const std::string& slot,
-        std::optional<std::string> texture, bool& changed)
+    bool EditorSceneDocument::AssignPostProcessMaterial(const fs::path& file, const std::vector<SceneEntity>& targets,
+                                                        std::optional<size_t> index, bool& changed)
     {
         error.clear();
         changed = false;
-        if (targets.empty() || slot.empty()) { return Log::Error("Select a mesh slot to edit its texture", &error); }
-        EntityRegistry& registry = world.GetEntityRegistry();
-        for (const SceneEntity entity : targets)
+        if (targets.empty()) { return Log::Error("Select a post process volume", &error); }
+        std::vector<PostProcessSettings*> destinations;
+        for (const auto entity : targets)
         {
-            const MeshComponent* mesh = registry.GetMesh(entity);
-            if (!mesh || !FindMeshSlot(*mesh, world.GetAssetManager().FindMeshAsset(mesh->asset), slot))
-            { return Log::Error("The selected mesh does not use slot " + slot, &error); }
+            auto* volume = world.GetEntityRegistry().TryGet<PostProcessVolumeComponent>(entity);
+            if (!volume || (index && *index >= volume->settings.postProcessMaterials.size()))
+            { return Log::Error("The post process material destination is no longer available", &error); }
+            if (std::find(destinations.begin(), destinations.end(), &volume->settings) == destinations.end())
+            { destinations.push_back(&volume->settings); }
         }
-        if (texture && !texture->empty())
+        const auto resolved = ResolveContentFile(file);
+        if (resolved.empty()) { return false; }
+        const auto key = resolved.lexically_relative(root).generic_u8string();
+        if (!world.GetAssetManager().RegisterMaterial(root, key, &error, false, nullptr, MaterialDomain::PostProcess))
+        { return false; }
+        for (auto* settings : destinations)
         {
-            const fs::path path = ResolveContentFile(fs::u8path(*texture));
-            if (path.empty()) { return false; }
-            *texture = path.lexically_relative(root).generic_u8string();
-            if (!world.GetAssetManager().RegisterModelTexture(root, *texture, &error)) { return false; }
-        }
-        for (const SceneEntity entity : targets)
-        {
-            MeshComponent& mesh = *registry.GetMesh(entity);
-            if (!texture && !mesh.slotOverrides.count(slot)) { continue; }
-            MeshSlotOverrides& overrides = mesh.slotOverrides[slot];
-            if (overrides.baseColorTexture == texture) { continue; }
-            overrides.baseColorTexture = texture;
-            if (overrides.IsDefault()) { mesh.slotOverrides.erase(slot); }
+            auto& entries = settings->postProcessMaterials;
+            if (index)
+            {
+                if (entries[*index].material == key) { continue; }
+                entries[*index].material = key;
+            }
+            else { entries.push_back({key}); }
             changed = true;
         }
         return true;
     }
 
-    namespace
+    bool EditorSceneDocument::SavePostProcessMaterialAs(const fs::path& file, const std::vector<SceneEntity>& targets,
+                                                        size_t index, Material material)
     {
-        struct PassBinding
+        error.clear();
+        auto& assets = world.GetAssetManager();
+        const auto* original = assets.FindMaterial(material.asset);
+        if (targets.empty() || material.domain != MaterialDomain::PostProcess || !original ||
+            original->domain != material.domain || original->shader != material.shader)
+        { return Log::Error("Select a post process material to edit", &error); }
+        for (const auto entity : targets)
         {
-            std::string& shader;
-            ShaderParameterValues& parameters;
-            PostProcessSettings* volume = nullptr;
-        };
-
-        bool GetPassBindings(EntityRegistry& registry, ShaderTarget target, const std::vector<SceneEntity>& entities,
-                             std::vector<PassBinding>& bindings)
-        {
-            switch (target)
-            {
-            case ShaderTarget::SceneLighting:
-            case ShaderTarget::ShadingMask:
-                for (auto entity : entities)
-                {
-                    auto* environment = registry.TryGet<WorldEnvironmentComponent>(entity);
-                    if (!environment) { return false; }
-                    auto& settings = environment->settings;
-                    auto& pass = target == ShaderTarget::SceneLighting ? settings.sceneLighting : settings.shadingMask;
-                    bindings.push_back({pass.shader, pass.parameters});
-                }
-                break;
-            case ShaderTarget::PostProcess:
-                for (auto entity : entities)
-                {
-                    auto* volume = registry.TryGet<PostProcessVolumeComponent>(entity);
-                    if (!volume) { return false; }
-                    auto& settings = volume->settings;
-                    bindings.push_back({settings.postProcessShader, settings.postProcessParameters, &settings});
-                }
-                break;
-            default: return false;
-            }
-            return !bindings.empty();
+            const auto* volume = world.GetEntityRegistry().TryGet<PostProcessVolumeComponent>(entity);
+            if (!volume || index >= volume->settings.postProcessMaterials.size() ||
+                volume->settings.postProcessMaterials[index].material != material.asset)
+            { return Log::Error("The post process material changed before saving", &error); }
         }
+        const auto* layout = assets.GetShaderLayout(material.shader);
+        if (!layout || (layout->RequiresReplacingTonemapper() && material.stage != PostProcessStage::ReplacingTonemapper))
+        { return Log::Error("This shader requires the Replace tone mapper stage", &error); }
+        NewlyRegisteredAssets added;
+        bool changed = false;
+        if (!assets.PrepareShaderResources(root, material.parameters, added.resources, &error, nullptr) ||
+            !assets.ValidateShaderValues(material.shader, material.parameters, &error) ||
+            !ProjectContent(root).CreateMaterial(file, material, error) ||
+            !AssignPostProcessMaterial(file, targets, index, changed))
+        { DiscardNewAssets(added); return false; }
+        return true;
     }
 
-    bool EditorSceneDocument::AssignPassShader(ShaderTarget target, const fs::path& file,
-                                               const std::vector<SceneEntity>& targets, bool& changed)
+    bool EditorSceneDocument::SetLightingModel(LightingModel model, const std::vector<SceneEntity>& targets, bool& changed)
     {
         error.clear();
         changed = false;
         auto& registry = world.GetEntityRegistry();
-        std::vector<PassBinding> bindings;
-        if (!GetPassBindings(registry, target, targets, bindings)) { return Log::Error("Invalid shader destination", &error); }
-        std::string key;
+        if (targets.empty()) { return Log::Error("Select a world environment", &error); }
+        std::vector<WorldEnvironmentSettings*> destinations;
+        for (const auto entity : targets)
+        {
+            auto* environment = registry.TryGet<WorldEnvironmentComponent>(entity);
+            if (!environment) { return Log::Error("The world environment is no longer available", &error); }
+            if (environment->settings.lightingModel != model) { destinations.push_back(&environment->settings); }
+        }
+        if (destinations.empty()) { return true; }
         NewlyRegisteredAssets added;
-        if (!file.empty())
+        auto candidate = *destinations.front();
+        candidate.SetLightingModel(model);
+        auto& assets = world.GetAssetManager();
+        if (!assets.PrepareEnvironment(root, candidate, added.resources, &error, nullptr))
+        { DiscardNewAssets(added); return false; }
+        const auto* layout = assets.GetLightParameterLayout(candidate.GetLightingShader());
+        for (const auto entity : registry.GetEntities())
         {
-            const auto resolved = ResolveContentFile(file);
-            if (resolved.empty()) { return false; }
-            key = resolved.lexically_relative(root).generic_u8string();
-            if (!RegisterShader(target, key, added.shaders)) { DiscardNewAssets(added); return false; }
-        }
-        if (target == ShaderTarget::SceneLighting)
-        {
-            const auto* layout = world.GetAssetManager().GetLightParameterLayout(key);
-            for (auto entity : registry.GetEntities())
+            const auto valid = [&](const auto* light) { return !light || ValidateLightParameters(layout, light->parameters); };
+            if (!valid(registry.TryGet<DirectionalLightComponent>(entity)) || !valid(registry.TryGet<PointLightComponent>(entity)) ||
+                !valid(registry.TryGet<SpotLightComponent>(entity)))
             {
-                auto valid = [&](const auto* light) { return !light || ValidateLightParameters(layout, light->parameters); };
-                if (!valid(registry.TryGet<DirectionalLightComponent>(entity)) || !valid(registry.TryGet<PointLightComponent>(entity)) ||
-                    !valid(registry.TryGet<SpotLightComponent>(entity)))
-                {
-                    DiscardNewAssets(added);
-                    return Log::Error("The selected lighting shader is incompatible with the current light parameters", &error);
-                }
+                DiscardNewAssets(added);
+                return Log::Error("The lighting model is incompatible with the current light parameters", &error);
             }
         }
-        for (auto& binding : bindings)
-        {
-            if (binding.volume)
-            {
-                const auto bit = PostProcessSettings::FieldBit(&PostProcessSettings::postProcessShader);
-                if (!(binding.volume->OverrideMask() & bit)) { changed = true; }
-                binding.volume->explicitOverrides |= bit;
-            }
-            if (binding.shader == key) { continue; }
-            binding.shader = key;
-            binding.parameters.clear();
-            changed = true;
-        }
+        for (auto* settings : destinations) { settings->SetLightingModel(model); }
+        changed = true;
         return true;
     }
 
@@ -205,17 +245,25 @@ namespace MIKU
     {
         error.clear();
         changed = false;
-        const ShaderParameterLayout* layout = world.GetAssetManager().GetShaderLayout(shader);
+        // Only surface slots resolve an empty shader key to the built-in Lit layout.
+        const auto* layout = shader.empty() && target != ShaderTarget::Surface ? nullptr : world.GetAssetManager().GetShaderLayout(shader);
         const ShaderParameter* parameter = layout ? layout->Find(name) : nullptr;
         if (!parameter || (target == ShaderTarget::Surface && targets.empty())) { return Log::Error("Shader parameter is unavailable: " + name, &error); }
         EntityRegistry& registry = world.GetEntityRegistry();
-        std::vector<PassBinding> bindings;
+        std::vector<ShaderParameterValues*> bindings;
         if (target != ShaderTarget::Surface)
         {
-            if (!GetPassBindings(registry, target, targets, bindings)) { return Log::Error("Invalid shader destination", &error); }
-            for (const auto& binding : bindings)
+            if (targets.empty() || (target != ShaderTarget::SceneLighting && target != ShaderTarget::ShadingMask))
+            { return Log::Error("Invalid environment parameter destination", &error); }
+            const bool lighting = target == ShaderTarget::SceneLighting;
+            for (const auto entity : targets)
             {
-                if (binding.shader != shader) { return Log::Error("The selected pass shader changed before the edit", &error); }
+                auto* environment = registry.TryGet<WorldEnvironmentComponent>(entity);
+                if (!environment) { return Log::Error("Select a world environment", &error); }
+                auto& settings = environment->settings;
+                if ((lighting ? settings.GetLightingShader() : settings.GetShadowShader()) != shader)
+                { return Log::Error("The lighting model changed before the edit", &error); }
+                bindings.push_back(lighting ? &settings.lightingParameters : &settings.shadowParameters);
             }
         }
         else for (const SceneEntity entity : targets)
@@ -224,7 +272,8 @@ namespace MIKU
             if (!mesh) { return Log::Error("Select live meshes to edit a shader parameter", &error); }
             const auto* defaults = FindMeshSlot(*mesh, world.GetAssetManager().FindMeshAsset(mesh->asset), slot);
             if (!defaults) { return Log::Error("Select a valid mesh slot to edit shader parameters", &error); }
-            const auto& effective = ResolveSurfaceShader(*defaults, mesh->FindSlotOverride(slot));
+            const auto* edits = mesh->FindSlotOverride(slot);
+            const auto& effective = ResolveSurfaceShader(world.GetAssetManager().ResolveMaterial(*defaults, edits), edits);
             if (effective != shader) { return Log::Error("The selected shader changed before the parameter edit", &error); }
         }
         if (value)
@@ -232,6 +281,8 @@ namespace MIKU
             if (value->type != parameter->defaultValue.type) { return Log::Error("Parameter type changed: " + name, &error); }
             if (IsShaderResourceParameter(value->type))
             {
+                if (value->embeddedImage)
+                { return Log::Error("Reset the slot to inherit embedded textures, or choose a project texture", &error); }
                 if (value->resourceKey != DefaultShaderResource(value->type))
                 {
                     const fs::path path = ResolveContentFile(fs::u8path(value->resourceKey));
@@ -263,7 +314,7 @@ namespace MIKU
         };
         if (target != ShaderTarget::Surface)
         {
-            for (auto& binding : bindings) { changed |= update(binding.parameters); }
+            for (auto* binding : bindings) { changed |= update(*binding); }
             return true;
         }
         for (const SceneEntity entity : targets)

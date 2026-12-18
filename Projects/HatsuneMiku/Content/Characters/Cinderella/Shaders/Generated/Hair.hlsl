@@ -1,4 +1,5 @@
 // @domain Surface
+// @gbuffer Layer
 // @vertexModifier ModifySurfaceVertex
 float2 CastBias = float2(0, 0); // @group("Directional shadow") @label("Constant and slope bias")
 #include "../../../../Shaders/Surfaces/Portrait/PortraitCasterBias.hlsli"
@@ -33,12 +34,16 @@ void ShadowDepthPSMain(VertexOutput Input)
 {
 }
 
+GBufferOutput GBufferPSMain(VertexOutput Input)
+{
+    // Both color and GBuffer use the full tip fade, independent of shadow coverage.
+    clip(GetHairCoverage(Input, 1));
+    return EncodeHairSurface(Input);
+}
+
 float4 PSMain(VertexOutput Input, bool FrontFace : SV_IsFrontFace) : SV_Target0
 {
-    if (scenePass.surfaceLayerPass == SurfaceLayerBase)
-    {
-        return SurfaceOutput(ApplySurfaceFog(Input, EvaluateHairSpots(Input, FrontFace)), 1);
-    }
+    clip(GetHairCoverage(Input, 1));
     FPortraitInputs P = GetLitHairInputs(Input, FrontFace);
     P.Animation.z += PhaseSeconds;
     float4 Result = 0;
@@ -937,16 +942,12 @@ float4 PSMain(VertexOutput Input, bool FrontFace : SV_IsFrontFace) : SV_Target0
     float _2181 = min(max((min(max(dot(float3((_2129 * 0.100000001f) + _842, (_2130 * 0.100000001f) + _846, (_2131 * 0.100000001f) + _850), float3(_151, _150, _152)), 0.0f), 1.0f) + (-0.400000006f)) * (-4.16666651f), 0.0f), 1.0f);
     float _2185 = (_2181 * _2181) * (3.0f - (_2181 * 2.0f));
     float4 _2263 = StreakGradient.SampleBias(anisotropicWrap, float2(P.UVPair.xy), MaterialMipBias());
-    if ((((((_1015 + (-1.49900007f)) * _529) + 1.0f) * ((_529 > 0.99000001f) ? 0.0f : 1.0f)) + (-0.333299994f)) < 0.0f)
-    {
-        discard;
-    }
     float _2289 = (_675 * 0.100000024f) + 0.899999976f;
     Result.x = min(max(((((_532 * (3.5f - (_424 * 2.0f))) + ((_397 * _242) * _412)) + (((((_1072 * ((_745 - _636) + ((_749 - _745) * 0.200000003f))) + _636) * _1172) * _1153) * (((min(max(abs(_1165 + (-3.0f)) + (-1.0f), 0.0f), 1.0f) + (-1.0f)) * _1084) + 1.0f))) + ((_225 * 8.0f) * _2263.x)) + (((((_2155 * (-0.300000012f)) * _2185) + _2155) * _680) * _2289), 0.0f), 32256.0f);
     Result.y = min(max(((((_532 * ((_425 + 1.23076892f) + (((0.0281457901f - _425) - (_514 * 1.19419813f)) * 0.5f))) + (((_242 * 0.356400013f) * _397) * _412)) + ((((_1172 * 0.533334017f) * ((_1072 * ((_747 - _637) + ((_749 - _747) * 0.200000003f))) + _637)) * _1153) * (((min(max(2.0f - abs(_1165 + (-2.0f)), 0.0f), 1.0f) + (-1.0f)) * _1084) + 1.0f))) + ((_225 * 1.53999996f) * _2263.y)) + (((((_2159 * (-0.300000012f)) * _2185) + _2159) * _680) * _2289), 0.0f), 32256.0f);
     Result.z = min(max(((((((_1172 * 0.199999988f) * ((_1072 * ((_748 - _638) + ((_749 - _748) * 0.200000003f))) + _638)) * _1153) * (((min(max(2.0f - abs(_1165 + (-4.0f)), 0.0f), 1.0f) + (-1.0f)) * _1084) + 1.0f)) + (((_531 * 0.5f) * (0.799999952f - (_514 * 0.799999952f))) * _529)) + ((_225 * 0.400000095f) * _2263.z)) + (((((_2163 * (-0.300000012f)) * _2185) + _2163) * _680) * _2289), 0.0f), 32256.0f);
     Result.w = 0.0f;
-    if (scenePass.surfaceLayerPass != SurfaceLayerColor) { Result.rgb += EvaluateHairSpots(Input, FrontFace); }
+    if (scenePass.cartoonPass != CartoonBasePass) { Result.rgb += EvaluateHairSpots(Input); }
     return SurfaceOutput(ApplySurfaceFog(Input, Result.rgb), Result.a);
 }
 

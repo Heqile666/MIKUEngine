@@ -100,7 +100,7 @@ RenderBackendBufferDescription
 
 | 视图 | 使用者与用途 | 本项目的例子 |
 | --- | --- | --- |
-| SRV | Shader 只读访问 | 顶点 StructuredBuffer、BaseColor 纹理 |
+| SRV | Shader 只读访问 | 顶点 StructuredBuffer、BaseColorMap 纹理 |
 | UAV | Shader 读写访问 | 计算结果或可写纹理，主场景路线暂未使用 |
 | CBV | Shader 读取常量 Buffer | 后端提供创建能力，当前 Draw 小参数走 root constants |
 | RTV | 输出合并阶段写颜色 | BasePass 写 SceneColor |
@@ -170,18 +170,19 @@ flowchart TB
     DH -->|"解释并访问"| O
 ```
 
-对网格材质，`MeshViewData` 把贴图导入图中，在 `DrawData::baseColorIndex` 的偏移处登记资源。图执行时，[ResolveParameterBuffers](../Source/MikuEngine/Source/Rendering/RenderGraph/RenderGraph.cpp#L192) 将其解析为真实 SRV 下标并写入上传记录。`MeshDrawCommand` 调用 `ShaderArguments::Resolve()`，把 `ShaderRoot` 复制到 `RenderBackendPushConstantValues`。
+对网格材质，[AppendShaderParameters](../Source/MikuEngine/Source/Rendering/Renderer/Resources/ShaderArguments.cpp) 把当前入口使用的贴图导入图中，在材质参数块中按声明偏移登记资源。图执行时，[ResolveParameterBuffers](../Source/MikuEngine/Source/Rendering/RenderGraph/RenderGraph.cpp#L192) 将其解析为真实 SRV 下标并写入上传记录。`MeshDrawCommand` 调用 `ShaderArguments::Resolve()`，把 `ShaderRoot` 复制到 `RenderBackendPushConstantValues`。
 
-[ShaderRoot](../Source/MikuEngine/Shaders/Shared/ShaderRoot.h#L14) 由 C++ 与 HLSL 共用，网格绘制使用前八个 DWORD。
+[ShaderRoot](../Source/MikuEngine/Shaders/Shared/ShaderRoot.h#L14) 由 C++ 与 HLSL 共用，网格绘制使用前九个 DWORD。
 
 | DWORD | 字段 | 用途 |
 | --- | --- | --- |
 | 0、1 | `viewBuffer`、`viewIndex` | 当前视图参数与记录下标 |
 | 2、3 | `passBuffer`、`passIndex` | 当前 Pass 数据与记录下标 |
 | 4、5 | `drawBuffer`、`drawIndex` | `DrawData` 缓冲和记录下标 |
-| 6、7 | `materialBuffer`、`materialOffset` | 材质参数缓冲与字节偏移 |
+| 6、7 | `materialBuffer`、`materialOffset` | 材质参数缓冲与像素入口使用的字节偏移 |
+| 8 | `vertexMaterialOffset` | 顶点修改程序使用的材质参数块起始字节偏移 |
 
-HLSL 根据 `bindings.drawBuffer` 和 `bindings.drawIndex` 取得绘制记录，再用 `ResourceDescriptorHeap[draw.baseColorIndex]` 选择颜色纹理。变换矩阵也放在独立缓冲中，绘制记录保存其描述符下标和变换下标。见 [共享常量定义](../Source/MikuEngine/Shaders/Shared/SceneDrawData.h#L45)、[填写绘制记录](../Source/MikuEngine/Source/Rendering/Renderer/Mesh/MeshViewData.cpp#L103) 和 [读取材质纹理](../Source/MikuEngine/Shaders/MeshSurface.hlsli#L48)。
+HLSL 根据 `bindings.drawBuffer` 和 `bindings.drawIndex` 取得绘制记录，通过 `LoadSurfaceWord` 从材质参数块中读取纹理的 SRV 下标，再用 `ResourceDescriptorHeap` 选择纹理。变换矩阵也放在独立缓冲中，绘制记录保存其描述符下标和变换下标。见 [共享常量定义](../Source/MikuEngine/Shaders/Shared/SceneDrawData.h#L45)、[填写绘制记录](../Source/MikuEngine/Source/Rendering/Renderer/Mesh/MeshViewData.cpp#L103) 和 [读取材质纹理](../Source/MikuEngine/Shaders/MeshSurface.hlsli)。
 
 后端统一 Root Signature 的 root parameter 0 映射到 `b999`，容量为 32 DWORD，即 128 字节；每次 Draw 当前都设置完整的 128 字节。`b999` 是 Shader 绑定位置，不表示创建了 999 个常量 Buffer。
 
@@ -341,7 +342,7 @@ Blackboard 只保存 CPU 数据。即使从 Blackboard 取得纹理句柄，Pass
 
 **Renderer 声明用途，Graph 决定转换，后端翻译成 API。**
 
-例如非 HDR 视图中，BasePass 将颜色纹理用作 RenderTarget。当后续 [SceneResolve](../Source/MikuEngine/Source/Rendering/Renderer/Passes/SceneResolvePass.cpp#L12) 采样颜色时，Graph 比较当前状态和所需状态，按需录制 `RenderTarget → ShaderResource` 屏障。`SceneResolve` 是一次全屏绘制，最终写入导入的显示纹理。
+例如，`ForwardOpaque` 将场景色用作 RenderTarget。[ResolveSceneColor](../Source/MikuEngine/Source/Rendering/Renderer/Passes/SceneResolvePass.cpp#L7) 直接采样该颜色时，Graph 比较当前状态和所需状态，按需录制 `RenderTarget → ShaderResource` 屏障。最终的全屏绘制写入导入的显示纹理。
 
 后端再把这对状态转换为 `SyncBefore/After`、`AccessBefore/After`、`LayoutBefore/After`，最终调用 `ID3D12GraphicsCommandList7::Barrier()`。纹理有 layout 转换，Buffer barrier 没有纹理 layout。
 
@@ -391,7 +392,7 @@ flowchart TB
 | 当前资源 | 实际管理方式 | 使用者如何释放 |
 | --- | --- | --- |
 | SceneVertices | `ResourceUpload` 在图中创建并导出顶点缓冲 | `ResourceUpload` 析构时归还池 |
-| BaseColor | `RenderResources` 缓存纹理版本，通过 `ResourceUpload` 创建后端纹理 | `ResourceUpload` 析构时调用 `RetireTexture()`，池在安全的帧槽回收 |
+| BaseColorMap | `RenderResources` 缓存纹理版本，通过 `ResourceUpload` 创建后端纹理 | `ResourceUpload` 析构时调用 `RetireTexture()`，池在安全的帧槽回收 |
 | SceneColor / SceneDepthStencil | 每个视图的图借用池资源 | 图清理时归还，后续 Direct 队列上的图可复用 |
 | EditorDisplay | `RenderTarget` 向池借用 RGBA8 纹理并管理视图历史 | 调整尺寸或退出时通过 `Reset()` 归还 |
 | SwapChain back buffer | DXGI 提供，后端包装成 Texture handle | 跟随交换链 resize / 销毁处理 |
@@ -406,7 +407,7 @@ flowchart TB
 
 | 模块 | 当前职责 |
 | --- | --- |
-| `Engine/World` | 管理 Level、Actor 和注册表，校验关卡资产引用。`World.cpp` 同步场景并构建视图，`WorldPostProcess.cpp` 按相机位置混合后处理设置 |
+| `Engine/World` | 管理 Level、实体和注册表，校验关卡资产引用。`World.cpp` 同步场景并构建视图，`WorldPostProcess.cpp` 按相机位置混合后处理设置 |
 | `Engine/SceneManagement.cpp` | 收集组件和资产变化，构建网格批次与灯光代理，生成 `SceneUpdateBatch` |
 | `Engine/AssetManagement` | 每个世界的 `AssetManager` 分别注册网格、纹理和 Shader，记录资产变更 |
 | `Engine/Animation` | 绑定和采样动画，计算实例姿势、变形顶点与包围盒 |
@@ -435,12 +436,18 @@ flowchart TB
 
 ```mermaid
 flowchart TB
-    V["持久顶点与表面数据"] --> B["BasePass<br/>按绘制列表提交"]
-    T["阴影、深度和屏幕空间效果（按需）"] --> B
-    B --> C["场景颜色与深度模板"]
-    C --> A["编辑器图元与半透明（按需）"]
-    A --> H["HDR 后处理（按需）"]
-    H --> O["SceneResolve<br/>全屏绘制"]
+    V["顶点与材质"] --> P0["PrePass"]
+    P0 --> B["BasePass → GBuffer"]
+    P0 --> S["SkyPass"]
+    B --> L["屏幕光照、阴影与延迟光照"]
+    S --> L
+    L --> C["角色描边、主体与合成"]
+    C --> R["DeferredReflectionsAndSkyLighting"]
+    R --> F["ForwardOpaque"]
+    V -->|"纯前向视图"| F
+    F --> A["编辑器图元、水面、雾与透明物体"]
+    A --> H["景深、前景合成与后处理"]
+    H --> O["ResolveSceneColor 或 SelectionOutline"]
     O --> D["EditorDisplay"]
     D -->|"开启 UI，采样已有 SRV"| U["ImGui 场景视口和面板"]
     D -->|"关闭 UI"| E["CopyDisplayToSwapChain"]
@@ -450,7 +457,7 @@ flowchart TB
 
 ```
 
-`SceneRenderer::Render()` 为每个视图组织多个阶段，实际 Pass 数取决于视图、场景设置和图编译结果。[BasePass](../Source/MikuEngine/Source/Rendering/Renderer/Passes/BasePass.cpp#L12) 声明颜色与深度附件，提交不透明网格和天空。HDR 路径由 [后处理链](../Source/MikuEngine/Source/Rendering/Renderer/Passes/PostProcess/PostProcessing.cpp#L12) 依次处理景深、描边、时域抗锯齿和 Bloom，再选择自定义后处理或色调映射，最后执行按需启用的 FXAA。
+`SceneRenderer::Render()` 按视图和可见材质构图。[BasePass](../Source/MikuEngine/Source/Rendering/Renderer/Passes/BasePass.cpp#L12) 输出五张 GBuffer，`SkyPass` 单独写场景色。纯前向视图省略 GBuffer 和延迟光照。[后处理链](../Source/MikuEngine/Source/Rendering/Renderer/Passes/PostProcess/PostProcessing.cpp#L212) 组织屏幕描边、时域抗锯齿、泛光、色调映射和可选的 FXAA。各事件的条件与顺序见[混合渲染管线](Architecture.md#混合渲染管线)。
 
 ### 13.2 CPU 的实际执行顺序
 
@@ -470,8 +477,8 @@ flowchart TB
 | --- | --- | --- | --- | --- |
 | SceneColor | 新建时使用描述中的初态，池复用时沿用保存状态 | RenderTarget → ShaderResource | ShaderResource | 归还资源池 |
 | SceneDepthStencil | 由视图配置决定深度格式 | 深度预处理、BasePass、后续深度读取 | ShaderResource | 归还资源池 |
-| BaseColor | ShaderResource | ShaderResource | ShaderResource | 当前材质资源版本继续持有 |
-| EditorDisplay | ShaderResource | SceneResolve 绑定为 RenderTarget | ShaderResource | UI 采样，或图外复制时 CopySrc → ShaderResource |
+| BaseColorMap | ShaderResource | ShaderResource | ShaderResource | 当前材质资源版本继续持有 |
+| EditorDisplay | ShaderResource | ResolveSceneColor 或 SelectionOutline 绑定为 RenderTarget | ShaderResource | UI 采样，或图外复制时 CopySrc → ShaderResource |
 | Back buffer | 图外取得 | 无 | 无 | UI 合成时 Present → RenderTarget → Present，显示复制时 Present → CopyDst → Present |
 
 视图可根据材质深度和模板需求创建单独的 `SceneDepth`。屏幕空间效果和后处理按需读取深度，具体资源见 `SceneTextures::Initialize()`。
@@ -571,12 +578,12 @@ nativeList->EndRenderPass();
 
 ## 15. 给场景添加一个屏幕空间效果
 
-以读取场景颜色并写入新颜色纹理的效果为例，可沿现有 [ScreenPass](../Source/MikuEngine/Source/Rendering/Renderer/Passes/ScreenPass.cpp) 和后处理流程组织代码。
+项目内的全屏调色等效果可使用[后处理材质](ShaderBindingDesign.md#后处理材质的执行顺序)。要新增需要独立渲染资源的引擎效果，可沿现有 [ScreenPass](../Source/MikuEngine/Source/Rendering/Renderer/Passes/ScreenPass.cpp) 和后处理流程组织代码。
 
 1. 在 `Shaders/PostProcess/` 编写 HLSL，并在 `Rendering/Shader/BuiltinShaders.inc` 登记所用入口。
 2. 在 `Renderer/Passes/PostProcess/` 创建输出纹理，用 `AddScreenPass()` 声明输入与目标。
 3. 在 `PostProcessing.cpp` 中把上一个效果的输出传给该 Pass，再把新纹理传到下一阶段。效果关闭时继续使用此前的输入。
-4. 由 `SceneResolve` 将最终颜色绘制到视图的显示目标。图编译器依据这些资源关系保留实际参与输出的 Pass。
+4. 由 `ResolveSceneColor` 将最终颜色绘制到视图的显示目标。图编译器依据这些资源关系保留实际参与输出的 Pass。
 
 判断自己是否理解，可以用下面六个问题检查数据流：
 

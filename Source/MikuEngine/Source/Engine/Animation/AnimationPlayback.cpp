@@ -105,6 +105,7 @@ namespace MIKU
         for (SceneEntity entity : GetEntityRegistry().GetEntities())
         {
             if (!GetEntityRegistry().IsLevelVisible(GetEntityRegistry().GetLevelId(entity))) { continue; }
+            if (GetPoseSource(entity) != entity) { continue; }
             AnimationPlayer* player = ResolvePlayer(entity);
             if (!player || !player->playing) { continue; }
             const float duration = player->clip->Duration();

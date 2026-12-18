@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "shader": "Characters/LaevateinLayers/Shaders/EyeShadow.hlsl",
+  "alphaMode": "BLEND",
+  "parameters": {
+    "Mask": "Characters/LaevateinLayers/SourceData/texture_86545.dds",
+    "ShadowTint": [
+      0.10048151761293411,
+      0.08907400816679001,
+      0.08366885036230087
+    ]
+  },
+  "renderState": {
+    "depthPrepass": false,
+    "depthCompare": "greaterOrEqual",
+    "depthWrite": false,
+    "blend": {
+      "enabled": true,
+      "writeMask": 15,
+      "color": {
+        "source": "zero",
+        "destination": "srcColor",
+        "operation": "add"
+      },
+      "alpha": {
+        "source": "one",
+        "destination": "one",
+        "operation": "add"
+      }
+    },
+    "translucencySortPriority": -2,
+    "stencil": {
+      "reference": 4,
+      "compare": "equal",
+      "readMask": 20,
+      "writeMask": 255,
+      "pass": "keep",
+      "fail": "keep",
+      "depthFail": "keep"
+    }
+  }
+}

@@ -36,14 +36,21 @@ namespace MIKU
 
     void SceneRenderer::RenderScreenSpaceLighting(RenderGraph& graph)
     {
-        if (!textures.lighting) { return; }
         const Scene& scene = *view.GetScene();
         ScenePassInputs inputs{};
         inputs.depth = textures.depth;
         inputs.normals = textures.normals;
-        inputs.shadowDepth = shadows.depth;
+        const auto& mask = scene.GetEnvironment().shadingMask;
+        if (textures.shadingMask && mask.shader->ambientOcclusion)
+        {
+            auto occlusion = inputs;
+            if (mask.shader->layout.readsSurfaceMask) { occlusion.surfaceMask = textures.surfaceMask; }
+            if (!AddScreenPass(graph, "AmbientOcclusion", mask, occlusion, textures.shadingMask, ScreenPassEntry::AmbientOcclusion))
+            { valid = false; return; }
+        }
+        if (!textures.lighting) { return; }
         BindOcclusionCapsules(graph, scene, inputs);
-        if (!AddScreenPass(graph, "LightAccumulation", scene.GetEnvironment().lighting, inputs, textures.lighting))
+        if (!AddScreenPass(graph, "ScreenSpaceLighting", scene.GetEnvironment().lighting, inputs, textures.lighting))
         { valid = false; }
     }
 }

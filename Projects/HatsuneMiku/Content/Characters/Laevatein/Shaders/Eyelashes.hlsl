@@ -1,13 +1,13 @@
 // @domain Surface
 Texture2D ShadowColorLUT; // @group("Textures")
 Texture2D DiffuseRamp;
-Texture2D BaseColorMap; // @default(baseColor)
+Texture2D BaseColorMap;
 float3 LashTint = float3(1, 1, 1); // @group("Eyelashes") @color @label("Lash tint")
 
 #include "../../../Shaders/Common/Character/CharacterParameters.hlsli" // @parameters
 #include "../../../Shaders/Common/Character/HeadParameters.hlsli" // @parameters
 
-#include "../../../Shaders/Common/Studio/StudioScene.hlsli"
+#include "Lighting/Studio/StudioScene.hlsli"
 
 #include "EyeShading.hlsli"
 

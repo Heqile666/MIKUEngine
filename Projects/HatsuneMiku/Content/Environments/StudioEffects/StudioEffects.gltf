@@ -209,26 +209,7 @@
         "roughnessFactor": 1.0
       },
       "extras": {
-        "mikuShader": "Shaders/StudioFog.hlsl",
-        "mikuSurface": {
-          "parameters": {
-            "FogMap": "SourceData/texture_71527.dds"
-          }
-        },
-        "mikuRenderState": {
-          "depthPrepass": false,
-          "depthCompare": "greaterOrEqual",
-          "depthWrite": true,
-          "stencil": {
-            "reference": 0,
-            "compare": "always",
-            "readMask": 255,
-            "writeMask": 255,
-            "pass": "keep",
-            "fail": "keep",
-            "depthFail": "keep"
-          }
-        }
+        "mikuMaterial": "Materials/StudioFog.mat"
       }
     },
     {
@@ -240,27 +221,7 @@
         "roughnessFactor": 1.0
       },
       "extras": {
-        "mikuShader": "Shaders/StudioGrid.hlsl",
-        "mikuSurface": {
-          "parameters": {
-            "GridMap": "SourceData/texture_71547.dds"
-          }
-        },
-        "mikuRenderState": {
-          "depthPrepass": false,
-          "depthCompare": "greaterOrEqual",
-          "depthWrite": false,
-          "translucencySortPriority": -1,
-          "stencil": {
-            "reference": 0,
-            "compare": "always",
-            "readMask": 255,
-            "writeMask": 255,
-            "pass": "keep",
-            "fail": "keep",
-            "depthFail": "keep"
-          }
-        }
+        "mikuMaterial": "Materials/StudioGrid.mat"
       }
     }
   ],

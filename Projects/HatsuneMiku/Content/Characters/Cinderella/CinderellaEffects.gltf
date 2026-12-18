@@ -287,71 +287,7 @@
       "doubleSided": false,
       "alphaMode": "BLEND",
       "extras": {
-        "mikuShader": "../../Shaders/Surfaces/Portrait/EyeSparkle.hlsl",
-        "mikuSurface": {
-          "parameters": {
-            "BaseColorMap": "Textures/Eyes_OverlayAtlas.dds",
-            "DitherNoise": "Textures/Shared_DitherNoise.dds",
-            "HeadUpLocal": [
-              0.208550557,
-              0.964488447,
-              0.162076101
-            ],
-            "HeadForwardLocal": [
-              0.0138742169,
-              -0.168620959,
-              0.985583305
-            ],
-            "HeadSideLocal": [
-              -0.977913141,
-              0.203295276,
-              0.0485475175
-            ],
-            "FaceLightRotation": [
-              -0.00659228256,
-              -0.233045459,
-              0.224215358,
-              0.946241915
-            ],
-            "SkyTint": [
-              1.0,
-              1.0,
-              1.0,
-              0
-            ],
-            "HighlightTint": [
-              1.0,
-              1.0,
-              1.0,
-              1.0
-            ],
-            "LayerBlend": [
-              0,
-              1,
-              0,
-              0
-            ],
-            "FogHeight": -0.008588595
-          }
-        },
-        "mikuRenderState": {
-          "translucencySortPriority": -96,
-          "depthCompare": "greaterOrEqual",
-          "depthWrite": false,
-          "blend": {
-            "enabled": true,
-            "color": {
-              "source": "one",
-              "destination": "one",
-              "operation": "add"
-            },
-            "alpha": {
-              "source": "zero",
-              "destination": "one",
-              "operation": "add"
-            }
-          }
-        }
+        "mikuMaterial": "Materials/EyeHighlights.mat"
       }
     },
     {
@@ -372,36 +308,7 @@
       "doubleSided": false,
       "alphaMode": "BLEND",
       "extras": {
-        "mikuShader": "../../Shaders/Surfaces/Portrait/EyeMultiply.hlsl",
-        "mikuSurface": {
-          "parameters": {
-            "BaseColorMap": "Textures/Eyes_OverlayAtlas.dds",
-            "Tint": [
-              1.0,
-              1.0,
-              1.0
-            ],
-            "FogHeight": -0.008588595
-          }
-        },
-        "mikuRenderState": {
-          "translucencySortPriority": -95,
-          "depthCompare": "greaterOrEqual",
-          "depthWrite": false,
-          "blend": {
-            "enabled": true,
-            "color": {
-              "source": "dstColor",
-              "destination": "zero",
-              "operation": "add"
-            },
-            "alpha": {
-              "source": "zero",
-              "destination": "one",
-              "operation": "add"
-            }
-          }
-        }
+        "mikuMaterial": "Materials/EyeShadow.mat"
       }
     },
     {
@@ -422,67 +329,7 @@
       "doubleSided": false,
       "alphaMode": "BLEND",
       "extras": {
-        "mikuShader": "../../Shaders/Surfaces/Portrait/EyeReflection.hlsl",
-        "mikuSurface": {
-          "parameters": {
-            "BaseColorMap": "Textures/Iris_BaseColor.dds",
-            "HighlightMap": "Textures/Iris_Highlight.dds",
-            "DirectionMask": "Textures/Face_ShadingMasks.dds",
-            "RadialMask": "Textures/Iris_RadialMask.dds",
-            "DitherNoise": "Textures/Shared_DitherNoise.dds",
-            "HeadUpLocal": [
-              0.208550557,
-              0.964488447,
-              0.162076101
-            ],
-            "HeadForwardLocal": [
-              0.0138742169,
-              -0.168620959,
-              0.985583305
-            ],
-            "HeadSideLocal": [
-              -0.977913141,
-              0.203295276,
-              0.0485475175
-            ],
-            "FaceLightRotation": [
-              -0.00659228256,
-              -0.233045459,
-              0.224215358,
-              0.946241915
-            ],
-            "SkyTint": [
-              1.0,
-              1.0,
-              1.0,
-              0
-            ],
-            "GlintTint": [
-              0.300000012,
-              1.0,
-              1.0,
-              1.0
-            ],
-            "GlintEnergy": [
-              3.0,
-              3.0,
-              0,
-              1.875
-            ],
-            "LayerBlend": [
-              1.0,
-              1.0,
-              0.600000024,
-              1.0
-            ],
-            "FogHeight": -0.008588595
-          }
-        },
-        "mikuRenderState": {
-          "translucencySortPriority": -94,
-          "depthCompare": "greaterOrEqual",
-          "depthWrite": false
-        }
+        "mikuMaterial": "Materials/IrisOverlay.mat"
       }
     },
     {
@@ -503,98 +350,7 @@
       "doubleSided": false,
       "alphaMode": "BLEND",
       "extras": {
-        "mikuShader": "../../Shaders/Surfaces/Portrait/EyeReflection.hlsl",
-        "mikuSurface": {
-          "parameters": {
-            "BaseColorMap": "Textures/Iris_BaseColor.dds",
-            "HighlightMap": "Textures/Iris_Highlight.dds",
-            "DirectionMask": "Textures/Face_ShadingMasks.dds",
-            "RadialMask": "Textures/Iris_RadialMask.dds",
-            "DitherNoise": "Textures/Shared_DitherNoise.dds",
-            "HeadUpLocal": [
-              0.208550557,
-              0.964488447,
-              0.162076101
-            ],
-            "HeadForwardLocal": [
-              0.0138742169,
-              -0.168620959,
-              0.985583305
-            ],
-            "HeadSideLocal": [
-              -0.977913141,
-              0.203295276,
-              0.0485475175
-            ],
-            "FaceLightRotation": [
-              -0.00659228256,
-              -0.233045459,
-              0.224215358,
-              0.946241915
-            ],
-            "SkyTint": [
-              1.0,
-              1.0,
-              1.0,
-              0
-            ],
-            "GlintTint": [
-              0.300000012,
-              1.0,
-              1.0,
-              1.0
-            ],
-            "GlintEnergy": [
-              3.0,
-              3.0,
-              0,
-              0
-            ],
-            "LayerBlend": [
-              1.0,
-              1.0,
-              0.600000024,
-              1.0
-            ],
-            "FogHeight": -0.008588595,
-            "ReflectionCenter": [
-              0.05469802014633107,
-              0.013368864626428278,
-              -1.8909111722998075
-            ],
-            "ReflectionRadius": 5.0,
-            "ReflectionOffset": [
-              0.0,
-              0.0,
-              0.0
-            ],
-            "ReflectionTint": [
-              1.0,
-              1.0,
-              1.0
-            ],
-            "ReflectionMip": 4.0,
-            "ReflectionCube": "../../Environments/CinderellaStage/Textures/CinderellaProbe.dds",
-            "EnvironmentBRDF": "../../Environments/CinderellaStage/Textures/Water_EnvironmentBRDF.dds",
-            "FaceShadowAnchors": "Textures/Face_ShadowAnchors.dds",
-            "FaceShadowTransition": 833.3331909179688,
-            "SpotRadianceScale": [
-              1.0,
-              1.0,
-              1.0
-            ],
-            "LocalRadianceScale": [
-              0.4117853195172161,
-              0.8609898589771467,
-              2.027137726422993
-            ]
-          }
-        },
-        "mikuRenderState": {
-          "translucencySortPriority": -93,
-          "depthCompare": "greaterOrEqual",
-          "depthWrite": false
-        }
+        "mikuMaterial": "Materials/EyeRim.mat"
       }
     },
     {
@@ -615,43 +371,7 @@
       "doubleSided": true,
       "alphaMode": "BLEND",
       "extras": {
-        "mikuShader": "Shaders/HairGlow.hlsl",
-        "mikuSurface": {
-          "parameters": {
-            "FlameAtlas": "Textures/HairGlow_FlameAtlas.dds",
-            "StrandMasks": "Textures/HairGlow_StrandMasks.dds",
-            "GlowNoise": "Textures/Glow_ColorNoise.dds",
-            "GlowOpacity": 1,
-            "GlowTint": [
-              1,
-              1,
-              1
-            ],
-            "ShortLock": 1,
-            "PhaseSeconds": 55.53236,
-            "IntersectionFade": 0.05,
-            "FogHeight": -0.008588595
-          }
-        },
-        "mikuRenderState": {
-          "translucencySortPriority": 20,
-          "depthCompare": "greaterOrEqual",
-          "depthWrite": false,
-          "afterDepthOfField": true,
-          "blend": {
-            "enabled": true,
-            "color": {
-              "source": "srcAlpha",
-              "destination": "oneMinusSrcAlpha",
-              "operation": "add"
-            },
-            "alpha": {
-              "source": "zero",
-              "destination": "oneMinusSrcAlpha",
-              "operation": "add"
-            }
-          }
-        }
+        "mikuMaterial": "Materials/HairGlowShort.mat"
       }
     },
     {
@@ -672,43 +392,7 @@
       "doubleSided": true,
       "alphaMode": "BLEND",
       "extras": {
-        "mikuShader": "Shaders/HairGlow.hlsl",
-        "mikuSurface": {
-          "parameters": {
-            "FlameAtlas": "Textures/HairGlow_FlameAtlas.dds",
-            "StrandMasks": "Textures/HairGlow_StrandMasks.dds",
-            "GlowNoise": "Textures/Glow_ColorNoise.dds",
-            "GlowOpacity": 1,
-            "GlowTint": [
-              1,
-              1,
-              1
-            ],
-            "ShortLock": 0,
-            "PhaseSeconds": 55.53236,
-            "IntersectionFade": 0.01,
-            "FogHeight": -0.008588595
-          }
-        },
-        "mikuRenderState": {
-          "translucencySortPriority": 21,
-          "depthCompare": "greaterOrEqual",
-          "depthWrite": false,
-          "afterDepthOfField": true,
-          "blend": {
-            "enabled": true,
-            "color": {
-              "source": "srcAlpha",
-              "destination": "oneMinusSrcAlpha",
-              "operation": "add"
-            },
-            "alpha": {
-              "source": "zero",
-              "destination": "oneMinusSrcAlpha",
-              "operation": "add"
-            }
-          }
-        }
+        "mikuMaterial": "Materials/HairGlowLong.mat"
       }
     },
     {
@@ -729,40 +413,7 @@
       "doubleSided": true,
       "alphaMode": "BLEND",
       "extras": {
-        "mikuShader": "Shaders/CrownAura.hlsl",
-        "mikuSurface": {
-          "parameters": {
-            "RayMask": "Textures/CrownAura_RayMask.dds",
-            "SpikeMask": "Textures/CrownAura_SpikeMask.dds",
-            "FlameMask": "Textures/CrownAura_FlameMask.dds",
-            "SwirlNoise": "Textures/CrownAura_SwirlNoise.dds",
-            "ParticleColor": [
-              1.0,
-              1.0,
-              1.0,
-              0.0
-            ]
-          }
-        },
-        "mikuRenderState": {
-          "translucencySortPriority": 22,
-          "depthCompare": "greaterOrEqual",
-          "depthWrite": false,
-          "blend": {
-            "enabled": true,
-            "color": {
-              "source": "srcAlpha",
-              "destination": "oneMinusSrcAlpha",
-              "operation": "add"
-            },
-            "alpha": {
-              "source": "zero",
-              "destination": "oneMinusSrcAlpha",
-              "operation": "add"
-            }
-          },
-          "afterDepthOfField": true
-        }
+        "mikuMaterial": "Materials/CrownAura.mat"
       }
     },
     {
@@ -783,33 +434,7 @@
       "doubleSided": true,
       "alphaMode": "BLEND",
       "extras": {
-        "mikuShader": "Shaders/Embers.hlsl",
-        "mikuSurface": {
-          "parameters": {
-            "EmissionMap": "Textures/EmberGlow_SoftMask.dds",
-            "GlowNoise": "Textures/Glow_ColorNoise.dds",
-            "GlowStrength": 0.25
-          }
-        },
-        "mikuRenderState": {
-          "translucencySortPriority": 23,
-          "depthCompare": "greaterOrEqual",
-          "depthWrite": false,
-          "blend": {
-            "enabled": true,
-            "color": {
-              "source": "srcAlpha",
-              "destination": "oneMinusSrcAlpha",
-              "operation": "add"
-            },
-            "alpha": {
-              "source": "zero",
-              "destination": "oneMinusSrcAlpha",
-              "operation": "add"
-            }
-          },
-          "afterDepthOfField": true
-        }
+        "mikuMaterial": "Materials/EmberGlow.mat"
       }
     },
     {
@@ -827,38 +452,7 @@
       "doubleSided": true,
       "alphaMode": "BLEND",
       "extras": {
-        "mikuShader": "Shaders/Embers.hlsl",
-        "mikuSurface": {
-          "parameters": {
-            "EmissionMap": "Textures/Sparks_HDR.dds",
-            "EmberTint": [
-              1,
-              1,
-              1
-            ],
-            "GlowStrength": 0.067,
-            "NoiseStrength": 0
-          }
-        },
-        "mikuRenderState": {
-          "translucencySortPriority": 24,
-          "depthCompare": "greaterOrEqual",
-          "depthWrite": false,
-          "blend": {
-            "enabled": true,
-            "color": {
-              "source": "srcAlpha",
-              "destination": "oneMinusSrcAlpha",
-              "operation": "add"
-            },
-            "alpha": {
-              "source": "zero",
-              "destination": "oneMinusSrcAlpha",
-              "operation": "add"
-            }
-          },
-          "afterDepthOfField": true
-        }
+        "mikuMaterial": "Materials/Sparks.mat"
       }
     },
     {
@@ -876,48 +470,7 @@
       "doubleSided": true,
       "alphaMode": "BLEND",
       "extras": {
-        "mikuShader": "Shaders/FireVolume.hlsl",
-        "mikuSurface": {
-          "parameters": {
-            "ScatterStrength": 1.0,
-            "ScatterTint": [
-              0.05999999865889549,
-              0.03344099968671799,
-              0.019139999523758888
-            ],
-            "ParticleCenter": [
-              -0.038275070190429666,
-              0.6108645299999999,
-              -0.4560290527343749
-            ],
-            "EffectOrigin": [
-              -0.4163400268554688,
-              -0.008588595000000199,
-              2.68718994140625
-            ],
-            "Radius": 10.0,
-            "FalloffExponent": 20
-          }
-        },
-        "mikuRenderState": {
-          "translucencySortPriority": 25,
-          "depthCompare": "always",
-          "depthWrite": false,
-          "blend": {
-            "enabled": true,
-            "color": {
-              "source": "one",
-              "destination": "one",
-              "operation": "add"
-            },
-            "alpha": {
-              "source": "zero",
-              "destination": "oneMinusSrcAlpha",
-              "operation": "add"
-            }
-          },
-          "afterDepthOfField": true
-        }
+        "mikuMaterial": "Materials/EffectVolume.mat"
       }
     },
     {
@@ -938,46 +491,7 @@
       "doubleSided": true,
       "alphaMode": "BLEND",
       "extras": {
-        "mikuShader": "Shaders/Flames.hlsl",
-        "mikuSurface": {
-          "parameters": {
-            "FlameAtlas": "Textures/FireBurst_Flipbook.dds",
-            "DetailAtlas": "Textures/FireBurst_WispAtlas.dds",
-            "SmokeNoise": "Textures/Fire_SoftNoise.dds",
-            "FlameOpacity": 0.59,
-            "FlameTint": [
-              1.43,
-              1,
-              0.64
-            ],
-            "CoreIntensity": 1.02,
-            "CoreTint": [
-              1,
-              0.265,
-              0.09
-            ],
-            "DetailStrength": 0
-          }
-        },
-        "mikuRenderState": {
-          "translucencySortPriority": 26,
-          "depthCompare": "greaterOrEqual",
-          "depthWrite": false,
-          "blend": {
-            "enabled": true,
-            "color": {
-              "source": "srcAlpha",
-              "destination": "oneMinusSrcAlpha",
-              "operation": "add"
-            },
-            "alpha": {
-              "source": "zero",
-              "destination": "oneMinusSrcAlpha",
-              "operation": "add"
-            }
-          },
-          "afterDepthOfField": true
-        }
+        "mikuMaterial": "Materials/FireBursts.mat"
       }
     },
     {
@@ -998,40 +512,7 @@
       "doubleSided": true,
       "alphaMode": "BLEND",
       "extras": {
-        "mikuShader": "Shaders/EmberRibbon.hlsl",
-        "mikuSurface": {
-          "parameters": {
-            "MaskMap": "Textures/EmberGlow_SoftMask.dds",
-            "GlowNoise": "Textures/Glow_ColorNoise.dds",
-            "CloudNoise": "Textures/EmberGlow_CloudNoise.dds",
-            "ParticleTint": [
-              3.0,
-              3.0,
-              3.0,
-              -0.0
-            ],
-            "PhaseSeconds": 55.53236
-          }
-        },
-        "mikuRenderState": {
-          "translucencySortPriority": 27,
-          "depthCompare": "greaterOrEqual",
-          "depthWrite": false,
-          "blend": {
-            "enabled": true,
-            "color": {
-              "source": "srcAlpha",
-              "destination": "oneMinusSrcAlpha",
-              "operation": "add"
-            },
-            "alpha": {
-              "source": "zero",
-              "destination": "oneMinusSrcAlpha",
-              "operation": "add"
-            }
-          },
-          "afterDepthOfField": true
-        }
+        "mikuMaterial": "Materials/GlowABC.mat"
       }
     },
     {
@@ -1052,40 +533,7 @@
       "doubleSided": true,
       "alphaMode": "BLEND",
       "extras": {
-        "mikuShader": "Shaders/EmberRibbon.hlsl",
-        "mikuSurface": {
-          "parameters": {
-            "MaskMap": "Textures/EmberGlow_SoftMask.dds",
-            "GlowNoise": "Textures/Glow_ColorNoise.dds",
-            "CloudNoise": "Textures/EmberGlow_CloudNoise.dds",
-            "ParticleTint": [
-              3.0,
-              3.0,
-              3.0,
-              -0.0
-            ],
-            "PhaseSeconds": 55.53236
-          }
-        },
-        "mikuRenderState": {
-          "translucencySortPriority": 27,
-          "depthCompare": "greaterOrEqual",
-          "depthWrite": false,
-          "blend": {
-            "enabled": true,
-            "color": {
-              "source": "srcAlpha",
-              "destination": "oneMinusSrcAlpha",
-              "operation": "add"
-            },
-            "alpha": {
-              "source": "zero",
-              "destination": "oneMinusSrcAlpha",
-              "operation": "add"
-            }
-          },
-          "afterDepthOfField": true
-        }
+        "mikuMaterial": "Materials/GlowABC.mat"
       }
     },
     {
@@ -1106,40 +554,7 @@
       "doubleSided": true,
       "alphaMode": "BLEND",
       "extras": {
-        "mikuShader": "Shaders/EmberRibbon.hlsl",
-        "mikuSurface": {
-          "parameters": {
-            "MaskMap": "Textures/EmberGlow_SoftMask.dds",
-            "GlowNoise": "Textures/Glow_ColorNoise.dds",
-            "CloudNoise": "Textures/EmberGlow_CloudNoise.dds",
-            "ParticleTint": [
-              3.0,
-              3.0,
-              3.0,
-              -0.0
-            ],
-            "PhaseSeconds": 55.53236
-          }
-        },
-        "mikuRenderState": {
-          "translucencySortPriority": 27,
-          "depthCompare": "greaterOrEqual",
-          "depthWrite": false,
-          "blend": {
-            "enabled": true,
-            "color": {
-              "source": "srcAlpha",
-              "destination": "oneMinusSrcAlpha",
-              "operation": "add"
-            },
-            "alpha": {
-              "source": "zero",
-              "destination": "oneMinusSrcAlpha",
-              "operation": "add"
-            }
-          },
-          "afterDepthOfField": true
-        }
+        "mikuMaterial": "Materials/GlowABC.mat"
       }
     },
     {
@@ -1160,46 +575,7 @@
       "doubleSided": true,
       "alphaMode": "BLEND",
       "extras": {
-        "mikuShader": "Shaders/Flames.hlsl",
-        "mikuSurface": {
-          "parameters": {
-            "FlameAtlas": "Textures/Flame_Flipbook.dds",
-            "DetailAtlas": "Textures/Flame_DetailFlipbook.dds",
-            "SmokeNoise": "Textures/Fire_SoftNoise.dds",
-            "FlameOpacity": 0.346,
-            "FlameTint": [
-              0.81,
-              0.49,
-              0.33
-            ],
-            "CoreIntensity": 1.04,
-            "CoreTint": [
-              1,
-              0.17,
-              0.029
-            ],
-            "DetailStrength": 0.51
-          }
-        },
-        "mikuRenderState": {
-          "translucencySortPriority": 35,
-          "depthCompare": "greaterOrEqual",
-          "depthWrite": false,
-          "blend": {
-            "enabled": true,
-            "color": {
-              "source": "srcAlpha",
-              "destination": "oneMinusSrcAlpha",
-              "operation": "add"
-            },
-            "alpha": {
-              "source": "zero",
-              "destination": "oneMinusSrcAlpha",
-              "operation": "add"
-            }
-          },
-          "afterDepthOfField": true
-        }
+        "mikuMaterial": "Materials/FlameParticles.mat"
       }
     },
     {
@@ -1220,40 +596,7 @@
       "doubleSided": true,
       "alphaMode": "BLEND",
       "extras": {
-        "mikuShader": "Shaders/EmberRibbon.hlsl",
-        "mikuSurface": {
-          "parameters": {
-            "MaskMap": "Textures/EmberGlow_SoftMask.dds",
-            "GlowNoise": "Textures/Glow_ColorNoise.dds",
-            "CloudNoise": "Textures/EmberGlow_CloudNoise.dds",
-            "ParticleTint": [
-              3.0,
-              3.0,
-              3.0,
-              -0.0
-            ],
-            "PhaseSeconds": 55.53236
-          }
-        },
-        "mikuRenderState": {
-          "translucencySortPriority": 36,
-          "depthCompare": "greaterOrEqual",
-          "depthWrite": false,
-          "blend": {
-            "enabled": true,
-            "color": {
-              "source": "srcAlpha",
-              "destination": "oneMinusSrcAlpha",
-              "operation": "add"
-            },
-            "alpha": {
-              "source": "zero",
-              "destination": "oneMinusSrcAlpha",
-              "operation": "add"
-            }
-          },
-          "afterDepthOfField": true
-        }
+        "mikuMaterial": "Materials/GlowDEF.mat"
       }
     },
     {
@@ -1274,40 +617,7 @@
       "doubleSided": true,
       "alphaMode": "BLEND",
       "extras": {
-        "mikuShader": "Shaders/EmberRibbon.hlsl",
-        "mikuSurface": {
-          "parameters": {
-            "MaskMap": "Textures/EmberGlow_SoftMask.dds",
-            "GlowNoise": "Textures/Glow_ColorNoise.dds",
-            "CloudNoise": "Textures/EmberGlow_CloudNoise.dds",
-            "ParticleTint": [
-              3.0,
-              3.0,
-              3.0,
-              -0.0
-            ],
-            "PhaseSeconds": 55.53236
-          }
-        },
-        "mikuRenderState": {
-          "translucencySortPriority": 36,
-          "depthCompare": "greaterOrEqual",
-          "depthWrite": false,
-          "blend": {
-            "enabled": true,
-            "color": {
-              "source": "srcAlpha",
-              "destination": "oneMinusSrcAlpha",
-              "operation": "add"
-            },
-            "alpha": {
-              "source": "zero",
-              "destination": "oneMinusSrcAlpha",
-              "operation": "add"
-            }
-          },
-          "afterDepthOfField": true
-        }
+        "mikuMaterial": "Materials/GlowDEF.mat"
       }
     },
     {
@@ -1328,40 +638,7 @@
       "doubleSided": true,
       "alphaMode": "BLEND",
       "extras": {
-        "mikuShader": "Shaders/EmberRibbon.hlsl",
-        "mikuSurface": {
-          "parameters": {
-            "MaskMap": "Textures/EmberGlow_SoftMask.dds",
-            "GlowNoise": "Textures/Glow_ColorNoise.dds",
-            "CloudNoise": "Textures/EmberGlow_CloudNoise.dds",
-            "ParticleTint": [
-              3.0,
-              3.0,
-              3.0,
-              -0.0
-            ],
-            "PhaseSeconds": 55.53236
-          }
-        },
-        "mikuRenderState": {
-          "translucencySortPriority": 36,
-          "depthCompare": "greaterOrEqual",
-          "depthWrite": false,
-          "blend": {
-            "enabled": true,
-            "color": {
-              "source": "srcAlpha",
-              "destination": "oneMinusSrcAlpha",
-              "operation": "add"
-            },
-            "alpha": {
-              "source": "zero",
-              "destination": "oneMinusSrcAlpha",
-              "operation": "add"
-            }
-          },
-          "afterDepthOfField": true
-        }
+        "mikuMaterial": "Materials/GlowDEF.mat"
       }
     },
     {
@@ -1382,34 +659,7 @@
       "doubleSided": true,
       "alphaMode": "BLEND",
       "extras": {
-        "mikuShader": "Shaders/HeatHaze.hlsl",
-        "mikuSurface": {
-          "parameters": {
-            "Distortion": "Textures/HeatDistortion_Normal.dds",
-            "FlameMap": "Textures/HeatDistortion_Flame.dds",
-            "DistortionScale": 0.015,
-            "NormalStrength": 0.12,
-            "NoiseVelocity": [
-              0,
-              0.5
-            ],
-            "PhaseSeconds": 55.53236,
-            "EffectOrigin": [
-              -0.4163400268554688,
-              -0.008588595000000199,
-              2.68718994140625
-            ],
-            "FadeDistance": 50,
-            "IntersectionFade": 0.5,
-            "RefractionScale": 0.00023
-          }
-        },
-        "mikuRenderState": {
-          "translucencySortPriority": 42,
-          "depthCompare": "greaterOrEqual",
-          "depthWrite": false,
-          "distortion": true
-        }
+        "mikuMaterial": "Materials/HeatDistortion.mat"
       }
     }
   ],

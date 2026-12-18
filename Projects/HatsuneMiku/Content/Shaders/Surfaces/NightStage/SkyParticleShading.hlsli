@@ -1,8 +1,8 @@
 #ifndef SKY_PARTICLE_SHADING_INCLUDED
 #define SKY_PARTICLE_SHADING_INCLUDED
-#include "../../Common/Surface/SurfaceView.hlsli"
+#include "Lighting/SurfaceView.hlsli"
 #include "../../Common/Surface/MaterialSampling.hlsli"
-#include "HeightFog.hlsli"
+#include "Lighting/HeightFog.hlsli"
 
 // The source passes scattering and transmittance through a perspective
 // interpolator. These materials do not otherwise read COLOR0.

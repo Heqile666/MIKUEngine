@@ -1,0 +1,368 @@
+{
+  "asset": {
+    "version": "2.0",
+    "generator": "MIKUEngine CharacterResources"
+  },
+  "scene": 0,
+  "nodes": [
+    {
+      "name": "SK_FaessyDefault_C_Grenade02.ao",
+      "children": [
+        1
+      ]
+    },
+    {
+      "name": "component_root",
+      "children": [
+        2
+      ],
+      "rotation": [
+        -3.061617e-17,
+        0,
+        0,
+        -1
+      ]
+    },
+    {
+      "name": "Grenade01_main",
+      "children": [
+        3,
+        5
+      ]
+    },
+    {
+      "name": "Grenade01_pull_tab_02",
+      "children": [
+        4
+      ],
+      "rotation": [
+        0.70710677,
+        0,
+        0,
+        0.70710677
+      ],
+      "translation": [
+        0.020263249,
+        0.039606232,
+        0.0076882015
+      ]
+    },
+    {
+      "name": "Grenade01_pull_tab_01",
+      "rotation": [
+        -0.27118412,
+        -0.20600632,
+        0.04454471,
+        0.9391679
+      ],
+      "translation": [
+        0.00044187068,
+        0.0037789252,
+        -0.0005180979
+      ]
+    },
+    {
+      "name": "Grenade01_wp_grip"
+    },
+    {
+      "mesh": 0,
+      "skin": 0,
+      "name": "SK_FaessyDefault_C_Grenade02"
+    }
+  ],
+  "scenes": [
+    {
+      "nodes": [
+        0,
+        6
+      ]
+    }
+  ],
+  "skins": [
+    {
+      "inverseBindMatrices": 0,
+      "joints": [
+        1,
+        2,
+        5,
+        3,
+        4
+      ],
+      "extras": {
+        "mikuSkeleton": "SK_FaessyDefault_C_Grenade02.skeleton"
+      }
+    }
+  ],
+  "buffers": [
+    {
+      "byteLength": 69280,
+      "uri": "Geometry/SK_FaessyDefault_C_Grenade02.bin"
+    }
+  ],
+  "bufferViews": [
+    {
+      "buffer": 0,
+      "byteLength": 320,
+      "byteOffset": 0
+    },
+    {
+      "buffer": 0,
+      "byteLength": 3168,
+      "byteOffset": 320,
+      "target": 34963
+    },
+    {
+      "buffer": 0,
+      "byteLength": 65792,
+      "byteOffset": 3488,
+      "byteStride": 128,
+      "target": 34962
+    }
+  ],
+  "accessors": [
+    {
+      "name": "Bind Matrices",
+      "bufferView": 0,
+      "componentType": 5126,
+      "count": 5,
+      "type": "MAT4"
+    },
+    {
+      "bufferView": 1,
+      "componentType": 5123,
+      "count": 1584,
+      "type": "SCALAR"
+    },
+    {
+      "name": "POSITION",
+      "bufferView": 2,
+      "componentType": 5126,
+      "count": 514,
+      "max": [
+        0.0388646200299263,
+        0.0563519261777401,
+        0.03488069027662277
+      ],
+      "min": [
+        -0.034371260553598404,
+        -0.05593658238649368,
+        -0.03488066419959068
+      ],
+      "type": "VEC3"
+    },
+    {
+      "name": "NORMAL",
+      "bufferView": 2,
+      "byteOffset": 12,
+      "componentType": 5126,
+      "count": 514,
+      "max": [
+        0.9977073669433594,
+        0.9982925057411194,
+        0.9982925057411194
+      ],
+      "min": [
+        -0.9976847767829895,
+        -0.9983086585998535,
+        -0.9983086585998535
+      ],
+      "type": "VEC3"
+    },
+    {
+      "name": "TANGENT",
+      "bufferView": 2,
+      "byteOffset": 24,
+      "componentType": 5126,
+      "count": 514,
+      "type": "VEC4"
+    },
+    {
+      "name": "_UE_COLOR_0",
+      "bufferView": 2,
+      "byteOffset": 40,
+      "componentType": 5121,
+      "count": 514,
+      "normalized": true,
+      "type": "VEC4"
+    },
+    {
+      "name": "TEXCOORD_0",
+      "bufferView": 2,
+      "byteOffset": 44,
+      "componentType": 5126,
+      "count": 514,
+      "max": [
+        0.984375,
+        0.984375
+      ],
+      "min": [
+        0.015625,
+        0.0178375244140625
+      ],
+      "type": "VEC2"
+    },
+    {
+      "name": "TEXCOORD_1",
+      "bufferView": 2,
+      "byteOffset": 52,
+      "componentType": 5126,
+      "count": 514,
+      "max": [
+        0.3759765625,
+        0.984375
+      ],
+      "min": [
+        0.0288238525390625,
+        0.62451171875
+      ],
+      "type": "VEC2"
+    },
+    {
+      "name": "TEXCOORD_2",
+      "bufferView": 2,
+      "byteOffset": 60,
+      "componentType": 5126,
+      "count": 514,
+      "max": [
+        0.578125,
+        0.9794921875
+      ],
+      "min": [
+        0.501953125,
+        0.8623046875
+      ],
+      "type": "VEC2"
+    },
+    {
+      "name": "TEXCOORD_3",
+      "bufferView": 2,
+      "byteOffset": 68,
+      "componentType": 5126,
+      "count": 514,
+      "max": [
+        0,
+        0
+      ],
+      "min": [
+        0,
+        0
+      ],
+      "type": "VEC2"
+    },
+    {
+      "name": "TEXCOORD_4",
+      "bufferView": 2,
+      "byteOffset": 76,
+      "componentType": 5126,
+      "count": 514,
+      "max": [
+        0,
+        0
+      ],
+      "min": [
+        0,
+        0
+      ],
+      "type": "VEC2"
+    },
+    {
+      "name": "TEXCOORD_5",
+      "bufferView": 2,
+      "byteOffset": 84,
+      "componentType": 5126,
+      "count": 514,
+      "max": [
+        0,
+        0
+      ],
+      "min": [
+        0,
+        0
+      ],
+      "type": "VEC2"
+    },
+    {
+      "name": "TEXCOORD_6",
+      "bufferView": 2,
+      "byteOffset": 92,
+      "componentType": 5126,
+      "count": 514,
+      "max": [
+        0,
+        0
+      ],
+      "min": [
+        0,
+        0
+      ],
+      "type": "VEC2"
+    },
+    {
+      "name": "TEXCOORD_7",
+      "bufferView": 2,
+      "byteOffset": 100,
+      "componentType": 5126,
+      "count": 514,
+      "max": [
+        0,
+        0
+      ],
+      "min": [
+        0,
+        0
+      ],
+      "type": "VEC2"
+    },
+    {
+      "name": "JOINTS_0",
+      "bufferView": 2,
+      "byteOffset": 108,
+      "componentType": 5121,
+      "count": 514,
+      "type": "VEC4"
+    },
+    {
+      "name": "WEIGHTS_0",
+      "bufferView": 2,
+      "byteOffset": 112,
+      "componentType": 5126,
+      "count": 514,
+      "type": "VEC4"
+    }
+  ],
+  "materials": [
+    {
+      "name": "MI_FaessyDefault_C_Weapon01_A",
+      "extras": {
+        "mikuMaterial": "../../Materials/MI_FaessyDefault_C_Weapon01_A.mat"
+      }
+    }
+  ],
+  "meshes": [
+    {
+      "name": "SK_FaessyDefault_C_Grenade02",
+      "primitives": [
+        {
+          "attributes": {
+            "POSITION": 2,
+            "NORMAL": 3,
+            "TANGENT": 4,
+            "_UE_COLOR_0": 5,
+            "TEXCOORD_0": 6,
+            "TEXCOORD_1": 7,
+            "TEXCOORD_2": 8,
+            "TEXCOORD_3": 9,
+            "TEXCOORD_4": 10,
+            "TEXCOORD_5": 11,
+            "TEXCOORD_6": 12,
+            "TEXCOORD_7": 13,
+            "JOINTS_0": 14,
+            "WEIGHTS_0": 15
+          },
+          "indices": 1,
+          "material": 0
+        }
+      ]
+    }
+  ]
+}

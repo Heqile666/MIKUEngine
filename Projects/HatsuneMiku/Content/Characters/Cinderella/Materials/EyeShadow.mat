@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "shader": "Shaders/Surfaces/Portrait/EyeMultiply.hlsl",
+  "baseColorFactor": [
+    1,
+    1,
+    1,
+    0.24
+  ],
+  "alphaMode": "BLEND",
+  "parameters": {
+    "BaseColorMap": "Characters/Cinderella/Textures/Eyes_OverlayAtlas.dds",
+    "Tint": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "FogHeight": -0.008588595
+  },
+  "renderState": {
+    "translucencySortPriority": -95,
+    "depthCompare": "greaterOrEqual",
+    "depthWrite": false,
+    "blend": {
+      "enabled": true,
+      "color": {
+        "source": "dstColor",
+        "destination": "zero",
+        "operation": "add"
+      },
+      "alpha": {
+        "source": "zero",
+        "destination": "one",
+        "operation": "add"
+      }
+    }
+  }
+}

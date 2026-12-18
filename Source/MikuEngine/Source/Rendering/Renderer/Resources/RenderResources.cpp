@@ -1,6 +1,7 @@
 #include "mikupch.h"
 #include "RenderResources.h"
 #include "ResourceUpload.h"
+#include "Rendering/Renderer/Mesh/DeferredMaterial.h"
 #include "Rendering/Shader/ShaderLibrary.h"
 #include "Foundation/Memory/Memory.h"
 #include "Foundation/Hash/Sha256.h"
@@ -10,6 +11,23 @@ namespace MIKU
 {
     static std::atomic<uint64> nextVersion{1};
     ResourceVersion::ResourceVersion() : id(nextVersion.fetch_add(1, std::memory_order_relaxed)) {}
+
+    // Built-in lit, unlit and depth pixel entries share this parameter layout.
+    // Their compiled handles are owned by ShaderLibrary.
+    const ShaderRef& DefaultSurfaceShader()
+    {
+        static const ShaderRef program = [] {
+            auto shader = std::make_shared<ShaderResource>();
+            ShaderParameter texture;
+            texture.name = DefaultSurfaceTextureName;
+            texture.defaultValue.type = ShaderParameterType::Texture2D;
+            texture.defaultValue.resourceKey = DefaultShaderResource(texture.defaultValue.type);
+            texture.srgb = true;
+            shader->layout.Append(std::move(texture));
+            return shader;
+        }();
+        return program;
+    }
 
     static std::string_view Bytes(const void* data, size_t length)
     { return length ? std::string_view(static_cast<const char*>(data), length) : std::string_view{}; }
@@ -29,9 +47,11 @@ namespace MIKU
             return bool(result);
         };
         if (!load(code.primary, resource.primary) ||
+            (!code.gBuffer.file.empty() && !load(code.gBuffer, resource.gBuffer)) ||
             (!code.depthNormals.file.empty() && !load(code.depthNormals, resource.depthNormals)) ||
             (!code.shadowDepth.file.empty() && !load(code.shadowDepth, resource.shadowDepth)) ||
             (!code.customDepth.file.empty() && !load(code.customDepth, resource.customDepth)) ||
+            (!code.ambientOcclusion.file.empty() && !load(code.ambientOcclusion, resource.ambientOcclusion)) ||
             (!code.screenFog.file.empty() && !load(code.screenFog, resource.screenFog)) ||
             (!code.lightWrapSetup.file.empty() && !load(code.lightWrapSetup, resource.lightWrapSetup)) ||
             (!code.lightWrapComposite.file.empty() && !load(code.lightWrapComposite, resource.lightWrapComposite)) ||
@@ -42,11 +62,12 @@ namespace MIKU
             const auto used = [&](const auto& entry) { return entry && entry->GetUsage().Uses(parameter.byteOffset); };
             // The convolution compute pass consumes its spectrum independently of PSMain.
             parameter.usedByEntry = parameter.name == layout.convolutionBloom ||
-                                    used(resource.primary) || used(resource.depthNormals) ||
-                                    used(resource.shadowDepth) || used(resource.customDepth) ||
+                                    used(resource.primary) || used(resource.gBuffer) || used(resource.depthNormals) ||
+                                    used(resource.shadowDepth) || used(resource.customDepth) || used(resource.ambientOcclusion) ||
                                     used(resource.colorGrading) || used(resource.localExposure) ||
                                     used(resource.screenFog) || used(resource.lightWrapSetup) || used(resource.lightWrapComposite);
         }
+        if (resource.gBuffer) { BindDeferredFields(layout, resource); }
         resource.layout = std::move(layout);
         return pending;
     }
@@ -181,25 +202,24 @@ namespace MIKU
         return result;
     }
 
-    // Slot version and immutable shader version determine the resolved render state.
-    SurfaceRef RenderResources::CacheSurface(uint64 slotId, SurfaceBinding value)
+    SurfaceRef RenderResources::CacheSurface(uint64 meshId, SurfaceBinding value)
     {
         auto matches = [](const auto& a, const auto& b) {
             return a.size() == b.size() && std::equal(a.begin(), a.end(), b.begin(), [](const auto& x, const auto& y) {
                 return x.byteOffset == y.byteOffset && x.owner == y.owner;
             });
         };
-        auto range = surfaces.equal_range(slotId);
+        auto range = surfaces.equal_range(meshId);
         for (auto it = range.first; it != range.second; ++it)
         {
             auto current = it->second.lock();
-            if (current && current->baseColor == value.baseColor && current->baseColorFactor == value.baseColorFactor &&
+            if (current && current->renderState == value.renderState && current->baseColorFactor == value.baseColorFactor &&
                 current->parameters.shader == value.parameters.shader && current->parameters.words == value.parameters.words &&
                 matches(current->parameters.textures, value.parameters.textures) && matches(current->parameters.buffers, value.parameters.buffers))
             { return current; }
         }
         auto result = std::make_shared<const SurfaceBinding>(std::move(value));
-        surfaces.emplace(slotId, result);
+        surfaces.emplace(meshId, result);
         return result;
     }
 

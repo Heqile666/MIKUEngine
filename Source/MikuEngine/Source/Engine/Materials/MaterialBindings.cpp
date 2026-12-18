@@ -1,7 +1,7 @@
 #include "mikupch.h"
 #include "MaterialBindings.h"
 #include "Engine/AssetManagement/AssetManager.h"
-#include "Engine/Components/PostProcessSettings.h"
+#include "Engine/Materials/Material.h"
 #include "Engine/Components/WorldEnvironmentSettings.h"
 #include "Rendering/Renderer/Scene/Scene.h"
 
@@ -30,14 +30,12 @@ namespace MIKU::MaterialBindings
 
     SceneEnvironmentProxy ResolveEnvironment(const AssetManager& assets, const WorldEnvironmentSettings& settings)
     {
-        const auto& mask = settings.shadingMask;
-        const auto& lighting = settings.sceneLighting;
-        return {settings, BindScreenPass(assets, ShaderTarget::ShadingMask, mask.shader, mask.parameters),
-                          BindScreenPass(assets, ShaderTarget::SceneLighting, lighting.shader, lighting.parameters)};
+        return {settings, BindScreenPass(assets, ShaderTarget::ShadingMask, settings.GetShadowShader(), settings.shadowParameters),
+                          BindScreenPass(assets, ShaderTarget::SceneLighting, settings.GetLightingShader(), settings.lightingParameters)};
     }
 
-    ShaderBindings BindPostProcess(const AssetManager& assets, const PostProcessSettings& settings)
+    ShaderBindings BindPostProcess(const AssetManager& assets, const Material& material)
     {
-        return BindScreenPass(assets, ShaderTarget::PostProcess, settings.postProcessShader, settings.postProcessParameters);
+        return BindScreenPass(assets, ShaderTarget::PostProcess, material.shader, material.parameters);
     }
 }

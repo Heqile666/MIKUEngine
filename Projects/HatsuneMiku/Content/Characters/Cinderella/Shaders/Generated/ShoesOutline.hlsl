@@ -1,11 +1,12 @@
 // @domain Surface
+// @pass CartoonOutline
 // @vertexModifier ModifySurfaceVertex
 // Generated from the outline pixel program. See Docs/CharacterMaterialPrograms.md.
 float3 OutlineSettings = float3(10, 0.001, 0.5); // @group("Outline")
 // @vertexAttribute("CAPTURE_COLOR")
 float4 MaterialWeights = float4(1, 1, 1, 1);
 Texture2D NormalMap; // @default(normal)
-Texture2D BaseColorMap; // @default(baseColor)
+Texture2D BaseColorMap;
 Texture2D FacetMasks; // @default(black)
 Texture2D RegionMasks; // @default(black)
 Texture2D CausticPattern; // @default(black)

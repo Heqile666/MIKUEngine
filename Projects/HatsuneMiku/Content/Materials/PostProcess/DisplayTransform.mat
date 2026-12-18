@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "domain": "PostProcess",
+  "stage": "ReplacingTonemapper",
+  "shader": "Shaders/PostProcess/DisplayTransform/DisplayTransform.hlsl",
+  "parameters": {
+    "DisplayNeighborWeight": 0.125
+  }
+}

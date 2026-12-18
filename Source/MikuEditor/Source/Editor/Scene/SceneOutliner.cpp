@@ -5,10 +5,9 @@
 #include <imgui_internal.h>
 #include <algorithm>
 #include <cfloat>
-#include <cctype>
 #include <filesystem>
-#include <optional>
 #include <unordered_map>
+#include <unordered_set>
 
 namespace MIKU
 {
@@ -17,31 +16,6 @@ namespace MIKU
     using ScenePanelWidgets::DrawSearchField;
     using ScenePanelWidgets::EntityType;
     using ScenePanelWidgets::GetEntityType;
-
-    namespace
-    {
-        std::optional<float> DrawHierarchyColumns()
-        {
-            const ImVec2 start = ImGui::GetCursorScreenPos();
-            const float width = ImGui::GetContentRegionAvail().x;
-            const float height = ImGui::GetFrameHeight();
-            const ImGuiStyle& style = ImGui::GetStyle();
-            const float font = ImGui::GetFontSize();
-            const float typeWidth = std::clamp(width * .30f, font * 6.f, font * 9.f);
-            const float typeX = start.x + width - height - typeWidth;
-            const bool showType = typeX - start.x >= font * 11.f;
-            ImDrawList& draw = *ImGui::GetWindowDrawList();
-            draw.AddRectFilled(start, {start.x + width, start.y + height}, ImGui::GetColorU32(ImGuiCol_TableHeaderBg));
-            ImGui::PushFont(GetEditorHeadingFont(), 0.f);
-            const float y = start.y + (height - ImGui::GetFontSize()) * .5f;
-            const ImU32 text = ImGui::GetColorU32(ImGuiCol_Text);
-            draw.AddText({start.x + style.FramePadding.x, y}, text, "Item label");
-            if (showType) { draw.AddText({typeX, y}, text, "Type"); }
-            ImGui::PopFont();
-            ImGui::Dummy({width, height});
-            return showType ? std::optional<float>(typeX) : std::nullopt;
-        }
-    }
 
     void ScenePanels::DrawLevelPicker(const EntityRegistry& registry, const LevelEditor& levels, LevelAction& action)
     {
@@ -120,8 +94,12 @@ namespace MIKU
         }
         const bool canMove = visible && std::any_of(selection.begin(), selection.end(),
             [&](SceneEntity entity) { return registry.GetLevelId(entity) != id; });
-        if (ImGui::MenuItem("Move Selected Actors to Level", nullptr, false, canMove))
-        { action.execute = [this, id](EditorSceneDocument& document) { return document.MoveActorsToLevel(selection, id); }; }
+        if (ImGui::MenuItem("Move Selected Entities to Level", nullptr, false, canMove))
+        {
+            action.execute = [entities = GetSelectedHierarchy(registry), id](EditorSceneDocument& document) {
+                return document.MoveEntitiesToLevel(entities, id);
+            };
+        }
         if (!level) { return; }
         ImGui::Separator();
         const bool previewing = previewStreaming && !level->alwaysLoaded && !level->volumes.empty();
@@ -156,7 +134,8 @@ namespace MIKU
     {
         const float font = ImGui::GetFontSize();
         if (levels.document && levels.listMaps) { DrawLevelPicker(registry, levels, action); }
-        DrawSearchField("##EntityFilter", "Search Outliner", filter);
+        DrawSearchField("##EntityFilter", "Search names or components", filter);
+        const bool filterChanged = ImGui::IsItemEdited() && !filter.empty();
         if (!levelError.empty())
         {
             if (ImGui::SmallButton("Dismiss")) { levelError.clear(); }
@@ -166,8 +145,17 @@ namespace MIKU
         bool edited = false;
         if (ImGui::BeginChild("Scene tree", {0, 0}))
         {
+            // Reveal only the path picked this frame. A search keeps its own tree and never loses its query.
+            const auto target = pendingOutlinerReveal;
+            const bool locate = target != NullSceneEntity && target == GetSelectedEntity() &&
+                                ScenePanelWidgets::MatchesEntityFilter(registry, target, filter);
+            std::unordered_set<SceneEntity> ancestors;
+            if (locate)
+            {
+                for (auto node = registry.GetParent(target); node != NullSceneEntity; node = registry.GetParent(node))
+                { ancestors.insert(node); }
+            }
             const float treeLeft = ImGui::GetCursorScreenPos().x;
-            const std::optional<float> typeColumn = DrawHierarchyColumns();
             const ImGuiTreeNodeFlags rootFlags = ImGuiTreeNodeFlags_DefaultOpen | ImGuiTreeNodeFlags_SpanAvailWidth |
                 ImGuiTreeNodeFlags_FramePadding | ImGuiTreeNodeFlags_DrawLinesToNodes;
             SceneEntity source = NullSceneEntity, parent = NullSceneEntity, clicked = NullSceneEntity;
@@ -188,7 +176,7 @@ namespace MIKU
                 const bool current = id == registry.GetCurrentLevelId();
                 const bool levelVisible = registry.IsLevelVisible(id);
                 const bool markCurrent = current && !registry.GetStreamingLevels().empty();
-                std::string label = level ? std::filesystem::u8path(level->map).stem().u8string() : "Persistent Level";
+                std::string label = level ? std::filesystem::u8path(level->map).filename().u8string() : "Persistent Level";
                 if (level && !levelVisible) { label += level->loaded ? " (hidden)" : " (unloaded)"; }
                 if (markCurrent) { label += " (current)"; }
                 ImGui::PushFont(GetEditorHeadingFont(), 0.f);
@@ -196,6 +184,8 @@ namespace MIKU
                 { ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(levelVisible ? ImGuiCol_CheckMark : ImGuiCol_TextDisabled)); }
                 ImGuiTreeNodeFlags levelFlags = rootFlags | ImGuiTreeNodeFlags_OpenOnArrow;
                 if (!levelVisible) { levelFlags |= ImGuiTreeNodeFlags_Leaf | ImGuiTreeNodeFlags_NoTreePushOnOpen; }
+                if (levelVisible && (filterChanged || (locate && registry.GetLevelId(target) == id)))
+                { ImGui::SetNextItemOpen(true); }
                 const bool expanded = ImGui::TreeNodeEx(level ? level->map.c_str() : "Scene root", levelFlags, "%s", label.c_str());
                 if (!levelVisible || markCurrent) { ImGui::PopStyleColor(); }
                 ImGui::PopFont();
@@ -222,21 +212,31 @@ namespace MIKU
                 if (!levelVisible) { return; }
                 dropOn(NullSceneEntity, id);
                 if (!expanded) { return; }
-                const auto& actors = registry.GetLevel(id)->GetActors();
-                std::unordered_map<SceneEntity, std::vector<SceneEntity>> children;
-                if (filter.empty())
+                const auto& entities = registry.GetLevel(id)->GetEntities();
+                std::unordered_set<SceneEntity> matches;
+                if (!filter.empty())
                 {
-                    for (const auto actor : actors) { children[registry.GetParent(actor)].push_back(actor); }
+                    // Keep the path to each match so identically named parts can be distinguished.
+                    for (const auto entity : entities)
+                    {
+                        if (!ScenePanelWidgets::MatchesEntityFilter(registry, entity, filter)) { continue; }
+                        for (auto node = entity; node != NullSceneEntity; node = registry.GetParent(node))
+                        {
+                            if (!matches.insert(node).second) { break; }
+                        }
+                    }
+                }
+                std::unordered_map<SceneEntity, std::vector<SceneEntity>> children;
+                for (const auto entity : entities)
+                {
+                    if (filter.empty() || matches.count(entity)) { children[registry.GetParent(entity)].push_back(entity); }
                 }
                 const auto drawRow = [&](const auto& self, SceneEntity entity) -> void
                 {
                     const std::string& name = registry.TryGet<NameComponent>(entity)->name;
-                    if (!filter.empty() && std::search(name.begin(), name.end(), filter.begin(), filter.end(),
-                        [](unsigned char a, unsigned char b) { return std::tolower(a) == std::tolower(b); }) == name.end())
-                    { return; }
                     visibleRows.push_back(entity);
                     ImGui::PushID(static_cast<int>(entity));
-                    const bool branch = filter.empty() && children.count(entity);
+                    const bool branch = children.count(entity) != 0;
                     ImGuiTreeNodeFlags flags = ImGuiTreeNodeFlags_NoTreePushOnOpen | ImGuiTreeNodeFlags_SpanAvailWidth |
                         ImGuiTreeNodeFlags_FramePadding | ImGuiTreeNodeFlags_OpenOnArrow | ImGuiTreeNodeFlags_DefaultOpen;
                     if (!branch) { flags |= ImGuiTreeNodeFlags_Leaf; }
@@ -251,16 +251,22 @@ namespace MIKU
                             {eyeLeft + rowHeight, rowOrigin.y + rowHeight}, ImGui::GetColorU32(ImGuiCol_TableRowBgAlt));
                     }
                     ImGui::PushClipRect(rowOrigin, {eyeLeft, rowOrigin.y + rowHeight}, true);
+                    if (branch && (filterChanged || ancestors.count(entity))) { ImGui::SetNextItemOpen(true); }
                     const bool open = ImGui::TreeNodeEx("##Entity", flags, "");
+                    if (locate && entity == target && !ImGui::IsItemVisible()) { ImGui::SetScrollHereY(); }
                     if (ImGui::IsItemClicked() || (ImGui::IsItemActivated() && !ImGui::GetIO().MouseDown[0])) { clicked = entity; }
                     const EntityType type = GetEntityType(registry, entity);
                     const ImVec2 min = ImGui::GetItemRectMin(), max = ImGui::GetItemRectMax();
                     const float center = (min.y + max.y) * 0.5f;
-                    const float x = min.x + (branch ? font * 1.75f : font * 0.7f);
-                    const bool visible = registry.TryGet<VisibilityComponent>(entity)->visible;
-                    DrawIcon(type.icon, {x, center}, visible ? type.color : ImGuiCol_TextDisabled);
+                    // Reserve the disclosure arrow's full hit area on every row, including leaves.
+                    const float iconLeft = min.x + ImGui::GetTreeNodeToLabelSpacing();
+                    const ImRect iconBounds(iconLeft, min.y, iconLeft + font, max.y);
+                    const auto ancestor = registry.GetParent(entity);
+                    const bool hiddenByParent = ancestor != NullSceneEntity && !registry.IsVisible(ancestor);
+                    auto& visibility = registry.TryGet<VisibilityComponent>(entity)->visible;
+                    const bool visible = visibility && !hiddenByParent;
+                    DrawIcon(type.icon, iconBounds.GetCenter(), visible ? type.color : ImGuiCol_TextDisabled);
                     const MeshComponent* mesh = registry.GetMesh(entity);
-                    const ImRect iconBounds(x - font * .65f, min.y, x + font * .65f, max.y);
                     if (reveal && mesh && !mesh->asset.empty() && ImGui::IsItemHovered() &&
                         iconBounds.Contains(ImGui::GetMousePos()) && !ImGui::GetIO().KeyMods)
                     {
@@ -273,10 +279,8 @@ namespace MIKU
                     }
                     const char* text = name.empty() ? "Unnamed entity" : name.c_str();
                     const float side = max.y - min.y;
-                    const float right = max.x - side - ImGui::GetStyle().FramePadding.x;
-                    const float labelLeft = x + font * .85f;
-                    const bool showRowType = typeColumn && *typeColumn - labelLeft > font * 3.f;
-                    const float labelRight = showRowType ? *typeColumn - ImGui::GetStyle().ItemSpacing.x : right;
+                    const float labelRight = max.x - side - ImGui::GetStyle().FramePadding.x;
+                    const float labelLeft = iconBounds.Max.x + ImGui::GetStyle().ItemInnerSpacing.x;
                     if (labelRight > labelLeft)
                     {
                         if (!visible) { ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled)); }
@@ -284,16 +288,7 @@ namespace MIKU
                             {labelRight, max.y}, labelRight, text, nullptr, nullptr);
                         if (!visible) { ImGui::PopStyleColor(); }
                     }
-                    if (showRowType && right > *typeColumn)
-                    {
-                        ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
-                        ImGui::RenderTextEllipsis(ImGui::GetWindowDrawList(), {*typeColumn, center - font * .5f},
-                            {right, max.y}, right, type.name, nullptr, nullptr);
-                        ImGui::PopStyleColor();
-                    }
-                    if (ImGui::IsItemHovered() && !iconBounds.Contains(ImGui::GetMousePos()) &&
-                        ImGui::CalcTextSize(text).x > labelRight - labelLeft)
-                    { ImGui::SetItemTooltip("%s", text); }
+                    if (!iconBounds.Contains(ImGui::GetMousePos())) { ImGui::SetItemTooltip("%s\n%s", text, type.name); }
                     if (ImGui::BeginDragDropSource())
                     {
                         ImGui::SetDragDropPayload("MIKU_SCENE_ENTITY", &entity, sizeof(entity));
@@ -304,15 +299,19 @@ namespace MIKU
                     ImGui::PopClipRect();
                     ImGui::SameLine();
                     ImGui::SetCursorScreenPos({max.x - side, min.y});
+                    ImGui::BeginDisabled(hiddenByParent);
                     ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0, 0, 0, 0));
                     if (ImGui::Button("##RowVisibility", {side, side}))
                     {
-                        registry.TryGet<VisibilityComponent>(entity)->visible = !visible;
+                        visibility = !visibility;
                         edited = true;
                     }
                     ImGui::PopStyleColor();
                     DrawIcon(visible ? Icon::Eye : Icon::EyeOff, {max.x - side * .5f, center}, visible ? ImGuiCol_Text : ImGuiCol_TextDisabled);
-                    ImGui::SetItemTooltip(visible ? "Hide entity" : "Show entity");
+                    ImGui::EndDisabled();
+                    if (hiddenByParent && ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
+                    { ImGui::SetTooltip("Hidden by parent"); }
+                    else { ImGui::SetItemTooltip(visible ? "Hide entity and children" : "Show entity and children"); }
                     if (branch && open)
                     {
                         ImGui::Indent();
@@ -321,12 +320,14 @@ namespace MIKU
                     }
                     ImGui::PopID();
                 };
-                const auto& rows = filter.empty() ? children[NullSceneEntity] : actors;
-                for (const auto entity : rows) { drawRow(drawRow, entity); }
+                for (const auto entity : children[NullSceneEntity]) { drawRow(drawRow, entity); }
                 ImGui::TreePop();
             };
+            // Expanding search results must not change the user's normal fold state.
+            if (!filter.empty()) { ImGui::PushID("Filtered"); }
             drawLevel(nullptr);
             for (const auto& level : registry.GetStreamingLevels()) { drawLevel(&level); }
+            if (!filter.empty()) { ImGui::PopID(); }
             if (clicked != NullSceneEntity)
             {
                 if (ImGui::GetIO().KeyShift) { SelectRange(visibleRows, clicked, ImGui::GetIO().KeyCtrl); }
@@ -335,20 +336,19 @@ namespace MIKU
             }
             if (registry.IsValid(source) && registry.GetLevelId(source) != destination)
             {
-                if (parent != NullSceneEntity) { levelError = "Move actors to the same level before attaching them."; }
+                if (parent != NullSceneEntity) { levelError = "Move entities to the same level before attaching them."; }
                 else if (levels.document)
                 {
-                    action.execute = [this, source, destination](EditorSceneDocument& document) {
-                        if (std::find(selection.begin(), selection.end(), source) != selection.end())
-                        { return document.MoveActorsToLevel(selection, destination); }
-                        return document.MoveActorsToLevel({source}, destination);
+                    if (std::find(selection.begin(), selection.end(), source) == selection.end()) { SelectEntity(source); }
+                    action.execute = [entities = GetSelectedHierarchy(registry), destination](EditorSceneDocument& document) {
+                        return document.MoveEntitiesToLevel(entities, destination);
                     };
                 }
             }
             else if (registry.IsValid(source) && registry.GetParent(source) != parent)
             {
                 if (registry.SetParent(source, parent, AttachmentRule::KeepWorld)) { edited = true; levelError.clear(); }
-                else { levelError = "Cannot attach these actors while preserving the world transform."; }
+                else { levelError = "Cannot attach these entities while preserving the world transform."; }
             }
         }
         ImGui::EndChild();

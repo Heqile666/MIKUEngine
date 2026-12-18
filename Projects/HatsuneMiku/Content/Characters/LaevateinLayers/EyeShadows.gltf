@@ -173,47 +173,8 @@
       "alphaMode": "BLEND",
       "doubleSided": false,
       "extras": {
-        "mikuShader": "Shaders/EyeShadow.hlsl",
-        "mikuSurface": {
-          "parameters": {
-            "Mask": "SourceData/texture_86545.dds",
-            "ShadowTint": [
-              0.10048151761293411,
-              0.08907400816679001,
-              0.08366885036230087
-            ]
-          }
-        },
-        "mikuRenderState": {
-          "depthPrepass": false,
-          "depthCompare": "greaterOrEqual",
-          "depthWrite": false,
-          "blend": {
-            "enabled": true,
-            "writeMask": 15,
-            "color": {
-              "source": "zero",
-              "destination": "srcColor",
-              "operation": "add"
-            },
-            "alpha": {
-              "source": "one",
-              "destination": "one",
-              "operation": "add"
-            }
-          },
-          "translucencySortPriority": -2,
-          "stencil": {
-            "reference": 4,
-            "compare": "equal",
-            "readMask": 20,
-            "writeMask": 255,
-            "pass": "keep",
-            "fail": "keep",
-            "depthFail": "keep"
-          }
-        },
-        "sourceEvent": 727
+        "sourceEvent": 727,
+        "mikuMaterial": "Materials/EyeShadow.mat"
       }
     },
     {
@@ -221,47 +182,8 @@
       "alphaMode": "BLEND",
       "doubleSided": false,
       "extras": {
-        "mikuShader": "Shaders/EyeShadow.hlsl",
-        "mikuSurface": {
-          "parameters": {
-            "Mask": "SourceData/texture_86563.dds",
-            "ShadowTint": [
-              0.6231937408447266,
-              0.18207712471485138,
-              0.36842724680900574
-            ]
-          }
-        },
-        "mikuRenderState": {
-          "depthPrepass": false,
-          "depthCompare": "greaterOrEqual",
-          "depthWrite": false,
-          "blend": {
-            "enabled": true,
-            "writeMask": 15,
-            "color": {
-              "source": "zero",
-              "destination": "srcColor",
-              "operation": "add"
-            },
-            "alpha": {
-              "source": "one",
-              "destination": "one",
-              "operation": "add"
-            }
-          },
-          "translucencySortPriority": -2,
-          "stencil": {
-            "reference": 20,
-            "compare": "equal",
-            "readMask": 20,
-            "writeMask": 255,
-            "pass": "keep",
-            "fail": "keep",
-            "depthFail": "keep"
-          }
-        },
-        "sourceEvent": 730
+        "sourceEvent": 730,
+        "mikuMaterial": "Materials/IrisShadow.mat"
       }
     }
   ]

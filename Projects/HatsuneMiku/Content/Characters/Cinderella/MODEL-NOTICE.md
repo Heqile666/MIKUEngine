@@ -1,6 +1,6 @@
 # 灰姑娘的截帧资源
 
-在 MIKUEngine 中打开 [Cinderella.map](../../Scenes/Cinderella.map) 查看完整场景。角色共用的表面 Shader 位于 [Portrait](../../Shaders/Surfaces/Portrait/)，火焰、冠饰和发光层的专用实现位于 [Shaders](Shaders/)。下表记录原帧的资源绑定，引擎实际使用的 DDS 和参数见各材质的 `extras.mikuSurface.parameters`。
+在 MIKUEngine 中打开 [Cinderella.map](../../Scenes/Cinderella.map) 查看完整场景。角色共用的表面 Shader 位于 [Portrait](../../Shaders/Surfaces/Portrait/)，火焰、冠饰和发光层的专用实现位于 [Shaders](Shaders/)。下表记录原帧的资源绑定，引擎实际使用的 DDS 和参数见 [Materials](Materials/) 目录下各个 `.mat` 文件的 `parameters`。
 
 打开 [Cinderella.gltf](Cinderella.gltf) 查看完整的静态角色。需要眼部叠层和火焰时，再载入 [CinderellaEffects.gltf](CinderellaEffects.gltf)。角色和背景均使用米制、Y 向上，原点放在角色脚底附近。各模型按相同变换放置即可对齐。
 

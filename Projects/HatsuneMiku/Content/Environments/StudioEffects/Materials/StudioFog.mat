@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "shader": "Environments/StudioEffects/Shaders/StudioFog.hlsl",
+  "parameters": {
+    "FogMap": "Environments/StudioEffects/SourceData/texture_71527.dds"
+  },
+  "renderState": {
+    "depthPrepass": false,
+    "depthCompare": "greaterOrEqual",
+    "depthWrite": true,
+    "stencil": {
+      "reference": 0,
+      "compare": "always",
+      "readMask": 255,
+      "writeMask": 255,
+      "pass": "keep",
+      "fail": "keep",
+      "depthFail": "keep"
+    }
+  }
+}

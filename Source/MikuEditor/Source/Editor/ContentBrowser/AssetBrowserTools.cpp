@@ -1,4 +1,5 @@
 #include "AssetBrowser.h"
+#include "Engine/AssetManagement/ShaderAsset.h"
 #include "Engine/AssetManagement/AssetFileExtensions.h"
 #include "Foundation/IO/TextFile.h"
 #include "Editor/Document/EditorSceneDocument.h"
@@ -49,9 +50,7 @@ namespace MIKU
         if (favoritesOnly && !favorites.count(entry.path)) { return false; }
         if (kindFilter >= 0 && int(entry.kind) != kindFilter) { return false; }
         if (!filter.IsActive()) { return true; }
-        const bool matchesName = IsShaderKind(entry.kind)
-            ? filter.PassFilter(entry.path.filename().u8string().c_str())
-            : filter.PassFilter(entry.displayName.c_str());
+        const bool matchesName = filter.PassFilter(entry.displayName.c_str());
         return matchesName || (projectSearch && filter.PassFilter(entry.path.lexically_relative(root).generic_u8string().c_str()));
     }
 
@@ -108,6 +107,7 @@ namespace MIKU
         if (includeImport && ImGui::MenuItem("Import asset...")) { ImportAsset(); }
         if (ImGui::MenuItem("New folder...")) { Request(Action::NewFolder, directory); }
         if (ImGui::MenuItem("New file...")) { Request(Action::NewFile, directory); }
+        if (ImGui::MenuItem("New material...")) { Request(Action::NewFile, directory, "New Material.mat"); }
         if (ImGui::MenuItem("New shader...")) { Request(Action::NewFile, directory, "New Shader.hlsl"); }
     }
 
@@ -163,8 +163,8 @@ namespace MIKU
         {
             if (ImGui::MenuItem("All types", nullptr, kindFilter < 0)) { kindFilter = -1; }
             for (const AssetFileKind type : {AssetFileKind::Folder, AssetFileKind::Mesh, AssetFileKind::FbxSource, AssetFileKind::Texture, AssetFileKind::Buffer,
-                 AssetFileKind::Shader, AssetFileKind::PostProcessShader, AssetFileKind::LightingShader,
-                 AssetFileKind::ShadingMaskShader, AssetFileKind::Skeleton, AssetFileKind::Animation, AssetFileKind::MmdMotion, AssetFileKind::Map, AssetFileKind::Json, AssetFileKind::Text, AssetFileKind::File})
+                 AssetFileKind::Material, AssetFileKind::PostProcessMaterial, AssetFileKind::Shader, AssetFileKind::PostProcessShader,
+                 AssetFileKind::AudioLibrary, AssetFileKind::Wave, AssetFileKind::Skeleton, AssetFileKind::Animation, AssetFileKind::MmdMotion, AssetFileKind::Map, AssetFileKind::Json, AssetFileKind::Text, AssetFileKind::File})
             {
                 if (ImGui::MenuItem(GetAssetAppearance(type).label, nullptr, int(type) == kindFilter)) { kindFilter = int(type); }
             }
@@ -182,11 +182,14 @@ namespace MIKU
         DrawLocationActions(entry.path, entry.kind == AssetFileKind::Folder);
         ImGui::Separator();
         if (ImGui::MenuItem(favorites.count(entry.path) ? "Remove from favorites" : "Add to favorites")) { Favorite(entry.path); }
+        if ((entry.kind == AssetFileKind::Shader || entry.kind == AssetFileKind::PostProcessShader) &&
+            ImGui::MenuItem("Create material..."))
+        { Request(Action::CreateMaterial, entry.path); }
         if (entry.kind == AssetFileKind::Shader && ImGui::MenuItem("Apply to all slots")) { shaderToAssign = entry.path; }
         if (entry.kind == AssetFileKind::Mesh && AssetFileExtensions::IsGltf(entry.path.extension().u8string()) &&
             ImGui::MenuItem("Create or assign skeleton...")) { Request(Action::AssignSkeleton, entry.path); }
         if (ImGui::MenuItem("Dependencies and referencers")) { Request(Action::References, entry.path); }
-        const bool canReimport = IsResourceKind(entry.kind) || IsShaderKind(entry.kind) ||
+        const bool canReimport = IsMaterialKind(entry.kind) || IsResourceKind(entry.kind) || IsShaderKind(entry.kind) ||
                                  entry.kind == AssetFileKind::Animation || entry.kind == AssetFileKind::Mesh;
         if (ImGui::MenuItem(entry.kind == AssetFileKind::Animation ? "Reimport from source" : "Reimport", nullptr, false, canReimport))
         { Request(Action::Reimport, entry.path); }
@@ -229,6 +232,12 @@ namespace MIKU
 
     void AssetBrowser::Request(Action action, const fs::path& item, const char* suggestedName)
     {
+        if ((action == Action::Move || action == Action::Rename || action == Action::Delete ||
+             action == Action::Reimport) && preview.GetShaderEditor().HasChangesUnder(item))
+        {
+            error = "Save or reload the edited shader before changing this asset.";
+            return;
+        }
         pendingAction = action;
         subject = item;
         actionError.clear();
@@ -239,6 +248,17 @@ namespace MIKU
         { name = suggestedName ? suggestedName : item.lexically_relative(root).generic_u8string(); }
         if (action == Action::NewFolder) { name = "New Folder"; }
         if (action == Action::NewFile) { name = suggestedName ? suggestedName : "Untitled.txt"; }
+        if (action == Action::CreateMaterial)
+        {
+            materialStage = PostProcessStage::AfterTonemapping;
+            postProcessMaterial = FileKind(item) == AssetFileKind::PostProcessShader;
+            if (postProcessMaterial)
+            {
+                const auto shader = ShaderAsset::Load(item, &actionError);
+                requiresToneMapper = shader && shader->layout.RequiresReplacingTonemapper();
+            }
+            name = item.lexically_relative(root).replace_extension(AssetFileExtensions::Material).generic_u8string();
+        }
         if (action == Action::AssignSkeleton)
         { name = item.lexically_relative(root).replace_extension(AssetFileExtensions::Skeleton).generic_u8string(); }
         std::snprintf(inputName.data(), inputName.size(), "%s", name.c_str());
@@ -263,7 +283,8 @@ namespace MIKU
                 if (!content.Referencers(subject, refs, error)) { return; }
                 for (const fs::path& ref : refs)
                 {
-                    if ((IsShaderKind(FileKind(ref)) || AssetFileExtensions::IsMeshAssetFile(ref)) && !document.Reimport(ref))
+                    const auto kind = FileKind(ref);
+                    if ((IsShaderKind(kind) || IsMaterialKind(kind) || AssetFileExtensions::IsMeshAssetFile(ref)) && !document.Reimport(ref))
                     { error = document.GetLastError(); return; }
                 }
             }
@@ -275,6 +296,7 @@ namespace MIKU
         const char* title = pendingAction == Action::NewFolder ? "New folder" : pendingAction == Action::NewFile ? "New file" :
             pendingAction == Action::Rename ? "Rename content item" : pendingAction == Action::Move ? "Move content item" :
             pendingAction == Action::Copy ? "Copy content item" : pendingAction == Action::Delete ? "Delete content item" :
+            pendingAction == Action::CreateMaterial ? "Create material" :
             pendingAction == Action::AssignSkeleton ? "Create or assign skeleton" : "Asset references";
         if (openAction)
         {
@@ -309,7 +331,8 @@ namespace MIKU
             if (pendingAction == Action::Delete) { ImGui::TextWrapped("Delete this item and its contents from disk?"); }
             else
             {
-                const bool full = pendingAction == Action::Move || pendingAction == Action::Copy || pendingAction == Action::AssignSkeleton;
+                const bool full = pendingAction == Action::Move || pendingAction == Action::Copy ||
+                                  pendingAction == Action::CreateMaterial || pendingAction == Action::AssignSkeleton;
                 if (pendingAction == Action::AssignSkeleton)
                 { ImGui::TextWrapped("Enter an existing .skeleton to share, or a new filename to save this mesh's reference pose."); }
                 ImGui::TextUnformatted(full ? "Destination path relative to Content" : "Name");
@@ -318,12 +341,23 @@ namespace MIKU
                 enter = ImGui::InputText("##Destination", inputName.data(), inputName.size(), ImGuiInputTextFlags_EnterReturnsTrue |
                                          ImGuiInputTextFlags_AutoSelectAll);
             }
+            if (pendingAction == Action::CreateMaterial && postProcessMaterial)
+            {
+                ImGui::TextUnformatted("Stage");
+                ImGui::SetNextItemWidth(-1.f);
+                DrawPostProcessStagePicker(materialStage, requiresToneMapper);
+            }
             if (ImGui::Button(pendingAction == Action::Delete ? "Delete" : "Apply") || enter)
             {
                 const fs::path text = fs::u8path(inputName.data());
                 fs::path dest;
                 bool ok = false;
-                if (pendingAction == Action::AssignSkeleton)
+                if (pendingAction == Action::CreateMaterial)
+                {
+                    dest = root / text;
+                    ok = content.Create(dest, false, actionError, subject, materialStage);
+                }
+                else if (pendingAction == Action::AssignSkeleton)
                 {
                     dest = root / text;
                     ok = content.AssignSkeleton(subject, dest, actionError, [&]() {

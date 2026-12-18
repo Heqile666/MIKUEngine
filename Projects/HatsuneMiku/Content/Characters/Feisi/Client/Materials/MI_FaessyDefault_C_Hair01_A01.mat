@@ -1,0 +1,116 @@
+{
+  "version": 1,
+  "shader": "Shaders/Surfaces/Client/Hair.hlsl",
+  "parameters": {
+    "BaseColorMap": "Characters/Feisi/Client/Textures/T_FaessyDefault_Hair01_A_D.png",
+    "LightingMask": "Characters/Feisi/Client/Textures/T_FaessyDefault_Hair01_A_LBMaskPS.png",
+    "NormalMap": "Characters/Feisi/Client/Textures/T_FaessyDefault_Hair01_A_N.png",
+    "NormalStrength": 1.5,
+    "WetMask": "Characters/Feisi/Client/Textures/T_FaessyDefault_Hair01_A_WetMaskSP.png",
+    "HighlightMask": "Characters/Feisi/Client/Textures/T_FaessyDefault_Hair01_A_AnisoMaskPS.png",
+    "HighlightTint": [
+      0.546875,
+      0.300781,
+      0.495445
+    ],
+    "HairMask": "Characters/Feisi/Client/Textures/T_FaessyDefault_Hair01_A_PromMask.png",
+    "StrandLines": "Characters/Feisi/Client/Textures/T_Line_01.png",
+    "StrandNoise": "Characters/Feisi/Client/Textures/T_Jitter_04_N.png",
+    "StrandNoise2": "Characters/Feisi/Client/Textures/T_Jitter_03_N.png",
+    "StrandTint": [
+      0.65,
+      0.349873,
+      0.0325
+    ],
+    "StrandShift1": 0.05,
+    "StrandRoughness1": 0.6,
+    "StrandShift2": -0.38,
+    "StrandRoughness2": 0.5,
+    "LineScale": [
+      30.0,
+      1.0
+    ],
+    "StrandStrength": 1.03,
+    "ShadeTint": [
+      0.63,
+      0.37,
+      0.59
+    ],
+    "AmbientStrength": 0.46,
+    "DiffuseStrength": 0.67,
+    "ShadowInfluence": 0.82,
+    "EdgeLight": 0.52,
+    "CastContact": 0.68,
+    "ContourInfluence": 0.76,
+    "LineTint": [
+      0.122721,
+      0.249141,
+      0.453125
+    ],
+    "StrandEdge": [
+      0.07245,
+      0.0675,
+      0.28125
+    ],
+    "RimStrength": 0.7,
+    "RimWidth": 0.9,
+    "ScatterTint": [
+      1,
+      1,
+      1
+    ],
+    "ScatterStrength": 0,
+    "Band1": [
+      0.4,
+      5.0
+    ],
+    "JitterUV11": [
+      0.848958,
+      0.778212,
+      0.760525,
+      0.0
+    ],
+    "JitterUV12": [
+      3.61,
+      1.0,
+      0.0,
+      0.0
+    ],
+    "JitterStrength1": [
+      1.2,
+      3.0
+    ],
+    "Band2": [
+      0.1,
+      0.6
+    ],
+    "JitterUV21": [
+      1.065821,
+      1.059993,
+      0.971451,
+      0.0
+    ],
+    "JitterUV22": [
+      3.16756,
+      1.0,
+      0.0,
+      0.0
+    ],
+    "JitterStrength2": [
+      0.5,
+      1.0
+    ],
+    "BandInner": [
+      0.13,
+      2.2
+    ],
+    "LineBand": [
+      0.1,
+      0.1,
+      1.0
+    ]
+  },
+  "doubleSided": false,
+  "alphaMode": "MASK",
+  "alphaCutoff": 0.3333
+}

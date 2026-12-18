@@ -8,6 +8,7 @@
 #include <ozz/animation/runtime/sampling_job.h>
 #include <ozz/animation/runtime/skeleton.h>
 #include <ozz/base/maths/soa_transform.h>
+#include <algorithm>
 #include <cmath>
 #include <unordered_map>
 
@@ -32,7 +33,8 @@ namespace MIKU
         const BoneKeyframe& first = *std::prev(next);
         const float ratio = (seconds - first.time) / (next->time - first.time);
         const ozz::math::Quaternion q = ozz::animation::offline::LerpRotation(ToOzz(first.pose.rotation), ToOzz(next->pose.rotation), ratio);
-        return {glm::mix(first.pose.translation, next->pose.translation, ratio), glm::quat(q.w, q.x, q.y, q.z)};
+        return {glm::mix(first.pose.translation, next->pose.translation, ratio), glm::quat(q.w, q.x, q.y, q.z),
+                glm::mix(first.pose.scale, next->pose.scale, ratio)};
     }
 
     struct CompiledAnimation::Data
@@ -41,6 +43,7 @@ namespace MIKU
         bool constraintsBaked = false;
         std::size_t boneCount = 0;
         std::vector<std::size_t> targetBones;
+        std::unordered_map<std::string, std::vector<MorphKeyframe>> morphs;
         ozz::unique_ptr<ozz::animation::Animation> animation;
     };
 
@@ -48,6 +51,27 @@ namespace MIKU
 
     float CompiledAnimation::Duration() const { return data->duration; }
     bool CompiledAnimation::HasBakedConstraints() const { return data->constraintsBaked; }
+    std::vector<float> CompiledAnimation::SampleMorphs(const std::vector<std::string>& targets, float seconds) const
+    {
+        if (data->morphs.empty() || !std::isfinite(seconds)) { return {}; }
+        std::vector<float> weights(targets.size());
+        for (std::size_t i = 0; i < targets.size(); ++i)
+        {
+            const auto track = data->morphs.find(targets[i]);
+            if (track == data->morphs.end()) { continue; }
+            const auto& keys = track->second;
+            const auto next = std::lower_bound(keys.begin(), keys.end(), seconds,
+                [](const MorphKeyframe& key, float time) { return key.time < time; });
+            if (next == keys.end()) { weights[i] = keys.back().weight; }
+            else if (next == keys.begin() || next->time == seconds) { weights[i] = next->weight; }
+            else
+            {
+                const auto& first = *std::prev(next);
+                weights[i] = glm::mix(first.weight, next->weight, (seconds - first.time) / (next->time - first.time));
+            }
+        }
+        return weights;
+    }
     const std::vector<std::size_t>& CompiledAnimation::TargetBoneIndices() const { return data->targetBones; }
 
     std::shared_ptr<const CompiledAnimation> CompiledAnimation::Build(const AnimationClip& clip,
@@ -79,6 +103,8 @@ namespace MIKU
         compiled->duration = clip.duration;
         compiled->constraintsBaked = clip.constraintsBaked;
         compiled->boneCount = boneNames.size();
+        // The ozz archive only caches joint data. Bind the live curves even on a cache hit.
+        for (const MorphTrack& track : clip.morphTracks) { compiled->morphs.emplace(track.target, track.keys); }
         for (const BoneTrack& track : clip.tracks)
         {
             const std::unordered_map<std::string_view, std::size_t>::const_iterator joint = indices.find(track.bone);
@@ -108,11 +134,19 @@ namespace MIKU
             ozz::animation::offline::RawAnimation::JointTrack& target = raw.tracks.emplace_back();
             target.translations.reserve(track.keys.size());
             target.rotations.reserve(track.keys.size());
+            const bool hasScale = std::any_of(track.keys.begin(), track.keys.end(),
+                [](const BoneKeyframe& key) { return key.pose.scale != glm::vec3(1.f); });
+            if (hasScale) { target.scales.reserve(track.keys.size()); }
             for (const BoneKeyframe& key : track.keys)
             {
                 const glm::vec3& p = key.pose.translation;
                 target.translations.push_back({key.time, {p.x, p.y, p.z}});
                 target.rotations.push_back({key.time, ToOzz(key.pose.rotation)});
+                if (hasScale)
+                {
+                    const glm::vec3& s = key.pose.scale;
+                    target.scales.push_back({key.time, {s.x, s.y, s.z}});
+                }
             }
         }
         if (!raw.tracks.empty())
@@ -167,14 +201,16 @@ namespace MIKU
         for (std::size_t group = 0; group < state->sampled.size(); ++group)
         {
             const ozz::math::SoaTransform& soa = state->sampled[group];
-            ozz::math::SimdFloat4 positions[4], rotations[4];
+            ozz::math::SimdFloat4 positions[4], rotations[4], scales[4];
             ozz::math::Transpose3x4(&soa.translation.x, positions);
             ozz::math::Transpose4x4(&soa.rotation.x, rotations);
+            ozz::math::Transpose3x4(&soa.scale.x, scales);
             const std::size_t lanes = std::min(std::size_t(4), data.targetBones.size() - group * 4);
             for (std::size_t lane = 0; lane < lanes; ++lane)
             {
                 BonePose& pose = output[data.targetBones[group * 4 + lane]];
                 ozz::math::Store3PtrU(positions[lane], &pose.translation.x);
+                ozz::math::Store3PtrU(scales[lane], &pose.scale.x);
                 float q[4];
                 ozz::math::StorePtrU(rotations[lane], q);
                 pose.rotation = glm::normalize(glm::quat(q[3], q[0], q[1], q[2]));

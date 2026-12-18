@@ -4,7 +4,7 @@
 
 namespace MIKU
 {
-    RenderGraphTextureHandle SceneRenderer::AddOutlinePass(RenderGraph& graph, RenderGraphTextureHandle color)
+    RenderGraphTextureHandle SceneRenderer::AddScreenSpaceOutlinePass(RenderGraph& graph, RenderGraphTextureHandle color)
     {
         if (postProcess.outlineWidth <= 0.0f) { return color; }
         const uint32 width = view.renderWidth;
@@ -16,7 +16,7 @@ namespace MIKU
         settings.parameters = {postProcess.outlineWidth, postProcess.outlineNormalThreshold,
                                postProcess.outlineDepthThreshold, 0};
         settings.tint = glm::vec4(postProcess.outlineColor, 1.0f);
-        AddScreenPass(graph, "Outline", ShaderID::OutlinePS,
+        AddScreenPass(graph, "ScreenSpaceOutline", ShaderID::OutlinePS,
             ScreenPassInputs{}.Color(color).Depth(textures.depth).Normal(textures.normals), output, width, height, settings);
         return output;
     }

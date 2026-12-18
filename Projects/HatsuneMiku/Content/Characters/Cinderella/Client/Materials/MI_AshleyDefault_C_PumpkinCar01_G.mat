@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "shader": "Shaders/Surfaces/Client/Weapon.hlsl",
+  "parameters": {
+    "NormalMap": "Characters/Cinderella/Client/Textures/T_AshleyDefault_PumpkinCar01_G_N.png",
+    "NormalStrength": 1.0
+  },
+  "doubleSided": false,
+  "alphaMode": "MASK",
+  "alphaCutoff": 0.3333,
+  "baseColorFactor": [
+    1.0,
+    0.734375,
+    0.859664,
+    1
+  ]
+}

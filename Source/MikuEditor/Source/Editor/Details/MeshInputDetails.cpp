@@ -11,7 +11,8 @@ namespace MIKU::Inspector
     {
         using DataFields = std::map<std::string, const ShaderParameter*>;
 
-        void DrawCustomData(const DataFields& fields, ShaderParameterValues& values, bool& edited, const std::string& filter = {})
+        void DrawCustomData(const DataFields& fields, ShaderParameterValues& values, bool& edited,
+                            const std::string& filter = {}, const SkeletalMeshComponent* rig = nullptr)
         {
             for (const auto& [name, field] : fields)
             {
@@ -23,6 +24,23 @@ namespace MIKU::Inspector
                     continue;
                 }
                 Property(field->GetDisplayName().c_str(), name.c_str());
+                if (rig && field->defaultValue.type == ShaderParameterType::Float4)
+                {
+                    const auto source = rig->boneRotationInputs.find(name);
+                    if (source != rig->boneRotationInputs.end())
+                    {
+                        ImGui::TextDisabled("Bone rotation  %s", source->second.c_str());
+                        ImGui::SetItemTooltip("Driven by the current pose, relative to the reference pose");
+                        continue;
+                    }
+                    const auto position = rig->bonePositionInputs.find(name);
+                    if (position != rig->bonePositionInputs.end())
+                    {
+                        ImGui::TextDisabled("Bone position  %s", position->second.c_str());
+                        ImGui::SetItemTooltip("Driven by the current joint position in model space");
+                        continue;
+                    }
+                }
                 ImGui::PushID(name.c_str());
                 const auto found = values.find(name);
                 const bool overridden = found != values.end();
@@ -46,12 +64,11 @@ namespace MIKU::Inspector
         };
 
         MeshInputs CollectMeshInputs(const MeshComponent& mesh, const MeshAssetInfo* info, const InspectorAssets& assets,
-                                     MeshInputKind scope)
+                                     MeshInputKind scope, bool emitting = false)
         {
             MeshInputs inputs;
             if (!info || !assets.layouts) { return inputs; }
             const auto collect = [&](const std::string& shader, size_t section) {
-                if (shader.empty()) { return; }
                 const auto* layout = assets.layouts(shader);
                 if (!layout) { return; }
                 for (const auto& input : layout->inputs.fields)
@@ -60,8 +77,8 @@ namespace MIKU::Inspector
                     if (input.kind != MeshInputKind::VertexAttribute)
                     {
                         if (input.kind != scope) { continue; }
-                        if (mesh.particleEmitter && scope == MeshInputKind::InstanceData &&
-                            field.name == ParticleEmitter::StateInput && field.defaultValue.type == ShaderParameterType::Float4)
+                        if (emitting && scope == MeshInputKind::InstanceData &&
+                            field.name == ParticleEmitterComponent::StateInput && field.defaultValue.type == ShaderParameterType::Float4)
                         { continue; }
                         const auto [prior, added] = inputs.fields.emplace(field.name, &field);
                         if (!added && prior->second && (prior->second->defaultValue != field.defaultValue ||
@@ -86,7 +103,8 @@ namespace MIKU::Inspector
                 const size_t slot = info->sectionSlots[section];
                 if (slot >= info->slots.size()) { continue; }
                 const auto& original = info->slots[slot];
-                collect(ResolveSurfaceShader(original, mesh.FindSlotOverride(original.name)), section);
+                const auto* overrides = mesh.FindSlotOverride(original.name);
+                collect(ResolveSurfaceShader(assets.ResolveMaterial(original, overrides), overrides), section);
             }
             return inputs;
         }
@@ -134,81 +152,21 @@ namespace MIKU::Inspector
                 else { ImGui::TextDisabled("%s   %zu/%zu sections", key.first.c_str(), use.matched, use.total); }
             }
         }
+        constexpr MeshGroupHeading heading{"Primitive headings", "Primitive data", "Primitive data",
+            "Shader inputs shared by all instances of this mesh.", true};
         if (!inputs.fields.empty() && group.Shows("Primitive data") &&
-            ImGui::TreeNodeEx("Primitive data", ImGuiTreeNodeFlags_DefaultOpen))
+            BeginMeshGroup(heading, inputs.fields.size(), !group.filter.empty()))
         {
-            if (BeginProperties("Primitive properties"))
+            ImGui::PushID(heading.id);
+            if (BeginProperties("Primitive properties", ImGui::GetStyle().IndentSpacing))
             {
-                DrawCustomData(inputs.fields, group.primary.primitiveData, group.edited);
+                DrawCustomData(inputs.fields, group.primary.primitiveData, group.edited, {},
+                               group.registry.TryGet<SkeletalMeshComponent>(group.targets.front()));
                 ImGui::EndTable();
             }
-            ImGui::TreePop();
+            ImGui::PopID();
+            EndMeshGroup();
         }
-    }
-
-    static void DrawParticleEmitter(MeshGroup& group)
-    {
-        auto& mesh = group.primary;
-        auto& emitter = mesh.particleEmitter;
-        bool enabled = emitter.has_value();
-        ImGui::BeginDisabled(mesh.InstanceCount() > ParticleEmitter::MaxParticles);
-        if (ImGui::Checkbox("Particle emitter", &enabled))
-        {
-            if (enabled) { emitter.emplace(); }
-            else { emitter.reset(); }
-            group.edited = true;
-        }
-        ImGui::SetItemTooltip("Use each instance as a source. Turning this off removes the emitter settings.");
-        ImGui::EndDisabled();
-        if (!emitter) { return; }
-        auto& p = *emitter;
-        ImGui::TextDisabled("Sources %zu   Particles %zu", mesh.InstanceCount(), mesh.InstanceCount() * p.particlesPerSource);
-        if (!ImGui::TreeNodeEx("Emission and motion", ImGuiTreeNodeFlags_DefaultOpen)) { return; }
-        if (BeginProperties("Emitter properties"))
-        {
-            constexpr auto clamp = ImGuiSliderFlags_AlwaysClamp;
-            const auto scalar = [&](const char* label, float& value, float low, float high, float step = .01f) {
-                Property(label);
-                ImGui::PushID(label);
-                // Equal drag limits mean unbounded input to ImGui. A full-length fade can leave no time for the other fade.
-                ImGui::BeginDisabled(high <= low);
-                group.edited |= ImGui::DragFloat("##Value", &value, step, low, high, "%.3f", clamp);
-                ImGui::EndDisabled();
-                ImGui::PopID();
-            };
-            const auto vector = [&](const char* label, glm::vec3& value, float low) {
-                Property(label);
-                ImGui::PushID(label);
-                group.edited |= ImGui::DragFloat3("##Value", &value.x, .005f, low, 1.e6f, "%.3f", clamp);
-                ImGui::PopID();
-            };
-            Property("Per source");
-            const uint32 minimum = 1, maximum = static_cast<uint32>(ParticleEmitter::MaxParticles / mesh.InstanceCount());
-            ImGui::BeginDisabled(maximum <= minimum);
-            group.edited |= ImGui::DragScalar("##Copies", ImGuiDataType_U32, &p.particlesPerSource, 1.f, &minimum, &maximum, "%u", clamp);
-            ImGui::EndDisabled();
-            Property("Random seed");
-            group.edited |= ImGui::InputScalar("##Seed", ImGuiDataType_U32, &p.seed);
-            Property("Face camera", "Align the XY plane per view. Only local roll is used. Shadow casting is disabled.");
-            group.edited |= ImGui::Checkbox("##FaceCamera", &p.faceCamera);
-            Property("Preserve particle order", "Draw instances in source order as one translucent layer. Use a separate sort priority for each layer.");
-            group.edited |= ImGui::Checkbox("##PreserveParticleOrder", &p.preserveParticleOrder);
-            scalar("Lifetime (s)", p.lifetime, .001f, 86400.f);
-            scalar("Playback rate", p.playbackRate, 0.f, 1000.f);
-            ImGui::SetItemTooltip("Set to zero to hold the effect at Start time.");
-            scalar("Start time (s)", p.startTime, 0.f, 1.e8f);
-            vector("Spawn extent (m)", p.spawnExtent, 0.f);
-            vector("Velocity (m/s)", p.velocity, -1.e6f);
-            vector("Spread (m/s)", p.velocitySpread, 0.f);
-            vector("Acceleration (m/s²)", p.acceleration, -1.e6f);
-            scalar("Start scale", p.startScale, 0.f, 1.e6f);
-            scalar("End scale", p.endScale, 0.f, 1.e6f);
-            scalar("Spin (°/s)", p.spinDegreesPerSecond, -1.e6f, 1.e6f, .2f);
-            scalar("Fade in (fraction)", p.fadeIn, 0.f, 1.f - p.fadeOut);
-            scalar("Fade out (fraction)", p.fadeOut, 0.f, 1.f - p.fadeIn);
-            ImGui::EndTable();
-        }
-        ImGui::TreePop();
     }
 
     void DrawMeshInstances(MeshGroup& group, const std::vector<PanelMeshOption>& models, const InspectorAssets& assets)
@@ -217,7 +175,7 @@ namespace MIKU::Inspector
         auto& instances = mesh.instances;
         const auto count = static_cast<int>(mesh.InstanceCount());
         ImGui::PushID("Instances");
-        DrawParticleEmitter(group);
+        const auto* emitter = group.registry.TryGet<ParticleEmitterComponent>(group.targets.front());
         const ImGuiID key = ImGui::GetID("Selection");
         ImGuiStorage* storage = ImGui::GetStateStorage();
         int index = std::clamp(storage->GetInt(key), 0, count - 1);
@@ -229,7 +187,7 @@ namespace MIKU::Inspector
             if (ImGui::GetItemRectMax().x + style.ItemSpacing.x + width <=
                 ImGui::GetCursorScreenPos().x + ImGui::GetContentRegionAvail().x) { ImGui::SameLine(); }
         };
-        ImGui::BeginDisabled(mesh.particleEmitter && !mesh.particleEmitter->IsValid(mesh.InstanceCount() + 1));
+        ImGui::BeginDisabled(emitter && !emitter->IsValid(mesh.InstanceCount() + 1));
         const bool add = ImGui::SmallButton("Add instance");
         ImGui::SetItemTooltip("Add a copy at the mesh origin. All copies share the same shaders and pose.");
         nextButton("Duplicate");
@@ -276,7 +234,7 @@ namespace MIKU::Inspector
             ImGui::SeparatorText("Local transform");
             changed = DrawTransformFields(selected.transform, Matches("Local transform", filter) ? "" : filter);
         }
-        const auto inputs = CollectMeshInputs(mesh, FindModelInfo(models, mesh), assets, MeshInputKind::InstanceData);
+        const auto inputs = CollectMeshInputs(mesh, FindModelInfo(models, mesh), assets, MeshInputKind::InstanceData, emitter != nullptr);
         if (!inputs.fields.empty())
         {
             ImGui::SeparatorText("Instance data");

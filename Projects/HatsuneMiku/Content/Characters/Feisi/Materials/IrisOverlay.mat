@@ -1,0 +1,69 @@
+{
+  "version": 1,
+  "shader": "Shaders/Surfaces/Portrait/EyeReflection.hlsl",
+  "baseColorFactor": [
+    1,
+    1,
+    1,
+    0.45
+  ],
+  "alphaMode": "BLEND",
+  "parameters": {
+    "BaseColorMap": "Characters/Feisi/Textures/Iris_BaseColor.dds",
+    "HighlightMap": "Characters/Feisi/Textures/Iris_Highlight.dds",
+    "DirectionMask": "Characters/Feisi/Textures/Face_DirectionalMask.dds",
+    "RadialMask": "Characters/Feisi/Textures/Iris_RadialMask.dds",
+    "DitherNoise": "Characters/Feisi/Textures/Shared_DitherNoise.dds",
+    "HeadUpLocal": [
+      -0.186396092,
+      0.969999969,
+      0.156065956
+    ],
+    "HeadForwardLocal": [
+      -0.185922682,
+      -0.190805152,
+      0.963860035
+    ],
+    "HeadSideLocal": [
+      -0.964722395,
+      -0.150643542,
+      -0.21591033
+    ],
+    "FaceLightRotation": [
+      -0.124863684,
+      -0.535851359,
+      -0.0425965451,
+      0.833941162
+    ],
+    "SkyTint": [
+      1.0,
+      0.925000012,
+      0.899999976,
+      0
+    ],
+    "GlintTint": [
+      0.300000012,
+      0.467783988,
+      0.401977986,
+      0.552011013
+    ],
+    "GlintEnergy": [
+      3.0,
+      3.0,
+      0,
+      1.87484944
+    ],
+    "LayerBlend": [
+      1.0,
+      1.0,
+      0.600000024,
+      1.0
+    ],
+    "FogHeight": 0.00405123
+  },
+  "renderState": {
+    "translucencySortPriority": -94,
+    "depthCompare": "greaterOrEqual",
+    "depthWrite": false
+  }
+}

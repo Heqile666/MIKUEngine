@@ -1,0 +1,394 @@
+{
+  "asset": {
+    "version": "2.0",
+    "generator": "MIKUEngine CharacterResources"
+  },
+  "scene": 0,
+  "nodes": [
+    {
+      "name": "SK_AshleyDefault_C_Sword02.ao",
+      "children": [
+        1
+      ]
+    },
+    {
+      "name": "component_root",
+      "children": [
+        2
+      ],
+      "rotation": [
+        -3.061617e-17,
+        0,
+        0,
+        -1
+      ]
+    },
+    {
+      "name": "Sword_01",
+      "children": [
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ]
+    },
+    {
+      "name": "wp_end",
+      "translation": [
+        0.013282908,
+        -0.1828633,
+        0
+      ]
+    },
+    {
+      "name": "wp_middle",
+      "translation": [
+        0,
+        0.754997,
+        0
+      ]
+    },
+    {
+      "name": "wp_grip"
+    },
+    {
+      "name": "wp_blade",
+      "translation": [
+        -0.0052057975,
+        1.2398314,
+        0
+      ]
+    },
+    {
+      "name": "chainup_03",
+      "translation": [
+        -0.052179985,
+        0.23348743,
+        -0.0008487932
+      ]
+    },
+    {
+      "name": "chainup_02",
+      "translation": [
+        -0.051189627,
+        0.29129538,
+        -0.0008200304
+      ]
+    },
+    {
+      "name": "chainup_01",
+      "translation": [
+        -0.03590038,
+        0.34412754,
+        -0.0008200304
+      ]
+    },
+    {
+      "mesh": 0,
+      "skin": 0,
+      "name": "SK_AshleyDefault_C_Sword02"
+    }
+  ],
+  "scenes": [
+    {
+      "nodes": [
+        0,
+        10
+      ]
+    }
+  ],
+  "skins": [
+    {
+      "inverseBindMatrices": 0,
+      "joints": [
+        1,
+        2,
+        9,
+        8,
+        7,
+        6,
+        5,
+        4,
+        3
+      ],
+      "extras": {
+        "mikuSkeleton": "SK_AshleyDefault_C_Sword02.skeleton"
+      }
+    }
+  ],
+  "buffers": [
+    {
+      "byteLength": 327404,
+      "uri": "Geometry/SK_AshleyDefault_C_Sword02.bin"
+    }
+  ],
+  "bufferViews": [
+    {
+      "buffer": 0,
+      "byteLength": 576,
+      "byteOffset": 0
+    },
+    {
+      "buffer": 0,
+      "byteLength": 21804,
+      "byteOffset": 576,
+      "target": 34963
+    },
+    {
+      "buffer": 0,
+      "byteLength": 305024,
+      "byteOffset": 22380,
+      "byteStride": 128,
+      "target": 34962
+    }
+  ],
+  "accessors": [
+    {
+      "name": "Bind Matrices",
+      "bufferView": 0,
+      "componentType": 5126,
+      "count": 9,
+      "type": "MAT4"
+    },
+    {
+      "bufferView": 1,
+      "componentType": 5123,
+      "count": 10902,
+      "type": "SCALAR"
+    },
+    {
+      "name": "POSITION",
+      "bufferView": 2,
+      "componentType": 5126,
+      "count": 2383,
+      "max": [
+        0.2660451829433441,
+        1.2399613857269287,
+        0.024074940010905266
+      ],
+      "min": [
+        -0.20477767288684845,
+        -0.18334385752677917,
+        -0.02247670665383339
+      ],
+      "type": "VEC3"
+    },
+    {
+      "name": "NORMAL",
+      "bufferView": 2,
+      "byteOffset": 12,
+      "componentType": 5126,
+      "count": 2383,
+      "max": [
+        0.9980584383010864,
+        0.996889591217041,
+        0.9982339143753052
+      ],
+      "min": [
+        -0.998121440410614,
+        -0.9980589747428894,
+        -0.9983086585998535
+      ],
+      "type": "VEC3"
+    },
+    {
+      "name": "TANGENT",
+      "bufferView": 2,
+      "byteOffset": 24,
+      "componentType": 5126,
+      "count": 2383,
+      "type": "VEC4"
+    },
+    {
+      "name": "_UE_COLOR_0",
+      "bufferView": 2,
+      "byteOffset": 40,
+      "componentType": 5121,
+      "count": 2383,
+      "normalized": true,
+      "type": "VEC4"
+    },
+    {
+      "name": "TEXCOORD_0",
+      "bufferView": 2,
+      "byteOffset": 44,
+      "componentType": 5126,
+      "count": 2383,
+      "max": [
+        0.99169921875,
+        0.99560546875
+      ],
+      "min": [
+        0.020538330078125,
+        0.00406646728515625
+      ],
+      "type": "VEC2"
+    },
+    {
+      "name": "TEXCOORD_1",
+      "bufferView": 2,
+      "byteOffset": 52,
+      "componentType": 5126,
+      "count": 2383,
+      "max": [
+        0.21826171875,
+        0.9921875
+      ],
+      "min": [
+        0.0078125,
+        0.78125
+      ],
+      "type": "VEC2"
+    },
+    {
+      "name": "TEXCOORD_2",
+      "bufferView": 2,
+      "byteOffset": 60,
+      "componentType": 5126,
+      "count": 2383,
+      "max": [
+        0.405029296875,
+        0.4365234375
+      ],
+      "min": [
+        0.0260009765625,
+        0.311279296875
+      ],
+      "type": "VEC2"
+    },
+    {
+      "name": "TEXCOORD_3",
+      "bufferView": 2,
+      "byteOffset": 68,
+      "componentType": 5126,
+      "count": 2383,
+      "max": [
+        0,
+        0
+      ],
+      "min": [
+        0,
+        0
+      ],
+      "type": "VEC2"
+    },
+    {
+      "name": "TEXCOORD_4",
+      "bufferView": 2,
+      "byteOffset": 76,
+      "componentType": 5126,
+      "count": 2383,
+      "max": [
+        0,
+        0
+      ],
+      "min": [
+        0,
+        0
+      ],
+      "type": "VEC2"
+    },
+    {
+      "name": "TEXCOORD_5",
+      "bufferView": 2,
+      "byteOffset": 84,
+      "componentType": 5126,
+      "count": 2383,
+      "max": [
+        0,
+        0
+      ],
+      "min": [
+        0,
+        0
+      ],
+      "type": "VEC2"
+    },
+    {
+      "name": "TEXCOORD_6",
+      "bufferView": 2,
+      "byteOffset": 92,
+      "componentType": 5126,
+      "count": 2383,
+      "max": [
+        0,
+        0
+      ],
+      "min": [
+        0,
+        0
+      ],
+      "type": "VEC2"
+    },
+    {
+      "name": "TEXCOORD_7",
+      "bufferView": 2,
+      "byteOffset": 100,
+      "componentType": 5126,
+      "count": 2383,
+      "max": [
+        0,
+        0
+      ],
+      "min": [
+        0,
+        0
+      ],
+      "type": "VEC2"
+    },
+    {
+      "name": "JOINTS_0",
+      "bufferView": 2,
+      "byteOffset": 108,
+      "componentType": 5121,
+      "count": 2383,
+      "type": "VEC4"
+    },
+    {
+      "name": "WEIGHTS_0",
+      "bufferView": 2,
+      "byteOffset": 112,
+      "componentType": 5126,
+      "count": 2383,
+      "type": "VEC4"
+    }
+  ],
+  "materials": [
+    {
+      "name": "MI_AshleyDefault_C_Sword01_A",
+      "extras": {
+        "mikuMaterial": "../../Materials/MI_AshleyDefault_C_Sword01_A.mat"
+      }
+    }
+  ],
+  "meshes": [
+    {
+      "name": "SK_AshleyDefault_C_Sword02",
+      "primitives": [
+        {
+          "attributes": {
+            "POSITION": 2,
+            "NORMAL": 3,
+            "TANGENT": 4,
+            "_UE_COLOR_0": 5,
+            "TEXCOORD_0": 6,
+            "TEXCOORD_1": 7,
+            "TEXCOORD_2": 8,
+            "TEXCOORD_3": 9,
+            "TEXCOORD_4": 10,
+            "TEXCOORD_5": 11,
+            "TEXCOORD_6": 12,
+            "TEXCOORD_7": 13,
+            "JOINTS_0": 14,
+            "WEIGHTS_0": 15
+          },
+          "indices": 1,
+          "material": 0
+        }
+      ]
+    }
+  ]
+}

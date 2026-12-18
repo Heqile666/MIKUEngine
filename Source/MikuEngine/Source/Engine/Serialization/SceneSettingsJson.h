@@ -50,7 +50,8 @@ namespace MIKU
             const std::string& key = entry.key();
             if (key != "sceneColor" && key != "clearColor" &&
                 key != "separateTranslucency" && key != "additiveDistortion" &&
-                key != "shadingMask" && key != "sceneLighting" && key != "worldToReference") { return false; }
+                key != "lightingModel" && key != "shadowParameters" && key != "lightingParameters" &&
+                key != "lightingDownsample" && key != "worldToReference") { return false; }
         }
         if (data.contains("sceneColor"))
         {
@@ -74,27 +75,23 @@ namespace MIKU
             if (glm::transpose(settings.worldToReference)[3] != glm::dvec4(0, 0, 0, 1) ||
                 std::abs(glm::determinant(settings.worldToReference)) < 1e-12) { return false; }
         }
-        const auto readPass = [&](const char* name, ScreenPassSettings& pass, std::uint32_t* downsample = nullptr) {
-            if (!data.contains(name)) { return true; }
-            const auto& input = data[name];
-            if (!input.is_object() || !input.contains("shader") || !input["shader"].is_string()) { return false; }
-            pass.shader = input["shader"].get<std::string>();
-            if (pass.shader.empty() || !IsValidShaderAssetKey(pass.shader)) { return false; }
-            for (auto it = input.begin(); it != input.end(); ++it)
-            {
-                if (it.key() == "shader") { continue; }
-                if (it.key() == "parameters")
-                {
-                    if (!ReadShaderParameters(*it, pass.parameters)) { return false; }
-                    continue;
-                }
-                if (it.key() != "downsample" || !downsample || !it->is_number_integer() || *it < 1 || *it > 8) { return false; }
-                *downsample = it->get<std::uint32_t>();
-            }
-            return true;
-        };
-        return readPass("shadingMask", settings.shadingMask) &&
-            readPass("sceneLighting", settings.sceneLighting, &settings.lightingDownsample) &&
+        const auto model = data.find("lightingModel");
+        if (model == data.end() || *model == "Default") { settings.SetLightingModel(LightingModel::Default); }
+        else if (*model == "ContactShadows") { settings.SetLightingModel(LightingModel::ContactShadows); }
+        else if (*model == "Studio") { settings.SetLightingModel(LightingModel::Studio); }
+        else if (*model == "Silhouette") { settings.SetLightingModel(LightingModel::Silhouette); }
+        else { return false; }
+        if (settings.lightingModel == LightingModel::Default &&
+            (data.contains("lightingDownsample") || data.contains("shadowParameters") || data.contains("lightingParameters")))
+        { return false; }
+        if (data.contains("lightingDownsample"))
+        {
+            const auto& value = data["lightingDownsample"];
+            if (!value.is_number_integer() || value < 1 || value > 8) { return false; }
+            settings.lightingDownsample = value.get<std::uint32_t>();
+        }
+        return (!data.contains("shadowParameters") || ReadShaderParameters(data["shadowParameters"], settings.shadowParameters)) &&
+            (!data.contains("lightingParameters") || ReadShaderParameters(data["lightingParameters"], settings.lightingParameters)) &&
             ReadRenderSetting(data, "separateTranslucency", settings.separateTranslucency) &&
             ReadRenderSetting(data, "additiveDistortion", settings.additiveDistortion) &&
             ReadRenderSetting(data, "clearColor", settings.clearColor);
@@ -119,14 +116,17 @@ namespace MIKU
             for (int column = 0; column < 4; ++column)
             { for (int row = 0; row < 4; ++row) { matrix.push_back(settings.worldToReference[column][row]); } }
         }
-        const auto writePass = [&](const char* name, const ScreenPassSettings& pass) {
-            if (pass.shader.empty()) { return pass.parameters.empty(); }
-            auto& output = data[name];
-            output["shader"] = pass.shader;
-            return WriteShaderParameters(pass.parameters, output, "parameters");
-        };
-        if (!writePass("shadingMask", settings.shadingMask) || !writePass("sceneLighting", settings.sceneLighting)) { return false; }
-        if (!settings.sceneLighting.shader.empty()) { data["sceneLighting"]["downsample"] = settings.lightingDownsample; }
+        switch (settings.lightingModel)
+        {
+        case LightingModel::Default: break;
+        case LightingModel::ContactShadows: data["lightingModel"] = "ContactShadows"; break;
+        case LightingModel::Studio: data["lightingModel"] = "Studio"; break;
+        case LightingModel::Silhouette: data["lightingModel"] = "Silhouette"; break;
+        default: return false;
+        }
+        if (settings.lightingModel != LightingModel::Default) { data["lightingDownsample"] = settings.lightingDownsample; }
+        if (!WriteShaderParameters(settings.shadowParameters, data, "shadowParameters") ||
+            !WriteShaderParameters(settings.lightingParameters, data, "lightingParameters")) { return false; }
         WorldEnvironmentSettings checked;
         return ReadWorldEnvironmentSettings(data, checked);
     }
@@ -335,14 +335,25 @@ namespace MIKU
                 value.endDistance <= value.startDistance) { return false; }
             settings.farDepthOfField = value;
         }
-        if (data.contains("postProcessShader"))
+        if (data.contains("postProcessShader") || data.contains("postProcessParameters")) { return false; }
+        if (data.contains("postProcessMaterials"))
         {
-            if (!data["postProcessShader"].is_string()) { return false; }
-            settings.postProcessShader = data["postProcessShader"].get<std::string>();
-            if (!settings.postProcessShader.empty() && !IsValidShaderAssetKey(settings.postProcessShader)) { return false; }
+            const auto& entries = data["postProcessMaterials"];
+            if (!entries.is_array()) { return false; }
+            for (const auto& item : entries)
+            {
+                if (!item.is_object() || !item.contains("material") || !item["material"].is_string()) { return false; }
+                for (const auto& field : item.items())
+                {
+                    if (field.key() != "material" && field.key() != "blendWeight" && field.key() != "enabled") { return false; }
+                }
+                PostProcessMaterialEntry entry{item["material"].get<std::string>()};
+                if (entry.material.empty() || !IsValidMaterialAssetKey(entry.material) ||
+                    !ReadRenderSetting(item, "enabled", entry.enabled) ||
+                    !ReadRenderSetting(item, "blendWeight", entry.blendWeight, 0.f, 1.f)) { return false; }
+                settings.postProcessMaterials.push_back(std::move(entry));
+            }
         }
-        if (data.contains("postProcessParameters") &&
-            !ReadShaderParameters(data["postProcessParameters"], settings.postProcessParameters)) { return false; }
         if (data.contains("bloomMipCount"))
         {
             const nlohmann::json& count = data["bloomMipCount"];
@@ -384,15 +395,16 @@ namespace MIKU
                 {"depthThreshold", temporal.depthThreshold}, {"sampleCount", temporal.sampleCount}};
             if (temporal.renderScale != 1.0f) { data["temporalAA"]["renderScale"] = temporal.renderScale; }
         }
-        data["postProcessShader"] = settings.postProcessShader;
+        for (const auto& entry : settings.postProcessMaterials)
+        {
+            data["postProcessMaterials"].push_back({{"material", entry.material}, {"enabled", entry.enabled},
+                                                    {"blendWeight", entry.blendWeight}});
+        }
         const auto mask = settings.OverrideMask();
         PostProcessSettings::VisitFields([&](const char* name, auto, auto bit) {
             if (!(mask & bit)) { data.erase(name); }
             else if (!data.contains(name)) { data[name] = nullptr; } // Explicitly disabled optional effect.
         });
-        nlohmann::json parameters;
-        if (WriteShaderParameters(settings.postProcessParameters, parameters) && parameters.contains("shaderParameters"))
-        { data["postProcessParameters"] = parameters["shaderParameters"]; }
         return data;
     }
 }

@@ -3,7 +3,7 @@ TextureCube BackdropMap;
 float BackdropYaw = 294; // @range(0, 360) @label("Yaw (degrees)")
 float BackdropIntensity = 0.8207547; // @range(0, 4) @label("Brightness")
 
-#include "../../../Shaders/Common/Studio/StudioScene.hlsli"
+#include "Lighting/Studio/StudioScene.hlsli"
 
 float4 PSMain(VertexOutput Input) : SV_Target0
 {

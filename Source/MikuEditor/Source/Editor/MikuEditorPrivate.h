@@ -13,6 +13,7 @@
 #include <filesystem>
 #include <chrono>
 #include <memory>
+#include <optional>
 #include <string>
 
 namespace MIKU
@@ -43,6 +44,8 @@ namespace MIKU
         bool Init(int argc, char** argv);
         int Run();
         bool Tick(bool capture);
+        const World* GetWorld() const { return world.get(); }
+        bool GetSelectionScreenBounds(float& left, float& top, float& right, float& bottom) const;
         void Exit();
     private:
         enum class FrameResult { Idle, Rendered, Failed };
@@ -50,10 +53,10 @@ namespace MIKU
         FrameResult TickFrame(bool capture);
         bool InitializeWindow(const WindowCreateInfo& info, uint32 framesInFlight, bool withUi);
         bool ChooseStartupProject(ProjectBrowser& browser, std::optional<ProjectDescriptor>& selected);
-        bool LoadStartupMap(const std::string& projectName);
+        bool LoadSceneWithProgress(const std::filesystem::path& file, bool startup);
         void ApplySceneFileAction(SceneFileAction action);
         void RequestSceneChange(SceneFileAction action, const std::filesystem::path& path = {});
-        bool ExecuteSceneChange(SceneFileAction action, const std::filesystem::path& path);
+        void ExecuteSceneChange(SceneFileAction action, const std::filesystem::path& path, bool clearRecovery = false);
         bool SaveDocument(bool choosePath);
         bool ResetSceneSession(bool clean);
         void DrawDocumentDialogs();
@@ -80,17 +83,26 @@ namespace MIKU
         ImTextureRef renderDocIcon;
         EditorSceneHistory sceneHistory;
         SceneFileAction pendingChange{};
+        struct MapRequest
+        {
+            std::filesystem::path file;
+            bool reload, clearRecovery;
+        };
+        std::optional<MapRequest> queuedMap;
+        std::string mapLoadError;
         std::filesystem::path pendingScenePath;
+        std::filesystem::path pendingShaderPath;
         bool discardAnimationOnChange = false;
         std::string pendingSaveError;
         bool exitRequested = false;
         void FrameCamera(FrameTarget target);
         bool ApplyPendingCameraFrame(uint32 width, uint32 height);
         void UpdateFrameBounds(FrameTarget target);
-        bool OpenWorld(const std::filesystem::path& file);
+        void OpenQueuedMap();
         void ApplyAssetBrowserAction();
         bool EnsureDisplaySize(uint32 width, uint32 height);
         bool DrawViewport();
+        bool DrawCameraPreview(SceneEntity entity, const SceneCameraPose& pose, ImVec2 min, ImVec2 max, ImVec2 scale);
         bool RenderView(bool acceptCameraInput, float viewportHeight, bool studio = false, glm::mat3* rotation = nullptr);
         bool glfwInitialized = false;
         MikuEngine* engine = nullptr;
@@ -114,6 +126,9 @@ namespace MIKU
         bool showGroundGrid = true;
         RenderTarget displayTexture;
         EditorViewport viewport;
+        RenderTarget cameraPreviewTexture;
+        EditorViewport cameraPreview;
+        SceneEntity previousPreviewCamera = NullSceneEntity;
         glm::vec3 boundsMin{}, boundsMax{};
         std::filesystem::path scenePath;
         std::string sceneFileStatus;

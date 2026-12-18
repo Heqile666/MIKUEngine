@@ -1,0 +1,44 @@
+{
+  "version": 1,
+  "shader": "Characters/Alf/Shaders/Weapon.hlsl",
+  "parameters": {
+    "BaseColorMap": "Characters/Alf/Client/Textures/T_AlfDefault_Rifle01_B_D.png",
+    "NormalMap": "Characters/Alf/Client/Textures/T_AlfDefault_Rifle01_B_N.png",
+    "NormalStrength": 1.0,
+    "WetMask": "Characters/Alf/Client/Textures/T_AlfDefault_Rifle01_B_WetMaskSP.png",
+    "MaterialMap": "Characters/Alf/Client/Textures/T_AlfDefault_Rifle01_B_MRA.png",
+    "UseMaterialMap": 1,
+    "MetalHighlight": 0.62,
+    "AnisotropyNormal": 1.0,
+    "AnisotropyRoughness": [
+      0.5,
+      0.800000011920929
+    ],
+    "AnisotropyDirection": [
+      0.0,
+      0.0
+    ],
+    "AnisotropyOffset": 0.30000001192092896,
+    "AnisotropyIntensity": 0.0,
+    "HighlightTint": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "HighlightTint2": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "HighlightBaseBlend": 0.0,
+    "HighlightSaturation": [
+      1.0,
+      1.0
+    ],
+    "LightIntensity": 1.0,
+    "ShadowStrength": 1.0
+  },
+  "doubleSided": false,
+  "alphaMode": "MASK",
+  "alphaCutoff": 0.3333
+}

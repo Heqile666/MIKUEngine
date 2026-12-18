@@ -1,5 +1,5 @@
 // @domain Surface
-Texture2D BaseColorMap; // @group("Stone") @default(baseColor)
+Texture2D BaseColorMap; // @group("Stone")
 Texture2D NormalMap; // @default(normal)
 Texture2D CloudNoise; // @default(black)
 Texture2D DitherNoise; // @group("Waterline") @default(gray)
@@ -19,9 +19,9 @@ float ReflectionRotation = 6.812657; // @label("Rotation (rad)")
 float ReflectionAmount = 0.2; // @range(0, 1)
 float FogHeight = 0; // @label("Fog base (m)")
 
-#include "../../Common/Surface/SurfaceView.hlsli"
+#include "Lighting/SurfaceView.hlsli"
 #include "../../Common/Surface/MaterialSampling.hlsli"
-#include "HeightFog.hlsli"
+#include "Lighting/HeightFog.hlsli"
 #include "../Portrait/PortraitDither.hlsli"
 
 // The depth pass masks the stone before the equal-depth color pass.

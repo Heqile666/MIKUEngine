@@ -9716,13 +9716,7 @@
         "roughnessFactor": 1
       },
       "extras": {
-        "mikuShader": "../../Shaders/Surfaces/Toon.hlsl",
-        "mikuSurface": {
-          "parameters": {
-            "ToonRamp": "Shaders/Ramps/skin.png",
-            "UseRamp": 1
-          }
-        }
+        "mikuMaterial": "Materials/Body.mat"
       }
     },
     {
@@ -9742,6 +9736,9 @@
         ],
         "metallicFactor": 0,
         "roughnessFactor": 1
+      },
+      "extras": {
+        "mikuMaterial": "Materials/Skin.mat"
       }
     },
     {
@@ -9761,6 +9758,9 @@
         ],
         "metallicFactor": 0,
         "roughnessFactor": 1
+      },
+      "extras": {
+        "mikuMaterial": "Materials/Eyes.mat"
       }
     },
     {
@@ -9780,6 +9780,9 @@
         ],
         "metallicFactor": 0,
         "roughnessFactor": 1
+      },
+      "extras": {
+        "mikuMaterial": "Materials/Eyes.mat"
       }
     },
     {
@@ -9799,6 +9802,9 @@
         ],
         "metallicFactor": 0,
         "roughnessFactor": 1
+      },
+      "extras": {
+        "mikuMaterial": "Materials/Eyes.mat"
       }
     },
     {
@@ -9820,15 +9826,7 @@
         "roughnessFactor": 1
       },
       "extras": {
-        "mikuShader": "../../Shaders/Surfaces/Toon.hlsl",
-        "mikuSurface": {
-          "parameters": {
-            "ToonRamp": "Shaders/Ramps/hair.png",
-            "UseRamp": 1,
-            "SphereMap": "Shaders/SphereMaps/hair.png",
-            "SphereMode": 2
-          }
-        }
+        "mikuMaterial": "Materials/Hair.mat"
       }
     },
     {
@@ -9850,13 +9848,7 @@
         "roughnessFactor": 1
       },
       "extras": {
-        "mikuShader": "../../Shaders/Surfaces/Toon.hlsl",
-        "mikuSurface": {
-          "parameters": {
-            "ToonRamp": "Shaders/Ramps/B.png",
-            "UseRamp": 1
-          }
-        }
+        "mikuMaterial": "Materials/DarkFabric.mat"
       }
     },
     {
@@ -9878,13 +9870,7 @@
         "roughnessFactor": 1
       },
       "extras": {
-        "mikuShader": "../../Shaders/Surfaces/Toon.hlsl",
-        "mikuSurface": {
-          "parameters": {
-            "ToonRamp": "Shaders/Ramps/R.png",
-            "UseRamp": 1
-          }
-        }
+        "mikuMaterial": "Materials/CrimsonFabric.mat"
       }
     },
     {
@@ -9906,13 +9892,7 @@
         "roughnessFactor": 1
       },
       "extras": {
-        "mikuShader": "../../Shaders/Surfaces/Toon.hlsl",
-        "mikuSurface": {
-          "parameters": {
-            "ToonRamp": "Shaders/Ramps/R.png",
-            "UseRamp": 1
-          }
-        }
+        "mikuMaterial": "Materials/CrimsonFabric.mat"
       }
     },
     {
@@ -9934,13 +9914,7 @@
         "roughnessFactor": 1
       },
       "extras": {
-        "mikuShader": "../../Shaders/Surfaces/Toon.hlsl",
-        "mikuSurface": {
-          "parameters": {
-            "ToonRamp": "Shaders/Ramps/W.png",
-            "UseRamp": 1
-          }
-        }
+        "mikuMaterial": "Materials/WhiteFabric.mat"
       }
     },
     {
@@ -9962,13 +9936,7 @@
         "roughnessFactor": 1
       },
       "extras": {
-        "mikuShader": "../../Shaders/Surfaces/Lit.hlsl",
-        "mikuSurface": {
-          "parameters": {
-            "SphereMap": "Shaders/SphereMaps/flower.png",
-            "SphereMode": 2
-          }
-        }
+        "mikuMaterial": "Materials/Flowers.mat"
       }
     },
     {
@@ -9988,6 +9956,9 @@
         ],
         "metallicFactor": 0,
         "roughnessFactor": 1
+      },
+      "extras": {
+        "mikuMaterial": "Materials/Skin.mat"
       }
     },
     {
@@ -10007,6 +9978,9 @@
         ],
         "metallicFactor": 0,
         "roughnessFactor": 1
+      },
+      "extras": {
+        "mikuMaterial": "Materials/Eyes.mat"
       }
     },
     {
@@ -10026,6 +10000,9 @@
         ],
         "metallicFactor": 0,
         "roughnessFactor": 1
+      },
+      "extras": {
+        "mikuMaterial": "Materials/Skin.mat"
       }
     },
     {
@@ -10045,6 +10022,9 @@
         ],
         "metallicFactor": 0,
         "roughnessFactor": 1
+      },
+      "extras": {
+        "mikuMaterial": "Materials/Skin.mat"
       }
     }
   ],

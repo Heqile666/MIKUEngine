@@ -7,8 +7,8 @@ float ContactThreshold = 0.95; // @range(0, 1) @label("Threshold")
 float ContactBrightness = 0.44530618; // @range(0, 1) @label("Shadow brightness")
 float AmbientBrightness = 0.050876077; // @range(0, 1) @label("Ambient brightness")
 
-#include "../../../Shaders/Common/Studio/StudioScene.hlsli"
-#include "../../../Shaders/Common/Character/CharacterShadow.hlsli"
+#include "Lighting/Studio/StudioScene.hlsli"
+#include "Lighting/Studio/CharacterShadow.hlsli"
 
 // Three bilinear comparison taps per axis implement a 5x5 tent filter.
 void GetTentWeights(float Delta, out float3 Weights, out float3 Offsets)

@@ -44,7 +44,7 @@ namespace MIKU
 
         Json WriteVector(const glm::vec3& value) { return {value.x, value.y, value.z}; }
 
-        bool ReadEmitter(const Json& data, ParticleEmitter& value)
+        bool ReadEmitter(const Json& data, ParticleEmitterComponent& value)
         {
             if (!data.is_object()) { return false; }
             const auto number = [&](const char* key, float& field) {
@@ -78,7 +78,7 @@ namespace MIKU
                 number("fadeOut", value.fadeOut);
         }
 
-        Json WriteEmitter(const ParticleEmitter& value)
+        Json WriteEmitter(const ParticleEmitterComponent& value)
         {
             return {{"particlesPerSource", value.particlesPerSource}, {"seed", value.seed}, {"faceCamera", value.faceCamera},
                     {"preserveParticleOrder", value.preserveParticleOrder},
@@ -181,6 +181,16 @@ namespace MIKU
                    std::none_of(name.begin(), name.end(), [](unsigned char ch) { return ch < 32 || ch == 127; });
         }
 
+        struct BoneInputField
+        {
+            const char* name;
+            std::map<std::string, std::string> SkeletalMeshComponent::*bindings;
+        };
+        constexpr BoneInputField BoneInputFields[] = {
+            {"boneRotationInputs", &SkeletalMeshComponent::boneRotationInputs},
+            {"bonePositionInputs", &SkeletalMeshComponent::bonePositionInputs}
+        };
+
         const char* ReadSlotOverrides(const Json& slots, MeshComponent& mesh)
         {
             if (!slots.is_object()) { return "Expected slotOverrides to be an object keyed by mesh slot"; }
@@ -190,7 +200,13 @@ namespace MIKU
                 MeshSlotOverrides overrides;
                 for (Json::const_iterator field = entry->begin(); field != entry->end(); ++field)
                 {
-                    if (field.key() == "shaderAsset")
+                    if (field.key() == "materialAsset")
+                    {
+                        const auto* key = field->get_ptr<const std::string*>();
+                        if (!key || !IsValidMaterialAssetKey(*key)) { return "Invalid mesh slot material asset"; }
+                        overrides.materialAsset = *key;
+                    }
+                    else if (field.key() == "shaderAsset")
                     {
                         const std::string* key = field->get_ptr<const std::string*>();
                         if (!key || !IsValidShaderAssetKey(*key)) { return "Invalid mesh slot shader asset"; }
@@ -199,12 +215,6 @@ namespace MIKU
                     else if (field.key() == "shaderParameters")
                     {
                         if (!ReadShaderParameters(*field, overrides.shaderParameters)) { return "Invalid slot shader parameters"; }
-                    }
-                    else if (field.key() == "baseColorTexture")
-                    {
-                        const auto* key = field->get_ptr<const std::string*>();
-                        if (!key || !IsValidAssetKey(*key)) { return "Invalid base color texture"; }
-                        overrides.baseColorTexture = *key;
                     }
                     else if (field.key() == "tint")
                     {
@@ -229,15 +239,12 @@ namespace MIKU
             {
                 if (!ValidSlotName(entry.first)) { return "Invalid mesh slot name"; }
                 const MeshSlotOverrides& overrides = entry.second;
+                if (!IsValidMaterialAssetKey(overrides.materialAsset)) { return "Invalid mesh slot material asset"; }
                 if (!IsValidShaderAssetKey(overrides.shaderAsset)) { return "Invalid mesh slot shader asset"; }
                 if (!ValidTint(overrides.tint)) { return "Invalid mesh slot tint"; }
                 Json slot = Json::object();
                 if (!WriteShaderParameters(overrides.shaderParameters, slot)) { return "Invalid slot shader parameters"; }
-                if (overrides.baseColorTexture)
-                {
-                    if (!IsValidAssetKey(*overrides.baseColorTexture)) { return "Invalid base color texture"; }
-                    slot["baseColorTexture"] = *overrides.baseColorTexture;
-                }
+                if (!overrides.materialAsset.empty()) { slot["materialAsset"] = overrides.materialAsset; }
                 if (!overrides.shaderAsset.empty()) { slot["shaderAsset"] = overrides.shaderAsset; }
                 if (!overrides.visible) { slot["visible"] = false; }
                 if (overrides.tint != glm::vec4(1)) { slot["tint"] = {overrides.tint.r, overrides.tint.g, overrides.tint.b, overrides.tint.a}; }
@@ -321,12 +328,12 @@ namespace MIKU
         }
 
         // Validation errors are annotated with the entity index and scene path by the caller.
-        const char* ReadActor(const Json& actor, EntityRegistry& world)
+        const char* ReadEntity(const Json& record, EntityRegistry& world)
         {
-            const Json& data = actor.at("components");
-            const std::string* name = Field(actor, "name").get_ptr<const std::string*>();
-            if (!name || name->empty()) { return "Missing or empty actor name"; }
-            const Json& visibility = Field(actor, "visible");
+            const Json& data = record.at("components");
+            const std::string* name = Field(record, "name").get_ptr<const std::string*>();
+            if (!name || name->empty()) { return "Missing or empty entity name"; }
+            const Json& visibility = Field(record, "visible");
             if (!visibility.is_boolean()) { return "Invalid visibility"; }
             const Json& transformData = Field(data, "transform");
             TransformComponent transform;
@@ -336,6 +343,22 @@ namespace MIKU
             if (entity == NullSceneEntity) { return "Cannot create entity"; }
             *world.TryGet<TransformComponent>(entity) = transform;
             world.TryGet<VisibilityComponent>(entity)->visible = visibility.get<bool>();
+            if (data.contains("audioSource"))
+            {
+                const auto& audio = data["audioSource"];
+                if (!audio.is_object()) { return "Expected an audio source"; }
+                auto& source = world.Add<AudioSourceComponent>(entity);
+                for (const auto& [key, value] : audio.items())
+                {
+                    if (key == "library" && value.is_string()) { source.library = value.get<std::string>(); }
+                    else if (key == "clip" && value.is_string()) { source.clip = value.get<std::string>(); }
+                    else if (key == "volume" && value.is_number()) { source.volume = value.get<float>(); }
+                    else if (key == "loop" && value.is_boolean()) { source.loop = value.get<bool>(); }
+                    else if (key == "autoplay" && value.is_boolean()) { source.autoplay = value.get<bool>(); }
+                    else { return "Invalid audio source field"; }
+                }
+                if (!source.IsValid()) { return "Invalid audio source"; }
+            }
             if (data.contains("worldEnvironment") &&
                 !ReadWorldEnvironmentSettings(data["worldEnvironment"], world.Add<WorldEnvironmentComponent>(entity).settings))
             { return "Invalid world environment"; }
@@ -343,23 +366,21 @@ namespace MIKU
                 !ReadVolume(data["postProcessVolume"], world.Add<PostProcessVolumeComponent>(entity)))
             { return "Invalid post-process volume"; }
             const bool skeletal = data.contains("skeletalMesh");
-            if (data.contains("staticMesh") && skeletal) { return "An actor cannot have both static and skeletal meshes"; }
+            if (data.contains("staticMesh") && skeletal) { return "An entity cannot have both static and skeletal meshes"; }
             if (data.contains("staticMesh") || skeletal)
             {
                 const Json& component = data[skeletal ? "skeletalMesh" : "staticMesh"];
                 if (!component.is_object()) { return "Expected a mesh component"; }
                 if (component.contains("materialOverrides") || component.contains("materialTint") ||
                     component.contains("shaderAsset") || component.contains("shaderParameters"))
-                { return "Obsolete mesh settings. Use slotOverrides and meshTint with direct shader references"; }
+                { return "Obsolete mesh settings. Use slotOverrides and meshTint with material references"; }
                 MeshComponent& mesh = skeletal ? static_cast<MeshComponent&>(world.Add<SkeletalMeshComponent>(entity))
                                                : static_cast<MeshComponent&>(world.Add<StaticMeshComponent>(entity));
                 const auto* key = Field(component, "asset").get_ptr<const std::string*>();
                 if (!key || key->empty() || !IsValidAssetKey(*key)) { return "Expected a Content-relative mesh asset"; }
                 mesh.asset = *key;
                 if (!ReadMeshData(component, mesh)) { return "Invalid mesh inputs, occlusion capsules or instances"; }
-                if (component.contains("particleEmitter") &&
-                    (!ReadEmitter(component["particleEmitter"], mesh.particleEmitter.emplace()) ||
-                     !mesh.particleEmitter->IsValid(mesh.InstanceCount()))) { return "Invalid particle emitter"; }
+                if (component.contains("particleEmitter")) { return "particleEmitter must be a separate component"; }
                 if (component.contains("meshTint") && !ReadTint(component["meshTint"], mesh.meshTint))
                 { return "Invalid mesh tint"; }
                 for (const std::pair<const char*, bool*> flag : {std::pair<const char*, bool*>{"castsShadow", &mesh.castsShadow},
@@ -385,6 +406,12 @@ namespace MIKU
                     { return "Invalid mesh section index"; }
                     mesh.sectionIndex = section.get<std::uint32_t>();
                 }
+                if (component.contains("followParentPose"))
+                {
+                    if (!skeletal || !component["followParentPose"].is_boolean())
+                    { return "Expected boolean followParentPose on a skeletal mesh"; }
+                    world.TryGet<SkeletalMeshComponent>(entity)->followParentPose = component["followParentPose"].get<bool>();
+                }
                 if (component.contains("animation"))
                 {
                     const Json& animation = component["animation"];
@@ -404,6 +431,22 @@ namespace MIKU
                         rig.animationAutoPlay = animation["autoPlay"].get<bool>();
                     }
                 }
+                for (const auto& [field, bindings] : BoneInputFields)
+                {
+                    if (!component.contains(field)) { continue; }
+                    const auto& inputs = component[field];
+                    if (!skeletal || !inputs.is_object()) { return "Expected bone inputs on a skeletal mesh"; }
+                    auto& rig = *world.TryGet<SkeletalMeshComponent>(entity);
+                    for (auto entry = inputs.begin(); entry != inputs.end(); ++entry)
+                    {
+                        const auto* bone = entry->get_ptr<const std::string*>();
+                        if (!IsShaderParameterName(entry.key()) || !bone || !ValidSlotName(*bone))
+                        { return "Invalid bone input or bone name"; }
+                        if (rig.boneRotationInputs.count(entry.key()) || rig.bonePositionInputs.count(entry.key()))
+                        { return "Duplicate bone input name"; }
+                        (rig.*bindings).emplace(entry.key(), *bone);
+                    }
+                }
                 if (component.contains("boneRotations"))
                 {
                     if (!skeletal || !component["boneRotations"].is_object()) { return "Expected skeletal boneRotations keyed by bone name"; }
@@ -416,6 +459,14 @@ namespace MIKU
                         if (angles != glm::vec3(0.f)) { rig.boneRotations.emplace(entry.key(), angles); }
                     }
                 }
+            }
+            if (data.contains("particleEmitter"))
+            {
+                const MeshComponent* mesh = world.GetMesh(entity);
+                if (!mesh) { return "A particle emitter requires a mesh"; }
+                auto& emitter = world.Add<ParticleEmitterComponent>(entity);
+                if (!ReadEmitter(data["particleEmitter"], emitter) || !emitter.IsValid(mesh->InstanceCount()))
+                { return "Invalid particle emitter"; }
             }
             if (data.contains("camera"))
             {
@@ -469,15 +520,27 @@ namespace MIKU
             return nullptr;
         }
 
-        const char* WriteActor(const EntityRegistry& world, SceneEntity entity, Json& actor)
+        const char* WriteEntity(const EntityRegistry& world, SceneEntity entity, Json& record)
         {
             const std::string& name = world.TryGet<NameComponent>(entity)->name;
             if (name.empty()) { return "Entity name is empty"; }
             const TransformComponent& transform = *world.TryGet<TransformComponent>(entity);
-            actor = {{"name", name}, {"visible", world.TryGet<VisibilityComponent>(entity)->visible}};
-            Json& data = actor["components"];
+            record = {{"name", name}, {"visible", world.TryGet<VisibilityComponent>(entity)->visible}};
+            Json& data = record["components"];
             if (!WriteTransform(transform, data["transform"])) { return "Invalid transform"; }
-            if (const MeshComponent* mesh = world.GetMesh(entity))
+            if (const auto* audio = world.TryGet<AudioSourceComponent>(entity))
+            {
+                if (!audio->IsValid()) { return "Invalid audio source"; }
+                data["audioSource"] = {{"library", audio->library}, {"clip", audio->clip}, {"volume", audio->volume},
+                                       {"loop", audio->loop}, {"autoplay", audio->autoplay}};
+            }
+            const MeshComponent* mesh = world.GetMesh(entity);
+            if (const auto* emitter = world.TryGet<ParticleEmitterComponent>(entity))
+            {
+                if (!mesh || !emitter->IsValid(mesh->InstanceCount())) { return "Invalid particle emitter or missing mesh"; }
+                data["particleEmitter"] = WriteEmitter(*emitter);
+            }
+            if (mesh)
             {
                 if (mesh->asset.empty() || !IsValidAssetKey(mesh->asset)) { return "Invalid project-relative mesh asset key"; }
                 const SkeletalMeshComponent* rig = world.TryGet<SkeletalMeshComponent>(entity);
@@ -489,23 +552,29 @@ namespace MIKU
                 if (mesh->shadowOnly) { component["shadowOnly"] = true; }
                 if (!mesh->includeInSceneBounds) { component["includeInSceneBounds"] = false; }
                 if (!WriteMeshData(*mesh, component)) { return "Invalid mesh inputs, occlusion capsules or instances"; }
-                if (mesh->particleEmitter)
-                {
-                    if (!mesh->particleEmitter->IsValid(mesh->InstanceCount())) { return "Invalid particle emitter"; }
-                    component["particleEmitter"] = WriteEmitter(*mesh->particleEmitter);
-                }
                 const glm::vec4& tint = mesh->meshTint;
                 if (!ValidTint(tint)) { return "Invalid mesh tint"; }
                 if (tint != glm::vec4(1)) { component["meshTint"] = {tint.r, tint.g, tint.b, tint.a}; }
                 if (const char* issue = WriteSlotOverrides(*mesh, component)) { return issue; }
                 if (rig)
                 {
+                    if (rig->followParentPose) { component["followParentPose"] = true; }
                     if (!rig->animationClip.empty() || rig->animationAutoPlay || !rig->animationLoop)
                     {
                         if (!rig->animationClip.empty() && !IsValidAnimationAssetKey(rig->animationClip))
                         { return "Invalid animation clip path"; }
                         component["animation"] = {{"clip", rig->animationClip}, {"loop", rig->animationLoop},
                                                   {"autoPlay", rig->animationAutoPlay}};
+                    }
+                    for (const auto& [field, bindings] : BoneInputFields)
+                    {
+                        for (const auto& [input, bone] : rig->*bindings)
+                        {
+                            if (!IsShaderParameterName(input) || !ValidSlotName(bone)) { return "Invalid bone input or bone name"; }
+                            if (rig->boneRotationInputs.count(input) && rig->bonePositionInputs.count(input))
+                            { return "Duplicate bone input name"; }
+                            component[field][input] = bone;
+                        }
                     }
                     for (const std::pair<const std::string, glm::vec3>& entry : rig->boneRotations)
                     {
@@ -520,12 +589,12 @@ namespace MIKU
             }
             if (const auto* volume = world.TryGet<PostProcessVolumeComponent>(entity))
             {
-                Json& record = data["postProcessVolume"];
-                record = {{"enabled", volume->enabled}, {"unbound", volume->unbound}, {"halfExtent", WriteVector(volume->halfExtent)},
+                Json& volumeData = data["postProcessVolume"];
+                volumeData = {{"enabled", volume->enabled}, {"unbound", volume->unbound}, {"halfExtent", WriteVector(volume->halfExtent)},
                           {"priority", volume->priority}, {"blendWeight", volume->blendWeight}, {"blendRadius", volume->blendRadius},
                           {"settings", WritePostProcessSettings(volume->settings)}};
                 PostProcessVolumeComponent checked;
-                if (!ReadVolume(record, checked) || !(checked.settings == volume->settings)) { return "Invalid post-process volume"; }
+                if (!ReadVolume(volumeData, checked) || !(checked.settings == volume->settings)) { return "Invalid post-process volume"; }
             }
             if (const CameraComponent* camera = world.TryGet<CameraComponent>(entity))
             {
@@ -578,27 +647,27 @@ namespace MIKU
         Json& level = document["persistentLevel"];
         Json& settings = level["worldSettings"];
         settings["activeCamera"] = nullptr;
-        Json& actors = level["actors"] = Json::array();
+        Json& entities = level["entities"] = Json::array();
         std::unordered_map<SceneEntity, std::size_t> fileIndices;
-        const std::vector<SceneEntity>& ordered = source.GetActors();
+        const std::vector<SceneEntity>& ordered = source.GetEntities();
         for (std::size_t index = 0; index < ordered.size(); ++index) { fileIndices.emplace(ordered[index], index); }
         for (SceneEntity entity : ordered)
         {
             Json record;
-            if (const char* issue = WriteActor(world, entity, record))
+            if (const char* issue = WriteEntity(world, entity, record))
             {
-                return Log::Error("Level " + std::to_string(source.GetId()) + ", actor " + std::to_string(actors.size()) + ": " + issue, error);
+                return Log::Error("Level " + std::to_string(source.GetId()) + ", entity " + std::to_string(entities.size()) + ": " + issue, error);
             }
             const SceneEntity parent = world.GetParent(entity);
             if (parent != NullSceneEntity)
             {
                 const std::unordered_map<SceneEntity, std::size_t>::const_iterator it = fileIndices.find(parent);
-                if (it == fileIndices.end()) { return Log::Error("Actor parent belongs to another level", error); }
+                if (it == fileIndices.end()) { return Log::Error("Entity parent belongs to another level", error); }
                 record["parent"] = it->second;
             }
             if (world.TryGet<FolderComponent>(entity)) { record["folder"] = true; }
-            if (entity == source.GetWorldSettings().activeCamera) { settings["activeCamera"] = actors.size(); }
-            actors.push_back(std::move(record));
+            if (entity == source.GetWorldSettings().activeCamera) { settings["activeCamera"] = entities.size(); }
+            entities.push_back(std::move(record));
         }
         return true;
     }
@@ -609,23 +678,23 @@ namespace MIKU
         if (document.contains("userData")) { pending.SetMapMetadata(document["userData"].dump()); }
         const Json* level = FindPersistentLevel(document);
         if (!level) { return Log::Error("Invalid persistent level or unsupported map version in " + path.u8string(), error); }
-        if (!CheckFields(*level, {"actors", "worldSettings"}, "level", error)) { return false; }
-        const Json& actors = level->at("actors");
+        if (!CheckFields(*level, {"entities", "worldSettings"}, "level", error)) { return false; }
+        const Json& entities = level->at("entities");
         const Json& settings = level->at("worldSettings");
-        if (actors.size() > entt::entt_traits<SceneEntity>::entity_mask)
-        { return Log::Error("Too many actors in " + path.u8string(), error); }
-        for (std::size_t index = 0; index < actors.size(); ++index)
+        if (entities.size() > entt::entt_traits<SceneEntity>::entity_mask)
+        { return Log::Error("Too many entities in " + path.u8string(), error); }
+        for (std::size_t index = 0; index < entities.size(); ++index)
         {
-            if (!CheckFields(actors[index], {"name", "visible", "folder", "parent", "components"}, "actor", error) ||
-                !CheckFields(actors[index].at("components"), {"transform", "staticMesh", "skeletalMesh", "worldEnvironment",
-                    "postProcessVolume", "camera", "directionalLight", "pointLight", "spotLight"}, "components", error)) { return false; }
-            if (const char* issue = ReadActor(actors[index], pending))
-            { return Log::Error(path.u8string() + ", actor " + std::to_string(index) + ": " + issue, error); }
+            if (!CheckFields(entities[index], {"name", "visible", "folder", "parent", "components"}, "entity", error) ||
+                !CheckFields(entities[index].at("components"), {"transform", "staticMesh", "skeletalMesh", "worldEnvironment",
+                    "particleEmitter", "audioSource", "postProcessVolume", "camera", "directionalLight", "pointLight", "spotLight"}, "components", error)) { return false; }
+            if (const char* issue = ReadEntity(entities[index], pending))
+            { return Log::Error(path.u8string() + ", entity " + std::to_string(index) + ": " + issue, error); }
         }
         // Resolve links in a second pass, since a parent can appear later in file order.
-        for (std::size_t index = 0; index < actors.size(); ++index)
+        for (std::size_t index = 0; index < entities.size(); ++index)
         {
-            const Json& record = actors[index];
+            const Json& record = entities[index];
             const SceneEntity entity = pending.GetEntities()[index];
             if (record.contains("folder"))
             {
@@ -635,14 +704,14 @@ namespace MIKU
             if (record.contains("parent"))
             {
                 const Json& parent = record["parent"];
-                if (!parent.is_number_unsigned() || parent.get<std::uint64_t>() >= actors.size() ||
+                if (!parent.is_number_unsigned() || parent.get<std::uint64_t>() >= entities.size() ||
                     !pending.SetParent(entity, pending.GetEntities()[parent.get<std::size_t>()]))
                 { return Log::Error("Invalid or cyclic parent in " + path.u8string(), error); }
             }
         }
         if (!settings.contains("activeCamera")) { return Log::Error("Missing activeCamera in " + path.u8string(), error); }
         const Json& active = settings["activeCamera"];
-        if (!active.is_null() && (!active.is_number_unsigned() || active.get<std::uint64_t>() >= actors.size() ||
+        if (!active.is_null() && (!active.is_number_unsigned() || active.get<std::uint64_t>() >= entities.size() ||
                                   !pending.SetActiveCamera(pending.GetEntities()[active.get<std::size_t>()])))
         { return Log::Error("Invalid active camera in " + path.u8string(), error); }
         Json normalized;

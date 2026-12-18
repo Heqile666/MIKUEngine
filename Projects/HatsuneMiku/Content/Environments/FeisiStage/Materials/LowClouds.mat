@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "shader": "Shaders/Surfaces/NightStage/CloudRibbons.hlsl",
+  "baseColorFactor": [
+    0.12,
+    0.15,
+    0.27,
+    0.32
+  ],
+  "alphaMode": "BLEND",
+  "doubleSided": true,
+  "parameters": {
+    "ColorMap": "Environments/FeisiStage/Textures/Clouds_ColorNoise.dds",
+    "CellNoise": "Environments/FeisiStage/Textures/Clouds_CellNoise.dds",
+    "SoftNoise": "Environments/FeisiStage/Textures/Clouds_SoftNoise.dds",
+    "DensityNoise": "Environments/FeisiStage/Textures/Clouds_DensityNoise.dds",
+    "GradientLUT": "Environments/FeisiStage/Textures/Clouds_GradientLUT.dds",
+    "PhaseSeconds": 237.30055,
+    "FogHeight": 0.00405123
+  },
+  "renderState": {
+    "depthCompare": "greaterOrEqual",
+    "depthWrite": false,
+    "translucencySortPriority": -82,
+    "blend": {
+      "enabled": true,
+      "color": {
+        "source": "srcAlpha",
+        "destination": "oneMinusSrcAlpha",
+        "operation": "add"
+      },
+      "alpha": {
+        "source": "zero",
+        "destination": "oneMinusSrcAlpha",
+        "operation": "add"
+      }
+    }
+  }
+}

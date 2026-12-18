@@ -1,6 +1,8 @@
 #include "mikupch.h"
 #include "MeshDrawList.h"
 #include "MeshViewData.h"
+#include "Rendering/Shader/ShaderLibrary.h"
+#include "DeferredMaterial.h"
 #include "MeshPassProcessor.h"
 #include "Rendering/Renderer/SceneRenderer.h"
 #include "Rendering/Renderer/View/ViewFrustum.h"
@@ -48,7 +50,7 @@ namespace MIKU
         draws.erase(std::remove_if(draws.begin(), draws.end(), [](const auto& draw) { return !draw.meshes; }), draws.end());
         RenderGraphBufferHandle data;
         if (!shared.Upload(graph, shaders, main->surfaceArguments.view, data, main->indirect, main->sourceInputs)) { return false; }
-        main->surfaceArguments.draw = main->depthArguments.draw = main->customDepthArguments.draw = data;
+        main->skyArguments.draw = main->gBufferArguments.draw = main->surfaceArguments.draw = main->depthArguments.draw = main->customDepthArguments.draw = main->selectionArguments.draw = data;
         if (depthPrepass && postProcess.antiAliasing && postProcess.temporalAA && view.GetViewState() &&
             view.GetUnjitteredProjectionMatrix()[3][3] == 0.f &&
             (view.renderWidth != view.displayWidth || view.renderHeight != view.displayHeight) &&
@@ -80,12 +82,18 @@ namespace MIKU
                                           view.GetScene()->GetEnvironment().separateTranslucency, directionalShadow};
         const auto& clip = worldToClipOverride ? *worldToClipOverride : view.GetWorldToClipMatrix();
         const ViewFrustum frustum(clip);
-        MeshPassBindings surfaceBindings, depthBindings, customBindings;
+        MeshPassBindings surfaceBindings, gBufferBindings, depthBindings, customBindings, selectionBindings;
+        RenderGraphParameters materialRecords;
         auto& casterBindings = worldToClipOverride ? shared.shadowBindings : depthBindings;
         std::vector<MeshDrawCommand> translucentDepth;
         std::unordered_set<uint64> sortedGroups;
+        std::unordered_set<const PrimitiveSceneProxy*> selected;
         if (!worldToClipOverride)
         {
+            for (const PrimitiveId id : view.selectedPrimitives)
+            {
+                if (const auto* primitive = view.GetScene()->FindPrimitive(id)) { selected.insert(primitive); }
+            }
             for (const auto& section : shared.sections)
             {
                 if (section.primitive->shadowOnly) { continue; }
@@ -104,6 +112,7 @@ namespace MIKU
             const auto& state = batch.surface->renderState;
             if (worldToClipOverride && !(directionalShadow ? state.castsDirectionalShadow : state.castsLocalShadow)) { continue; }
             if (directionalShadow && !(layerMask & (1u << state.directionalShadowLayer))) { continue; }
+            const bool outline = !primitive->isSky && !selected.empty() && selected.count(primitive);
             const bool blend = state.alphaMode == SurfaceBlendMode::Blend;
             // An ordered emitter is one sortable layer. The GPU prefix scan retains
             // source order and stable sorting keeps mirrored runs together.
@@ -129,6 +138,12 @@ namespace MIKU
                 const auto argumentIndex = shared.bounds[section.boundsBase + first].argumentIndex;
                 if (!worldToClipOverride)
                 {
+                    if (outline)
+                    {
+                        auto* mask = processor.Add(selectionDepth, MeshPass::SelectionDepth, batch, false, mirrored, viewDepth, index);
+                        if (!selectionBindings.Bind(graph, *batch.surface, mask, end - first)) { return false; }
+                        mask->argumentIndex = argumentIndex;
+                    }
                     if (state.customDepth && !primitive->isSky)
                     {
                         auto* mask = processor.Add(customDepth, MeshPass::CustomDepth, batch, false, mirrored, viewDepth, index);
@@ -136,36 +151,54 @@ namespace MIKU
                         if (mask) { mask->argumentIndex = argumentIndex; }
                     }
                     const bool refract = blend && !primitive->isSky && state.distortion;
-                    auto& transparent = state.beforeFog ? beforeFog : state.afterDepthOfField ? afterFocus : translucent;
+                    auto& transparent = state.beforeFog ? earlyTranslucency : state.afterDepthOfField ? afterDOF : translucent;
                     const bool isolated = state.isolatedLayer && !primitive->isSky && viewMode == SceneViewMode::Lit;
-                    auto* layer = isolated ? &layers[state.layerStencilMask] : nullptr;
-                    auto& target = layer ? layer->color : primitive->isSky ? sky : refract ? distortion : blend ? transparent : opaque;
-                    auto* draw = processor.Add(target, refract ? MeshPass::Distortion : blend ? MeshPass::Translucent : MeshPass::Base,
-                        batch, primitive->isSky, mirrored, viewDepth, index);
-                    if (!surfaceBindings.Bind(graph, *batch.surface, draw, end - first)) { return false; }
-                    if (draw) { draw->argumentIndex = argumentIndex; }
-                    if (draw && primitive->isSky && state.alphaMode == SurfaceBlendMode::Opaque)
+                    auto* layer = isolated ? &cartoonLayers[state.layerStencilMask] : nullptr;
+                    const auto& program = batch.surface->parameters.shader;
+                    const bool defaultLit = !program || !program->primary;
+                    // Layered surfaces export their nearest sample and still draw their independent color.
+                    // Transmission, sky and custom forward blend/depth states keep the authored forward pass.
+                    const bool deferred = depthPrimed && viewMode == SceneViewMode::Lit && !primitive->isSky &&
+                        state.depthPrepass.value_or(!blend) &&
+                        (layer ? program && program->gBuffer && program->layout.gBufferRequiresLayer :
+                            !blend && !state.depthStencil && !state.colorBlend &&
+                            (defaultLit || (program->gBuffer && !program->layout.gBufferRequiresLayer)));
+                    if (deferred)
                     {
-                        reflectionSky.push_back(*draw);
+                        hasCustomGBuffer |= !defaultLit;
+                        auto* geometry = processor.Add(gBuffer, MeshPass::BasePass, batch, false, mirrored, viewDepth, index);
+                        geometry->pixelShader = defaultLit ? shaders.GetShader(ShaderID::GBufferPS) : program->gBuffer->GetHandle();
+                        geometry->pipeline.colorBlendState = {};
+                        auto& depthState = geometry->pipeline.depthStencilState;
+                        depthState = {};
+                        depthState.depthTestEnable = true;
+                        depthState.depthCompareFunction = RenderBackendCompareOp::Equal;
+                        geometry->sortPriority = state.prepassPriority;
+                        geometry->argumentIndex = argumentIndex;
+                        if (!gBufferBindings.Bind(graph, *batch.surface, geometry, end - first)) { return false; }
+                        if (!BindDeferredMaterial(graph, batch.surface->parameters, batch.meshInputs, index, materialRecords))
+                        { return false; }
                     }
-                    if (layer && draw)
+                    if (!deferred || layer)
                     {
-                        draw->sortPriority = state.layerPriority;
-                        if (!state.depthStencil) { draw->pipeline.depthStencilState.depthWriteEnable = !blend; }
-                        if (state.layerBase)
+                        auto& target = layer ? *layer : primitive->isSky ? sky : refract ? distortion : blend ? transparent : opaque;
+                        auto* draw = processor.Add(target, refract ? MeshPass::Distortion : blend ? MeshPass::Translucency : MeshPass::BasePass,
+                            batch, primitive->isSky, mirrored, viewDepth, index);
+                        if (!surfaceBindings.Bind(graph, *batch.surface, draw, end - first)) { return false; }
+                        if (draw) { draw->argumentIndex = argumentIndex; }
+                        if (draw && primitive->isSky && state.alphaMode == SurfaceBlendMode::Opaque)
                         {
-                            // The nearest surface supplies an independent lighting term before layer blending.
-                            auto& base = layer->base.emplace_back(*draw);
-                            base.pipeline.colorBlendState = {};
-                            base.pipeline.depthStencilState = {};
-                            base.pipeline.depthStencilState.depthTestEnable = true;
-                            base.pipeline.depthStencilState.depthCompareFunction = RenderBackendCompareOp::Equal;
-                            base.sortPriority = state.prepassPriority;
+                            reflectionSky.push_back(*draw);
+                        }
+                        if (layer && draw)
+                        {
+                            draw->sortPriority = state.layerPriority;
+                            if (!state.depthStencil) { draw->pipeline.depthStencilState.depthWriteEnable = !blend; }
                         }
                     }
                     if (blend && !primitive->isSky && (state.screenSpaceReflections || state.surfaceContact))
                     {
-                        auto* receiver = processor.Add(receivers, MeshPass::SurfaceField, batch, false, mirrored, viewDepth, index);
+                        auto* receiver = processor.Add(receivers, MeshPass::TranslucencyDepth, batch, false, mirrored, viewDepth, index);
                         if (!depthBindings.Bind(graph, *batch.surface, receiver, end - first)) { return false; }
                         if (receiver)
                         {
@@ -179,7 +212,7 @@ namespace MIKU
                 }
                 if ((worldToClipOverride || depthPrimed) && !primitive->isSky)
                 {
-                    auto* draw = processor.Add(blend ? translucentDepth : depth, worldToClipOverride ? MeshPass::ShadowDepth : MeshPass::DepthNormals,
+                    auto* draw = processor.Add(blend ? translucentDepth : depth, worldToClipOverride ? MeshPass::ShadowDepth : MeshPass::PrePass,
                         batch, false, mirrored, viewDepth, index);
                     if (draw && !worldToClipOverride) { draw->prepassPriority = state.prepassPriority; }
                     if (!casterBindings.Bind(graph, *batch.surface, draw, end - first)) { return false; }
@@ -191,20 +224,29 @@ namespace MIKU
         if (worldToClipOverride && depth.empty() && translucentDepth.empty()) { return true; }
         const auto byPriority = [](const auto& a, const auto& b) { return a.sortPriority < b.sortPriority; };
         std::stable_sort(customDepth.begin(), customDepth.end(), byPriority);
-        for (auto& item : layers)
+        for (auto& item : cartoonLayers) { std::stable_sort(item.second.begin(), item.second.end(), byPriority); }
+        std::stable_sort(gBuffer.begin(), gBuffer.end(), byPriority);
+        if (!gBuffer.empty() && !cartoonLayers.empty())
         {
-            auto& layer = item.second;
-            std::stable_sort(layer.color.begin(), layer.color.end(), byPriority);
-            std::stable_sort(layer.base.begin(), layer.base.end(), byPriority);
+            // Only surfaces constrained to the prepass depth can be drawn before
+            // the isolated color layer without hiding nearer deferred geometry.
+            const auto split = std::stable_partition(opaque.begin(), opaque.end(), [](const MeshDrawCommand& draw) {
+                const auto& state = draw.pipeline.depthStencilState;
+                return !state.depthTestEnable || state.depthWriteEnable ||
+                    state.depthCompareFunction != RenderBackendCompareOp::Equal ||
+                    draw.pipeline.colorBlendState.targetBlends[0].blendEnable;
+            });
+            equalDepthOpaque.assign(split, opaque.end());
+            opaque.erase(split, opaque.end());
         }
-        SortTranslucent(beforeFog);
+        SortTranslucent(earlyTranslucency);
         SortTranslucent(translucent);
-        SortTranslucent(afterFocus);
+        SortTranslucent(afterDOF);
         if (reflectTranslucency)
         {
             // Preserve the main view's order. Never include receivers, active color readers,
             // or draws that can mutate the opaque depth/stencil snapshot.
-            for (const auto* stage : {&translucent, &afterFocus})
+            for (const auto* stage : {&translucent, &afterDOF})
             {
                 for (const auto& draw : *stage)
                 {
@@ -241,7 +283,22 @@ namespace MIKU
         if (!depthBindings.block.words.empty())
         { depthArguments.parameters = graph.CreateParameterBuffer(std::move(depthBindings.block), "DepthParameters"); }
         if (worldToClipOverride) { shared.shadowPass = depthArguments.pass = inputs.Build(graph); }
-        else if (depthPrimed || !receivers.empty() || !customDepth.empty()) { depthArguments.pass = inputs.Build(graph); }
+        else if (depthPrimed || !receivers.empty() || !customDepth.empty() || !selectionDepth.empty())
+        {
+            // Geometry and depth runs precede the shadow atlas. Keep view lights
+            // for vertex deformation, without declaring the future atlas as an SRV.
+            auto depthInputs = inputs;
+            depthInputs.shadowDepth = {};
+            depthInputs.shadowRegions = {};
+            depthArguments.pass = depthInputs.Build(graph);
+        }
+        if (!selectionDepth.empty())
+        {
+            selectionArguments.view = surfaceArguments.view;
+            selectionArguments.pass = depthArguments.pass;
+            if (!selectionBindings.block.words.empty())
+            { selectionArguments.parameters = graph.CreateParameterBuffer(std::move(selectionBindings.block), "SelectionParameters"); }
+        }
         customDepthArguments = depthArguments;
         if (!customDepth.empty())
         {
@@ -263,8 +320,36 @@ namespace MIKU
             }
             surfaceInputs = inputs;
             surfaceArguments.pass = inputs.Build(graph);
+            if (!gBuffer.empty() || !sky.empty())
+            {
+                ScenePassInputs geometry{};
+                geometry.lights = inputs.lights;
+                geometry.lightParameters = inputs.lightParameters;
+                geometry.lightCount = inputs.lightCount;
+                geometry.depth = inputs.depth;
+                geometry.readOnlyDepthAttachment = inputs.readOnlyDepthAttachment;
+                geometry.normals = inputs.normals;
+                const auto geometryPass = geometry.Build(graph);
+                skyArguments = surfaceArguments;
+                skyArguments.pass = geometryPass;
+                gBufferArguments.pass = geometryPass;
+            }
+            if (!gBuffer.empty())
+            {
+                gBufferArguments.view = surfaceArguments.view;
+                if (!gBufferBindings.block.words.empty())
+                { gBufferArguments.parameters = graph.CreateParameterBuffer(std::move(gBufferBindings.block), "GBufferParameters"); }
+                deferredMaterials = graph.CreateParameterBuffer(std::move(materialRecords), "DeferredMaterials", sizeof(SceneShader::DeferredMaterial));
+            }
         }
         return graph.IsValid();
+    }
+
+    bool MeshDrawList::HasWaterDepthPrepass() const
+    {
+        // A mixed receiver buffer serves all reflective surfaces, not just water.
+        return !receivers.empty() && std::all_of(receivers.begin(), receivers.end(),
+            [](const auto& draw) { return draw.surfacePass == SurfacePass::SingleLayerWater; });
     }
 
     void MeshDrawList::DeclareInstances(RenderGraphBuilder& builder) const
@@ -274,16 +359,6 @@ namespace MIKU
     }
     void MeshDrawList::DeclareReads(RenderGraphBuilder& builder) const { surfaceArguments.Declare(builder); DeclareInstances(builder); }
     void MeshDrawList::DeclareDepthReads(RenderGraphBuilder& builder) const { depthArguments.Declare(builder); DeclareInstances(builder); }
-
-    void MeshDrawList::DrawOpaque(RenderBackendCommandList& commands, const RenderGraphResourceRegistry& registry) const
-    {
-        SubmitMeshDrawCommands(commands, registry, opaque, surfaceArguments, vertexShader, indirect);
-    }
-
-    void MeshDrawList::DrawSky(RenderBackendCommandList& commands, const RenderGraphResourceRegistry& registry) const
-    {
-        SubmitMeshDrawCommands(commands, registry, sky, surfaceArguments, vertexShader, indirect);
-    }
 
     void MeshDrawList::DrawDepth(RenderBackendCommandList& commands, const RenderGraphResourceRegistry& registry) const
     {

@@ -14,14 +14,14 @@ float4 GlintTint = float4(0.3, 1.0, 1.0, 1.0);
 float4 GlintEnergy = float4(3.0, 3.0, 0.0, 1.875);
 float4 LayerBlend = float4(1.0, 1.0, 0.600000024, 1.0);
 #include "PortraitProbeParameters.hlsli" // @parameters
-#include "../../Common/Surface/SphereProbe.hlsli"
-#include "../NightStage/HeightFog.hlsli"
+#include "Lighting/SphereProbe.hlsli"
+#include "Lighting/HeightFog.hlsli"
 #include "PortraitLighting.hlsli"
 Texture2D FaceShadowAnchors; // @group("Face shadow") @default(black)
 float FaceShadowTransition = 833.3332; // @group("Face shadow")
 float3 SpotRadianceScale = float3(1, 1, 1); // @group("Spot response") @color
 float3 LocalRadianceScale = float3(1, 1, 1); // @group("Local response") @color
-#include "PortraitFaceShadow.hlsli"
+#include "Lighting/Portrait/PortraitFaceShadow.hlsli"
 
 // Forward translucency receives only the diffuse component from the local
 // light list. It shares the iris' face anchors and light response scales.

@@ -1,0 +1,78 @@
+{
+  "version": 1,
+  "shader": "Characters/Alf/Shaders/Generated/Glass.hlsl",
+  "parameters": {
+    "NormalMap": "Characters/Alf/Client/Textures/T_AlfDefault_Reactor01_D_N.png",
+    "NormalStrength": 0.009999999776482582,
+    "MaterialMap": "Characters/Alf/Client/Textures/T_AlfDefault_Reactor01_MRA.png",
+    "MatcapMap": "Characters/Alf/Client/Textures/T_Matcap_46.png",
+    "DripScale": [
+      10,
+      10
+    ],
+    "TransmissionTint": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "SpecularTint": [
+      1.0,
+      0.9646859765052795,
+      0.9046609997749329
+    ],
+    "ReflectionScale": 1.0,
+    "ReflectionStrength": 1.2000000476837158,
+    "RefractionLight": 0.5,
+    "FresnelPower": 3.0,
+    "ThicknessRange": [
+      0.800000011920929,
+      1.0
+    ],
+    "EdgeOpacity": 0.800000011920929,
+    "Opacity": 0.10000000149011612,
+    "EdgeShape": [
+      6.0,
+      4.019999980926514,
+      -0.8942999839782715,
+      0.05000000074505806
+    ],
+    "ReflectionRepair": [
+      0.7960000038146973,
+      1.9362399578094482
+    ],
+    "MatcapMips": [
+      0.0,
+      1.5
+    ],
+    "RefractionStrength": 2.0,
+    "EdgeRadiance": [
+      12.0,
+      12.0,
+      12.0
+    ],
+    "WeaponGlass": 1,
+    "GlassBounds": [
+      -0.0020852014422416687,
+      1.1002887189388275,
+      -0.24009381234645844,
+      0.5468539962075909
+    ],
+    "LocalWidth": [
+      -22.784215211868286,
+      22.367174923419952
+    ],
+    "WetMask": "Characters/Alf/Textures/T_RainyFur_Mask.png"
+  },
+  "doubleSided": false,
+  "alphaMode": "BLEND",
+  "renderState": {
+    "depthWrite": false,
+    "depthCompare": "greaterOrEqual"
+  },
+  "baseColorFactor": [
+    0.00785,
+    0.008921,
+    0.009673,
+    1
+  ]
+}

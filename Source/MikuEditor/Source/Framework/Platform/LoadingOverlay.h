@@ -11,9 +11,10 @@ namespace MIKU
     {
         std::string phase, asset, counts;
         double elapsedSeconds = 0, phaseSeconds = 0;
+        double progress = 0;
     };
 
-    // A native child surface keeps startup feedback responsive while the importer exclusively owns the renderer.
+    // A native child surface keeps map loading responsive while the importer exclusively owns the renderer.
     class LoadingOverlay
     {
     public:

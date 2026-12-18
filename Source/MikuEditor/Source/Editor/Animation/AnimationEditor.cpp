@@ -114,6 +114,7 @@ namespace MIKU
 
     bool AnimationEditor::Assign(SceneEntity entity, const fs::path& file)
     {
+        entity = world.GetPoseSource(entity);
         Open();
         if (dirty) { return Log::Error("Save or discard the current clip edits before opening another clip.", &status); }
         if (importJob.valid()) { return Log::Error("An MMD import is already running.", &status); }

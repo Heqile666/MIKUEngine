@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "shader": "Shaders/Surfaces/NightStage/Sky.hlsl",
+  "baseColorFactor": [
+    0.007,
+    0.011,
+    0.026,
+    1
+  ],
+  "doubleSided": true,
+  "parameters": {
+    "StarNoise": "Environments/FeisiStage/Textures/NightSky_StarNoise.dds",
+    "SpeckleMask": "Environments/FeisiStage/Textures/SkyWater_SpeckleMask.dds",
+    "SkyPalette": "Environments/FeisiStage/Textures/NightSky_ColorLUT.dds",
+    "PhaseSeconds": 237.30055,
+    "FogHeight": 0.00405123,
+    "WorldOffset": [
+      -0.0943600845,
+      -1000.00405,
+      0.0994000244
+    ]
+  }
+}

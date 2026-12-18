@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "shader": "Characters/Cinderella/Shaders/CrownAura.hlsl",
+  "baseColorFactor": [
+    1,
+    0.48,
+    0.09,
+    0.8
+  ],
+  "alphaMode": "BLEND",
+  "doubleSided": true,
+  "parameters": {
+    "RayMask": "Characters/Cinderella/Textures/CrownAura_RayMask.dds",
+    "SpikeMask": "Characters/Cinderella/Textures/CrownAura_SpikeMask.dds",
+    "FlameMask": "Characters/Cinderella/Textures/CrownAura_FlameMask.dds",
+    "SwirlNoise": "Characters/Cinderella/Textures/CrownAura_SwirlNoise.dds",
+    "ParticleColor": [
+      1.0,
+      1.0,
+      1.0,
+      0.0
+    ]
+  },
+  "renderState": {
+    "translucencySortPriority": 22,
+    "depthCompare": "greaterOrEqual",
+    "depthWrite": false,
+    "blend": {
+      "enabled": true,
+      "color": {
+        "source": "srcAlpha",
+        "destination": "oneMinusSrcAlpha",
+        "operation": "add"
+      },
+      "alpha": {
+        "source": "zero",
+        "destination": "oneMinusSrcAlpha",
+        "operation": "add"
+      }
+    },
+    "afterDepthOfField": true
+  }
+}

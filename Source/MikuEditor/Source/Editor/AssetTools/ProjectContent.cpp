@@ -1,13 +1,17 @@
 #include "Engine/AssetManagement/AssetFileExtensions.h"
 #include "ProjectContent.h"
 #include "ContentReferences.h"
+#include "MapAssetReferences.h"
+#include <nlohmann/json.hpp>
 #include "Engine/AssetManagement/AssetKey.h"
 #include "Engine/Animation/AnimationClip.h"
+#include "Engine/Audio/AudioLibrary.h"
 #include "Engine/AssetManagement/ImageDecoder.h"
 #include "Engine/AssetManagement/DdsTexture.h"
 #include "Engine/AssetManagement/SceneAsset.h"
 #include "Engine/AssetManagement/SkeletonAsset.h"
 #include "Engine/AssetManagement/ShaderAsset.h"
+#include "Engine/AssetManagement/ShaderParameterJson.h"
 #include <Windows.h>
 #include "Engine/Serialization/MapFile.h"
 #include "Engine/Project/ProjectDescriptor.h"
@@ -44,17 +48,6 @@ namespace MIKU
             return !ec || Log::Error("Cannot enumerate " + folder.u8string() + ": " + ec.message(), &error);
         }
 
-        std::set<fs::path> FindDescriptorSources(const std::vector<fs::path>& files)
-        {
-            std::set<fs::path> sources;
-            for (const fs::path& file : files)
-            {
-                if (!AssetFileExtensions::IsShaderDescriptor(Extension(file))) { continue; }
-                const fs::path source = AssetFileExtensions::DescriptorShaderSource(file);
-                if (!source.empty()) { sources.insert(source); }
-            }
-            return sources;
-        }
     }
 
     fs::path ResolveContentPath(const fs::path& root, const fs::path& input, std::string& error)
@@ -74,14 +67,6 @@ namespace MIKU
         root = fs::canonical(directory, ec);
     }
 
-    std::set<fs::path> ProjectContent::DescriptorSources(std::string& error) const
-    {
-        error.clear();
-        std::vector<fs::path> files;
-        if (!ListFiles(root, files, error)) { return {}; }
-        return FindDescriptorSources(files);
-    }
-
     bool ProjectContent::Dependencies(const fs::path& file, std::vector<fs::path>& result, std::string& error) const
     {
         result.clear(); error.clear();
@@ -96,10 +81,9 @@ namespace MIKU
         if (target.empty()) { return false; }
         std::vector<fs::path> files;
         if (!ListFiles(root, files, error)) { return false; }
-        const std::set<fs::path> descriptorSources = FindDescriptorSources(files);
         for (const fs::path& file : files)
         {
-            if (Inside(file, target) || descriptorSources.count(file)) { continue; }
+            if (Inside(file, target)) { continue; }
             std::vector<fs::path> dependencies;
             if (!CollectDependencies(file, root, shaderDirectory, dependencies, error)) { return false; }
             if (std::any_of(dependencies.begin(), dependencies.end(), [&](const fs::path& dep) { return Inside(dep, target); }))
@@ -233,15 +217,18 @@ namespace MIKU
         const std::string ext = Extension(file);
         const bool mesh = AssetFileExtensions::IsMeshAssetFile(file);
         const bool shader = AssetFileExtensions::IsShaderAssetFile(file);
+        const bool material = ext == AssetFileExtensions::Material;
         const bool animation = ext == AnimationClipExtension;
         const bool skeleton = ext == AssetFileExtensions::Skeleton;
         const bool buffer = ext == AssetFileExtensions::Buffer;
-        if (!mesh && !shader && !animation && !skeleton && !buffer &&
+        const bool library = ext == AssetFileExtensions::AudioLibrary;
+        const bool wave = ext == AssetFileExtensions::Wave;
+        if (!mesh && !shader && !material && !animation && !skeleton && !buffer && !library && !wave &&
             ext != AssetFileExtensions::MmdMotion && !AssetFileExtensions::IsTexture(ext))
-        { return Log::Error("Choose a model, skeleton, animation clip, VMD, shader, buffer or image", &error); }
+        { return Log::Error("Choose a model, skeleton, animation clip, VMD, material, shader, buffer, image, WAV or voice library", &error); }
         fs::path sourceRoot = file.parent_path();
         std::optional<ProjectDescriptor> owner;
-        if (mesh || shader)
+        if (mesh || shader || material || library)
         {
             owner = ProjectDescriptor::FindOwner(file, &error);
             if (!error.empty()) { return false; }
@@ -249,7 +236,17 @@ namespace MIKU
             if (ec) { return Log::Error("Cannot resolve source Content: " + ec.message(), &error); }
         }
         std::vector<fs::path> inputs{file};
-        if (mesh && !CollectDependencies(file, sourceRoot, shaderDirectory, inputs, error, !owner)) { return false; }
+        if ((mesh || library) && !CollectDependencies(file, sourceRoot, shaderDirectory, inputs, error, !owner)) { return false; }
+        std::vector<fs::path> materialFiles;
+        for (const auto& input : inputs)
+        {
+            if (Extension(input) == AssetFileExtensions::Material) { materialFiles.push_back(input); }
+        }
+        for (const auto& input : materialFiles)
+        {
+            if (!Inside(input, sourceRoot)) { return Log::Error("Material is outside source Content: " + input.u8string(), &error); }
+            if (!CollectDependencies(input, sourceRoot, shaderDirectory, inputs, error)) { return false; }
+        }
         std::vector<fs::path> shaderFiles;
         for (const fs::path& input : inputs)
         {
@@ -257,16 +254,16 @@ namespace MIKU
         }
         if (!shaderFiles.empty())
         {
-            for (const fs::path& descriptor : shaderFiles)
+            for (const fs::path& sourceFile : shaderFiles)
             {
                 // Loose models can carry a sibling Shaders folder. Its common parent acts as Content.
-                while (!owner && !Inside(descriptor, sourceRoot) && sourceRoot != sourceRoot.root_path())
+                while (!owner && !Inside(sourceFile, sourceRoot) && sourceRoot != sourceRoot.root_path())
                 { sourceRoot = sourceRoot.parent_path(); }
-                if (!Inside(descriptor, sourceRoot)) { return Log::Error("Shader is outside the source project: " + descriptor.u8string(), &error); }
+                if (!Inside(sourceFile, sourceRoot)) { return Log::Error("Shader is outside the source project: " + sourceFile.u8string(), &error); }
             }
-            for (const fs::path& descriptor : shaderFiles)
+            for (const fs::path& sourceFile : shaderFiles)
             {
-                if (!CollectDependencies(descriptor, sourceRoot, shaderDirectory, inputs, error)) { return false; }
+                if (!CollectDependencies(sourceFile, sourceRoot, shaderDirectory, inputs, error)) { return false; }
             }
         }
         fs::path common = file.parent_path();
@@ -306,9 +303,9 @@ namespace MIKU
             const fs::path stagedShader = bundle ? staged / original.lexically_relative(common) : stagedModel;
             const auto shaderAsset = ShaderAsset::Load(stagedShader, &error);
             if (!shaderAsset) { return false; }
-            if (bundle && shaderAsset->standalone && !shaderAsset->standalone->lightParameterFile.empty())
+            if (bundle && !shaderAsset->hlsl.lightParameterFile.empty())
             {
-                const auto& key = shaderAsset->standalone->lightParameterFile;
+                const auto& key = shaderAsset->hlsl.lightParameterFile;
                 const auto relocated = destination / (sourceRoot / fs::u8path(key)).lexically_relative(common);
                 ReferenceEdit edit;
                 if (!ReadOriginalBytes(stagedShader, edit.original, error) ||
@@ -320,8 +317,57 @@ namespace MIKU
                 }
             }
         }
-        if (mesh && !SceneAsset::Load(stagedModel, &error)) { return false; }
-        if (skeleton)
+        // Material keys are rooted at Content. Validate against the staged copy first, then publish the final keys.
+        const auto rebaseMaterials = [&](const fs::path& targetFolder) {
+            for (const auto& original : materialFiles)
+            {
+                const auto copy = bundle ? staged / original.lexically_relative(common) : stagedModel;
+                std::ifstream stream(original);
+                auto data = nlohmann::json::parse(stream, nullptr, false);
+                if (!ContentReferences::VisitMaterialAssets(data, [&](auto& object, const char* field, bool) {
+                    auto* key = object.at(field).template get_ptr<std::string*>();
+                    if (!key || !IsValidAssetKey(*key)) { return Log::Error("Invalid material reference", &error); }
+                    if (key->empty()) { return true; }
+                    const auto dependency = ResolveContentPath(sourceRoot, fs::u8path(*key), error);
+                    if (dependency.empty() || !Inside(dependency, common)) { return false; }
+                    *key = (targetFolder / dependency.lexically_relative(common)).lexically_relative(root).generic_u8string();
+                    return true;
+                }, error) || !WriteTextFileAtomically(copy, data.dump(2) + "\n", &error)) { return false; }
+                if (targetFolder == staged && !Material::Load(root, copy.lexically_relative(root).generic_u8string(), &error))
+                { return false; }
+            }
+            return true;
+        };
+        if (!rebaseMaterials(staged) || (mesh && !SceneAsset::Load(stagedModel, &error)) ||
+            (bundle && !rebaseMaterials(destination))) { return false; }
+        if (library || wave)
+        {
+            AudioLibrary clips;
+            if (library && !clips.Load(stage.directory, stagedModel.lexically_relative(stage.directory).generic_u8string(), &error))
+            { return false; }
+            for (const auto& input : inputs)
+            {
+                if (Extension(input) != AssetFileExtensions::Wave) { continue; }
+                const auto copy = bundle ? staged / input.lexically_relative(common) : stagedModel;
+                AudioWave pcm;
+                if (!pcm.Load(stage.directory, copy.lexically_relative(stage.directory).generic_u8string(), &error)) { return false; }
+            }
+            if (library)
+            {
+                // Keep IDs, event metadata and locale labels intact when relocating the sound files.
+                std::ifstream stream(stagedModel);
+                auto data = nlohmann::json::parse(stream, nullptr, false);
+                stream.close();
+                if (!ContentReferences::VisitVoiceFiles(data, [&](auto& clip, const char* field, bool) {
+                    const auto path = fs::u8path(clip[field].template get_ref<const std::string&>());
+                    const auto original = ResolveContentPath(sourceRoot, path, error);
+                    if (original.empty() || !Inside(original, common)) { return false; }
+                    clip[field] = (destination / original.lexically_relative(common)).lexically_relative(root).generic_u8string();
+                    return true;
+                }, error) || !WriteTextFileAtomically(stagedModel, data.dump(2) + "\n", &error)) { return false; }
+            }
+        }
+        else if (skeleton)
         {
             SkeletonAsset asset;
             if (!asset.Load(stagedModel, &error)) { return false; }
@@ -339,7 +385,7 @@ namespace MIKU
         {
             if (!LoadDdsTexture(stagedModel, &error)) { return false; }
         }
-        else if (!shader && !mesh && ext != AssetFileExtensions::MmdMotion)
+        else if (!material && !shader && !mesh && ext != AssetFileExtensions::MmdMotion)
         {
             const DecodedImage image(stagedModel);
             if (!image.Data()) { error = image.GetError(); return false; }
@@ -392,7 +438,58 @@ namespace MIKU
         return false;
     }
 
-    bool ProjectContent::Create(const fs::path& file, bool directory, std::string& error) const
+    bool ProjectContent::CreateMaterial(const fs::path& file, const Material& material, std::string& error) const
+    {
+        error.clear();
+        const auto path = ResolveContentPath(root, file, error);
+        if (path.empty()) { return false; }
+        const auto key = path.lexically_relative(root).generic_u8string();
+        std::error_code ec;
+        if (!IsValidMaterialAssetKey(key) || !fs::is_directory(path.parent_path(), ec) || fs::exists(path, ec) || ec)
+        { return Log::Error("Choose an unused .mat name in an existing Content folder", &error); }
+        for (const auto& [name, parameter] : material.parameters)
+        {
+            if (parameter.embeddedImage)
+            { return Log::Error("Choose a project texture for " + name + " before saving a separate material", &error); }
+        }
+
+        nlohmann::json data{{"version", 1}, {"shader", material.shader}};
+        if (material.domain == MaterialDomain::PostProcess)
+        {
+            data["domain"] = "PostProcess";
+            data["stage"] = PostProcessStageName(material.stage);
+        }
+        else
+        {
+            if (!material.asset.empty())
+            {
+                // Preserve optional pass settings exactly, including custom stencil and blending rules.
+                const auto source = ResolveAssetFile(root, fs::u8path(material.asset));
+                std::ifstream input(source);
+                const auto original = nlohmann::json::parse(input, nullptr, false);
+                if (!original.is_object()) { return Log::Error("Cannot read source material " + material.asset, &error); }
+                if (original.contains("renderState")) { data["renderState"] = original["renderState"]; }
+            }
+            const auto& color = material.baseColorFactor;
+            if (color != glm::vec4(1.f)) { data["baseColorFactor"] = {color.r, color.g, color.b, color.a}; }
+            const auto& state = material.renderState;
+            if (state.alphaMode == SurfaceBlendMode::Mask) { data["alphaMode"] = "MASK"; }
+            if (state.alphaMode == SurfaceBlendMode::Blend) { data["alphaMode"] = "BLEND"; }
+            if (state.doubleSided) { data["doubleSided"] = true; }
+            if (state.alphaCutoff != SurfaceRenderState{}.alphaCutoff) { data["alphaCutoff"] = state.alphaCutoff; }
+        }
+        if (!WriteShaderParameters(material.parameters, data, "parameters"))
+        { return Log::Error("Invalid material parameters", &error); }
+        CopyStage stage;
+        if (!stage.Begin(path.parent_path(), error)) { return false; }
+        const auto staged = stage.directory / "material.mat";
+        return WriteTextFileAtomically(staged, data.dump(2) + "\n", &error) &&
+            Material::Load(root, staged.lexically_relative(root).generic_u8string(), &error) &&
+            CommitNew(staged, path, error);
+    }
+
+    bool ProjectContent::Create(const fs::path& file, bool directory, std::string& error, const fs::path& materialShader,
+                                PostProcessStage materialStage) const
     {
         error.clear();
         const fs::path path = ResolveContentPath(root, file, error);
@@ -400,6 +497,29 @@ namespace MIKU
         std::error_code ec;
         if (path == root || !fs::is_directory(path.parent_path(), ec) || fs::exists(path, ec) || ec)
         { return Log::Error("Choose an unused name in an existing project folder", &error); }
+        Material material;
+        if (!materialShader.empty())
+        {
+            if (directory || Extension(path) != AssetFileExtensions::Material)
+            { return Log::Error("Choose a .mat filename", &error); }
+            const auto source = ResolveContentPath(root, materialShader, error);
+            if (source.empty()) { return false; }
+            const auto shader = ShaderAsset::Load(source, &error);
+            if (!shader) { return false; }
+            if (shader->target == ShaderTarget::PostProcess)
+            {
+                material.domain = MaterialDomain::PostProcess;
+                material.stage = shader->layout.RequiresReplacingTonemapper() ?
+                    PostProcessStage::ReplacingTonemapper : materialStage;
+            }
+            else if (shader->target != ShaderTarget::Surface)
+            { return Log::Error("Choose a Surface or Post Process shader", &error); }
+            material.shader = source.lexically_relative(root).generic_u8string();
+        }
+        if (!directory && Extension(path) == AssetFileExtensions::Material)
+        {
+            return CreateMaterial(path, material, error);
+        }
         if (directory) { return fs::create_directory(path, ec) || Log::Error("Cannot create " + path.u8string(), &error); }
         CopyStage stage;
         if (!stage.Begin(path.parent_path(), error)) { return false; }
@@ -412,14 +532,14 @@ namespace MIKU
         std::ofstream stream(staged, std::ios::binary);
         if (Extension(path) == AssetFileExtensions::ShaderSource)
         {
-            stream << "// @domain Surface\nfloat Strength = 1.0;\n\n"
+            stream << "// @domain Surface\nTexture2D BaseColorMap; // @srgb\nfloat Strength = 1.0;\n\n"
                       "float4 PSMain(VertexOutput input) : SV_Target0\n"
                       "{\n"
-                      "    float4 color = SampleSurface(input);\n"
+                      "    float4 color = SampleSurface(input, BaseColorMap);\n"
                       "    return SurfaceOutput(color.rgb * Strength, color.a);\n"
                       "}\n";
         }
-        else if (AssetFileExtensions::IsShaderDescriptor(Extension(path))) { return Log::Error("Create an .hlsl shader source", &error); }
+        else if (Extension(path) == ".shader") { return Log::Error("Create an .hlsl shader source", &error); }
         else if (Extension(path) == AssetFileExtensions::Json) { stream << "{}"; }
         stream.close();
         return (stream && CommitNew(staged, path, error)) || (!stream && Log::Error("Cannot create " + path.u8string(), &error));
@@ -473,18 +593,8 @@ namespace MIKU
             for (const fs::path& reference : refs)
             {
                 const std::string ext = Extension(reference);
-                bool canRewrite = AssetFileExtensions::IsMap(ext) || AssetFileExtensions::IsGltf(ext) || ext == AnimationClipExtension;
-                if (operation == ContentChange::Move && AssetFileExtensions::IsShaderDescriptor(ext))
-                {
-                    const std::optional<ShaderAsset> shader = ShaderAsset::Load(reference, &error);
-                    if (!shader) { return false; }
-                    if (!shader->source.empty())
-                    {
-                        const fs::path source = ResolveContentPath(root, reference.parent_path() / shader->source, error);
-                        if (source.empty()) { return false; }
-                        canRewrite = Inside(source, from);
-                    }
-                }
+                const bool canRewrite = AssetFileExtensions::IsMap(ext) || AssetFileExtensions::IsGltf(ext) ||
+                    ext == AssetFileExtensions::Material || ext == AssetFileExtensions::AudioLibrary || ext == AnimationClipExtension;
                 if (operation == ContentChange::Delete || !canRewrite)
                 { return Log::Error("Referenced by " + reference.u8string(), &error); }
                 if (std::find(inUse.begin(), inUse.end(), reference) != inUse.end())

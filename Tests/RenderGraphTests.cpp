@@ -386,8 +386,8 @@ static void CheckGraphVersions()
         pass("Overwritten", 1, color, Load::Clear);
         pass("LUT", 2, lut, Load::Clear);
         pass("Dead", 3, unused, Load::Discard, lut);
-        pass("Apply", 4, color, Load::Discard, lut);
-        pass("Overlay", 5, color, Load::Load);
+        pass("Bloom::Downsample[0]", 4, color, Load::Discard, lut);
+        pass("Bloom::Downsample[0]", 5, color, Load::Load);
         graph.AddPass("Readback", RenderGraphPassFlags::Readback, [&](RenderGraphBuilder& builder) {
             builder.ReadTexture(color, State::CopySrc);
             return [&order](RenderBackendCommandList&, const RenderGraphResourceRegistry&) { order.push_back(6); };
@@ -395,6 +395,17 @@ static void CheckGraphVersions()
         RenderBackendCommandList commands(&arena);
         Check(graph.Execute(commands) && order == std::vector<int>({2, 4, 5, 6}), "Graph dependency or load order");
         Check(graph.GetCulledPassCount() == 2 && backend.textures.size() == 2, "Dead outputs were allocated");
+        const auto dot = graph.Graphviz();
+        const auto label = " [label=\"Bloom::Downsample[0]\"";
+        const auto first = dot.find(label);
+        const auto last = dot.rfind(label);
+        Check(first != std::string::npos && first != last && dot.find("Dead intermediate") == std::string::npos,
+              "Graphviz lost a repeated pass label or included a culled resource");
+        const auto nodeId = [&](size_t pos) {
+            const auto start = dot.rfind('\n', pos) + 1;
+            return dot.substr(start, pos - start);
+        };
+        Check(nodeId(first) != nodeId(last), "Graphviz merged distinct passes with the same name");
     }
     {
         RenderGraph graph(&arena, &pool, nullptr);

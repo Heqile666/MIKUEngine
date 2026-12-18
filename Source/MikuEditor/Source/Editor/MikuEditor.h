@@ -3,6 +3,8 @@
 
 namespace MIKU
 {
+    class World;
+
     class MikuEditor
     {
     public:
@@ -14,6 +16,10 @@ namespace MIKU
         bool Init(int argc, char** argv);
         int Run();
         bool Tick(bool capture);
+        // Borrow the active world while a project is open.
+        const World* GetWorld() const;
+        // Unclipped projected bounds in the editor's screen coordinates.
+        bool GetSelectionScreenBounds(float& left, float& top, float& right, float& bottom) const;
         void Exit();
 
     private:

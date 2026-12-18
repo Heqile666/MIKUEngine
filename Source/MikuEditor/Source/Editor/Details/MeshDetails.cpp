@@ -3,7 +3,9 @@
 #include "Framework/UI/AssetDragDrop.h"
 #include "Framework/UI/BoneDisplayName.h"
 #include "Framework/UI/EditorIcons.h"
+#include "Framework/UI/EditorTheme.h"
 #include "Engine/AssetManagement/MeshAsset.h"
+#include "Engine/World/World.h"
 #include <imgui_internal.h>
 #include <misc/cpp/imgui_stdlib.h>
 #include <filesystem>
@@ -29,6 +31,61 @@ namespace MIKU::Inspector
             if (model.key == mesh.asset) { return &model.info; }
         }
         return nullptr;
+    }
+
+    std::string SectionName(const MeshAssetInfo& info, size_t section)
+    {
+        if (section >= info.sectionNames.size()) { return {}; }
+        const auto& name = info.sectionNames[section];
+        // The importer appends a one-based ordinal. The editor shows the stable zero-based section index separately.
+        const auto suffix = " [" + std::to_string(section + 1) + "]";
+        if (name.size() > suffix.size() && name.compare(name.size() - suffix.size(), suffix.size(), suffix) == 0)
+        { return name.substr(0, name.size() - suffix.size()); }
+        return name;
+    }
+
+    bool BeginMeshGroup(const MeshGroupHeading& heading, size_t count, bool filtered)
+    {
+        const auto& style = ImGui::GetStyle();
+        ImGui::Indent();
+        bool open = false;
+        if (BeginProperties(heading.table, style.IndentSpacing))
+        {
+            ImGui::TableNextRow();
+            ImGui::TableSetColumnIndex(0);
+            ImGui::TableSetBgColor(ImGuiTableBgTarget_RowBg0, ImGui::GetColorU32(ImGuiCol_TableHeaderBg, .65f));
+            ImGui::PushFont(GetEditorHeadingFont(), 0.f);
+            const auto title = std::string(heading.label) + " (" + std::to_string(count) + ")";
+            const float end = ImGui::GetCursorScreenPos().x + ImGui::GetTreeNodeToLabelSpacing() +
+                ImGui::CalcTextSize(title.c_str()).x + style.ItemInnerSpacing.x;
+            ImGuiTreeNodeFlags flags = ImGuiTreeNodeFlags_NoTreePushOnOpen | ImGuiTreeNodeFlags_SpanAllColumns |
+                ImGuiTreeNodeFlags_LabelSpanAllColumns | ImGuiTreeNodeFlags_FramePadding;
+            if (heading.defaultOpen || filtered) { flags |= ImGuiTreeNodeFlags_DefaultOpen; }
+            if (filtered) { ImGui::SetNextItemStorageID(ImGui::GetID("##FilteredGroup")); }
+            open = ImGui::TreeNodeEx(heading.id, flags, "%s", title.c_str());
+            ImGui::PopFont();
+            ImGui::SetItemTooltip("%s", heading.hint);
+            if (open && heading.valueLabel)
+            {
+                ImGui::TableSetColumnIndex(1);
+                const auto pos = ImGui::GetCursorScreenPos();
+                const float labelX = std::max(pos.x, end + style.ItemSpacing.x);
+                if (labelX + ImGui::CalcTextSize(heading.valueLabel).x <= pos.x + ImGui::GetContentRegionAvail().x)
+                {
+                    ImGui::SetCursorScreenPos({labelX, pos.y});
+                    ImGui::AlignTextToFramePadding();
+                    ImGui::TextDisabled("%s", heading.valueLabel);
+                }
+            }
+            ImGui::EndTable();
+        }
+        if (!open) { ImGui::Unindent(); }
+        return open;
+    }
+
+    void EndMeshGroup()
+    {
+        ImGui::Unindent();
     }
 
     namespace
@@ -130,11 +187,11 @@ namespace MIKU::Inspector
         {
             auto& shapes = group.primary.occlusionCapsules;
             if (group.targets.size() != 1 || group.primary.isSky || !group.Shows("Occlusion capsules")) { return; }
-            if (!group.filter.empty()) { ImGui::SetNextItemOpen(true); }
-            const bool open = ImGui::TreeNodeEx("##OcclusionCapsules", ImGuiTreeNodeFlags_SpanAvailWidth,
-                                                "Occlusion capsules (%zu)", shapes.size());
-            ImGui::SetItemTooltip("Local shapes for indirect shadows. Each mesh instance supplies its own transform.");
-            if (!open) { return; }
+            constexpr MeshGroupHeading heading{"Occlusion headings", "##OcclusionCapsules", "Occlusion capsules",
+                "Local shapes for indirect shadows. Each mesh instance supplies its own transform."};
+            if (!BeginMeshGroup(heading, shapes.size(), !group.filter.empty())) { return; }
+            ImGui::PushID(heading.id);
+            ImGui::Indent();
             if (!group.primary.castsShadow) { ImGui::TextDisabled("Enable Cast shadows to use these shapes."); }
             for (size_t i = 0; i < shapes.size(); ++i)
             {
@@ -144,7 +201,7 @@ namespace MIKU::Inspector
                 ImGui::Text("Capsule %zu", i + 1);
                 ImGui::SameLine();
                 const bool remove = ImGui::SmallButton("Remove");
-                if (BeginProperties("Capsule properties"))
+                if (BeginProperties("Capsule properties", 2.f * ImGui::GetStyle().IndentSpacing))
                 {
                     Property("Start", "First sphere center in mesh space.");
                     group.edited |= ImGui::DragFloat3("##Start", &shape.start.x, .005f);
@@ -162,7 +219,9 @@ namespace MIKU::Inspector
                 if (remove) { shapes.erase(shapes.begin() + i); group.edited = true; break; }
             }
             if (ImGui::SmallButton("Add capsule")) { shapes.emplace_back(); group.edited = true; }
-            ImGui::TreePop();
+            ImGui::Unindent();
+            ImGui::PopID();
+            EndMeshGroup();
         }
 
         void DrawBonePose(MeshGroup& group, const MeshAssetInfo& info, std::string& selectedBone)
@@ -170,16 +229,17 @@ namespace MIKU::Inspector
             if (info.boneNames.empty() || group.targets.empty()) { return; }
             const SkeletalMeshComponent* primary = group.registry.TryGet<SkeletalMeshComponent>(group.targets.back());
             if (!primary) { return; }
-            const bool open = ImGui::TreeNodeEx("Bone pose", ImGuiTreeNodeFlags_SpanAvailWidth);
-            ImGui::SetItemTooltip("Pose this character by rotating a bone. The scene saves the changes on this instance.");
-            if (!open) { return; }
+            constexpr MeshGroupHeading heading{"Pose headings", "Bone pose", "Bone pose",
+                "Pose this character by rotating a bone. The scene saves the changes on this instance."};
+            if (!BeginMeshGroup(heading, info.boneNames.size(), !group.filter.empty())) { return; }
+            ImGui::PushID(heading.id);
             std::vector<std::string>::const_iterator selected = std::find(info.boneNames.begin(), info.boneNames.end(), selectedBone);
             if (selected == info.boneNames.end())
             {
                 selected = info.boneNames.begin();
                 selectedBone = *selected;
             }
-            if (BeginProperties("Pose properties"))
+            if (BeginProperties("Pose properties", ImGui::GetStyle().IndentSpacing))
             {
                 Property("Bone");
                 const std::string selectedLabel = GetBoneDisplayName(selectedBone);
@@ -225,7 +285,8 @@ namespace MIKU::Inspector
                 }
                 ImGui::EndTable();
             }
-            ImGui::TreePop();
+            ImGui::PopID();
+            EndMeshGroup();
         }
     }
 
@@ -234,19 +295,21 @@ namespace MIKU::Inspector
     {
         if (!BeginProperties("Mesh properties")) { return false; }
         bool openInstances = false;
+        const auto* emitter = group.targets.size() == 1 ?
+            group.registry.TryGet<ParticleEmitterComponent>(group.targets.front()) : nullptr;
         if (group.Shows("Model")) { DrawModel(group, models, assets, pendingModel); }
         const MeshComponent& mesh = group.primary;
         const MeshAssetInfo* info = FindModelInfo(models, mesh);
         if (mesh.sectionIndex != MeshComponent::AllSections && group.Shows("Source section"))
         {
             Property("Source section");
-            const std::string label = info && mesh.sectionIndex < info->sectionNames.size() ? info->sectionNames[mesh.sectionIndex] :
-                std::to_string(mesh.sectionIndex);
+            std::string label = "Section #" + std::to_string(mesh.sectionIndex);
+            if (info && mesh.sectionIndex < info->sectionNames.size()) { label += "  ·  " + SectionName(*info, mesh.sectionIndex); }
             ImGui::TextUnformatted(label.c_str());
         }
         if (group.Shows("Cast shadows") && !mesh.isSky)
         {
-            const bool billboard = group.targets.size() == 1 && mesh.particleEmitter && mesh.particleEmitter->faceCamera;
+            const bool billboard = emitter && emitter->faceCamera;
             Property("Cast shadows", billboard ? "Camera-facing particles do not cast shadows." :
                 "Include this mesh in the shadow maps of lights that cast shadows.");
             bool castsShadow = !billboard && mesh.castsShadow;
@@ -272,13 +335,13 @@ namespace MIKU::Inspector
             }
         }
         const bool searchingInstances = !group.filter.empty() &&
-            (Matches("Instances", group.filter) || Matches("Particle emitter", group.filter));
+            Matches("Instances", group.filter);
         if (group.targets.size() == 1 && (searchingInstances || (group.Shows("Instances") &&
-            (!mesh.instances.empty() || mesh.particleEmitter))))
+            (!mesh.instances.empty() || emitter))))
         {
             Property("Instances", "Copies share the same mesh, shader bindings and skeletal pose.");
             const size_t count = mesh.InstanceCount();
-            const std::string label = mesh.particleEmitter ? "Edit particle emitter" :
+            const std::string label = emitter ? "Edit particle sources" :
                 "Edit " + std::to_string(count) + (count == 1 ? " instance" : " instances");
             openInstances = ImGui::SmallButton((label + "###EditInstances").c_str());
             if (count > 1 && std::all_of(mesh.instances.begin() + 1, mesh.instances.end(), [&](const MeshInstance& item)
@@ -286,9 +349,11 @@ namespace MIKU::Inspector
             { ImGui::TextWrapped("All %zu share the same transform.", count); }
         }
         ImGui::EndTable();
-        DrawOcclusionCapsules(group);
         DrawMeshInputs(group, info, assets);
-        if (info && (group.Shows("Bone pose") || group.Shows("Rotation"))) { DrawBonePose(group, *info, selectedBone); }
+        DrawOcclusionCapsules(group);
+        if (info && (group.Shows("Bone pose") || group.Shows("Rotation")) &&
+            (!assets.world || group.targets.empty() || assets.world->GetPoseSource(group.targets.back()) == group.targets.back()))
+        { DrawBonePose(group, *info, selectedBone); }
         return openInstances;
     }
 }

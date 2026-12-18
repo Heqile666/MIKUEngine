@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "domain": "PostProcess",
+  "stage": "BeforeTonemapping",
+  "shader": "Shaders/PostProcess/ColorTint.hlsl",
+  "parameters": {
+    "Tint": [1.12, 0.9, 0.72],
+    "Saturation": 0.85
+  }
+}

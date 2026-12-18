@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "shader": "Shaders/Surfaces/Client/FlowEffect.hlsl",
+  "parameters": {
+    "FlowMap": "Characters/Cinderella/Client/Textures/T_Lava_Noise.png",
+    "DistortionMap": "Characters/Cinderella/Client/Textures/T_Noise_22.png",
+    "OpacityMap": "Characters/Cinderella/Client/Textures/T_FX_noise_A001.png",
+    "EmissionTint": [
+      2.5,
+      0.52,
+      0.085
+    ],
+    "EdgeTint": [
+      5,
+      1.8,
+      0.38
+    ]
+  },
+  "alphaMode": "MASK",
+  "alphaCutoff": 0.3333,
+  "doubleSided": false
+}

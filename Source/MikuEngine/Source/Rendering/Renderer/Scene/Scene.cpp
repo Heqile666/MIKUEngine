@@ -99,6 +99,7 @@ namespace MIKU
                 batch.deformation = change.deformation;
                 batch.localCenter = (bounds.first + bounds.second) * 0.5f;
                 batch.localExtent = (bounds.second - bounds.first) * 0.5f;
+                for (const auto& [input, value] : change.primitiveVectors) { batch.UpdatePrimitiveVector(input, value); }
             }
         }
         if (updates.lights)

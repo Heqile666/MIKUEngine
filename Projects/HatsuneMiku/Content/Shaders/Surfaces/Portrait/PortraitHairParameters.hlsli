@@ -1,4 +1,4 @@
-Texture2D BaseColorMap; // @default(baseColor)
+Texture2D BaseColorMap; // @srgb
 Texture2D NormalMap; // @default(normal)
 Texture2D ShadingMask; // @default(gray)
 Texture2D CoverageMap; // @default(gray)

@@ -1,5 +1,5 @@
 // @domain Surface
-Texture2D FringeColor; // @default(baseColor) @group("Textures")
+Texture2D FringeColor; // @group("Textures")
 Texture2D DiffuseRamp;
 Texture2D FringeCoverage;
 float CoverageCutoff = 0.5; // @group("Coverage") @range(0, 1) @label("Alpha cutoff")
@@ -14,7 +14,7 @@ float OpacityScale = 2; // @group("Opacity") @range(0, 4) @label("Fringe opacity
 #include "../../../Shaders/Common/Character/CharacterParameters.hlsli" // @parameters
 
 #include "CharacterOutline.hlsli"
-#include "../../../Shaders/Common/Character/CharacterShadow.hlsli"
+#include "Lighting/Studio/CharacterShadow.hlsli"
 
 // Front-facing fringe uses radial lighting and a separate coverage mask.
 float4 PSMain(VertexOutput Input) : SV_Target0

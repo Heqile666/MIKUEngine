@@ -13,10 +13,11 @@ namespace MIKU::MaterialBindings
         {
             const auto* slot = mesh.FindSectionOverride(asset, i);
             if (!mesh.IsVisibleSection(asset, i, slot)) { continue; }
-            if (slot && ((slot->baseColorTexture && assets.HasChanged(*slot->baseColorTexture)) ||
-                BindingsChanged(assets, {}, slot->shaderParameters))) { return true; }
-            const auto& defaults = asset.info.slots[asset.info.sectionSlots[i]];
-            if (BindingsChanged(assets, ResolveSurfaceShader(defaults, slot), defaults.shaderParameters)) { return true; }
+            if (slot && BindingsChanged(assets, {}, slot->shaderParameters)) { return true; }
+            const auto& defaults = assets.ResolveMaterial(asset.info.slots[asset.info.sectionSlots[i]], slot);
+            if (assets.HasChanged(defaults.asset)) { return true; }
+            const auto& shader = ResolveSurfaceShader(defaults, slot);
+            if (BindingsChanged(assets, shader, defaults.ParametersFor(shader))) { return true; }
         }
         return false;
     }
@@ -26,27 +27,18 @@ namespace MIKU::MaterialBindings
         auto* resources = assets.GetRenderResources();
         if (!resources) { return {}; }
         const auto index = asset.info.sectionSlots[section];
-        const auto& defaults = asset.info.slots[index];
-        const auto& textures = asset.slotTextures[index];
+        const auto& defaults = assets.ResolveMaterial(asset.info.slots[index], slot);
         SurfaceBinding result;
-        result.baseColor = textures.baseColor;
         result.baseColorFactor = defaults.baseColorFactor;
-        if (slot)
-        {
-            result.baseColorFactor *= slot->tint;
-            if (slot->baseColorTexture)
-            {
-                if (const auto* color = assets.FindModelTexture(*slot->baseColorTexture)) { result.baseColor = color->resource; }
-            }
-        }
+        if (slot) { result.baseColorFactor *= slot->tint; }
         const auto& name = ResolveSurfaceShader(defaults, slot);
         if (const auto shader = assets.FindShader(name, ShaderTarget::Surface))
         {
-            result.parameters.BindParameters(shader, assets.GetShaderResources(), defaults.shaderParameters,
-                                             slot ? &slot->shaderParameters : nullptr, result.baseColor);
+            result.parameters.BindParameters(shader, assets.GetShaderResources(), defaults.ParametersFor(name),
+                                             slot ? &slot->shaderParameters : nullptr);
         }
         result.renderState = ResolveSurfaceState(defaults.renderState,
             result.parameters.shader ? &result.parameters.shader->layout : nullptr);
-        return resources->CacheSurface(textures.id, std::move(result));
+        return resources->CacheSurface(asset.geometry->id, std::move(result));
     }
 }

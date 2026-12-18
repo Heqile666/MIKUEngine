@@ -1,0 +1,191 @@
+{
+  "version": 1,
+  "shader": "Characters/Alf/Shaders/Hair.hlsl",
+  "parameters": {
+    "BaseColorMap": "Characters/Alf/Client/Textures/T_AlfDefault_Hair01_A_D.png",
+    "LightingMask": "Characters/Alf/Client/Textures/T_AlfDefault_Hair01_A_LBMaskPS.png",
+    "NormalMap": "Characters/Alf/Client/Textures/T_AlfDefault_Hair01_A_N.png",
+    "NormalStrength": 1.5,
+    "WetMask": "Characters/Alf/Client/Textures/T_AlfDefault_Hair01_A_WetMaskSP.png",
+    "HighlightMask": "Characters/Alf/Client/Textures/T_AlfDefault_Hair01_A_AnisoMaskPS.png",
+    "HighlightTint": [
+      0.723958,
+      0.457668,
+      0.350667
+    ],
+    "HairMask": "Characters/Alf/Client/Textures/T_AlfDefault_Hair01_A_PromMask.png",
+    "HairShadow": "Characters/Alf/Client/Textures/T_AlfDefault_Hair01_A_OSMaskPS.png",
+    "StrandLines": "Characters/Alf/Client/Textures/T_Line_01.png",
+    "StripeMasks": "Characters/Feisi/Textures/Hair_StripeMasks.dds",
+    "HairFront": 1,
+    "FacingRange": [
+      0.6,
+      0.5
+    ],
+    "EdgeSmooth": 0.6,
+    "StrandShade": 0.3,
+    "ScatterPosition": [
+      3.0,
+      0.0,
+      0.0
+    ],
+    "ScatterRadius": 2.0,
+    "ScatterMasks": [
+      0.2,
+      -2.0,
+      -2.0
+    ],
+    "ScatterFlatten": 0.4,
+    "StrandTint": [
+      0.037705,
+      0.532235,
+      0.723958
+    ],
+    "StrandShift1": 0.016001,
+    "StrandRoughness1": 0.6,
+    "StrandShift2": -0.527999,
+    "StrandRoughness2": 0.55,
+    "LineScale": [
+      30.0,
+      1.0
+    ],
+    "StrandStrength": 1.0,
+    "ShadeTint": [
+      0.63,
+      0.37,
+      0.59
+    ],
+    "AmbientStrength": 0.46,
+    "DiffuseStrength": 0.67,
+    "ShadowInfluence": 0.82,
+    "EdgeLight": 0,
+    "CastContact": 0,
+    "ContourInfluence": 0,
+    "LineTint": [
+      0.151042,
+      0.088108,
+      0.092867
+    ],
+    "StrandEdge": [
+      0.276042,
+      0.086263,
+      0.098015
+    ],
+    "RimStrength": 0.7,
+    "RimWidth": 0.5,
+    "ScatterTint": [
+      0.715693,
+      0.471778,
+      0.428888
+    ],
+    "ScatterStrength": 0.6,
+    "BaseNormalDetail": 0.5,
+    "BaseBlend": 1.0,
+    "ScatterOpacity": 0.6,
+    "BrowTransmission": [
+      0.5,
+      0.3
+    ],
+    "StrandCorrection": [
+      0.5,
+      0.8
+    ],
+    "StrandBrighten": [
+      0.5,
+      0.1
+    ],
+    "StrandDetail": [
+      0.9,
+      0.1
+    ],
+    "BaseLobe": [
+      -1.0,
+      1.0,
+      0.2616,
+      0.426002
+    ],
+    "BaseHighlightTint": [
+      0.588542,
+      0.483583,
+      0.481255
+    ],
+    "Band1": [
+      0.408,
+      4.0
+    ],
+    "JitterUV11": [
+      5.284849,
+      1.0,
+      0.0,
+      0.0
+    ],
+    "JitterUV12": [
+      3.384636,
+      1.0,
+      0.0,
+      0.0
+    ],
+    "JitterStrength1": [
+      1,
+      4.0
+    ],
+    "Band2": [
+      0.2208,
+      1.012002
+    ],
+    "JitterUV21": [
+      1.065821,
+      1.0,
+      0.0,
+      0.0
+    ],
+    "JitterUV22": [
+      3.16756,
+      1.0,
+      0.0,
+      0.0
+    ],
+    "JitterStrength2": [
+      0.5,
+      1
+    ],
+    "BandInner": [
+      0.349599,
+      5.0
+    ],
+    "LineBand": [
+      -0.26,
+      0.13,
+      1.0
+    ],
+    "HeadOrigin": [
+      -4.234991379803432e-08,
+      1.2822269201278687,
+      0.002221528673544526
+    ],
+    "HeadUp": [
+      1.4603436682136817e-07,
+      0.9997434020042419,
+      -0.022651592269539833
+    ],
+    "HeadForward": [
+      2.7164235305576767e-08,
+      0.022651592269539833,
+      0.9997434616088867
+    ],
+    "HairBounds": [
+      -0.03355228900909424,
+      0.1938328742980957
+    ]
+  },
+  "doubleSided": false,
+  "alphaMode": "BLEND",
+  "renderState": {
+    "depthWrite": true,
+    "depthCompare": "greaterOrEqual",
+    "depthPrepass": false,
+    "translucencySortPriority": 1,
+    "castsDirectionalShadow": true,
+    "castsLocalShadow": true
+  }
+}

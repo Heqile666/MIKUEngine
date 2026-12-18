@@ -1,22 +1,65 @@
 #include "ScenePanelWidgets.h"
 #include <misc/cpp/imgui_stdlib.h>
+#include <algorithm>
+#include <cctype>
 
 namespace MIKU::ScenePanelWidgets
 {
     using EditorIcons::Icon;
 
+    namespace
+    {
+        struct ComponentEntry
+        {
+            EntityType type;
+            bool (*present)(const EntityRegistry&, SceneEntity);
+        };
+
+        template<typename T> bool Has(const EntityRegistry& registry, SceneEntity entity)
+        {
+            return registry.TryGet<T>(entity) != nullptr;
+        }
+
+        template<class T> constexpr ComponentEntry Entry{ComponentType<T>(), Has<T>};
+
+        // Use one icon per row, but keep every attached component searchable.
+        constexpr ComponentEntry components[] = {
+            Entry<ParticleEmitterComponent>,
+            Entry<WorldEnvironmentComponent>,
+            Entry<PostProcessVolumeComponent>,
+            Entry<FolderComponent>,
+            Entry<PointLightComponent>,
+            Entry<SpotLightComponent>,
+            Entry<CameraComponent>,
+            Entry<DirectionalLightComponent>,
+            Entry<SkeletalMeshComponent>,
+            Entry<StaticMeshComponent>,
+            Entry<AudioSourceComponent>,
+        };
+    }
+
     EntityType GetEntityType(const EntityRegistry& registry, SceneEntity entity)
     {
-        if (registry.TryGet<WorldEnvironmentComponent>(entity)) { return {"World Environment", Icon::Light, ImGuiCol_PlotLines}; }
-        if (registry.TryGet<PostProcessVolumeComponent>(entity)) { return {"Post Process Volume", Icon::Cube, ImGuiCol_PlotLines}; }
-        if (registry.TryGet<FolderComponent>(entity)) { return {"Folder", Icon::Folder, ImGuiCol_PlotHistogram}; }
-        if (registry.TryGet<PointLightComponent>(entity)) { return {"Point Light", Icon::Light, ImGuiCol_PlotHistogram}; }
-        if (registry.TryGet<SpotLightComponent>(entity)) { return {"Spot Light", Icon::Light, ImGuiCol_PlotHistogram}; }
-        if (registry.TryGet<CameraComponent>(entity)) { return {"Camera", Icon::Camera, ImGuiCol_PlotLines}; }
-        if (registry.TryGet<DirectionalLightComponent>(entity)) { return {"Directional Light", Icon::Light, ImGuiCol_PlotHistogram}; }
-        if (registry.TryGet<SkeletalMeshComponent>(entity)) { return {"Skeletal Mesh", Icon::SkeletalMesh, ImGuiCol_CheckMark}; }
-        if (registry.TryGet<StaticMeshComponent>(entity)) { return {"Static Mesh", Icon::Mesh, ImGuiCol_CheckMark}; }
-        return {"Entity", Icon::Cube, ImGuiCol_TextDisabled};
+        for (const auto& entry : components)
+        {
+            if (entry.present(registry, entity)) { return entry.type; }
+        }
+        return {"Entity", Icon::Entity, ImGuiCol_Text};
+    }
+
+    bool MatchesEntityFilter(const EntityRegistry& registry, SceneEntity entity, std::string_view filter)
+    {
+        if (filter.empty()) { return true; }
+        const auto matches = [filter](std::string_view text) {
+            return std::search(text.begin(), text.end(), filter.begin(), filter.end(),
+                [](unsigned char a, unsigned char b) { return std::tolower(a) == std::tolower(b); }) != text.end();
+        };
+        if (matches(registry.TryGet<NameComponent>(entity)->name)) { return true; }
+        for (const auto& entry : components)
+        {
+            if (matches(entry.type.name) && entry.present(registry, entity)) { return true; }
+        }
+        return false;
     }
 
     void DrawIcon(Icon icon, ImVec2 center, ImGuiCol color)

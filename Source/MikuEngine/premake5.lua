@@ -24,7 +24,7 @@ runtimeLibrary("MikuFoundation", "Foundation")
 runtimeLibrary("MikuRendering", "Rendering")
     includedirs { "Shaders", "%{IncludeDir.DX12}", thirdpartydir }
     links { "MikuFoundation" }
-    files { "Source/Rendering/Shader/BuiltinShaders.inc", "Shaders/**.hlsl", "Shaders/**.hlsli", "Shaders/**.h" }
+    files { "Source/Rendering/Shader/BuiltinShaders.inc", "Shaders/**.hlsl", "Shaders/**.hlsli", "Shaders/**.h", "Shaders/**.inc" }
     filter "files:Shaders/**"
         buildaction "None"
     filter {}

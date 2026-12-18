@@ -9,6 +9,7 @@ namespace MIKU
 {
     void LoadEditorFonts(ImGuiIO& io);
     ImFont* GetEditorHeadingFont();
+    ImFont* GetEditorCodeFont();
     ImVec2 GetWindowFramebufferScale();
     void ApplyEditorTheme(ImGuiStyle& style, float dpi);
 }

@@ -1,4 +1,6 @@
 #include "SceneRenderDetails.h"
+#include "Engine/AssetManagement/AssetManager.h"
+#include "Framework/UI/AssetFileKind.h"
 #include "ShaderParameterDetails.h"
 #include <cmath>
 
@@ -221,8 +223,123 @@ namespace MIKU::Inspector
         DrawLightParameters(group, layout);
         ImGui::EndTable();
     }
+
+    static void DrawPostProcessMaterials(InspectorGroup<PostProcessVolumeComponent>& group,
+                                         const InspectorAssets& assets, ShaderAssignment& assignment,
+                                         ShaderParameterEdit& pending, PostProcessMaterialDraft& draft)
+    {
+        if (!group.Shows("Post process materials") && !group.Shows("Stage") &&
+            !group.Shows("Blend weight") && !group.Shows("Enabled")) { return; }
+        const auto& entries = group.primary.settings.postProcessMaterials;
+        std::vector<SceneEntity> targets;
+        std::vector<std::vector<PostProcessMaterialEntry>*> lists;
+        bool sameSize = true;
+        for (const auto entity : group.targets)
+        {
+            auto* volume = group.registry.TryGet<PostProcessVolumeComponent>(entity);
+            if (!volume) { continue; }
+            targets.push_back(entity);
+            lists.push_back(&volume->settings.postProcessMaterials);
+            sameSize &= lists.back()->size() == entries.size();
+        }
+
+        const auto reference = [&](std::optional<size_t> index, const std::string& key, bool mixed) {
+            ShaderAssignment request;
+            request.material = true;
+            request.domain = ShaderTarget::PostProcess;
+            request.postProcessIndex = index;
+            if (DrawAssetReference(assets, key, "Post process material", mixed, false, request))
+            {
+                request.targets = targets;
+                assignment = std::move(request);
+            }
+        };
+        const auto title = sameSize ? "Post Process Materials (" + std::to_string(entries.size()) + ")" :
+            std::string("Post Process Materials (multiple sizes)");
+        bool openEditor = false;
+        DrawPropertyGroup("##PostProcessMaterials", title.c_str(),
+            "Materials run in list order within each stage. Select a material to add it to every selected volume.", [&](float indent) {
+            if (!sameSize) { ImGui::TextWrapped("Select volumes with equal list sizes to edit individual entries."); }
+            if (!BeginProperties("Post process materials", indent)) { return; }
+            for (size_t i = 0; sameSize && i < entries.size(); ++i)
+            {
+                ImGui::PushID(static_cast<int>(i));
+                const auto& entry = entries[i];
+                const auto mixed = [&](auto field) {
+                    return std::any_of(lists.begin(), lists.end(), [&](const auto* list) {
+                        return (*list)[i].*field != entry.*field;
+                    });
+                };
+                const auto set = [&](auto field, auto value) {
+                    for (auto* list : lists) { (*list)[i].*field = value; }
+                    group.edited = true;
+                };
+                const bool mixedMaterial = mixed(&PostProcessMaterialEntry::material);
+                const auto label = "Material " + std::to_string(i);
+                Property(label.c_str());
+                reference(i, entry.material, mixedMaterial);
+                const auto* material = !mixedMaterial && assets.selection.assetManager ?
+                    assets.selection.assetManager->FindMaterial(entry.material) : nullptr;
+                Property("Stage", "Defined in the material asset.");
+                ImGui::TextUnformatted(mixedMaterial ? "Multiple values" : material ?
+                    GetPostProcessStageLabel(material->stage) : "Unavailable");
+
+                if (material)
+                {
+                    if (ImGui::CalcTextSize("Edit copy...").x + ImGui::GetStyle().ItemSpacing.x * 2.f <
+                        ImGui::GetContentRegionAvail().x - ImGui::GetItemRectSize().x) { ImGui::SameLine(); }
+                    if (ImGui::SmallButton("Edit copy..."))
+                    {
+                        draft = {*material, targets, i, {}};
+                        openEditor = true;
+                    }
+                }
+                Property("Enabled");
+                bool enabled = entry.enabled;
+                ImGui::PushItemFlag(ImGuiItemFlags_MixedValue, mixed(&PostProcessMaterialEntry::enabled));
+                if (ImGui::Checkbox("##Enabled", &enabled)) { set(&PostProcessMaterialEntry::enabled, enabled); }
+                ImGui::PopItemFlag();
+                Property("Blend weight", "Multiplied by the volume blend weight and distance falloff.");
+                float weight = entry.blendWeight;
+                const bool mixedWeight = mixed(&PostProcessMaterialEntry::blendWeight);
+                if (ImGui::SliderFloat("##Weight", &weight, 0.f, 1.f, mixedWeight ? "Multiple values" : "%.3f",
+                                       ImGuiSliderFlags_AlwaysClamp)) { set(&PostProcessMaterialEntry::blendWeight, weight); }
+
+                Property("Order");
+                ImGui::BeginDisabled(i == 0);
+                const bool up = ImGui::SmallButton("Move up");
+                ImGui::EndDisabled();
+                ImGui::SameLine();
+                ImGui::BeginDisabled(i + 1 == entries.size());
+                const bool down = ImGui::SmallButton("Move down");
+                ImGui::EndDisabled();
+                ImGui::SameLine();
+                const bool remove = ImGui::SmallButton("Remove");
+                ImGui::PopID();
+                if (remove || up || down)
+                {
+                    for (auto* list : lists)
+                    {
+                        if (remove) { list->erase(list->begin() + i); }
+                        else { std::swap((*list)[i], (*list)[up ? i - 1 : i + 1]); }
+                    }
+                    group.edited = true;
+                    break;
+                }
+            }
+            ImGui::PushID("AddPostProcessMaterial");
+            Property("Add material", "Choose or drop a post process .mat asset.");
+            reference(std::nullopt, {}, false);
+            ImGui::PopID();
+            ImGui::EndTable();
+        });
+        if (openEditor) { ImGui::OpenPopup("Edit Post Process Material"); }
+        DrawPostProcessMaterialEditor(assets, draft, assignment, pending);
+    }
+
     void DrawPostProcessVolume(InspectorGroup<PostProcessVolumeComponent>& group, const InspectorAssets& assets,
-                               ShaderAssignment& assignment, ShaderParameterEdit& pending)
+                               ShaderAssignment& assignment, ShaderParameterEdit& pending,
+                               PostProcessMaterialDraft& draft)
     {
         using Volume = PostProcessVolumeComponent;
         using Settings = PostProcessSettings;
@@ -251,8 +368,6 @@ namespace MIKU::Inspector
                     {
                         values.explicitOverrides &= ~bit;
                         values.*field = Settings{}.*field;
-                        if constexpr (std::is_same_v<decltype(field), std::string Settings::*>)
-                        { values.postProcessParameters.clear(); }
                     }
                     group.edited = true;
                 }
@@ -288,7 +403,7 @@ namespace MIKU::Inspector
         {
             if (group.Shows("Box extent"))
             {
-                Property("Box extent", "Local half size. The actor transform places and scales the box.");
+                Property("Box extent", "Local half size. The entity transform places and scales the box.");
                 glm::vec3 size = volume.halfExtent;
                 if (ImGui::DragFloat3("##HalfExtent", &size.x, .05f, .001f, 1e6f, "%.3f", ImGuiSliderFlags_AlwaysClamp))
                 { group.Set(&Volume::halfExtent, size); }
@@ -297,24 +412,14 @@ namespace MIKU::Inspector
         }
         group.Float("Priority", "##Priority", &Volume::priority, .1f, -1e6f, 1e6f);
         group.Float("Blend weight", "##BlendWeight", &Volume::blendWeight, .01f, 0.f, 1.f);
-        if (settings.postProcessShader.empty())
+        if (group.Shows("Tone mapping"))
         {
-            if (group.Shows("Tone mapping"))
-            {
-                Property("Tone mapping");
-                overrideField("Tone mapping", &Settings::toneMapping);
-                bool enabled = settings.toneMapping;
-                if (ImGui::Checkbox("##ToneMapping", &enabled)) { setField(&Settings::toneMapping, enabled); }
-            }
-            scalar("Exposure", &Settings::exposure, .01f, 32.f);
+            Property("Tone mapping");
+            overrideField("Tone mapping", &Settings::toneMapping);
+            bool enabled = settings.toneMapping;
+            if (ImGui::Checkbox("##ToneMapping", &enabled)) { setField(&Settings::toneMapping, enabled); }
         }
-        if (group.Shows("Post process shader") || group.Shows("Shader parameters"))
-        {
-            Property("Post process shader", "Use Built-in to disable a lower priority custom pass.");
-            overrideField("Post process shader", &Settings::postProcessShader);
-            DrawPassShader(assets, ShaderTarget::PostProcess, settings.postProcessShader,
-                settings.postProcessParameters, group.registry, group.targets, assignment, pending);
-        }
+        scalar("Exposure", &Settings::exposure, .01f, 32.f);
         scalar("Bloom", &Settings::bloomIntensity, 0.f, 8.f);
         scalar("Bloom threshold", &Settings::bloomThreshold, 0.f, 64.f);
         scalar("Bloom knee", &Settings::bloomKnee, 0.f, 1.f);
@@ -374,6 +479,7 @@ namespace MIKU::Inspector
             if (ImGui::Checkbox("##FXAA", &enabled)) { setField(&Settings::antiAliasing, enabled); }
         }
         ImGui::EndTable();
+        DrawPostProcessMaterials(group, assets, assignment, pending, draft);
     }
 
     template void DrawLight(InspectorGroup<DirectionalLightComponent>&, LightDirectionDrag&, const ShaderParameterLayout*);
@@ -381,7 +487,7 @@ namespace MIKU::Inspector
     template void DrawLight(InspectorGroup<SpotLightComponent>&, LightDirectionDrag&, const ShaderParameterLayout*);
 
     void DrawEnvironment(InspectorGroup<WorldEnvironmentComponent>& group, const InspectorAssets& assets,
-                         ShaderAssignment& assignment, ShaderParameterEdit& pending)
+                         LightingModelAssignment& assignment, ShaderParameterEdit& pending)
     {
         using Component = WorldEnvironmentComponent;
         using Settings = WorldEnvironmentSettings;
@@ -418,14 +524,40 @@ namespace MIKU::Inspector
             if (ImGui::ColorEdit3("##ClearColor", &color.x, ColorFieldLayout(3) | ImGuiColorEditFlags_HDR))
             { group.SetNested(&Component::settings, &Settings::clearColor, glm::clamp(color, 0.f, 64.f)); }
         }
-        const auto pass = [&](const char* label, ShaderTarget domain, const ScreenPassSettings& program) {
-            if (!group.Shows(label) && !group.Shows("Shader parameters")) { return; }
-            Property(label);
-            DrawPassShader(assets, domain, program.shader, program.parameters, group.registry, group.targets, assignment, pending);
-        };
-        pass("Shadow mask", ShaderTarget::ShadingMask, settings.shadingMask);
-        pass("Scene lighting", ShaderTarget::SceneLighting, settings.sceneLighting);
-        if (!settings.sceneLighting.shader.empty() && group.Shows("Lighting resolution"))
+        std::vector<SceneEntity> targets;
+        bool mixed = false;
+        for (const auto entity : group.targets)
+        {
+            const auto* environment = group.registry.TryGet<Component>(entity);
+            if (!environment) { continue; }
+            targets.push_back(entity);
+            mixed |= environment->settings.lightingModel != settings.lightingModel;
+        }
+        if (group.Shows("Lighting model"))
+        {
+            Property("Lighting model", "Choose the engine lighting passes. Changing model resets their settings.");
+            const char* labels[] = {"Default", "Contact shadows", "Studio", "Silhouette"};
+            int selected = mixed ? -1 : static_cast<int>(settings.lightingModel);
+            if (ImGui::BeginCombo("##LightingModel", mixed ? "Multiple values" : labels[selected]))
+            {
+                for (int i = 0; i < IM_ARRAYSIZE(labels); ++i)
+                {
+                    if (ImGui::Selectable(labels[i], selected == i)) { assignment = {targets, static_cast<LightingModel>(i)}; }
+                }
+                ImGui::EndCombo();
+            }
+        }
+        if (!mixed && (group.Shows("Shadow mask") || group.Shows("Textures")))
+        {
+            DrawEnvironmentParameters(assets, ShaderTarget::ShadingMask, settings.GetShadowShader(),
+                                      settings.shadowParameters, group.registry, targets, pending);
+        }
+        if (!mixed && (group.Shows("Scene lighting") || group.Shows("Textures")))
+        {
+            DrawEnvironmentParameters(assets, ShaderTarget::SceneLighting, settings.GetLightingShader(),
+                                      settings.lightingParameters, group.registry, targets, pending);
+        }
+        if (!mixed && !settings.GetLightingShader().empty() && group.Shows("Lighting resolution"))
         {
             Property("Lighting resolution", "Relative width and height of the scene lighting pass.");
             const char* options[] = {"Full", "1/2", "1/3", "1/4", "1/5", "1/6", "1/7", "1/8"};

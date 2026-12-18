@@ -60,7 +60,7 @@ namespace MIKU
             const ShaderParameterValue& value = field.second;
             if (IsShaderResourceParameter(value.type))
             {
-                if (value.resourceKey.empty() || !IsValidAssetKey(value.resourceKey)) { return false; }
+                if (value.embeddedImage || value.resourceKey.empty() || !IsValidAssetKey(value.resourceKey)) { return false; }
                 parameters[field.first] = value.resourceKey;
                 continue;
             }

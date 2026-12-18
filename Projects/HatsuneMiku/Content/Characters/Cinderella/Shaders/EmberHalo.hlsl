@@ -14,9 +14,9 @@ float FogHeight = 0;
 float3 Tint = float3(0.661458, 0.295225, 0.203261); // @color
 float Opacity = 0.4; // @range(0, 1)
 
-#include "../../../Shaders/Common/Surface/SurfaceView.hlsli"
+#include "Lighting/SurfaceView.hlsli"
 #include "../../../Shaders/Common/Surface/MaterialSampling.hlsli"
-#include "../../../Shaders/Surfaces/NightStage/HeightFog.hlsli"
+#include "Lighting/HeightFog.hlsli"
 
 // The source vertex shader computes height fog before interpolation.
 void ModifySurfaceVertex(inout VertexOutput Input)

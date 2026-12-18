@@ -1,4 +1,4 @@
-#include "../../../Shaders/Common/Studio/StudioScene.hlsli"
+#include "Lighting/Studio/StudioScene.hlsli"
 #include "../../../Shaders/Common/Character/CharacterLighting.hlsli"
 
 // Expanded outline vertices use the corresponding surface point to read the

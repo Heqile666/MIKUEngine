@@ -15,14 +15,14 @@ float MipBias = 0; // @range(-3, 1)
 
 float3 SkyIntensity = float3(1.2, 1.1058983, 1.0755233); // @color
 #include "../../Common/Surface/MaterialSampling.hlsli"
-#include "HeightFog.hlsli"
+#include "Lighting/HeightFog.hlsli"
 
 // The additive horizon pass only consumes the vertex transmittance.
 void ModifySurfaceVertex(inout VertexOutput Input)
 {
     Input.color = float4(0, 0, 0, StageHeightFog(Input.worldPosition, FogHeight, saturate(FogStrength)).a);
 }
-#include "../Portrait/PortraitIrradiance.hlsli"
+#include "Lighting/Portrait/PortraitIrradiance.hlsli"
 
 float4 PSMain(VertexOutput Input) : SV_Target0
 {

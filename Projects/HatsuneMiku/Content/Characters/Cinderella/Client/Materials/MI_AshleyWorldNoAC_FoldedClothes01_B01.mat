@@ -1,0 +1,44 @@
+{
+  "version": 1,
+  "shader": "Shaders/Surfaces/Client/Crystal.hlsl",
+  "parameters": {
+    "BaseColorMap": "Characters/Cinderella/Client/Textures/T_AshleyWorld_Body01_B_D.png",
+    "LightingMask": "Characters/Cinderella/Client/Textures/T_AshleyWorld_Body01_B_LBMaskSP.png",
+    "NormalMap": "Characters/Cinderella/Client/Textures/T_AshleyWorld_Body01_B_N.png",
+    "NormalStrength": 1.0,
+    "HighlightMask": "Characters/Cinderella/Client/Textures/T_AshleyWorld_Body01_B_AnisoMaskSP.png",
+    "HighlightTint": [
+      0.8,
+      0.75,
+      0.7
+    ],
+    "HighlightTint2": [
+      0.8,
+      0.75,
+      0.7
+    ],
+    "AnisotropyDirection": [
+      0.5,
+      -0.5
+    ],
+    "AnisotropyRoughness": [
+      0.8,
+      0.65
+    ],
+    "AnisotropyOffset": 0,
+    "AnisotropyIntensity": 1,
+    "HighlightBaseBlend": 0.8,
+    "MaterialMap": "Characters/Cinderella/Client/Textures/T_AshleyWorld_Body01_B_MRA.png",
+    "UseMaterialMap": 1,
+    "CrystalMask": "Characters/Cinderella/Client/Textures/T_AshleyWorld_Body01_B_GemMask.png",
+    "FlashScale": [
+      20,
+      20
+    ],
+    "Glint": 0.6,
+    "ShadowStrength": 0.5
+  },
+  "doubleSided": true,
+  "alphaMode": "MASK",
+  "alphaCutoff": 0.3333
+}

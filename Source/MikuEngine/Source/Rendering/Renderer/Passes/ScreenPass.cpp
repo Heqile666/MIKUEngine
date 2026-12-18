@@ -27,7 +27,8 @@ namespace MIKU
         const ScenePassInputs& inputs, RenderGraphTextureHandle output, ScreenPassEntry passEntry)
     {
         if (!bindings.shader || !output) { return Log::Error("Missing screen-pass shader or output"); }
-        const auto& entry = passEntry == ScreenPassEntry::ScreenFog ? bindings.shader->screenFog :
+        const auto& entry = passEntry == ScreenPassEntry::AmbientOcclusion ? bindings.shader->ambientOcclusion :
+                            passEntry == ScreenPassEntry::ScreenFog ? bindings.shader->screenFog :
                             passEntry == ScreenPassEntry::LightWrapSetup ? bindings.shader->lightWrapSetup :
                             passEntry == ScreenPassEntry::LightWrapComposite ? bindings.shader->lightWrapComposite :
                             passEntry == ScreenPassEntry::LocalExposure ? bindings.shader->localExposure :
@@ -45,7 +46,9 @@ namespace MIKU
             (view.renderWidth != view.displayWidth || view.renderHeight != view.displayHeight);
         args.view = displayPass ? BuildViewUniforms(graph, view, &shadows, nullptr, ViewUniformPass::Display) : meshDraws->GetViewUniforms();
         ScenePassInputs scene = inputs;
-        scene.customDepth = textures.customDepth;
+        // Screen-space lighting and occlusion run before custom depth is written.
+        if (passEntry != ScreenPassEntry::AmbientOcclusion && bindings.shader->target != ShaderTarget::SceneLighting)
+        { scene.customDepth = textures.customDepth; }
         scene.lightParameters = meshDraws->GetLightParameters();
         if (scene.shadowDepth) { scene.shadowRegions = meshDraws->GetShadowRegions(); }
         scene.lights = meshDraws->GetLightBuffer();
@@ -54,7 +57,13 @@ namespace MIKU
         const auto& desc = graph.GetTextureDesc(output);
         RenderBackendGraphicsPipelineStateDescription pipeline{};
         auto load = RenderBackendRenderPassLoadOperation::Discard;
-        if (passEntry == ScreenPassEntry::ScreenFog)
+        if (passEntry == ScreenPassEntry::Main && bindings.shader->ambientOcclusion)
+        {
+            // Keep the visibility already stored in G while projecting shadows into R.
+            load = RenderBackendRenderPassLoadOperation::Load;
+            pipeline.colorBlendState.targetBlends[0].writeMask = RenderBackendColorComponentFlags::R;
+        }
+        else if (passEntry == ScreenPassEntry::ScreenFog)
         {
             // In-scattering + transmittance * scene. Preserve the scene alpha.
             auto& blend = pipeline.colorBlendState.targetBlends[0];
@@ -106,9 +115,10 @@ namespace MIKU
         input(offsetof(Data, rejectionIndex), inputs.rejection);
         input(offsetof(Data, spatialOffsetIndex), inputs.spatialOffset);
         input(offsetof(Data, motionIndex), inputs.motion);
+        input(offsetof(Data, guideIndex), inputs.guide);
         ShaderArguments args;
         args.view = inputs.view;
-        args.pass = graph.CreateParameterBuffer(std::move(block), name, sizeof(Data));
+        args.pass = graph.CreateParameterBuffer(std::move(block), "ScreenPassConstants", sizeof(Data));
         SubmitScreenPass(graph, name, args, vertex, pixel, outputs, width, height);
         return graph.IsValid();
     }

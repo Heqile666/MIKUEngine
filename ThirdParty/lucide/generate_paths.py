@@ -14,10 +14,10 @@ from fontTools.svgLib import SVGPath
 
 
 ICONS = {
-    "Scene": "network", "Mesh": "box", "Camera": "video", "Light": "sun",
+    "Scene": "network",
     "Folder": "folder", "Texture": "image", "File": "file-text", "Search": "search",
     "Save": "save", "Add": "plus", "Focus": "focus", "Frame": "fullscreen",
-    "Grid": "grid-3x3", "ChevronRight": "chevron-right", "Transform": "move-3d",
+    "Grid": "grid-3x3", "ChevronRight": "chevron-right",
     "Eye": "eye", "Settings": "sliders-horizontal", "Cube": "boxes", "Layers": "layers",
     "Refresh": "refresh-cw", "Up": "arrow-up", "List": "list", "Tiles": "layout-grid",
     "Back": "arrow-left", "Forward": "arrow-right",
@@ -26,6 +26,7 @@ ICONS = {
     "Browse": "folder-search", "Undo": "undo-2", "Redo": "redo-2",
     "PanelBottom": "panel-bottom", "PanelBottomOpen": "panel-bottom-open", "Terminal": "terminal",
     "Filter": "list-filter", "Import": "import", "Lock": "lock", "Unlock": "lock-open",
+    "ParticleEmitter": "sparkles",
 }
 OPERATIONS = {"moveTo": "Move", "lineTo": "Line", "curveTo": "Cubic",
               "closePath": "Close", "endPath": "End"}

@@ -3,6 +3,7 @@
 #include "Framework/UI/EditorDocumentDialog.h"
 #include "Framework/UI/EditorTheme.h"
 #include "Editor/Animation/AnimationEditor.h"
+#include "Editor/ContentBrowser/AssetBrowser.h"
 #include "Framework/UI/EditorIcons.h"
 #include "Editor/Document/EditorSceneDocument.h"
 #include "Editor/Workspace/EditorWorkspace.h"
@@ -77,38 +78,58 @@ namespace MIKU
 
     void MikuEditor::Impl::RequestSceneChange(SceneFileAction action, const std::filesystem::path& path)
     {
-        if (action == SceneFileAction::None || pendingChange != SceneFileAction::None) { return; }
-        if (!sceneHistory.IsDirty() && !animationEditor->IsDirty()) { ExecuteSceneChange(action, path); return; }
+        if (action == SceneFileAction::None || pendingChange != SceneFileAction::None || queuedMap) { return; }
+        if (action == SceneFileAction::Close) { pendingShaderPath = assetBrowser->ModifiedShader(); }
+        if (pendingShaderPath.empty() && !sceneHistory.IsDirty() && !animationEditor->IsDirty())
+        { ExecuteSceneChange(action, path); return; }
         pendingChange = action;
         pendingScenePath = path;
         discardAnimationOnChange = false;
         pendingSaveError.clear();
     }
 
-    bool MikuEditor::Impl::ExecuteSceneChange(SceneFileAction action, const std::filesystem::path& path)
+    void MikuEditor::Impl::ExecuteSceneChange(SceneFileAction action, const std::filesystem::path& path, bool clearRecovery)
     {
         switch (action)
         {
         case SceneFileAction::New:
-            if (document->NewWorld() && ResetSceneSession(true)) { sceneFileStatus = "New scene"; return true; }
+            if (!document->NewWorld() || !ResetSceneSession(true)) { sceneFileStatus = document->GetLastError(); return; }
+            sceneFileStatus = "New scene";
             break;
         case SceneFileAction::Open:
         case SceneFileAction::Reload:
         {
-            const std::filesystem::path target = action == SceneFileAction::Reload ? document->GetPath() : path;
-            if (OpenWorld(target))
-            {
-                session.RememberScene(document->GetPath(), document->GetContentRoot());
-                sceneFileStatus = (action == SceneFileAction::Reload ? "Reloaded " : "Opened ") + target.filename().u8string();
-                return true;
-            }
-            break;
+            // Finish presenting the current frame before giving the importer exclusive access to the renderer.
+            const bool reload = action == SceneFileAction::Reload;
+            queuedMap = MapRequest{reload ? document->GetPath() : path, reload, clearRecovery};
+            return;
         }
-        case SceneFileAction::Close: exitRequested = true; return true;
-        default: return false;
+        case SceneFileAction::Close: exitRequested = true; break;
+        default: return;
         }
-        sceneFileStatus = document->GetLastError();
-        return false;
+        if (clearRecovery) { ClearSceneRecovery(); }
+    }
+
+    void MikuEditor::Impl::OpenQueuedMap()
+    {
+        if (!queuedMap) { return; }
+        const auto request = std::move(*queuedMap);
+        queuedMap.reset();
+        const std::string name = request.file.filename().u8string();
+        if (!LoadSceneWithProgress(request.file, false))
+        {
+            sceneFileStatus = "Could not open " + name;
+            mapLoadError = sceneFileStatus + "\n" + document->GetLastError();
+            return;
+        }
+        if (!ResetSceneSession(true))
+        {
+            mapLoadError = sceneFileStatus = "Opened " + name + " but could not initialize its edit history.";
+            return;
+        }
+        if (request.clearRecovery) { ClearSceneRecovery(); }
+        session.RememberScene(document->GetPath(), document->GetContentRoot());
+        sceneFileStatus = (request.reload ? "Reloaded " : "Opened ") + name;
     }
 
     namespace
@@ -125,7 +146,7 @@ namespace MIKU
             }
         }
 
-        void DrawUnsavedFile(const std::filesystem::path& file, bool animation)
+        void DrawUnsavedFile(const std::filesystem::path& file, EditorIcons::Icon icon)
         {
             const std::string name = file.empty() ? "Untitled scene" : file.filename().u8string();
             const std::string folder = file.parent_path().generic_u8string();
@@ -139,7 +160,7 @@ namespace MIKU
                 const float size = font * 2.f;
                 ImDrawList& draw = *ImGui::GetWindowDrawList();
                 draw.AddRectFilled(p, {p.x + size, p.y + size}, ImGui::GetColorU32(ImGuiCol_Header), font * .2f);
-                EditorIcons::Draw(draw, animation ? EditorIcons::Icon::SkeletalMesh : EditorIcons::Icon::Scene,
+                EditorIcons::Draw(draw, icon,
                                   {p.x + size * .5f, p.y + size * .5f}, font * 1.25f, ImGui::GetColorU32(ImGuiCol_CheckMark));
                 ImGui::Dummy({size, size});
                 ImGui::SameLine(0, font * .7f);
@@ -164,7 +185,47 @@ namespace MIKU
 
     void MikuEditor::Impl::DrawDocumentDialogs()
     {
+        if (!mapLoadError.empty())
+        {
+            if (!BeginDocumentDialog("Map load error", "Map loading failed", mapLoadError.c_str())) { return; }
+            if (ImGui::Button("OK", {-1.f, 0.f}) || ImGui::IsKeyPressed(ImGuiKey_Escape, false))
+            {
+                mapLoadError.clear();
+                ImGui::CloseCurrentPopup();
+            }
+            ImGui::EndPopup();
+            return;
+        }
         if (pendingChange == SceneFileAction::None) { return; }
+        const std::filesystem::path& root = document->GetContentRoot();
+        if (!pendingShaderPath.empty())
+        {
+            if (!BeginDocumentDialog("Unsaved shader", SaveHeading(pendingChange),
+                "Discarding changes will lose the edits to this shader when you exit.")) { return; }
+            DrawUnsavedFile(root.filename() / pendingShaderPath.lexically_relative(root), EditorIcons::Icon::Layers);
+            const DocumentDialogAction choice = DrawDocumentDialogActions(
+                {"Save & Compile", "Save this shader, compile it and continue."},
+                {"Discard changes", "Discard this shader's edits on exit."},
+                {"Cancel", "Keep editing."});
+            if (choice == DocumentDialogAction::None) { ImGui::EndPopup(); return; }
+            ImGui::CloseCurrentPopup();
+            ImGui::EndPopup();
+
+            const auto shader = std::exchange(pendingShaderPath, {});
+            // Open the draft before saving so a compiler diagnostic stays in the active editor.
+            if (choice == DocumentDialogAction::Confirm) { assetBrowser->Select(shader); }
+            if (choice == DocumentDialogAction::Cancel ||
+                (choice == DocumentDialogAction::Confirm && !assetBrowser->SaveShader(shader)))
+            {
+                pendingChange = SceneFileAction::None;
+                return;
+            }
+            // Skip discarded drafts without deleting them. A later dialog may still cancel the exit.
+            pendingShaderPath = assetBrowser->ModifiedShader(shader);
+            if (pendingShaderPath.empty() && !animationEditor->IsDirty() && !sceneHistory.IsDirty())
+            { ExecuteSceneChange(std::exchange(pendingChange, SceneFileAction::None), {}, true); }
+            return;
+        }
         const bool animation = animationEditor->IsDirty() && !discardAnimationOnChange;
         const bool untitled = !animation && document->GetPath().empty();
         const char* message = animation ? "Discarding changes will lose the edits to this animation clip." :
@@ -172,10 +233,9 @@ namespace MIKU
                                          "Discarding changes will lose the edits made since the last scene save.";
         if (!BeginDocumentDialog(animation ? "Unsaved animation" : "Unsaved scene", SaveHeading(pendingChange), message)) { return; }
 
-        const std::filesystem::path& root = document->GetContentRoot();
         const std::filesystem::path file = animation ? root.filename() / std::filesystem::u8path(animationEditor->GetClipKey()) :
             untitled ? std::filesystem::path{} : root.filename() / document->GetPath().lexically_relative(root);
-        DrawUnsavedFile(file, animation);
+        DrawUnsavedFile(file, animation ? EditorIcons::Icon::SkeletalMesh : EditorIcons::Icon::Scene);
         if (!pendingSaveError.empty()) { ImGui::TextWrapped("%s", pendingSaveError.c_str()); }
         const DocumentDialogAction choice = DrawDocumentDialogActions(
             {animation ? "Save clip" : "Save", "Save the displayed file and continue."},
@@ -200,6 +260,6 @@ namespace MIKU
         const SceneFileAction action = std::exchange(pendingChange, SceneFileAction::None);
         const std::filesystem::path path = std::exchange(pendingScenePath, {});
         discardAnimationOnChange = false;
-        if (choice != DocumentDialogAction::Cancel && ExecuteSceneChange(action, path)) { ClearSceneRecovery(); }
+        if (choice != DocumentDialogAction::Cancel) { ExecuteSceneChange(action, path, true); }
     }
 }

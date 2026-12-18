@@ -25,8 +25,9 @@ namespace MIKU
                   const TextureThumbnailLookup& thumbnails = {}, const AssetReveal& reveal = {},
                   const TextureBrowserActions& textures = {}, const InspectorAssetSelection& assets = {},
                   const ShaderParameterLayout* lightLayout = nullptr, const LevelEditor& levels = {},
-                  const PrimitiveLookup& findPrimitive = {});
+                  const PrimitiveLookup& findPrimitive = {}, World* world = nullptr);
         void SelectEntity(SceneEntity entity);
+        void SelectFromViewport(SceneEntity entity, bool additive = false, bool toggle = false);
         void SetSelection(const std::vector<SceneEntity>& entities);
         void AddToSelection(SceneEntity entity);
         void ToggleSelection(SceneEntity entity);
@@ -41,19 +42,22 @@ namespace MIKU
         MeshAssignment TakeMeshAssignment() { return std::exchange(pendingMesh, {}); }
         SceneEntity TakeAnimationEditorTarget() { return std::exchange(animationTarget, NullSceneEntity); }
         std::string TakeAnimationDrop() { return std::exchange(animationDrop, {}); }
+        PostProcessMaterialDraft& GetPostProcessDraft() { return postProcessDraft; }
+        LightingModelAssignment TakeLightingModelAssignment() { return std::exchange(pendingLighting, {}); }
         ShaderAssignment TakeShaderAssignment() { return std::exchange(pendingShader, {}); }
         ShaderParameterEdit TakeShaderParameterEdit() { return std::exchange(pendingParameter, {}); }
-        SlotTextureEdit TakeSlotTextureEdit() { return std::exchange(pendingTexture, {}); }
         std::vector<SceneEntity> GetSelectedMeshes(const EntityRegistry& registry) const;
+        std::vector<SceneEntity> GetOutlineMeshes(const World& world) const;
         bool HideUnselected(EntityRegistry& registry) const;
         bool ShowAll(EntityRegistry& registry) const;
         const std::vector<SceneEntity>& GetSelection() const { return selection; }
+        std::vector<SceneEntity> GetSelectedHierarchy(const EntityRegistry& registry) const;
         SceneEntity GetSelectedEntity() const { return selection.empty() ? NullSceneEntity : selection.back(); }
         SceneEntity GetViewportCamera() const { return viewportCamera; }
         void SetViewportCamera(SceneEntity entity) { viewportCamera = entity; }
         void RenameSelection();
     private:
-        enum class DetailsCategory { All, Transform, Mesh, Instances, Camera, Light, Environment, PostProcess };
+        enum class DetailsCategory { All, Transform, Mesh, Instances, Camera, Light, Environment, PostProcess, Audio };
         void DrawDetailsCategories(const EntityRegistry& registry, SceneEntity entity, bool singleSelection);
         struct LevelAction
         {
@@ -68,8 +72,10 @@ namespace MIKU
         bool DrawDetails(EntityRegistry& registry, const std::vector<PanelMeshOption>& models, const InspectorAssets& assets);
         SceneEntity InspectedEntity() const { return locked != NullSceneEntity ? locked : GetSelectedEntity(); }
         void SelectRange(const std::vector<SceneEntity>& visible, SceneEntity target, bool additive);
+        void SelectCopies(EntityRegistry& registry, const std::vector<SceneEntity>& copies);
         std::vector<SceneEntity> selection;
         SceneEntity anchor = NullSceneEntity;
+        SceneEntity pendingOutlinerReveal = NullSceneEntity;
         SceneEntity viewportCamera = NullSceneEntity;
         bool focusName = false;
         bool revealDetails = false;
@@ -77,19 +83,22 @@ namespace MIKU
         glm::vec3 streamingViewpoint{};
         std::string filter, propertyFilter, componentFilter, levelError;
         DetailsCategory detailsCategory = DetailsCategory::All;
+        std::string audioFilter, audioError;
+        SceneEntity audioTarget = NullSceneEntity;
         std::string selectedBone;
         LightDirectionDrag lightDirectionDrag;
         MeshAssignment pendingMesh;
         SceneEntity animationTarget = NullSceneEntity;
         std::string animationDrop;
+        PostProcessMaterialDraft postProcessDraft;
+        LightingModelAssignment pendingLighting;
         ShaderAssignment pendingShader;
         ShaderParameterEdit pendingParameter;
-        SlotTextureEdit pendingTexture;
         AssetPickerState assetPicker;
         SceneEntity locked = NullSceneEntity;
         EntityRegistry clipboard;
         std::vector<SceneEntity> clipboardParents;
         std::variant<std::monostate, TransformComponent, CameraComponent, StaticMeshComponent, SkeletalMeshComponent, DirectionalLightComponent,
-                     PointLightComponent, SpotLightComponent, WorldEnvironmentComponent, PostProcessVolumeComponent> propertyClipboard;
+                     PointLightComponent, SpotLightComponent, WorldEnvironmentComponent, PostProcessVolumeComponent, ParticleEmitterComponent, AudioSourceComponent> propertyClipboard;
     };
 }

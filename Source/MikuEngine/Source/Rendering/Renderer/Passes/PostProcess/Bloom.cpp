@@ -5,7 +5,7 @@
 
 namespace MIKU
 {
-    RenderGraphTextureHandle SceneRenderer::AddConvolutionBloom(RenderGraph& graph, RenderGraphTextureHandle color,
+    RenderGraphTextureHandle SceneRenderer::AddConvolutionBloomPasses(RenderGraph& graph, RenderGraphTextureHandle color,
         const ShaderBindings& bindings)
     {
         using Format = RenderBackendTextureFormat;
@@ -35,23 +35,24 @@ namespace MIKU
         Data settings{};
         settings.inverseSize = 1.0f / glm::vec2(width, height);
         settings.parameters = {float(width), float(height), textures.normals ? 1.0f : 0.0f, 0.0f};
-        AddScreenPass(graph, "ConvolutionSource", ShaderID::ConvolutionSourcePS,
+        AddScreenPass(graph, "ConvolutionBloom::Setup", ShaderID::ConvolutionSourcePS,
             ScreenPassInputs{}.Color(color).Normal(textures.normals), source, width, height, settings);
 
-        auto transform = [&](const char* name, ShaderID id, uint32 count, uint32 outputWidth, Format format, bool multiply) {
+        auto transform = [&](const char* eventName, const char* outputName, ShaderID id,
+                             uint32 count, uint32 outputWidth, Format format, bool multiply) {
             const auto shader = shaders.GetOrLoadShader(id);
             if (!shader) { valid = false; return; }
             auto desc = RenderBackendTextureDesc::CreateTexture2D(outputWidth, height, 1, format);
             desc.flags = RenderBackendTextureCreateFlags::UnorderedAccess | RenderBackendTextureCreateFlags::ShaderResource;
-            const auto output = graph.CreateTexture(desc, name);
+            const auto output = graph.CreateTexture(desc, outputName);
             RenderGraphParameters block;
             block.Append(settings);
             block.Bind(offsetof(Data, colorIndex), source);
             if (multiply) { block.Bind(offsetof(Data, bloomIndex), kernel); }
             block.Bind(offsetof(Data, outputIndex), output, RenderGraphParameters::Access::UAV, 0);
             ShaderArguments args;
-            args.pass = graph.CreateParameterBuffer(std::move(block), name, sizeof(Data));
-            graph.AddPass(name, RenderGraphPassFlags::Compute, [=](RenderGraphBuilder& builder) {
+            args.pass = graph.CreateParameterBuffer(std::move(block), "ConvolutionBloomConstants", sizeof(Data));
+            graph.AddPass(eventName, RenderGraphPassFlags::Compute, [=](RenderGraphBuilder& builder) {
                 args.Declare(builder);
                 return [=](RenderBackendCommandList& commands, const RenderGraphResourceRegistry& registry) {
                     commands.Dispatch(shader, args.Resolve(registry), count, 1, 1);
@@ -59,13 +60,16 @@ namespace MIKU
             });
             source = output;
         };
-        transform("BloomForward", ShaderID::BloomForwardCS, height, side, Format::R32G32B32A32Float, false);
-        transform("BloomConvolve", ShaderID::BloomConvolveCS, side, side, Format::R32G32B32A32Float, true);
-        transform("BloomInverse", ShaderID::BloomInverseCS, height, width, Format::R16G16B16A16Float, false);
+        transform("ConvolutionBloom::ForwardFFT", "BloomForward", ShaderID::BloomForwardCS,
+                  height, side, Format::R32G32B32A32Float, false);
+        transform("ConvolutionBloom::Convolve", "BloomConvolve", ShaderID::BloomConvolveCS,
+                  side, side, Format::R32G32B32A32Float, true);
+        transform("ConvolutionBloom::InverseFFT", "BloomInverse", ShaderID::BloomInverseCS,
+                  height, width, Format::R16G16B16A16Float, false);
         return source;
     }
 
-    RenderGraphTextureHandle SceneRenderer::AddBloomPyramid(RenderGraph& graph, RenderGraphTextureHandle color)
+    RenderGraphTextureHandle SceneRenderer::AddBloomPyramidPasses(RenderGraph& graph, RenderGraphTextureHandle color)
     {
         if (!postProcess.bloomMipCount || postProcess.bloomMipCount > 12)
         { valid = Log::Error("Bloom mip count must be between 1 and 12"); return {}; }
@@ -83,7 +87,8 @@ namespace MIKU
             settings.inverseSize = 1.0f / glm::vec2(mip ? extent : sourceExtent);
             const float knee = postProcess.bloomThreshold * postProcess.bloomKnee + 0.00001f;
             settings.parameters = {postProcess.bloomThreshold, postProcess.bloomThreshold - knee, knee * 2, 0.25f / knee};
-            AddScreenPass(graph, mip ? "BloomReduce" : "BloomPrefilter",
+            const auto eventName = IndexedPostProcessEvent(mip ? "Bloom::Downsample" : "Bloom::Setup", mip);
+            AddScreenPass(graph, eventName.c_str(),
                 mip ? ShaderID::BloomReducePS : ShaderID::BloomPrefilterPS,
                 ScreenPassInputs{}.Color(source), level, extent.x, extent.y, settings);
             levels.push_back(level);
@@ -98,7 +103,8 @@ namespace MIKU
                 outputExtent.x, outputExtent.y, RenderBackendTextureFormat::R11G11B10Float);
             settings.inverseSize = 1.0f / glm::vec2(outputExtent);
             settings.parameters = {postProcess.bloomScatter, 0, 0, 0};
-            AddScreenPass(graph, "BloomUpsample", ShaderID::BloomUpsamplePS,
+            const auto eventName = IndexedPostProcessEvent("Bloom::Upsample", mip - 1);
+            AddScreenPass(graph, eventName.c_str(), ShaderID::BloomUpsamplePS,
                 ScreenPassInputs{}.Color(source).Bloom(levels[mip - 1]), output, outputExtent.x, outputExtent.y, settings);
             source = output;
         }
@@ -108,7 +114,7 @@ namespace MIKU
     RenderGraphTextureHandle SceneRenderer::AddBloomPasses(RenderGraph& graph, RenderGraphTextureHandle color)
     {
         if (postProcess.bloomIntensity <= 0.0f) { return {}; }
-        if (postProcess.bloomMipCount > 1) { return AddBloomPyramid(graph, color); }
+        if (postProcess.bloomMipCount > 1) { return AddBloomPyramidPasses(graph, color); }
         const uint32 width = (std::max)(view.displayWidth / 4, 1u);
         const uint32 height = (std::max)(view.displayHeight / 4, 1u);
         const RenderBackendTextureFormat format = RenderBackendTextureFormat::R16G16B16A16Float;
@@ -118,12 +124,12 @@ namespace MIKU
         SceneShader::ScreenPassConstants settings{};
         settings.inverseSize = {1.0f / view.displayWidth, 1.0f / view.displayHeight};
         settings.parameters.x = postProcess.bloomThreshold;
-        AddScreenPass(graph, "BloomDownsample", ShaderID::BloomDownsamplePS, ScreenPassInputs{}.Color(color), downsample, width, height, settings);
+        AddScreenPass(graph, "Bloom::Downsample", ShaderID::BloomDownsamplePS, ScreenPassInputs{}.Color(color), downsample, width, height, settings);
         settings.inverseSize = {1.0f / width, 1.0f / height};
         settings.direction = {1, 0};
-        AddScreenPass(graph, "BloomBlurHorizontal", ShaderID::BloomBlurPS, ScreenPassInputs{}.Color(downsample), horizontal, width, height, settings);
+        AddScreenPass(graph, "Bloom::BlurHorizontal", ShaderID::BloomBlurPS, ScreenPassInputs{}.Color(downsample), horizontal, width, height, settings);
         settings.direction = {0, 1};
-        AddScreenPass(graph, "BloomBlurVertical", ShaderID::BloomBlurPS, ScreenPassInputs{}.Color(horizontal), vertical, width, height, settings);
+        AddScreenPass(graph, "Bloom::BlurVertical", ShaderID::BloomBlurPS, ScreenPassInputs{}.Color(horizontal), vertical, width, height, settings);
         return vertical;
     }
 }

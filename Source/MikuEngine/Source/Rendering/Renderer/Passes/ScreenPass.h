@@ -12,7 +12,7 @@ namespace MIKU
     {
         RenderGraphTextureHandle color, depth, normal, bloom, coc, historyColor, historyCoc, historyConfidence, real, imaginary, blurred;
         RenderGraphTextureHandle quarterDepth, eighthDepth;
-        RenderGraphTextureHandle rejection, spatialOffset, motion;
+        RenderGraphTextureHandle rejection, spatialOffset, motion, guide;
         RenderGraphBufferHandle view;
         ScreenPassInputs& Color(RenderGraphTextureHandle value) { color = value; return *this; }
         ScreenPassInputs& Depth(RenderGraphTextureHandle value) { depth = value; return *this; }

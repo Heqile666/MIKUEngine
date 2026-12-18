@@ -155,7 +155,7 @@ static void CheckSceneUpdates(RenderResources& resources, const SceneAsset& geom
     Check(view.GetPrimitives().size() == 1 && view.GetPrimitives().front()->meshBatches.size() == 2 &&
           view.GetLights().front().intensity == 0.5f, "World did not publish one primitive with its visible sections");
     const PrimitiveSceneProxy* proxy = view.GetPrimitives().front();
-    Check(world.FindPrimitiveSceneProxy(model) == proxy && !world.FindPrimitiveSceneProxy(lamp), "Incorrect actor proxy lookup");
+    Check(world.FindPrimitiveSceneProxy(model) == proxy && !world.FindPrimitiveSceneProxy(lamp), "Incorrect entity proxy lookup");
     CheckBatchPreview(*proxy, target);
     const MeshBatch* stableSection = proxy->meshBatches.data();
     TransformComponent& transform = *registry.TryGet<TransformComponent>(model);
@@ -164,15 +164,14 @@ static void CheckSceneUpdates(RenderResources& resources, const SceneAsset& geom
     world.SyncScene();
     Check(view.GetPrimitives().front() == proxy && proxy->meshBatches.data() == stableSection &&
           proxy->localToWorld == transform.GetRelativeTransform(), "A transform edit rebuilt the proxy or its geometry");
-    const Actor parent = world.SpawnActor("Parent");
-    const Actor child = world.GetPersistentLevel().GetActor(model);
-    Check(child.AttachToActor(parent), "Cannot attach the mesh actor");
-    parent.GetRootComponent()->position = {1, 2, 3};
+    const SceneEntity parent = registry.CreateEntity("Parent");
+    Check(registry.SetParent(model, parent), "Cannot attach the mesh entity");
+    registry.TryGet<TransformComponent>(parent)->position = {1, 2, 3};
     world.SyncScene();
-    Check(proxy->localToWorld == child.GetActorTransform() && proxy->meshBatches.data() == stableSection,
+    Check(proxy->localToWorld == registry.GetWorldTransform(model) && proxy->meshBatches.data() == stableSection,
           "Parent motion did not update the child's transform in place");
     const auto attachedOrigin = proxy->localToWorld[3];
-    Check(world.DestroyActor(parent), "Failed to destroy parent");
+    Check(registry.DestroyEntity(parent), "Failed to destroy parent");
     world.SyncScene();
     Check(proxy->localToWorld == transform.GetRelativeTransform() && proxy->localToWorld[3] == attachedOrigin,
           "Deleting the parent moved the child proxy");
@@ -192,7 +191,7 @@ static void CheckSceneUpdates(RenderResources& resources, const SceneAsset& geom
     mesh.sectionIndex = 0;
     world.SyncScene();
     Check(view.GetPrimitives().empty() && proxy->meshBatches.size() == 1 && proxy->meshBatches.front().firstVertex == 0,
-          "Rebinding a hidden actor left it visible or ignored its new mesh section");
+          "Rebinding a hidden entity left it visible or ignored its new mesh section");
     registry.TryGet<VisibilityComponent>(model)->visible = true;
     world.SyncScene();
     Check(view.GetPrimitives().size() == 1 && view.GetPrimitives().front() == proxy, "Visibility discarded the entity proxy");
@@ -347,7 +346,7 @@ static void MeasurePoseEdits(MikuEngine& engine, World& world, const SceneAsset&
     }
 }
 
-static void CheckModelTextureOverrides(World& world, MeshComponent& mesh, const std::filesystem::path& root,
+static void CheckTextureParameterOverrides(World& world, MeshComponent& mesh, const std::filesystem::path& root,
                                        const std::vector<uint8>& baseline,
                                        const std::function<std::vector<uint8>(const char*)>& capture)
 {
@@ -355,13 +354,12 @@ static void CheckModelTextureOverrides(World& world, MeshComponent& mesh, const 
     fabric.visible = false;
     const std::vector<uint8> withoutFabric = capture("model-texture-isolate-slot.png");
     fabric.visible = true;
-    Check(withoutFabric != baseline && world.GetAssetManager().RegisterModelTexture(root, "Jade.png"), "Model texture fixture is missing");
+    Check(withoutFabric != baseline && world.GetAssetManager().RegisterShaderTexture(root, "Jade.png"), "Model texture fixture is missing");
 
-    for (const std::string channel : {"BaseColor", "ToonRamp", "SphereMap"})
+    for (const std::string channel : {"BaseColorMap", "ToonRamp", "SphereMap"})
     {
         const std::string prefix = "model-texture-" + channel;
-        if (channel == "BaseColor") { fabric.baseColorTexture = "Jade.png"; }
-        else { fabric.shaderParameters[channel] = {ShaderParameterType::Texture2D, {}, "Jade.png"}; }
+        fabric.shaderParameters[channel] = {ShaderParameterType::Texture2D, {}, "Jade.png"};
         const std::vector<uint8> changed = capture((prefix + "-changed.png").c_str());
         Check(changed != baseline, "A model texture override did not reach the GPU");
         for (size_t pixel = 0; pixel < baseline.size(); pixel += 4)
@@ -369,21 +367,93 @@ static void CheckModelTextureOverrides(World& world, MeshComponent& mesh, const 
             if (std::memcmp(baseline.data() + pixel, withoutFabric.data() + pixel, 4) == 0)
             { Check(std::memcmp(baseline.data() + pixel, changed.data() + pixel, 4) == 0, "Texture edit leaked outside its slot"); }
         }
-        if (channel == "BaseColor") { fabric.baseColorTexture = ""; }
-        else { fabric.shaderParameters[channel] = {ShaderParameterType::Texture2D, {}, "white"}; }
+        fabric.shaderParameters[channel] = {ShaderParameterType::Texture2D, {}, ShaderDefaultWhiteTexture};
         const std::vector<uint8> cleared = capture((prefix + "-cleared.png").c_str());
         Check(cleared != changed, "Clearing a texture left the override bound");
-        Check((cleared == baseline) == (channel == "BaseColor"),
+        Check((cleared == baseline) == (channel == "BaseColorMap"),
               "Clear should produce white base color or disable an imported ramp/sphere");
-        fabric.baseColorTexture.reset();
         fabric.shaderParameters.erase(channel);
         Check(capture((prefix + "-restored.png").c_str()) == baseline, "Reset did not restore the imported slot pixels");
     }
     const uint8 transparent[] = {255, 255, 255, 0};
     Check(stbi_write_png((root / "Transparent.png").string().c_str(), 1, 1, 4, transparent, 4) &&
-          world.GetAssetManager().RegisterModelTexture(root, "Transparent.png"), "Cannot register transparent texture");
-    fabric.baseColorTexture = "Transparent.png";
+          world.GetAssetManager().RegisterShaderTexture(root, "Transparent.png"), "Cannot register transparent texture");
+    fabric.shaderParameters["BaseColorMap"] = {ShaderParameterType::Texture2D, {}, "Transparent.png"};
     Check(capture("model-texture-alpha-cutout.png") == withoutFabric, "Replacing base alpha did not mask both slot sections");
+}
+
+static void CheckPostProcessChain(World& world, const std::filesystem::path& root,
+                                  const std::function<std::vector<uint8>(const char*)>& capture)
+{
+    std::ofstream(root / "Chain.hlsl") << R"hlsl(
+        // @domain PostProcess
+        float TestScale = 1;
+        float TestOffset = 0;
+        float TestBloom = 0;
+        float4 PSMain(VertexOutput input) : SV_Target
+        {
+            Texture2D<float4> scene = ResourceDescriptorHeap[scenePass.sceneColorTextureIndex];
+            if (TestBloom > 0.5)
+            {
+                if (scenePass.sceneBloomTextureIndex == 0xffffffffu) return 0;
+                Texture2D<float4> bloom = ResourceDescriptorHeap[scenePass.sceneBloomTextureIndex];
+                if (bloom.Load(int3(0, 0, 0)).r < 0.5) return 0;
+            }
+            return float4(scene.Load(int3(input.position.xy, 0)).rgb * TestScale + TestOffset, 1);
+        }
+    )hlsl";
+    struct Effect { const char* name; const char* stage; float scale, offset, testBloom; };
+    const Effect effects[] = {
+        {"Seed.mat", "BeforeBloom", 0.f, 2.f, 0.f},
+        {"Reduce.mat", "BeforeTonemapping", .125f, 0.f, 0.f},
+        {"Probe.mat", "BeforeTonemapping", .125f, 0.f, 1.f},
+        {"White.mat", "ReplacingTonemapper", 0.f, 1.f, 0.f},
+        {"Display.mat", "ReplacingTonemapper", .5f, 0.f, 0.f},
+        {"Offset.mat", "AfterTonemapping", 1.f, .25f, 0.f},
+        {"Gain.mat", "AfterTonemapping", 2.f, 0.f, 0.f}
+    };
+    auto& assets = world.GetAssetManager();
+    for (const auto& effect : effects)
+    {
+        std::ofstream(root / effect.name) << R"({"version":1,"domain":"PostProcess","shader":"Chain.hlsl","stage":")"
+            << effect.stage << R"(","parameters":{"TestScale":)" << effect.scale << R"(,"TestOffset":)" << effect.offset
+            << R"(,"TestBloom":)" << effect.testBloom << "}}";
+        std::string error;
+        const bool loaded = assets.RegisterMaterial(root, effect.name, &error, false, nullptr, MaterialDomain::PostProcess);
+        Check(loaded, error.c_str());
+    }
+    auto& registry = world.GetEntityRegistry();
+    const auto entity = registry.CreateEntity("Material chain");
+    auto& volume = registry.Add<PostProcessVolumeComponent>(entity);
+    volume.unbound = true;
+    auto& entries = volume.settings.postProcessMaterials;
+    const auto checkColor = [&](const char* name, int expected) {
+        const auto pixels = capture(name);
+        Check(pixels.size() >= 4, "Missing material-chain pixels");
+        for (const size_t offset : {size_t(0), pixels.size() / 8 * 4, pixels.size() - 4})
+        {
+            for (size_t channel = 0; channel < 3; ++channel)
+            { Check(std::abs(int(pixels[offset + channel]) - expected) <= 1, name); }
+            Check(pixels[offset + 3] == 255, "Post-process material chain lost alpha");
+        }
+    };
+    // The list is intentionally out of stage order. HDR 2 * 1/8 = .25 before the default gamma conversion.
+    entries = {{"Reduce.mat"}, {"Seed.mat"}};
+    checkColor("chain-hdr.png", 136);
+    entries = {{"White.mat"}, {"Display.mat"}, {"Reduce.mat"}, {"Seed.mat"}};
+    checkColor("chain-replacement.png", 32); // Last replacement maps .25 to .125.
+    entries[1].blendWeight = .5f;
+    checkColor("chain-replacement-half.png", 84); // Crossfade the two display colors (136 and 32).
+    volume.settings.bloomIntensity = 1.f;
+    entries = {{"Offset.mat", .5f}, {"Display.mat"}, {"Probe.mat"}, {"Gain.mat"}, {"Seed.mat"},
+               {"Gain.mat", 1.f, false}, {"Gain.mat", 0.f}};
+    checkColor("chain-offset-gain.png", 128); // (.125 + .25 * .5) * 2
+    std::swap(entries[0], entries[3]);
+    checkColor("chain-gain-offset.png", 96); // .125 * 2 + .25 * .5
+    Check(registry.DestroyEntity(entity), "Cannot remove the material chain");
+    world.SyncScene();
+    for (const auto& effect : effects) { world.DiscardUnusedMaterial(effect.name); }
+    Check(!assets.HasShaderAsset("Chain.hlsl"), "Releasing the chain retained its shared shader");
 }
 
 static void CheckColorGrading(World& world, const std::filesystem::path& root,
@@ -460,17 +530,41 @@ static void CheckColorGrading(World& world, const std::filesystem::path& root,
         }
     )hlsl";
     std::string error;
-    Check(!world.GetAssetManager().RegisterShaderAsset(root, asset, &error), "Post process shader entered a mesh slot");
-    const bool loaded = world.GetAssetManager().RegisterShaderAsset(root, asset, &error, false, nullptr, ShaderTarget::PostProcess);
-    Check(!world.GetAssetManager().RegisterShaderAsset(root, asset), "Cached post process shader entered a mesh slot");
+    auto& assets = world.GetAssetManager();
+    const std::string material = "ColorGrading.mat";
+    const auto writeGrade = [&](const char* stage, float red) {
+        std::ofstream(root / material) << R"({"version":1,"domain":"PostProcess","shader":"ColorGrading.hlsl","stage":")"
+            << stage << R"(","parameters":{"Red":)" << red << "}}";
+    };
+    const auto loadGrade = [&](bool reload) {
+        return assets.RegisterMaterial(root, material, &error, reload, nullptr, MaterialDomain::PostProcess);
+    };
+    Check(!assets.RegisterShaderAsset(root, asset, &error), "Post process shader entered a mesh slot");
+    std::ofstream(root / material) << R"({"version":1,"domain":"PostProcess","shader":"Toon.hlsl"})";
+    Check(!loadGrade(false) && !assets.FindMaterial(material), "Surface shader entered a post-process material");
+    writeGrade("UnknownStage", .25f);
+    Check(!loadGrade(false) && !assets.FindMaterial(material), "Accepted an unknown post-process stage");
+    writeGrade("BeforeBloom", .25f);
+    Check(!loadGrade(false) && !assets.FindMaterial(material) && !assets.HasShaderAsset(asset),
+          "View-wide fog and light wrap entered an ordinary material stage or retained their failed shader");
+    writeGrade("ReplacingTonemapper", .25f);
+    Check(!assets.RegisterMaterial(root, material), "Post-process material entered a mesh slot");
+    const bool loaded = loadGrade(false);
     Check(loaded, error.c_str());
-    const Actor actor = world.SpawnActor("Grade");
-    auto& volume = *actor.AddComponent<PostProcessVolumeComponent>();
+    Check(!assets.RegisterMaterial(root, material) && !assets.RegisterShaderAsset(root, asset),
+          "Cached post-process material or shader entered a mesh slot");
+    auto& registry = world.GetEntityRegistry();
+    const SceneEntity gradingVolume = registry.CreateEntity("Grade");
+    auto& volume = registry.Add<PostProcessVolumeComponent>(gradingVolume);
     volume.unbound = true;
     auto& settings = volume.settings;
-    settings.postProcessShader = asset;
+    settings.postProcessMaterials = {{material}};
     const auto first = capture("grading-first.png");
-    settings.postProcessParameters["Red"] = {ShaderParameterType::Float, {0.75f}, {}};
+    writeGrade("AfterTonemapping", .75f);
+    Check(!loadGrade(true) && capture("grading-rejected.png") == first, "Failed reload replaced a post-process material");
+    writeGrade("ReplacingTonemapper", .75f);
+    const bool reloaded = loadGrade(true);
+    Check(reloaded, error.c_str());
     const auto second = capture("grading-second.png");
     Check(first.size() >= 4 && first.size() == second.size() && first[0] == 64 && second[0] == 191 &&
           first[1] == 255 && first[2] == 251 && second[3] == 255,
@@ -479,7 +573,8 @@ static void CheckColorGrading(World& world, const std::filesystem::path& root,
     Check(capture("grading-disabled.png") != second, "Disabling the volume retained the grading pass");
     // Freeze a new resource version into a view, then delete its volume before submission.
     volume.enabled = true;
-    Check(world.GetAssetManager().RegisterShaderAsset(root, asset, &error, true, nullptr, ShaderTarget::PostProcess), error.c_str());
+    const bool shaderReloaded = assets.RegisterShaderAsset(root, asset, &error, true, nullptr, ShaderTarget::PostProcess);
+    Check(shaderReloaded, error.c_str());
     world.SyncScene();
     auto& engine = *MikuEngine::GetInstance();
     auto& renderer = *engine.GetSubsystem<Renderer>();
@@ -491,12 +586,17 @@ static void CheckColorGrading(World& world, const std::filesystem::path& root,
         desc.SetRenderTarget(target);
         auto family = world.BuildViewFamily({desc});
         Check(family.IsValid(), "Cannot build grading view");
-        submitted = family.GetViews().front().GetPostProcessBindings().shader;
-        Check(world.DestroyActor(actor), "Cannot remove grading volume");
+        const auto* tonemapper = family.GetViews().front().GetReplacingTonemapper();
+        Check(tonemapper && tonemapper->bindings.shader, "Frozen view lost its post-process material");
+        submitted = tonemapper->bindings.shader;
+        world.DiscardUnusedMaterial(material);
+        Check(assets.FindMaterial(material) && assets.HasShaderAsset(asset), "Discarded a live volume material");
+        Check(registry.DestroyEntity(gradingVolume), "Cannot remove grading volume");
         world.SyncScene();
-        world.DiscardUnusedShaderAsset(asset);
-        Check(!world.GetAssetManager().HasShaderAsset(asset) && world.ResolvePostProcess({}).postProcessShader.empty() &&
-              !world.BuildViewFamily({desc}).GetViews().front().GetPostProcessBindings().shader,
+        world.DiscardUnusedMaterial(material);
+        const auto next = world.BuildViewFamily({desc});
+        Check(!assets.FindMaterial(material) && !assets.HasShaderAsset(asset) && world.ResolvePostProcess({}).postProcessMaterials.empty() &&
+              next.IsValid() && next.GetViews().front().GetPostProcessSettings().materials.empty(),
               "Deleting the volume retained the grading pass on a new view");
         Check(family.IsValid() && renderer.RenderViewFamily(family), "Editing a volume invalidated a frozen view");
     }
@@ -513,19 +613,19 @@ static void CheckShaderCacheRecovery(const std::filesystem::path& output)
     namespace fs = std::filesystem;
     const auto root = output / "CacheTest" / "Content";
     Check(fs::create_directories(root), "Shader cache test requires a fresh directory");
-    const auto descriptor = root / "MultiEntry.hlsl";
-    std::ofstream(descriptor) << R"hlsl(
+    const auto source = root / "MultiEntry.hlsl";
+    std::ofstream(source) << R"hlsl(
         float Amount = 0.5;
         float Cutoff = 0.2;
         float4 PSMain(VertexOutput input) : SV_Target { return SurfaceOutput(Amount.xxx, 1); }
         void ShadowDepthPSMain(VertexOutput input) { clip(input.uv.x - Cutoff); }
     )hlsl";
     std::string error;
-    const auto asset = ShaderAsset::Load(descriptor, &error);
+    const auto asset = ShaderAsset::Load(source, &error);
     Check(asset.has_value(), error.c_str());
     ShaderParameterUsage color, shadow;
     const auto before = GetShaderCompilationCount();
-    ShaderAssetCompiler compiler(*asset, descriptor, root, {});
+    ShaderAssetCompiler compiler(*asset, root, {});
     const auto primary = compiler.CompilePixel(asset->entry, color, &error);
     const auto depth = compiler.CompilePixel("ShadowDepthPSMain", shadow, &error);
     Check(!primary.empty() && !depth.empty(), error.c_str());
@@ -535,7 +635,7 @@ static void CheckShaderCacheRecovery(const std::filesystem::path& output)
     Check(GetShaderCompilationCount() == before + 2 && color.mask != shadow.mask && !color.mask.empty(),
           "Color and shadow entries must reflect their own parameters");
     const auto checkCache = [&](uint64 expected) {
-        ShaderAssetCompiler next(*asset, descriptor, root, {});
+        ShaderAssetCompiler next(*asset, root, {});
         ShaderParameterUsage usage;
         Check(next.CompilePixel(asset->entry, usage, &error) == primary && usage.mask == color.mask,
               "Failed to read or restore color shader");
@@ -554,27 +654,209 @@ static void CheckShaderCacheRecovery(const std::filesystem::path& output)
     checkCache(4);
 }
 
+static void CheckGBufferShader(MikuEngine& engine, Renderer& renderer, const std::filesystem::path& output)
+{
+    const auto root = std::filesystem::absolute(output / "GBuffer" / "Content");
+    std::filesystem::create_directories(root);
+    World world("G-buffer", renderer.GetResources());
+    auto& assets = world.GetAssetManager();
+    const std::string key = "GBufferEntry.hlsl";
+    const auto source = root / key;
+    const char* forward = R"hlsl(
+        float4 PSMain(VertexOutput v) : SV_Target
+        {
+            if (draw.isSky) { return float4(0, 0, 1, 1); }
+            return float4(scenePass.cartoonPass == CartoonBasePass ? 0.25 : 1, 0, 0, 1);
+        }
+    )hlsl";
+    const char* deferred = R"hlsl(
+        #include "GBuffer.hlsli"
+        float GBufferOnly = 0.25;
+        float UseProbe = 0;
+        float3 ProbeScale = float3(1, 1, 1);
+        float Gate = 1; // @primitiveData
+        float GetMaterialCoverage(VertexOutput v) { return Gate - 0.5; }
+        GBufferOutput GBufferPSMain(VertexOutput Input, bool FrontFace : SV_IsFrontFace)
+        {
+            return EncodeGBuffer(Input, FrontFace ? Input.normal : -Input.normal, float3(0, GBufferOnly, 0),
+                                 0, 1, Input.tangent.xyz, 0, 1, UseProbe > 0 ? GBufferPearl : GBufferDefaultLit, 0);
+        }
+    )hlsl";
+    std::ofstream(source) << deferred << forward;
+    std::string error;
+    const bool loaded = assets.RegisterShaderAsset(root, key, &error);
+    Check(loaded, error.c_str());
+    const auto find = [&] { return assets.FindShader(key, ShaderTarget::Surface); };
+    auto program = find();
+    const auto* field = program ? program->layout.Find("GBufferOnly") : nullptr;
+    Check(field && field->usedByEntry && program->layout.hasGBufferEntry && program->gBuffer &&
+          program->gBuffer->GetUsage().Uses(field->byteOffset) && !program->primary->GetUsage().Uses(field->byteOffset),
+          "G-buffer parameter usage was lost or leaked into the forward pass");
+    const auto* probe = program->layout.Find("ProbeScale");
+    Check(probe && probe->usedByEntry && !program->primary->GetUsage().Uses(probe->byteOffset) &&
+          !program->gBuffer->GetUsage().Uses(probe->byteOffset), "A lighting-only parameter was filtered out");
+    const auto compiles = GetShaderCompilationCount();
+    const std::weak_ptr<const CompiledShader> cached = program->gBuffer;
+    Check(assets.RegisterShaderAsset(root, key, &error, true) && GetShaderCompilationCount() == compiles &&
+          find()->gBuffer == program->gBuffer, "Reload did not reuse the G-buffer program");
+    program = find();
+    std::ofstream(source) << forward << "float4 GBufferPSMain(VertexOutput v) : SV_Target { return 0; }\n";
+    Check(!assets.RegisterShaderAsset(root, key, &error, true) && error.find("GBufferPSMain") != std::string::npos &&
+          find() == program, "An incomplete G-buffer replaced the working shader");
+    std::ofstream(source) << forward;
+    Check(assets.RegisterShaderAsset(root, key, &error, true) && !find()->gBuffer && !find()->layout.hasGBufferEntry &&
+          !cached.expired(), "Reload did not isolate the forward-only version from the old program");
+    program.reset();
+    Check(cached.expired(), "The shader cache kept a released G-buffer entry alive");
+
+    // Reuse one triangle for all passes. The forward foreground opts out of the depth prepass.
+    const std::string layer = "CartoonEntry.hlsl";
+    std::ofstream(root / layer) << "// @gbuffer Layer\n" << deferred << forward;
+    SceneAsset asset{};
+    asset.contentRoot = root;
+    asset.vertices = {{{-1, -1, 0}, {0, 0, 1}, {}}, {{1, -1, 0}, {0, 0, 1}, {}}, {{0, 1, 0}, {0, 0, 1}, {}}};
+    asset.sections = {{0, 3, 0, "Depth"}, {0, 3, 1, "Stencil"}, {0, 3, 2, "Forward"}, {0, 3, 3, "Cartoon"}};
+    asset.slots = {{"Depth", {}}, {"Stencil", {}}, {"Forward", {}}, {"Cartoon", {}}};
+    for (auto& slot : asset.slots) { slot.material.shader = key; }
+    asset.slots[1].material.renderState.prepassStencilReference = 1;
+    asset.slots[2].material.renderState.depthPrepass = false;
+    auto& cartoon = asset.slots[3].material;
+    cartoon.shader = layer;
+    cartoon.renderState.isolatedLayer = true;
+    cartoon.renderState.layerStencilMask = 8;
+    cartoon.renderState.prepassStencilReference = 8;
+    // A forward-only cartoon slot does not write any deferred lighting under its layer.
+    asset.sections.push_back({0, 3, 4, "CartoonOnly"});
+    asset.slots.push_back({"CartoonOnly", {}});
+    asset.slots.back().material.shader = key;
+    asset.slots.back().material.renderState = asset.slots[3].material.renderState;
+    const std::string model = "Triangle.gltf";
+    Check(assets.RegisterMeshAsset(model, asset), "Cannot register G-buffer test geometry");
+    auto& registry = world.GetEntityRegistry();
+    auto& settings = registry.Add<WorldEnvironmentComponent>(registry.CreateEntity("HDR")).settings;
+    settings.sceneColor = SceneColorFormat::RGBA16Float;
+    settings.clearColor = glm::vec3(0.f);
+    const auto back = registry.CreateEntity("Deferred");
+    const auto front = registry.CreateEntity("Forward");
+    const auto sky = registry.CreateEntity("Sky");
+    registry.Add<StaticMeshComponent>(back) = {0, model};
+    registry.Add<StaticMeshComponent>(front) = {2, model};
+    registry.Add<StaticMeshComponent>(sky) = {0, model};
+    registry.GetMesh(sky)->isSky = true;
+    registry.TryGet<TransformComponent>(sky)->scale = glm::vec3(3.f);
+    auto& forwardZ = registry.TryGet<TransformComponent>(front)->position.z;
+    forwardZ = -.5f;
+    RenderTarget target;
+    const auto center = [&](SceneViewEnvironment environment = SceneViewEnvironment::None) {
+        constexpr uint32 size = 64;
+        Check(engine.BeginFrame() && renderer.ResizeSceneTarget(target, size, size, "GBufferSmoke"), "Cannot prepare G-buffer target");
+        world.SyncScene();
+        SceneViewDescription desc{};
+        desc.cameraPosition = {0, 0, 3};
+        desc.orthographicHeight = 2.f;
+        desc.environment = environment;
+        desc.SetRenderTarget(target);
+        auto family = world.BuildViewFamily({desc});
+        Check(family.IsValid() && family.GetViews().front().UsesHdr() && renderer.RenderViewFamily(family),
+              "Cannot render the HDR G-buffer view");
+        void* data = nullptr;
+        renderer.GetRenderBackend()->GetTextureReadbackData(target.GetHandle(), &data, RenderBackendResourceState::ShaderResource);
+        Check(data != nullptr, "Cannot read back G-buffer lighting");
+        // The left edge of this row is covered only by sky. Later passes must load its scene color.
+        const auto* row = static_cast<const uint8*>(data) + size / 2 * size * 4;
+        const auto* background = row + size / 8 * 4;
+        Check(background[0] == 0 && background[1] == 0 && background[2] == 255 && background[3] == 255,
+              "Sky color was cleared or overwritten outside the shaded surface");
+        const auto* pixel = row + size / 2 * 4;
+        const std::array<uint8, 4> color{pixel[0], pixel[1], pixel[2], pixel[3]};
+        Check(engine.EndFrame(), "Cannot fence G-buffer view");
+        return color;
+    };
+    const std::array<uint8, 4> red{255, 0, 0, 255};
+    Check(center() == red, "The forward-only shader did not draw red");
+    std::ofstream(source) << deferred << forward;
+    Check(assets.RegisterShaderAsset(root, key, &error, true), "Cannot restore the G-buffer entry on a live mesh");
+    const auto restored = GetShaderCompilationCount();
+    for (uint32 section : {0u, 1u})
+    {
+        // Exercise both a shared D32 DSV/SRV and a D32S8 DSV with a separate sampled depth snapshot.
+        auto& mesh = *registry.GetMesh(back);
+        mesh.sectionIndex = section;
+        mesh.slotOverrides.clear();
+        const auto green = center();
+        // With no lights, the default profile applies 0.65 ambient before display gamma.
+        Check(green[0] == 0 && green[1] >= 109 && green[1] <= 114 && green[2] == 0 && green[3] == 255,
+              "The G-buffer base color or default lighting did not reach the display");
+        mesh.slotOverrides[asset.slots[section].name].shaderParameters["GBufferOnly"] = {ShaderParameterType::Float, {1.f}};
+        const auto bright = center();
+        Check(bright[0] == 0 && bright[1] >= 208 && bright[1] <= 212 && bright[2] == 0,
+              "A G-buffer-only material edit did not reach its pixel");
+        forwardZ = .5f;
+        Check(center() == red, "Deferred lighting overwrote a nearer forward surface without a prepass");
+        forwardZ = -.5f;
+        Check(center() == bright, "A distant forward surface occluded deferred lighting");
+        mesh.primitiveData["Gate"] = {ShaderParameterType::Float, {0.f}};
+        Check(center() == red, "A clipped G-buffer pixel still obscured the forward surface");
+        mesh.primitiveData.clear();
+        // The pearl profile has no direct light in this scene. Only the deferred probe pass can contribute.
+        auto& overrides = mesh.slotOverrides[asset.slots[section].name].shaderParameters;
+        overrides["UseProbe"] = {ShaderParameterType::Float, {1.f}};
+        const auto irradiance = center();
+        Check(irradiance[0] == 0 && irradiance[1] > 16 && irradiance[1] < bright[1] && irradiance[2] == 0,
+              "The deferred probe contribution did not reach the display");
+        overrides["ProbeScale"] = {ShaderParameterType::Float3, {0.f, 0.f, 0.f}};
+        Check(center()[1] == 0, "A probe-only material edit did not reach the deferred pass");
+    }
+    auto& character = *registry.GetMesh(back);
+    character.sectionIndex = 3;
+    character.slotOverrides.clear();
+    const auto composite = center();
+    // The isolated layer contributes 0.25 red exactly once, on top of the lit green surface.
+    Check(composite[0] >= 134 && composite[0] <= 138 && composite[1] >= 109 && composite[1] <= 114 && composite[2] == 0,
+          "Cartoon composite lost or duplicated the isolated color or the underlying deferred lighting");
+    character.slotOverrides["Cartoon"].shaderParameters["UseProbe"] = {ShaderParameterType::Float, {1.f}};
+    const auto reflected = center();
+    Check(reflected[0] == composite[0] && reflected[1] > 16 && reflected[1] < composite[1] && reflected[2] == 0,
+          "Deferred reflections did not combine with the isolated cartoon color");
+    forwardZ = .5f;
+    Check(center() == red, "Cartoon color or deferred reflections leaked over the nearer forward surface");
+    Check(GetShaderCompilationCount() == restored, "G-buffer parameter or depth state edits recompiled the shader");
+    forwardZ = -.5f;
+    character.sectionIndex = 4;
+    character.slotOverrides.clear();
+    const auto isolated = center();
+    Check(isolated[0] >= 134 && isolated[0] <= 138 && isolated[1] == 0 && isolated[2] == 0,
+          "An isolated cartoon surface must receive only its own color");
+    Check(center(SceneViewEnvironment::Studio) == isolated,
+          "Studio background leaked through the isolated cartoon surface");
+}
+
 static void CheckCustomSurfaceParameters(World& world, MeshComponent& mesh, const std::filesystem::path& root,
                                          const std::function<std::vector<uint8>(const char*)>& capture)
 {
-    const std::string shader = "Parameterized.shader";
-    const std::filesystem::path descriptor = root / shader, source = root / "Parameterized.hlsl";
+    const std::string shader = "Parameterized.hlsl";
+    const auto source = root / shader;
     const auto writeShader = [&](bool glow) {
-        std::ofstream description(descriptor);
-        description << R"({"version":3,"source":"Parameterized.hlsl","entry":"PSMain","parameters":[)"
-                    << R"({"name":"Progress","type":"float","default":1},{"name":"Mask","type":"Texture2D","default":"white"})";
-        if (glow) { description << R"(,{"name":"GlowStrength","type":"float","default":0.15})"; }
-        description << "]}";
         std::ofstream program(source);
+        program << "// @domain Surface\nfloat Progress = 1.0;\nTexture2D Mask;\nTexture2D ColorInput; // @srgb\n";
+        if (glow) { program << "float GlowStrength = 0.15;\n"; }
         program << "float4 PSMain(VertexOutput input) : SV_Target {\n"
-                   "    Texture2D<float4> mask = GetMask();\n"
-                   "    float3 result = mask.Sample(linearWrap, input.uv).rgb * GetProgress();\n";
-        if (glow) { program << "    result += GetGlowStrength();\n"; }
-        program << "    return SurfaceOutput(result, 1);\n}\n";
+                   "    float3 result = Mask.Sample(linearWrap, input.uv).rgb * Progress;\n";
+        if (glow) { program << "    result += GlowStrength;\n"; }
+        program << "    return SurfaceOutput(result, ColorInput.Sample(linearWrap, input.uv).a);\n}\n";
     };
     writeShader(false);
-    Check(world.GetAssetManager().RegisterShaderAsset(root, shader), "Failed to compile a parameterized surface shader");
-    for (const auto* slot : {"Fabric", "Fabric [2]"}) { mesh.SetSlotShader(slot, shader); }
+    auto& assets = world.GetAssetManager();
+    const std::string copperMaterial = "Copper.mat", jadeMaterial = "Jade.mat";
+    const auto writeMaterial = [&](const std::string& name, const std::string& mask) {
+        std::ofstream(root / name) << R"({"version":1,"shader":"Parameterized.hlsl","doubleSided":true,"parameters":{"Mask":")"
+                                   << mask << R"("}})";
+    };
+    writeMaterial(copperMaterial, "Copper.png");
+    writeMaterial(jadeMaterial, "Jade.png");
+    Check(assets.RegisterMaterial(root, copperMaterial) && assets.RegisterMaterial(root, jadeMaterial) &&
+          mesh.SetSlotMaterial("Fabric", copperMaterial) && mesh.SetSlotMaterial("Fabric [2]", jadeMaterial),
+          "Failed to assign two materials sharing a parameterized shader");
     const std::vector<uint8> original = capture("parameters-original.png");
     const ShaderParameterValue dim{ShaderParameterType::Float, {.25f}, {}};
     mesh.slotOverrides["Fabric"].shaderParameters["Progress"] = dim;
@@ -598,8 +880,9 @@ static void CheckCustomSurfaceParameters(World& world, MeshComponent& mesh, cons
     }
     Check(numericPixels > 0 && texturePixels > 0, "A declared scalar or texture failed to reach the GPU");
 
-    const std::string standalone = "InlineSurface.hlsl";
-    std::ofstream(root / standalone) << R"hlsl(
+    const std::string shadowed = "Shadowed.hlsl";
+    std::ofstream(root / shadowed) << R"hlsl(
+        // @domain Surface
         float Progress = 1.0;
         Texture2D Mask;
         float4 PSMain(VertexOutput input) : SV_Target
@@ -611,24 +894,29 @@ static void CheckCustomSurfaceParameters(World& world, MeshComponent& mesh, cons
             clip(Mask.Sample(linearWrap, input.uv).r - Progress);
         }
     )hlsl";
-    std::string standaloneError;
-    const bool registered = world.GetAssetManager().RegisterShaderAsset(root, standalone, &standaloneError);
-    Check(registered, standaloneError.c_str());
-    for (const auto* slot : {"Fabric", "Fabric [2]"}) { mesh.SetSlotShader(slot, standalone); }
-    Check(capture("parameters-standalone.png") == combined,
-          "A standalone shader did not reproduce the two independent bindless slot overrides");
-    auto hasShadowEntry = [&] {
-        const auto& shader = world.SyncScene().GetPrimitives().front()->meshBatches[2].surface->parameters.shader;
-        return shader && shader->shadowDepth && shader->shadowDepth->GetHandle();
+    std::string error;
+    const bool registered = assets.RegisterShaderAsset(root, shadowed, &error);
+    Check(registered, error.c_str());
+    for (const auto* slot : {"Fabric", "Fabric [2]"})
+    {
+        Check(mesh.SetSlotShader(slot, shadowed) && mesh.slotOverrides.at(slot).shaderParameters.empty(),
+              "Changing shaders retained parameters from a different program");
+    }
+    const auto shadowDefaults = capture("parameters-shadow-defaults.png");
+    Check(shadowDefaults != combined && shadowDefaults != original, "Shader swap inherited the previous material's textures");
+    for (const auto* slot : {"Fabric", "Fabric [2]"})
+    { mesh.slotOverrides.at(slot).shaderParameters["Mask"] = {ShaderParameterType::Texture2D, {}, "Copper.png"}; }
+    mesh.slotOverrides.at("Fabric").shaderParameters["Progress"] = dim;
+    Check(capture("parameters-shadowed.png") == combined, "Explicit shader edits did not reproduce both independent inputs");
+    const auto hasShadowEntry = [&] {
+        const auto& program = world.SyncScene().GetPrimitives().front()->meshBatches[2].surface->parameters.shader;
+        return program && program->shadowDepth && program->shadowDepth->GetHandle();
     };
-    Check(hasShadowEntry(),
-          "A standalone shadow depth entry was not published to the mesh");
-    for (const auto* slot : {"Fabric", "Fabric [2]"}) { mesh.SetSlotShader(slot, shader); }
-    world.DiscardUnusedShaderAsset(standalone);
-    for (auto& entry : mesh.slotOverrides) { entry.second.shaderParameters.clear(); }
-    Check(capture("parameters-restored.png") == original, "Clearing parameter overrides did not restore slot defaults");
-    Check(!hasShadowEntry(),
-          "Replacing a surface left its custom shadow program active");
+    Check(hasShadowEntry(), "A custom shadow depth entry was not published to the mesh");
+    for (const auto* slot : {"Fabric", "Fabric [2]"}) { mesh.SetSlotShader(slot, {}); }
+    world.DiscardUnusedShaderAsset(shadowed);
+    Check(capture("parameters-restored.png") == original, "Resetting the shader did not restore both material defaults");
+    Check(!hasShadowEntry(), "Replacing a surface left its custom shadow program active");
 
     mesh.slotOverrides["Fabric [2]"].shaderParameters["Mask"] = {ShaderParameterType::Texture2D, {}, ShaderDefaultWhiteTexture};
     Check(capture("parameters-white.png") != original, "The built-in white texture did not override a model texture");
@@ -644,10 +932,10 @@ static void CheckCustomSurfaceParameters(World& world, MeshComponent& mesh, cons
     mesh.slotOverrides["Fabric [2]"].shaderParameters.clear();
     world.DiscardUnusedShaderResource("Gray.png");
     MeshSlotOverrides& dualView = mesh.slotOverrides["Fabric [2]"];
-    dualView.baseColorTexture = "Jade.png";
+    dualView.shaderParameters["ColorInput"] = {ShaderParameterType::Texture2D, {}, "Jade.png"};
     const MeshBatch& dualBatch = world.SyncScene().GetPrimitives().front()->meshBatches[2];
-    Check(dualBatch.surface->baseColor->view->GetDesc().format == RenderBackendTextureFormat::R8G8B8A8UnormSrgb &&
-          dualBatch.surface->parameters.textures.size() == 1 &&
+    Check(dualBatch.surface->parameters.textures.size() == 2 &&
+          dualBatch.surface->parameters.textures.back().owner->view->GetDesc().format == RenderBackendTextureFormat::R8G8B8A8UnormSrgb &&
           dualBatch.surface->parameters.textures.front().owner->view->GetDesc().format == RenderBackendTextureFormat::R8G8B8A8Unorm,
           "The same asset lost its separate color and data views");
     const std::filesystem::path copper = root / "Copper.png", jade = root / "Jade.png";
@@ -657,15 +945,14 @@ static void CheckCustomSurfaceParameters(World& world, MeshComponent& mesh, cons
     Check(world.GetAssetManager().ReloadResource(root, "Jade.png") && capture("parameters-reloaded-texture.png") == texture,
           "Texture reload did not update every draw using the old descriptor");
     const MeshBatch& reloaded = world.SyncScene().GetPrimitives().front()->meshBatches[2];
-    RenderGraphPersistentTexture* workingColor = reloaded.surface->baseColor->view;
-    Check(reloaded.surface->parameters.textures.size() == 1, "Texture reload lost the data view");
+    Check(reloaded.surface->parameters.textures.size() == 2, "Texture reload lost the color or data view");
+    RenderGraphPersistentTexture* workingColor = reloaded.surface->parameters.textures.back().owner->view;
     RenderGraphPersistentTexture* workingData = reloaded.surface->parameters.textures.front().owner->view;
     std::ofstream(jade, std::ios::binary) << "invalid image";
-    std::string error;
     Check(!world.GetAssetManager().ReloadResource(root, "Jade.png", &error) && !error.empty() &&
           capture("parameters-failed-texture.png") == texture, "A failed texture reload replaced the working descriptor");
     const MeshBatch& preserved = world.SyncScene().GetPrimitives().front()->meshBatches[2];
-    Check(preserved.surface->baseColor->view == workingColor && preserved.surface->parameters.textures.size() == 1 &&
+    Check(preserved.surface->parameters.textures.size() == 2 && preserved.surface->parameters.textures.back().owner->view == workingColor &&
           preserved.surface->parameters.textures.front().owner->view == workingData,
           "A failed reload partially replaced the color or data view");
     std::filesystem::copy_file(backup, jade, std::filesystem::copy_options::overwrite_existing);
@@ -679,6 +966,94 @@ static void CheckCustomSurfaceParameters(World& world, MeshComponent& mesh, cons
           capture("parameters-extended.png") != original, "A newly declared shader parameter had no effect");
     for (auto& entry : mesh.slotOverrides) { entry.second.shaderParameters["GlowStrength"] = {ShaderParameterType::Float, {0.f}, {}}; }
     Check(capture("parameters-zero-glow.png") == original, "New slot scalar did not override the shader default");
+    mesh.slotOverrides.clear();
+    mesh.SetSlotMaterial("Fabric", copperMaterial);
+    mesh.SetSlotMaterial("Fabric [2]", copperMaterial);
+    const auto shared = capture("material-shared.png");
+    writeMaterial(copperMaterial, "Missing.png");
+    Check(!assets.RegisterMaterial(root, copperMaterial, &error, true) && !error.empty() &&
+          capture("material-failed-reload.png") == shared, "Failed reimport replaced a shared material");
+    writeMaterial(copperMaterial, "Jade.png");
+    Check(assets.RegisterMaterial(root, copperMaterial, &error, true) &&
+          capture("material-reloaded.png") != shared, "Material reimport did not refresh the rendered surface");
+    const auto& batches = world.SyncScene().GetPrimitives().front()->meshBatches;
+    Check(batches[0].surface == batches[1].surface && batches[0].surface == batches[2].surface,
+          "Slots with identical material bindings did not share the refreshed surface");
+    mesh.slotOverrides.clear();
+    world.DiscardUnusedMaterial(copperMaterial);
+    world.DiscardUnusedMaterial(jadeMaterial);
+    Check(!assets.FindMaterial(copperMaterial) && !assets.FindMaterial(jadeMaterial) && !assets.HasShaderAsset(shader),
+          "Discarding both materials retained an unused shader");
+}
+
+static void CheckBoneInputs(World& world, SkeletalMeshComponent& mesh, const std::filesystem::path& root,
+                            const std::function<std::vector<uint8>(const char*)>& capture)
+{
+    const std::string shader = "JointOrientation.hlsl";
+    std::ofstream(root / shader) << R"hlsl(
+        // @domain Surface
+        float4 JointOrientation = float4(0, 0, 0, 1); // @primitiveData
+        float4 JointPosition = float4(0, 0, 0, 0); // @primitiveData
+        float4 PSMain(VertexOutput input) : SV_Target
+        {
+            return SurfaceOutput(abs(JointOrientation.xyz) + abs(JointPosition.xyz) * JointPosition.w, 1);
+        }
+    )hlsl";
+    std::string error;
+    const bool loaded = world.GetAssetManager().RegisterShaderAsset(root, shader, &error);
+    Check(loaded, error.c_str());
+    mesh.SetSlotShader("Fabric", shader);
+    mesh.boneRotations["Tip"] = {0, 0, 90};
+    const auto unbound = capture("joint-unbound.png");
+    mesh.boneRotationInputs["JointOrientation"] = "Tip";
+    const auto bound = capture("joint-bound.png");
+    Check(bound != unbound, "A joint input failed to shade the same geometry differently");
+    const auto checkInputs = [&](float degrees, glm::vec4 expectedPosition) {
+        const auto* proxy = world.SyncScene().GetPrimitives().front();
+        for (const auto& batch : proxy->meshBatches)
+        {
+            if (batch.sectionIndex == 2) { continue; } // This material has no joint inputs.
+            const auto& words = batch.meshInputs.words;
+            Check(words.size() >= 8, "Missing primitive quaternion or position");
+            glm::vec4 rotation, position;
+            std::memcpy(&rotation.x, words.data(), 4 * sizeof(float));
+            std::memcpy(&position.x, words.data() + 4, 4 * sizeof(float));
+            const float angle = glm::radians(degrees * .5f);
+            Check(glm::distance(rotation, glm::vec4(0, 0, std::sin(angle), std::cos(angle))) < 1.e-5f,
+                  "A primitive rotation lost its parent transform or bind offset");
+            Check(glm::distance(position, expectedPosition) < 1.e-5f, "Wrong model-space joint position or validity flag");
+        }
+    };
+    const glm::vec4 tip(.12f, 0, 0, 1);
+    checkInputs(90, glm::vec4(0));
+    mesh.bonePositionInputs["JointPosition"] = "Tip";
+    checkInputs(90, tip);
+    Check(capture("joint-position.png") != bound, "A bone position did not affect the shader");
+    const auto builds = world.GetScene().GetPrimitiveBuildCount();
+    mesh.boneRotations["Base"] = {0, 0, 15};
+    mesh.boneRotations["Tip"] = {0, 0, 30};
+    const float parentAngle = glm::radians(15.f);
+    checkInputs(45, {.12f * std::cos(parentAngle), .12f * std::sin(parentAngle), 0, 1});
+    Check(world.GetScene().GetPrimitiveBuildCount() == builds, "Updating a shader joint rebuilt mesh batches");
+    mesh.boneRotations = {{"Tip", {0, 0, 90}}};
+    checkInputs(90, tip);
+    mesh.boneRotationInputs["JointOrientation"] = "Base";
+    checkInputs(0, tip);
+    mesh.boneRotationInputs["JointOrientation"] = "Tip";
+    mesh.bonePositionInputs["JointPosition"] = "Base";
+    checkInputs(90, {0, 0, 0, 1});
+    mesh.bonePositionInputs["JointPosition"] = "Missing";
+    checkInputs(90, glm::vec4(0));
+    mesh.bonePositionInputs["JointPosition"] = "Tip";
+    checkInputs(90, tip);
+    mesh.bonePositionInputs.clear();
+    checkInputs(90, glm::vec4(0));
+    mesh.boneRotationInputs.clear();
+    Check(capture("joint-reset.png") == unbound, "Clearing a bone input left a stale shader value");
+    mesh.boneRotations.clear();
+    mesh.bonePositionInputs["JointPosition"] = "Tip";
+    checkInputs(0, tip);
+    mesh.bonePositionInputs.clear();
     mesh.slotOverrides.clear();
     world.DiscardUnusedShaderAsset(shader);
 }
@@ -712,23 +1087,19 @@ static void CheckMaterialSlotsAndSkin(RenderResources& resources, World& world, 
     asset.sections = {{0, 3, 0, "Lower left"}, {3, 3, 0, "Upper left"}, {tipVertex, 3, 1, "Right"}};
     asset.slots.resize(3);
     asset.slots[0].name = asset.slots[1].name = "Fabric";
-    asset.slots[0].baseColorFactor = {.2f, .6f, .35f, 1};
-    asset.slots[0].renderState.alphaMode = SurfaceBlendMode::Mask;
-    asset.slots[0].defaultShader = toon;
-    asset.slots[0].shaderParameters["ToonRamp"] = {ShaderParameterType::Texture2D, {}, "Copper.png"};
-    asset.slots[0].shaderParameters["UseRamp"] = {ShaderParameterType::Float, {1.f}};
-    asset.slots[0].shaderParameters["SphereMap"] = {ShaderParameterType::Texture2D, {}, "Copper.png"};
-    asset.slots[0].shaderParameters["SphereMode"] = {ShaderParameterType::Float, {2.f}};
-    asset.slots[0].shaderParameters["Mask"] = {ShaderParameterType::Texture2D, {}, "Copper.png"};
-    asset.slots[1].baseColorFactor = {.65f, .25f, .4f, 1};
-    asset.slots[1].defaultShader = lit;
-    asset.slots[1].shaderParameters["ToonRamp"] = {ShaderParameterType::Texture2D, {}, "Jade.png"};
-    asset.slots[1].shaderParameters["UseRamp"] = {ShaderParameterType::Float, {1.f}};
-    asset.slots[1].shaderParameters["SphereMap"] = {ShaderParameterType::Texture2D, {}, "Jade.png"};
-    asset.slots[1].shaderParameters["SphereMode"] = {ShaderParameterType::Float, {1.f}};
-    asset.slots[1].shaderParameters["Mask"] = {ShaderParameterType::Texture2D, {}, "Jade.png"};
+    asset.slots[0].material.baseColorFactor = {.2f, .6f, .35f, 1};
+    asset.slots[0].material.renderState.alphaMode = SurfaceBlendMode::Mask;
+    asset.slots[0].material.shader = toon;
+    asset.slots[0].material.parameters["ToonRamp"] = {ShaderParameterType::Texture2D, {}, "Copper.png"};
+    asset.slots[0].material.parameters["UseRamp"] = {ShaderParameterType::Float, {1.f}};
+    asset.slots[0].material.parameters["SphereMap"] = {ShaderParameterType::Texture2D, {}, "Copper.png"};
+    asset.slots[0].material.parameters["SphereMode"] = {ShaderParameterType::Float, {2.f}};
+    asset.slots[1].material.baseColorFactor = {.65f, .25f, .4f, 1};
+    asset.slots[1].material.shader = lit;
+    asset.slots[1].material.parameters["SphereMap"] = {ShaderParameterType::Texture2D, {}, "Jade.png"};
+    asset.slots[1].material.parameters["SphereMode"] = {ShaderParameterType::Float, {1.f}};
     asset.slots[2].name = "Unused";
-    asset.slots[2].baseColor = "UnusedMissingTexture";
+    asset.slots[2].material.parameters["BaseColorMap"] = {ShaderParameterType::Texture2D, {}, "UnusedMissingTexture"};
     const glm::mat4 joint = glm::translate(glm::mat4(1), glm::vec3(.12f, 0, 0));
     // Deliberately list the child first. Joint numbers belong to the file, not evaluation order.
     asset.skeleton = MeshSkeleton{{{"Tip", 1, joint, glm::inverse(joint)}, {"Base", -1, glm::mat4(1), glm::mat4(1)}}};
@@ -779,7 +1150,7 @@ static void CheckMaterialSlotsAndSkin(RenderResources& resources, World& world, 
     const MeshAssetInfo* info = world.GetAssetManager().FindMeshAsset(key);
     Check(info && info->slots.size() == 2 && info->slots[0].name == "Fabric" && info->slots[1].name == "Fabric [2]" &&
               info->sectionSlots == std::vector<uint32>{0, 0, 1} &&
-              info->slots[0].defaultShader == toon && info->slots[1].defaultShader == lit,
+              info->slots[0].material.shader == toon && info->slots[1].material.shader == lit,
           "Material slots did not follow imported material indices or did not disambiguate duplicate names");
     world.DiscardUnusedShaderAsset(toon);
     Check(world.GetAssetManager().HasShaderAsset(toon), "Discarded a shader still used as a source-material default");
@@ -817,45 +1188,52 @@ static void CheckMaterialSlotsAndSkin(RenderResources& resources, World& world, 
               primary(proxy->meshBatches[0]) != primary(proxy->meshBatches[2]),
           "Default surface programs did not reach batches");
     RenderGraphPersistentBuffer* bindBuffer = proxy->meshBatches[0].Vertices();
-    CheckModelTextureOverrides(world, mesh, asset.contentRoot, baseline, capture);
+    CheckTextureParameterOverrides(world, mesh, asset.contentRoot, baseline, capture);
     Check(!ray({-.43f, -.25f, 0}, hit) && !ray({-.43f, .16f, 0}, hit) &&
           ray({.4f, -.15f, 0}, hit) && hit.slotName == "Fabric [2]", "Alpha picking ignored the slot's replacement base color");
     mesh.slotOverrides.erase("Fabric");
     Check(ray({-.43f, -.25f, 0}, hit) && hit.slotName == "Fabric", "Reset did not restore the imported alpha mask");
-    world.DiscardUnusedModelTexture("Transparent.png");
-    Check(!world.GetAssetManager().HasModelTexture("Transparent.png"), "An unused override retained its GPU resource");
+    world.DiscardUnusedShaderResource("Transparent.png");
+    Check(!world.GetAssetManager().HasShaderTexture("Transparent.png"), "An unused override retained its GPU resource");
+    CheckPostProcessChain(world, asset.contentRoot, capture);
     CheckColorGrading(world, asset.contentRoot, capture);
     CheckShaderCacheRecovery(asset.contentRoot);
     CheckCustomSurfaceParameters(world, mesh, asset.contentRoot, capture);
     for (const auto* slot : {"Fabric", "Fabric [2]"}) { mesh.SetSlotShader(slot, toon); }
+    auto& right = mesh.slotOverrides.at("Fabric [2]").shaderParameters;
+    right["ToonRamp"] = {ShaderParameterType::Texture2D, {}, "Jade.png"};
+    right["UseRamp"] = {ShaderParameterType::Float, {1.f}};
+    right["SphereMap"] = {ShaderParameterType::Texture2D, {}, "Jade.png"};
+    right["SphereMode"] = {ShaderParameterType::Float, {1.f}};
     const std::vector<uint8> sharedProgram = capture("slots-shared-toon.png");
     const MeshBatch& firstSlot = proxy->meshBatches[0];
     const MeshBatch& secondSlot = proxy->meshBatches[2];
     const auto& first = firstSlot.surface->parameters.textures;
     const auto& second = secondSlot.surface->parameters.textures;
-    Check(primary(firstSlot) == primary(secondSlot) && first.size() == 2 && second.size() == 2 &&
-          first[0].owner->view == first[1].owner->view && second[0].owner->view == second[1].owner->view &&
-          first[0].owner->view != second[0].owner->view && sharedProgram != baseline,
+    Check(primary(firstSlot) == primary(secondSlot) && first.size() == 3 && second.size() == 3 &&
+          first[0].owner->view == second[0].owner->view &&
+          first[1].owner->view == first[2].owner->view && second[1].owner->view == second[2].owner->view &&
+          first[1].owner->view != second[1].owner->view && sharedProgram != baseline,
           "One program must support independent named textures per slot");
     for (const auto* slot : {"Fabric", "Fabric [2]"}) { mesh.SetSlotShader(slot, lit); }
     const std::vector<uint8> sharedLit = capture("slots-shared-lit.png");
-    Check(proxy->meshBatches[0].surface->parameters.textures.size() == 1 && proxy->meshBatches[2].surface->parameters.textures.size() == 1,
-          "Lit must only bind the declared sphere map");
+    Check(proxy->meshBatches[0].surface->parameters.textures.size() == 2 && proxy->meshBatches[2].surface->parameters.textures.size() == 2,
+          "Lit must bind its declared base color and sphere map");
     auto& secondInstance = mesh.slotOverrides["Fabric [2]"];
     secondInstance.shaderParameters["SphereMap"] = {ShaderParameterType::Texture2D, {}, "Copper.png"};
     secondInstance.shaderParameters["SphereMode"] = {ShaderParameterType::Float, {2.f}};
     Check(capture("slots-instance-texture.png") != sharedLit, "Instance parameter changes were not rendered");
     secondInstance.shaderParameters.clear();
     Check(capture("slots-shared-lit-restored.png") == sharedLit, "Clearing the instance lost imported values");
-    mesh.slotOverrides["Fabric"].shaderAsset = unlit;
+    mesh.SetSlotShader("Fabric", unlit);
     mesh.slotOverrides["Fabric"].tint = {.4f, .5f, .6f, 1};
     mesh.meshTint = {.75f, .75f, .75f, 1};
     Check(capture("slots-overrides.png") != baseline &&
-              proxy->meshBatches[0].surface->parameters.textures.empty() &&
+              proxy->meshBatches[0].surface->parameters.textures.size() == 1 &&
           primary(proxy->meshBatches[0]) == primary(proxy->meshBatches[1]) &&
               primary(proxy->meshBatches[0]) != primary(proxy->meshBatches[2]) &&
               proxy->meshBatches[0].surface->baseColorFactor ==
-                  asset.slots[0].baseColorFactor * mesh.slotOverrides["Fabric"].tint &&
+                  asset.slots[0].material.baseColorFactor * mesh.slotOverrides["Fabric"].tint &&
               proxy->meshTint == mesh.meshTint,
           "Slot shader or combined mesh and slot tint failed");
     world.DiscardUnusedShaderAsset(unlit);
@@ -877,6 +1255,7 @@ static void CheckMaterialSlotsAndSkin(RenderResources& resources, World& world, 
     mesh.meshTint = glm::vec4(1);
     Check(capture("slots-restored.png") == baseline, "Clearing slot overrides failed to restore source-material pixels");
 
+    CheckBoneInputs(world, mesh, asset.contentRoot, capture);
     mesh.boneRotations["Tip"] = {0, 0, 90};
     Check(world.GetEntityMeshBounds(model, minimum, maximum) && std::abs(maximum.x - .42f) < 1e-5f &&
               std::abs(maximum.y - .48f) < 1e-5f && world.GetMeshBounds(mesh, minimum, maximum) && maximum.x == .60f,
@@ -930,7 +1309,7 @@ static void CheckMaterialSlotsAndSkin(RenderResources& resources, World& world, 
     const std::vector<uint8> referenceImage = capture("skin-reference.png");
     Check(referenceImage != baseline, "Default joint transforms were absent from GPU reference geometry");
     RenderGraphPersistentBuffer* referenceBuffer = world.SyncScene().GetPrimitives().front()->meshBatches[0].Vertices();
-    registry.GetMesh(neutral)->slotOverrides["Fabric"].baseColorTexture = "Jade.png";
+    registry.GetMesh(neutral)->slotOverrides["Fabric"].shaderParameters["BaseColorMap"] = {ShaderParameterType::Texture2D, {}, "Jade.png"};
     const std::vector<uint8> rigTexture = capture("model-texture-rig-reference.png");
     Check(rigTexture != referenceImage, "Reference pose ignored its base color override");
     registry.SetMeshType(neutral, false);
@@ -939,8 +1318,8 @@ static void CheckMaterialSlotsAndSkin(RenderResources& resources, World& world, 
     Check(capture("skin-static-reference.png") == referenceImage &&
               world.SyncScene().GetPrimitives().front()->meshBatches[0].Vertices() == referenceBuffer,
           "The static form of a skinned mesh did not share its evaluated reference geometry");
-    reference.slots[1].shaderParameters["SphereMode"] = {ShaderParameterType::Float, {2.f}};
-    reference.slots[1].shaderParameters["SphereMap"] = {ShaderParameterType::Texture2D, {}, "Copper.png"};
+    reference.slots[1].material.parameters["SphereMode"] = {ShaderParameterType::Float, {2.f}};
+    reference.slots[1].material.parameters["SphereMap"] = {ShaderParameterType::Texture2D, {}, "Copper.png"};
     Check(world.ReplaceMeshAsset(referenceKey, reference), "Cannot publish named material parameters");
     const auto changedMaterial = capture("slots-replaced-material.png");
     registry.GetMesh(neutral)->slotOverrides["Fabric [2]"].shaderAsset = lit;
@@ -961,7 +1340,6 @@ static void CheckProjectBindings(MikuEngine& engine, Renderer& renderer, const s
     // Projects other than the bundled sample can use this smoke executable too.
     const std::string eyes = "Characters/LaevateinLayers/EyeShadows.gltf";
     if (!std::filesystem::is_regular_file(content / eyes)) { return; }
-    const std::string studio = "Shaders/Lighting/StudioLighting/StudioLighting.hlsl";
     const auto asset = SceneAsset::Load(content / eyes);
     World world("Project bindings", renderer.GetResources());
     auto& assets = world.GetAssetManager();
@@ -971,20 +1349,24 @@ static void CheckProjectBindings(MikuEngine& engine, Renderer& renderer, const s
     Check(GetShaderCompilationCount() <= initialCompiles + 1, "Shared eye shader compiled more than once");
     const auto* info = assets.FindMeshAsset(eyes);
     Check(info && info->slots.size() == 2 &&
-        info->slots[0].defaultShader == info->slots[1].defaultShader, "Eye layers lost their shared program");
-    const auto& shader = info->slots[0].defaultShader;
+        info->slots[0].material.shader == info->slots[1].material.shader, "Eye layers lost their shared program");
+    const auto& shader = info->slots[0].material.shader;
     const auto* layout = assets.GetShaderLayout(shader);
     Check(layout && layout->Find("Mask") && layout->Find("ShadowTint"), "Missing eye shader parameters");
     std::string error;
     Check(assets.RegisterShaderResource({}, "white_cube") &&
         !assets.ValidateShaderResource(*layout->Find("Mask"), "white_cube", &error), "Cube accepted as 2D eye mask");
-    Check(assets.RegisterShaderAsset(content, studio, &error, false, nullptr, ShaderTarget::SceneLighting) &&
-        !assets.RegisterShaderAsset(content, studio, &error, false, nullptr, ShaderTarget::ShadingMask) &&
-        !assets.RegisterShaderAsset(content, studio, &error, true, nullptr, ShaderTarget::Surface),
-        "Screen pass role was lost during load, reuse or reimport");
     const auto environment = registry.CreateEntity("Environment");
-    auto& lightingPass = registry.Add<WorldEnvironmentComponent>(environment).settings.sceneLighting;
-    lightingPass.shader = studio;
+    auto& settings = registry.Add<WorldEnvironmentComponent>(environment).settings;
+    settings.SetLightingModel(LightingModel::Studio);
+    std::vector<std::string> resources;
+    const auto projectShaders = assets.GetShaderAssetKeys();
+    Check(assets.PrepareEnvironment(content, settings, resources, &error), "Cannot prepare Studio lighting");
+    Check(assets.HasShaderAsset(settings.GetLightingShader(), ShaderTarget::SceneLighting) &&
+          assets.HasShaderAsset(settings.GetShadowShader(), ShaderTarget::ShadingMask) &&
+          assets.GetShaderAssetKeys() == projectShaders &&
+          !assets.RegisterShaderAsset(content, settings.GetLightingShader(), &error, true, nullptr, ShaderTarget::SceneLighting),
+          "Engine lighting programs lost their pass roles or became project assets");
     const auto entity = registry.CreateEntity("Eyes");
     registry.Add<StaticMeshComponent>(entity) = {StaticMeshComponent::AllSections, eyes};
     const auto eyeSurfaces = [&]() {
@@ -1055,10 +1437,10 @@ static void CheckProjectBindings(MikuEngine& engine, Renderer& renderer, const s
         return models;
     };
     Check(response() == std::vector<uint32>{2, 1, 3} && world.GetScene().HasShadowLights(), "Light sorting detached parameters");
-    lightingPass.shader.clear();
+    settings.SetLightingModel(LightingModel::Default);
     Check(world.ValidateLevelAssets(registry) && world.SyncScene().GetLights().front().parameters.empty(),
           "Detaching the lighting pass invalidated the map or left its parameters bound");
-    lightingPass.shader = studio;
+    settings.SetLightingModel(LightingModel::Studio);
     Check(response() == std::vector<uint32>{2, 1, 3}, "Reattaching the lighting pass lost its overrides");
     auto& directional = *registry.TryGet<DirectionalLightComponent>(sun);
     directional.parameters["threshold"].numbers[0] = .45f;
@@ -1141,6 +1523,7 @@ int wmain(int argc, wchar_t** argv)
         CheckRayTracing(*backend, renderer->GetFrameArena(), root);
         Check(engine->EndFrame(), "Cannot close a ray tracing test frame");
         CheckFrameUploads(*engine, *renderer, DefaultFramesInFlight);
+        CheckGBufferShader(*engine, *renderer, output);
         RenderBackendSwapChainHandle swapChain = backend->CreateSwapChain(&swapDesc);
         Check(swapChain, "Cannot create smoke test swap chain");
         RenderTarget display;
@@ -1365,9 +1748,9 @@ int wmain(int argc, wchar_t** argv)
 
         EditorCamera referenceCamera;
         referenceCamera.FrameBounds(asset->boundsMin, asset->boundsMax, window.GetWidth(), window.GetHeight());
-        const Actor volumeActor = world->SpawnActor("Local volume");
-        volumeActor.GetRootComponent()->position = referenceCamera.position;
-        auto* localVolume = volumeActor.AddComponent<PostProcessVolumeComponent>();
+        const SceneEntity volumeEntity = registry.CreateEntity("Local volume");
+        registry.TryGet<TransformComponent>(volumeEntity)->position = referenceCamera.position;
+        auto* localVolume = registry.TryAdd<PostProcessVolumeComponent>(volumeEntity);
         localVolume->halfExtent = glm::vec3(1.f);
         localVolume->settings.toneMapping = true;
         localVolume->settings.exposure = .25f;
@@ -1435,9 +1818,9 @@ int wmain(int argc, wchar_t** argv)
         Check(captured == coldStart, "Temporal history survived a render scale change");
         temporal.temporalAA.reset();
         temporal.antiAliasing = false;
-        volumeActor.GetRootComponent()->position.x += 2.f;
+        registry.TryGet<TransformComponent>(volumeEntity)->position.x += 2.f;
         frame("outside-volume.png");
-        Check(captured == first && world->DestroyActor(volumeActor), "Moving the volume left post-processing enabled");
+        Check(captured == first && registry.DestroyEntity(volumeEntity), "Moving the volume left post-processing enabled");
 
         const SceneEntity cameraEntity = registry.CreateEntity("Smoke viewport camera");
         CameraComponent& sceneCamera = registry.Add<CameraComponent>(cameraEntity);
@@ -1463,14 +1846,15 @@ int wmain(int argc, wchar_t** argv)
         for (const glm::vec3 position : positions) { geometry.vertices.push_back({position, {0,0,1}, {0,0}}); }
         geometry.sections = {{0,3,0,"Left"}, {3,3,1,"Right"}, {0,3,2,"Outline"}};
         geometry.slots = {{"Blue",{}}, {"Green",{}}, {"Outline",{},true}};
-        geometry.slots[0].baseColorFactor = {0.15f,0.25f,1,1};
-        geometry.slots[1].baseColorFactor = {0.2f,1,0.1f,1};
+        geometry.slots[0].material.baseColorFactor = {0.15f,0.25f,1,1};
+        geometry.slots[1].material.baseColorFactor = {0.2f,1,0.1f,1};
         const std::string assetKey = "Props/Triangles.glb";
         CheckSceneUpdates(renderer->GetResources(), geometry, assetKey, display);
-        geometry.slots[1].baseColor = manifestPath;
+        geometry.contentRoot = manifestPath.parent_path();
+        geometry.slots[1].material.parameters["BaseColorMap"] = {ShaderParameterType::Texture2D, {}, manifestPath.filename().u8string()};
         Check(!world->GetAssetManager().RegisterMeshAsset(assetKey, geometry) && !world->GetAssetManager().FindMeshAsset(assetKey) && world->SyncScene().GetPrimitives().size() == meshCount,
               "Adding a broken asset changed the loaded scene");
-        geometry.slots[1].baseColor.clear();
+        geometry.slots[1].material.parameters.clear();
         world->GetAssetManager().RegisterMeshAsset(assetKey, geometry);
         const MeshAssetInfo* info = world->GetAssetManager().FindMeshAsset(assetKey);
         world->GetAssetManager().RegisterMeshAsset(assetKey, {});
@@ -1516,18 +1900,18 @@ int wmain(int argc, wchar_t** argv)
         // Place a small caster between each light and the right-hand receiver. The receiver cannot self-shadow.
         auto& receiver = *registry.TryGet<StaticMeshComponent>(firstInstance);
         receiver.castsShadow = false;
-        const Actor blocker = world->SpawnActor("Blocker");
-        auto* caster = blocker.AddComponent<StaticMeshComponent>();
+        const SceneEntity blocker = registry.CreateEntity("Blocker");
+        auto* caster = registry.TryAdd<StaticMeshComponent>(blocker);
         caster->asset = assetKey;
         caster->sectionIndex = 1;
         const glm::vec3 surface(.35f, -.06f, 0.f);
         const glm::vec3 offset(.5f, 0.f, .7f);
-        blocker.GetRootComponent()->position = placement.position + placement.scale * (surface * .6f + offset * .2f);
-        blocker.GetRootComponent()->scale = placement.scale * .4f;
-        const Actor localLights = world->SpawnActor("Local lights");
-        localLights.GetRootComponent()->position = placement.position + placement.scale * (surface + offset);
-        auto& point = *localLights.AddComponent<PointLightComponent>();
-        auto& spot = *localLights.AddComponent<SpotLightComponent>();
+        registry.TryGet<TransformComponent>(blocker)->position = placement.position + placement.scale * (surface * .6f + offset * .2f);
+        registry.TryGet<TransformComponent>(blocker)->scale = placement.scale * .4f;
+        const SceneEntity localLights = registry.CreateEntity("Local lights");
+        registry.TryGet<TransformComponent>(localLights)->position = placement.position + placement.scale * (surface + offset);
+        auto& point = registry.Add<PointLightComponent>(localLights);
+        auto& spot = registry.Add<SpotLightComponent>(localLights);
         point.range = spot.range = sceneExtent * 2.f;
         point.intensity = spot.intensity = .8f;
         light.direction = glm::normalize(offset);
@@ -1563,7 +1947,7 @@ int wmain(int argc, wchar_t** argv)
         frame("shadow-only-no-lights.png");
         Check(captured == receiverOnly, "A shadow-only mesh changed the camera pass");
         light = originalLight;
-        Check(world->DestroyActor(localLights) && world->DestroyActor(blocker), "Cannot remove shadow fixture");
+        Check(registry.DestroyEntity(localLights) && registry.DestroyEntity(blocker), "Cannot remove shadow fixture");
         Check(registry.DestroyEntity(firstInstance) && world->SyncScene().GetPrimitives().empty(),
               "Deleting the last external instance left stale drawables");
         CheckMaterialSlotsAndSkin(renderer->GetResources(), *world,root,(asset->boundsMin + asset->boundsMax)*0.5f,sceneExtent*0.55f,output,
@@ -1576,7 +1960,9 @@ int wmain(int argc, wchar_t** argv)
         SceneAsset invalidAsset{};
         invalidAsset.vertices.assign(asset->vertices.begin(), asset->vertices.begin() + 3);
         invalidAsset.sections = {{0, 3, 0}, {0, 3, 1}};
-        invalidAsset.slots = {{"White", {}}, {"Invalid image", manifestPath}};
+        invalidAsset.slots = {{"White", {}}, {"Invalid image", {}}};
+        invalidAsset.contentRoot = manifestPath.parent_path();
+        invalidAsset.slots[1].material.parameters["BaseColorMap"] = {ShaderParameterType::Texture2D, {}, manifestPath.filename().u8string()};
         std::string textureError;
         Check(!secondWorld->LoadModel("Invalid.glb", invalidAsset, &textureError) && textureError.find(manifestPath.filename().u8string()) != std::string::npos,
               "Scene did not report the invalid material texture");

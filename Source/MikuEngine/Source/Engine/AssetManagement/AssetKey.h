@@ -14,6 +14,7 @@ namespace MIKU
     bool IsValidAssetKey(const std::string& key);
     // The root is canonical. Existing references must still be inside it after resolving links.
     std::filesystem::path ResolveAssetFile(const std::filesystem::path& root, const std::filesystem::path& input);
+    bool IsValidMaterialAssetKey(const std::string& key);
     bool IsValidShaderAssetKey(const std::string& key);
     bool IsValidAnimationAssetKey(const std::string& key);
 }

@@ -5,7 +5,7 @@
 
 namespace MIKU
 {
-    enum class MeshPass { Base, Translucent, ShadowDepth, CustomDepth, DepthNormals, SurfaceField, Distortion };
+    enum class MeshPass { PrePass, BasePass, TranslucencyDepth, Translucency, ShadowDepth, CustomDepth, SelectionDepth, Distortion };
 
     struct MeshPassProcessor
     {

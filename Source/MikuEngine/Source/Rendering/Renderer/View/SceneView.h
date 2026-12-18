@@ -31,14 +31,22 @@ namespace MIKU
         SceneViewState* viewState = nullptr;
         SceneViewEnvironment environment = SceneViewEnvironment::None;
         float worldTimeSeconds = 0.f;
+        std::vector<PrimitiveId> selectedPrimitives;
         bool cameraCut = false; // Discontinuous change even if the lens and target are unchanged.
+    };
+
+    struct PostProcessMaterialPass
+    {
+        ShaderBindings bindings;
+        PostProcessStage stage = PostProcessStage::AfterTonemapping;
+        float weight = 1.f;
     };
 
     // Frozen by the view producer. The renderer never reads volume components or resolves project keys.
     struct FinalPostProcessSettings : PostProcessValues
     {
-        ShaderBindings displayTransform;
-        bool UsesHdr() const { return PostProcessValues::UsesHdr() || displayTransform.shader; }
+        std::vector<PostProcessMaterialPass> materials;
+        bool UsesHdr() const { return PostProcessValues::UsesHdr() || !materials.empty(); }
     };
 
     class SceneView
@@ -57,7 +65,8 @@ namespace MIKU
         const glm::mat3& GetWorldToViewRotation() const { return worldToViewRotation; }
         const glm::vec3& GetCameraPosition() const { return cameraPosition; }
         const FinalPostProcessSettings& GetPostProcessSettings() const { return postProcess; }
-        const ShaderBindings& GetPostProcessBindings() const { return postProcess.displayTransform; }
+        const PostProcessMaterialPass* GetReplacingTonemapper() const
+        { return tonemapper ? &postProcess.materials[*tonemapper] : nullptr; }
         bool UsesHdr() const { return scene->GetEnvironment().UsesHdr() || postProcess.UsesHdr(); }
         SceneViewState* GetViewState() const { return viewState; }
 
@@ -73,10 +82,12 @@ namespace MIKU
         SceneViewEnvironment environment;
         float worldTimeSeconds;
         bool cameraCut;
+        std::vector<PrimitiveId> selectedPrimitives;
     private:
         friend class Renderer;
         void BeginRender();
         FinalPostProcessSettings postProcess;
+        std::optional<size_t> tonemapper;
         SceneViewMode viewMode = SceneViewMode::Lit;
         glm::mat4 viewMatrix{1.0f};
         glm::mat4 projectionMatrix{1.0f};

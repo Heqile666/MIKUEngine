@@ -3,6 +3,16 @@ Captures/**/*.rdc filter=lfs diff=lfs merge=lfs -text
 Captures/**/*.png filter=lfs diff=lfs merge=lfs -text
 Captures/**/*.json text eol=lf
 
+# Character models, animation clips and voice libraries.
+Projects/HatsuneMiku/Content/Characters/Alf/**/*.bin filter=lfs diff=lfs merge=lfs -text
+Projects/HatsuneMiku/Content/Characters/Alf/**/*.png filter=lfs diff=lfs merge=lfs -text
+Projects/HatsuneMiku/Content/Characters/*/Audio/**/*.wav filter=lfs diff=lfs merge=lfs -text
+Projects/HatsuneMiku/Content/Characters/Alf/**/*.gltf text eol=lf
+Projects/HatsuneMiku/Content/Characters/*/**/*.skeleton text eol=lf
+Projects/HatsuneMiku/Content/Characters/*/Animations/*.anim text eol=lf
+Projects/HatsuneMiku/Content/Characters/*/Animations/Library/**/*.anim filter=lfs diff=lfs merge=lfs -text
+Projects/HatsuneMiku/Content/Characters/*/Audio/*.voices text eol=lf
+
 # Captured project runtime resources; glTF manifests, shaders and notices remain text.
 Projects/HatsuneMiku/Content/Characters/Laevatein*/**/*.bin filter=lfs diff=lfs merge=lfs -text
 Projects/HatsuneMiku/Content/Characters/Laevatein*/**/*.buffer filter=lfs diff=lfs merge=lfs -text
@@ -26,6 +36,7 @@ Projects/HatsuneMiku/Content/Environments/FeisiStage/**/*.dds filter=lfs diff=lf
 Projects/HatsuneMiku/Content/Environments/FeisiStage/**/*.png filter=lfs diff=lfs merge=lfs -text
 
 # These text files are also covered by the resource hash manifest.
+Projects/**/*.mat text eol=lf
 Projects/HatsuneMiku/Content/Characters/Laevatein*/**/*.gltf text eol=lf
 Projects/HatsuneMiku/Content/Characters/Laevatein*/**/*.md text eol=lf
 Projects/HatsuneMiku/Content/Environments/Studio*/**/*.gltf text eol=lf

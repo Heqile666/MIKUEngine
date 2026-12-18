@@ -1,4 +1,5 @@
 #pragma once
+#include "ShaderSourceEditor.h"
 #include "Framework/UI/AssetFileKind.h"
 #include "Engine/AssetManagement/ImageDecoder.h"
 #include "Rendering/Shader/ShaderLayout.h"
@@ -16,8 +17,9 @@ namespace MIKU
     class Renderer;
     class AssetPreviewScene;
     struct PrimitiveSceneProxy;
+    struct Material;
 
-    enum class AssetOperation { None, AddMesh, AssignShader, OpenScene, OpenAnimation };
+    enum class AssetOperation { None, AddMesh, AssignShader, OpenScene, OpenAnimation, SaveShader };
 
     struct AssetRequest
     {
@@ -32,6 +34,8 @@ namespace MIKU
         ~AssetPreview();
         void Open(const std::filesystem::path& path, AssetFileKind fileKind, bool focusViewer = true);
         void OpenEmbeddedTexture(const TextureThumbnailSource& source, const std::filesystem::path& model);
+        TextureThumbnail GetMaterialThumbnail(const std::filesystem::path& root, const std::filesystem::path& path);
+        void InvalidateMaterialThumbnails();
         TextureThumbnail GetBatchThumbnail(const PrimitiveSceneProxy& primitive, size_t index);
         void OpenBatch(const std::filesystem::path& model, const PrimitiveSceneProxy& primitive,
                        size_t index, const std::string& section);
@@ -40,19 +44,26 @@ namespace MIKU
         bool IsOpen() const { return open; }
         const std::filesystem::path& GetFile() const { return file; }
         const std::filesystem::path& GetSourceFile() const { return embeddedModel.empty() ? file : embeddedModel; }
-        AssetRequest Draw(const TextureThumbnailLookup& thumbnails, const AssetReveal& reveal);
+        AssetRequest Draw(const TextureThumbnailLookup& thumbnails, const AssetReveal& reveal, ImGuiKeyChord saveShortcut);
+        bool IsShaderSourceVisible() const { return open && shaderEditor.IsOpen() && sourceVisible; }
+        const ShaderSourceEditor& GetShaderEditor() const { return shaderEditor; }
+        bool SaveShader(EditorSceneDocument& document, const std::filesystem::path& path, bool& saved);
 
     private:
         void SetTexturePreview(std::unique_ptr<DecodedImage> image);
         void LoadJson();
         void LoadText();
+        void RefreshShader();
         void DrawModel();
         void DrawTexture();
-        void DrawShaderDefaults(const TextureThumbnailLookup& thumbnails, const AssetReveal& reveal);
+        void DrawParameters(const TextureThumbnailLookup& thumbnails, const AssetReveal& reveal);
 
         EditorImages& images;
         Renderer& renderer;
         std::unique_ptr<AssetPreviewScene> modelScene;
+        struct MaterialThumbnail;
+        std::vector<std::unique_ptr<MaterialThumbnail>> materialThumbnails;
+        std::filesystem::path materialRoot;
         struct BatchThumbnail;
         std::vector<std::unique_ptr<BatchThumbnail>> batchThumbnails;
         int lastThumbnailFrame = -1;
@@ -61,6 +72,9 @@ namespace MIKU
         AssetFileKind kind = AssetFileKind::File;
         std::string details;
         ShaderParameterLayout shaderLayout;
+        ShaderSourceEditor shaderEditor;
+        bool sourceVisible = true;
+        std::unique_ptr<Material> material;
         ImTextureRef texture;
         std::unique_ptr<DecodedImage> original;
         std::array<int, 7> imageRegion{};

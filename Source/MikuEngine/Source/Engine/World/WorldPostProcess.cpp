@@ -22,7 +22,7 @@ namespace MIKU
             }
             postProcessVolumes.push_back(bounds);
         }
-        // Equal priorities preserve actor order. Keep the settings in the synchronized game-side nodes.
+        // Equal priorities preserve entity order. Keep the settings in the synchronized game-side nodes.
         std::stable_sort(postProcessVolumes.begin(), postProcessVolumes.end(), [&](const auto& a, const auto& b) {
             return sceneNodes.at(a.entity).volume->priority < sceneNodes.at(b.entity).volume->priority;
         });
@@ -36,36 +36,6 @@ namespace MIKU
         const float distance = glm::length(outside * scale);
         if (distance == 0.f) { return volume.blendWeight; }
         return distance < volume.blendRadius ? volume.blendWeight * (1.f - distance / volume.blendRadius) : 0.f;
-    }
-
-    static void BlendProgram(PostProcessSettings& result, const PostProcessSettings& settings,
-                             float weight, const AssetManager& assets)
-    {
-        if (settings.postProcessShader != result.postProcessShader || settings.postProcessShader.empty())
-        {
-            if (weight < .5f) { return; }
-            result.postProcessShader = settings.postProcessShader;
-            result.postProcessParameters = settings.postProcessParameters;
-            return;
-        }
-        // Blend authored values by name. Pack and resolve resource versions once, after the last volume.
-        const auto* layout = assets.GetShaderLayout(settings.postProcessShader);
-        auto& target = result.postProcessParameters;
-        for (const auto& [name, value] : settings.postProcessParameters)
-        {
-            const auto* field = layout ? layout->Find(name) : nullptr;
-            const bool discrete = IsShaderResourceParameter(value.type) || (field && field->unsignedInteger);
-            if (discrete && weight < .5f) { continue; }
-            const auto previous = target.find(name);
-            auto mixed = value;
-            if (!discrete && weight < 1.f && (previous != target.end() || field))
-            {
-                const auto& initial = previous != target.end() ? previous->second : field->defaultValue;
-                for (uint32 i = 0; i < ShaderParameterComponents(value.type); ++i)
-                { mixed.numbers[i] = glm::mix(initial.numbers[i], value.numbers[i], weight); }
-            }
-            target.insert_or_assign(name, std::move(mixed));
-        }
     }
 
     static void BlendFocus(std::optional<FarDepthOfFieldSettings>& result,
@@ -91,6 +61,11 @@ namespace MIKU
             const float weight = bounds.WeightAt(volume, camera);
             if (weight <= 0.f) { continue; }
             const auto& settings = volume.settings;
+            for (const auto& entry : settings.postProcessMaterials)
+            {
+                if (!entry.enabled || entry.blendWeight <= 0.f) { continue; }
+                result.postProcessMaterials.push_back({entry.material, weight * entry.blendWeight});
+            }
             const auto mask = settings.OverrideMask();
             PostProcessSettings::VisitFields([&](const char*, auto field, auto bit) {
                 if (!(mask & bit)) { return; }
@@ -101,7 +76,6 @@ namespace MIKU
                 { value = weight >= 1.f ? target : glm::mix(value, target, weight); }
                 else if constexpr (std::is_same_v<T, std::optional<FarDepthOfFieldSettings>>)
                 { BlendFocus(value, target, weight); }
-                else if constexpr (std::is_same_v<T, std::string>) { BlendProgram(result, settings, weight, assetManager); }
                 else if (weight >= .5f) { value = target; }
             });
         }

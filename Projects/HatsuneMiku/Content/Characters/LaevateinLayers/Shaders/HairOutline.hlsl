@@ -1,5 +1,5 @@
 // @domain Surface
-Texture2D OutlineAlbedo; // @default(baseColor) @group("Textures")
+Texture2D OutlineAlbedo; // @group("Textures")
 Texture2D DiffuseRamp;
 Texture2D HairCoverage;
 float CoverageCutoff = 0.5; // @group("Coverage") @range(0, 1) @label("Alpha cutoff")

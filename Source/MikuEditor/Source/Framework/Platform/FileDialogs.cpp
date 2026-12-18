@@ -2,6 +2,7 @@
 #include "Engine/AssetManagement/AssetFileExtensions.h"
 #include "Engine/Project/ProjectDescriptor.h"
 #include "Foundation/Log/Log.h"
+#include "Foundation/Text/Unicode.h"
 #include <Windows.h>
 #include <commdlg.h>
 #include <ole2.h>
@@ -66,7 +67,7 @@ namespace MIKU
 
     static std::filesystem::path ChooseFile(void* owner, const std::filesystem::path& directory,
                                             const std::wstring& name, const wchar_t* title, const wchar_t* label,
-                                            const Extensions& extensions, bool save)
+                                            const Extensions& extensions, bool save, bool confirmOverwrite = true)
     {
         std::array<wchar_t, 32768> selected{};
         if (name.size() < selected.size()) { std::copy(name.begin(), name.end(), selected.begin()); }
@@ -90,7 +91,7 @@ namespace MIKU
         dialog.nMaxFile = static_cast<DWORD>(selected.size());
         dialog.lpstrInitialDir = directory.empty() ? nullptr : directory.c_str();
         dialog.Flags = OFN_EXPLORER | OFN_NOCHANGEDIR | OFN_PATHMUSTEXIST | OFN_HIDEREADONLY |
-                       (save ? OFN_OVERWRITEPROMPT : OFN_FILEMUSTEXIST);
+                       (save ? (confirmOverwrite ? OFN_OVERWRITEPROMPT : 0) : OFN_FILEMUSTEXIST);
         if (save ? GetSaveFileNameW(&dialog) : GetOpenFileNameW(&dialog)) { return selected.data(); }
         const DWORD error = CommDlgExtendedError();
         if (error) { MIKU_CORE_ERROR("Cannot show the file dialog (Windows error {})", error); }
@@ -117,15 +118,30 @@ namespace MIKU
     {
         Extensions formats(std::begin(Formats::MeshExtensions), std::end(Formats::MeshExtensions));
         formats.insert(formats.end(), std::begin(Formats::TextureExtensions), std::end(Formats::TextureExtensions));
-        formats.insert(formats.end(), {Formats::ShaderSource, Formats::Shader, Formats::Skeleton, Formats::Animation,
-                                       Formats::MmdMotion, Formats::Buffer});
+        formats.insert(formats.end(), {Formats::ShaderSource, Formats::Material, Formats::Skeleton, Formats::Animation,
+                                       Formats::MmdMotion, Formats::Buffer, Formats::AudioLibrary, Formats::Wave});
         return ChooseFile(owner, initialDirectory, L"", L"Import Asset", L"Project assets", formats, false);
+    }
+
+    std::filesystem::path ChooseNewMaterialFile(void* owner, const std::filesystem::path& contentRoot,
+                                                const std::string& slotName)
+    {
+        // A slot label is arbitrary UTF-8. Keep it in one filename and avoid Windows device names.
+        auto stem = UTF8ToUTF16(slotName);
+        for (auto& c : stem)
+        {
+            if (c < 32 || std::wstring_view(L"<>:\"/\\|?*").find(c) != std::wstring_view::npos) { c = L'_'; }
+        }
+        stem.erase(stem.find_last_not_of(L" .") + 1);
+        const auto extension = std::filesystem::u8path(Formats::Material).wstring();
+        const auto name = stem.empty() || stem.size() + 2 + extension.size() > 255 ? L"Material" : L"M_" + stem;
+        return ChooseFile(owner, contentRoot, name + extension, L"Save Material As", L"Material", {Formats::Material}, true, false);
     }
 
     std::filesystem::path ChooseShaderFile(void* owner, const std::filesystem::path& initialDirectory)
     {
         return ChooseFile(owner, initialDirectory, L"", L"Choose Project Shader",
-            L"Shaders", {Formats::ShaderSource, Formats::Shader}, false);
+            L"Shaders", {Formats::ShaderSource}, false);
     }
 
     std::filesystem::path ChooseAnimationFile(void* owner, const std::filesystem::path& directory,

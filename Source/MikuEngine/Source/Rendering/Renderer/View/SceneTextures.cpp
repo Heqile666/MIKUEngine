@@ -56,9 +56,9 @@ namespace MIKU
             normals = graph.CreateTexture(RenderBackendTextureDesc::CreateTexture2D(view.renderWidth, view.renderHeight, 1,
                 RenderBackendTextureFormat::R16G16B16A16Float, RenderBackendTextureClearValue(0.5f, 0.5f, 1.0f, 0.0f)), "SceneNormals");
         }
-        const auto& post = view.GetPostProcessBindings();
+        const auto* tonemapper = view.GetReplacingTonemapper();
         const bool maskForShadows = settings.shadingMask.shader && settings.shadingMask.shader->layout.readsSurfaceMask;
-        if (view.UsesHdr() && (maskForShadows || (post.shader && post.shader->lightWrapSetup)))
+        if (view.UsesHdr() && (maskForShadows || (tonemapper && tonemapper->bindings.shader->lightWrapSetup)))
         {
             // Optional depth-prepass MRT. Background and unmarked surfaces start at zero.
             const auto maskFormat = maskForShadows ? RenderBackendTextureFormat::R8G8B8A8Unorm : RenderBackendTextureFormat::R8G8Unorm;

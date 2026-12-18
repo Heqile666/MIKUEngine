@@ -1,6 +1,6 @@
 #pragma once
 #include "SceneAsset.h"
-#include "TextureAsset.h"
+#include "Rendering/Renderer/Resources/RenderResources.h"
 #include "Engine/Animation/MeshSkinning.h"
 #include <map>
 
@@ -30,17 +30,9 @@ namespace MIKU
         bool outlineOnly = false;
         std::map<std::string, MeshAttributeStream> attributes;
     };
-    // GPU storage is kept out of the CPU slot metadata used by the editor.
-    struct MeshSlotTextures : ResourceVersion
-    {
-        TextureRef baseColor;
-        std::shared_ptr<const AlphaMask> alpha;
-    };
-
     struct MeshAsset
     {
         MeshAssetInfo info;
-        std::vector<MeshSlotTextures> slotTextures;
         std::vector<PickVertex> pickVertices;
         std::unique_ptr<MeshSkinning> skin;
         std::filesystem::path contentRoot;

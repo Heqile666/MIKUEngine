@@ -1,9 +1,9 @@
 // @domain Surface
 // @vertexModifier ModifySurfaceVertex
-Texture2D BaseColorMap; // @group("Eye overlay") @default(baseColor)
+Texture2D BaseColorMap; // @group("Eye overlay")
 float3 Tint = float3(1, 1, 1); // @color
 float FogHeight = 0; // @group("Atmosphere") @label("Base height (m)")
-#include "../NightStage/HeightFog.hlsli"
+#include "Lighting/HeightFog.hlsli"
 
 // The source vertex shader computes height fog before interpolation.
 void ModifySurfaceVertex(inout VertexOutput Input)

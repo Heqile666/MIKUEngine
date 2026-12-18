@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "shader": "Characters/Alf/Shaders/Generated/Lens.hlsl",
+  "parameters": {
+    "BaseColorMap": "Characters/Alf/Client/Textures/T_Fire.png",
+    "NormalMap": "Characters/Alf/Client/Textures/T_nor_gravity_Crystal.png",
+    "NormalStrength": 1.0,
+    "RefractionMap": "Characters/Alf/Client/Textures/q_nois01a.png",
+    "RefractionStrength": 8.0,
+    "CenterUV": [
+      0.5,
+      0.5,
+      0.0,
+      0.0
+    ],
+    "RefractionUV": [
+      1.0,
+      1.0,
+      0.0,
+      0.0
+    ],
+    "PannerSpeed": [
+      0.12,
+      0.0
+    ],
+    "UsePanner": 1.0,
+    "RotatorSpeed": 1.0,
+    "ParallaxStrength": -0.2,
+    "CentralContrast": 0.8,
+    "CenterBrightening": 0.3,
+    "CenterTint": [
+      0.0,
+      0.38406,
+      1.0
+    ],
+    "EdgeTint": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "Roughness": 0.3
+  },
+  "doubleSided": false,
+  "alphaMode": "OPAQUE",
+  "baseColorFactor": [
+    0.186458,
+    0.014478,
+    0.068491,
+    1
+  ]
+}

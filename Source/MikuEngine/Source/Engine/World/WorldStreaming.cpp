@@ -15,13 +15,14 @@ namespace MIKU
         if (!LoadMap(file, pending, error, root, recovery) || (prepare && !prepare(pending))) { return false; }
         if (!ReplacePersistentLevel(std::move(pending), error)) { return false; }
         mapPath = recovery ? fs::path{} : file;
+        SetAudioContentRoot(root);
         return true;
     }
 
     bool World::SaveWorld(const fs::path& file, const fs::path& root, std::string* error, bool recovery)
     {
         if (!ValidateLevelAssets(registry, error) || !SaveWorldMap(file, registry, root, error, recovery)) { return false; }
-        if (!recovery) { mapPath = file; }
+        if (!recovery) { mapPath = file; SetAudioContentRoot(root); }
         return true;
     }
 
@@ -54,7 +55,7 @@ namespace MIKU
         if (load && !ValidateLevelAssets(pending, error)) { return false; }
         if (entry.alwaysLoaded && !entry.loaded) { entry.visible = true; }
         if (!registry.AddLevelReference(std::move(entry), load ? &pending : nullptr, error)) { return false; }
-        if (ValidateLevelAssets(registry, error)) { return true; }
+        if (ValidateLevelAssets(registry, error)) { SetAudioContentRoot(root); return true; }
         registry.UnloadLevel(registry.streamingLevels.back());
         registry.streamingLevels.pop_back();
         return false;
@@ -67,17 +68,17 @@ namespace MIKU
         if (entry->loaded) { return true; }
         EntityRegistry pending;
         if (!ReadSublevel(root, entry->map, pending, prepare, error) || !ValidateLevelAssets(pending, error) ||
-            !registry.LoadLevelActors(id, pending, error)) { return false; }
+            !registry.LoadLevelEntities(id, pending, error)) { return false; }
         entry->visible = true;
-        if (ValidateLevelAssets(registry, error)) { return true; }
+        if (ValidateLevelAssets(registry, error)) { SetAudioContentRoot(root); return true; }
         registry.UnloadLevel(*entry);
         return false;
     }
 
-    void World::ReleaseLevelActors(LevelStreaming& entry)
+    void World::ReleaseLevelEntities(LevelStreaming& entry)
     {
         if (!entry.loaded) { return; }
-        for (const auto entity : entry.GetLoadedLevel()->GetActors())
+        for (const auto entity : entry.GetLoadedLevel()->GetEntities())
         {
             players.erase(entity);
             poses.erase(entity);
@@ -89,7 +90,7 @@ namespace MIKU
     {
         auto* entry = registry.StreamingLevel(id);
         if (!entry || entry->alwaysLoaded) { return Log::Error("Only dynamic levels can be unloaded", error); }
-        ReleaseLevelActors(*entry);
+        ReleaseLevelEntities(*entry);
         return true;
     }
 
@@ -98,7 +99,7 @@ namespace MIKU
         auto& levels = registry.streamingLevels;
         const auto it = std::find_if(levels.begin(), levels.end(), [id](const auto& level) { return level.id == id; });
         if (it == levels.end()) { return Log::Error("Cannot remove this level", error); }
-        ReleaseLevelActors(*it);
+        ReleaseLevelEntities(*it);
         levels.erase(it);
         return true;
     }
@@ -153,7 +154,7 @@ namespace MIKU
         {
             if (entry.alwaysLoaded || entry.volumes.empty()) { continue; }
             if (entry.Contains(viewpoint)) { entry.visible = true; }
-            else { ReleaseLevelActors(entry); }
+            else { ReleaseLevelEntities(entry); }
         }
         return true;
     }

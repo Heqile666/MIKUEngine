@@ -1,0 +1,109 @@
+{
+  "version": 1,
+  "shader": "Shaders/Surfaces/Portrait/Skin.hlsl",
+  "parameters": {
+    "IrradianceTint": [
+      1.2,
+      1.1058983,
+      1.0755233
+    ],
+    "RimTint": [
+      1,
+      1,
+      1
+    ],
+    "DitherNoise": "Characters/Feisi/Textures/Shared_DitherNoise.dds",
+    "SpotRadianceScale": [
+      1,
+      1,
+      1
+    ],
+    "SpotRimTint": [
+      0.6873670216517908,
+      0.584004249930784,
+      0.9545117
+    ],
+    "SpotRimBaseMix": 0.8,
+    "SpotRimLit": 2.752927256374885,
+    "SpotRimShade": 0.45882120939581417,
+    "SpotRimWidth": 1,
+    "SpotRimFalloff": 0.5,
+    "SpotRimThreshold": 0.0,
+    "SpotRimSoftness": 0.5,
+    "BloomResponse": [
+      1.2,
+      1.2
+    ],
+    "RimEnergy": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "SkyTint": [
+      1.0,
+      0.925000012,
+      0.899999976
+    ],
+    "ReflectionCenter": [
+      -0.13460189207168638,
+      0.02600182087156555,
+      0.32249878999999737
+    ],
+    "ReflectionRadius": 5.0,
+    "ReflectionOffset": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "ReflectionTint": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "ReflectionMip": 4.0,
+    "FogHeight": 0.00405123,
+    "ReflectionCube": "Environments/FeisiStage/Textures/FeisiProbe.dds",
+    "EnvironmentBRDF": "Environments/FeisiStage/Textures/Water_EnvironmentBRDF.dds",
+    "LocalRadianceScale": [
+      1,
+      1,
+      1
+    ],
+    "LocalRimTint": [
+      0.5204197996965335,
+      0.5941774987873104,
+      1.5656269
+    ],
+    "LocalRimBaseMix": 0.5,
+    "LocalRimLit": 0.3193608898774031,
+    "LocalRimShade": 0.0,
+    "LocalRimWidth": 1,
+    "LocalRimFalloff": 1,
+    "LocalRimThreshold": 0.0,
+    "LocalRimSoftness": 0.5,
+    "CastBias": [
+      0.002613872056826949,
+      0.007841615937650204
+    ],
+    "BaseColorMap": "Characters/Alf/Client/Textures/T_AlfDefault_Skin01_A_D.png",
+    "HeadCenter": [
+      -4.234991379803432e-08,
+      1.2822269201278687,
+      0.002221528673544526
+    ],
+    "HeadAxis": [
+      2.7164235305576767e-08,
+      0.022651592269539833,
+      0.9997434616088867
+    ],
+    "ProbeCenter": [
+      0.0,
+      1.3370193000000001,
+      0.039072037000000004
+    ],
+    "NormalMap": "Characters/Alf/Client/Textures/T_AlfDefault_Skin01_A_N.png",
+    "SurfaceMasks": "Characters/Alf/Client/Textures/T_AlfDefault_Skin01_A_MRA.png",
+    "ScatteringMasks": "Characters/Alf/Client/Textures/T_AlfDefault_Skin01_A_LBMaskPS.png"
+  },
+  "renderState": {}
+}

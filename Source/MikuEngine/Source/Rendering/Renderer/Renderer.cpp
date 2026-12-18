@@ -243,10 +243,12 @@ namespace MIKU
             view.BeginRender();
             frames.Retain(view.GetScene()->GetFrameResources());
             // The view can be destroyed as soon as we return. Its effect resources are independent of scene proxies.
-            const auto& effect = view.GetPostProcessBindings();
-            frames.Retain(effect.shader);
-            for (const auto& texture : effect.textures) { frames.Retain(texture.owner); }
-            for (const auto& buffer : effect.buffers) { frames.Retain(buffer.owner); }
+            for (const auto& pass : view.GetPostProcessSettings().materials)
+            {
+                frames.Retain(pass.bindings.shader);
+                for (const auto& texture : pass.bindings.textures) { frames.Retain(texture.owner); }
+                for (const auto& buffer : pass.bindings.buffers) { frames.Retain(buffer.owner); }
+            }
             RenderGraph graph(&GetFrameArena(), renderGraphResourcePool.get(), nullptr);
             SceneRenderer sceneRenderer(view, *shaderLibrary);
             const bool ready = sceneRenderer.Render(graph);

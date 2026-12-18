@@ -33,6 +33,7 @@ namespace MIKU
             PrimitiveId id;
             GeometryRef deformation;
             std::vector<std::pair<glm::vec3, glm::vec3>> sectionBounds;
+            std::vector<std::pair<std::string, glm::vec4>> primitiveVectors;
         };
         std::vector<PrimitiveId> removed;
         std::vector<PrimitiveSceneInfo> addedOrChanged;

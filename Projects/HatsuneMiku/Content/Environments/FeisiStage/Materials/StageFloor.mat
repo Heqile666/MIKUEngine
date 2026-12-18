@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "shader": "Shaders/Surfaces/NightStage/Shore.hlsl",
+  "parameters": {
+    "BaseColorMap": "Environments/FeisiStage/Textures/StageFloor_BaseColor.dds",
+    "SurfaceDetail": "Environments/FeisiStage/Textures/StageFloor_SurfaceDetail.dds",
+    "GrainNoise": "Environments/FeisiStage/Textures/StageFloor_GrainNoise.dds",
+    "TintMap": "Environments/FeisiStage/Textures/StageFloor_ColorSample.dds",
+    "RippleDirection": [
+      -0.809017,
+      -0.587785
+    ],
+    "GrainTiling": 25,
+    "SandTiling": 12,
+    "PhaseSeconds": 237.30055,
+    "FlatNormal": "Environments/FeisiStage/Textures/StageFloor_FlatNormal.dds",
+    "FogHeight": 0.00405123,
+    "ReflectionCenter": [
+      -0.13460189207168638,
+      0.02600182087156555,
+      0.32249878999999737
+    ],
+    "ReflectionRadius": 5.0,
+    "ReflectionOffset": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "ReflectionTint": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "ReflectionMip": 4.0,
+    "ReflectionCube": "Environments/FeisiStage/Textures/FeisiProbe.dds",
+    "EnvironmentBRDF": "Environments/FeisiStage/Textures/Water_EnvironmentBRDF.dds"
+  }
+}

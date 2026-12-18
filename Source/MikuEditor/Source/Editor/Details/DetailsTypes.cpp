@@ -1,7 +1,13 @@
 #include "DetailsTypes.h"
+#include "Engine/AssetManagement/AssetManager.h"
 
 namespace MIKU
 {
+    const Material& InspectorAssets::ResolveMaterial(const MeshSlot& slot, const MeshSlotOverrides* overrides) const
+    {
+        return selection.assetManager ? selection.assetManager->ResolveMaterial(slot, overrides) : slot.material;
+    }
+
     bool ShaderAssignment::MatchesTargets(const EntityRegistry& registry) const
     {
         if (modelBindings.empty()) { return true; } // Browser actions use the current selection immediately.

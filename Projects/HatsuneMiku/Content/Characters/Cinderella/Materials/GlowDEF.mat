@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "shader": "Characters/Cinderella/Shaders/EmberRibbon.hlsl",
+  "baseColorFactor": [
+    1,
+    0.18,
+    0.035,
+    0.28
+  ],
+  "alphaMode": "BLEND",
+  "doubleSided": true,
+  "parameters": {
+    "MaskMap": "Characters/Cinderella/Textures/EmberGlow_SoftMask.dds",
+    "GlowNoise": "Characters/Cinderella/Textures/Glow_ColorNoise.dds",
+    "CloudNoise": "Characters/Cinderella/Textures/EmberGlow_CloudNoise.dds",
+    "ParticleTint": [
+      3.0,
+      3.0,
+      3.0,
+      -0.0
+    ],
+    "PhaseSeconds": 55.53236
+  },
+  "renderState": {
+    "translucencySortPriority": 36,
+    "depthCompare": "greaterOrEqual",
+    "depthWrite": false,
+    "blend": {
+      "enabled": true,
+      "color": {
+        "source": "srcAlpha",
+        "destination": "oneMinusSrcAlpha",
+        "operation": "add"
+      },
+      "alpha": {
+        "source": "zero",
+        "destination": "oneMinusSrcAlpha",
+        "operation": "add"
+      }
+    },
+    "afterDepthOfField": true
+  }
+}

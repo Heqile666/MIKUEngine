@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "shader": "Characters/LaevateinLayers/Shaders/HairLayerFront.hlsl",
+  "alphaMode": "BLEND",
+  "parameters": {
+    "FringeColor": "Characters/Laevatein/SourceData/texture_77040.dds",
+    "DiffuseRamp": "Characters/Laevatein/SourceData/texture_44029.dds",
+    "FringeCoverage": "Characters/Laevatein/SourceData/texture_86677.dds",
+    "LightingPivot": [
+      -0.06386405974626541,
+      1.5173195600509644,
+      0.20914973318576813
+    ]
+  },
+  "renderState": {
+    "depthPrepass": true,
+    "depthCompare": "greater",
+    "depthWrite": true,
+    "blend": {
+      "enabled": true,
+      "writeMask": 15,
+      "color": {
+        "source": "srcAlpha",
+        "destination": "oneMinusSrcAlpha",
+        "operation": "add"
+      },
+      "alpha": {
+        "source": "one",
+        "destination": "oneMinusSrcAlpha",
+        "operation": "add"
+      }
+    },
+    "prepassStencilReference": 36,
+    "translucencySortPriority": 2,
+    "stencil": {
+      "reference": 16,
+      "compare": "notEqual",
+      "readMask": 16,
+      "writeMask": 255,
+      "pass": "keep",
+      "fail": "keep",
+      "depthFail": "keep"
+    },
+    "prepass": {
+      "depthCompare": "greaterOrEqual",
+      "depthWrite": true,
+      "stencil": {
+        "reference": 36,
+        "compare": "greaterOrEqual",
+        "readMask": 16,
+        "writeMask": 239,
+        "pass": "replace",
+        "fail": "keep",
+        "depthFail": "keep"
+      },
+      "normalWrite": false
+    }
+  }
+}

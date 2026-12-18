@@ -1,0 +1,73 @@
+{
+  "version": 1,
+  "shader": "Shaders/Surfaces/Portrait/EyeSparkle.hlsl",
+  "baseColorFactor": [
+    1,
+    1,
+    1,
+    0.3
+  ],
+  "alphaMode": "BLEND",
+  "parameters": {
+    "BaseColorMap": "Characters/Feisi/Textures/Eyes_OverlayAtlas.dds",
+    "DitherNoise": "Characters/Feisi/Textures/Shared_DitherNoise.dds",
+    "HeadUpLocal": [
+      -0.186396092,
+      0.969999969,
+      0.156065956
+    ],
+    "HeadForwardLocal": [
+      -0.185922682,
+      -0.190805152,
+      0.963860035
+    ],
+    "HeadSideLocal": [
+      -0.964722395,
+      -0.150643542,
+      -0.21591033
+    ],
+    "FaceLightRotation": [
+      -0.124863684,
+      -0.535851359,
+      -0.0425965451,
+      0.833941162
+    ],
+    "SkyTint": [
+      1.0,
+      0.925000012,
+      0.899999976,
+      0
+    ],
+    "HighlightTint": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+    ],
+    "LayerBlend": [
+      0,
+      1,
+      0,
+      0
+    ],
+    "FogHeight": 0.00405123
+  },
+  "renderState": {
+    "translucencySortPriority": -96,
+    "depthCompare": "greaterOrEqual",
+    "depthWrite": false,
+    "blend": {
+      "enabled": true,
+      "color": {
+        "source": "one",
+        "destination": "one",
+        "operation": "add"
+      },
+      "alpha": {
+        "source": "zero",
+        "destination": "one",
+        "operation": "add"
+      }
+    }
+  }
+}

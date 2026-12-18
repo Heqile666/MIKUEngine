@@ -6,8 +6,10 @@
 #include "Framework/UI/AssetDragDrop.h"
 #include "Editor/Document/EditorSceneDocument.h"
 #include "Editor/Scene/ScenePanels.h"
+#include "Editor/Scene/ScenePanelWidgets.h"
 #include "Framework/UI/EditorIcons.h"
 #include "Engine/World/World.h"
+#include "Engine/AssetManagement/AssetKey.h"
 #include "ImGuizmo.h"
 #include <imgui_internal.h>
 #include <glm/gtc/type_ptr.hpp>
@@ -189,11 +191,15 @@ namespace MIKU
         WorldRayHit hit;
         if (!HitMesh(world, point, hit))
         {
-            status = "Drop the shader on a visible mesh.";
+            status = "Drop a material or shader on a visible mesh.";
             return false;
         }
         bool changed = false;
-        if (!document.AssignSlotShader(std::filesystem::u8path(asset), {hit.entity}, hit.slotName, &changed))
+        const auto file = std::filesystem::u8path(asset);
+        const bool assigned = IsValidMaterialAssetKey(asset)
+            ? document.AssignSlotMaterial(file, {hit.entity}, hit.slotName, &changed)
+            : document.AssignSlotShader(file, {hit.entity}, hit.slotName, &changed);
+        if (!assigned)
         {
             status = document.GetLastError();
             return false;
@@ -361,7 +367,7 @@ namespace MIKU
             for (SceneEntity entity : selection)
             {
                 const TransformComponent* t = registry.TryGet<TransformComponent>(entity);
-                if (!t)
+                if (!t || !registry.IsVisible(entity))
                 {
                     continue;
                 }
@@ -519,24 +525,7 @@ namespace MIKU
             {
                 continue;
             }
-            EditorIcons::Icon icon = EditorIcons::Icon::Transform;
-            if (entities.TryGet<CameraComponent>(entity))
-            {
-                icon = EditorIcons::Icon::Camera;
-            }
-            else if (entities.TryGet<DirectionalLightComponent>(entity) || entities.TryGet<PointLightComponent>(entity) ||
-                     entities.TryGet<SpotLightComponent>(entity))
-            {
-                icon = EditorIcons::Icon::Light;
-            }
-            else if (entities.TryGet<PostProcessVolumeComponent>(entity))
-            {
-                icon = EditorIcons::Icon::Cube;
-            }
-            else if (entities.TryGet<FolderComponent>(entity))
-            {
-                icon = EditorIcons::Icon::Folder;
-            }
+            const auto icon = ScenePanelWidgets::GetEntityType(entities, entity).icon;
             EditorIcons::Draw(*draw, icon, at, iconSize, IM_COL32(178, 201, 223, 215));
             const float depth = -(view * glm::vec4(position, 1)).z;
             if (depth < iconDepth && std::abs(at.x - mouse.x) <= iconSize * 0.55f &&
@@ -548,12 +537,17 @@ namespace MIKU
         }
         for (SceneEntity entity : panels.GetSelection())
         {
-            ImVec2 low, high;
-            Bounds(world, entity, low, high, draw);
+            if (!entities.IsVisible(entity)) { continue; }
+            const auto* volume = entities.TryGet<PostProcessVolumeComponent>(entity);
+            if (!entities.GetMesh(entity) || (volume && !volume->unbound))
+            {
+                ImVec2 low, high;
+                Bounds(world, entity, low, high, draw);
+            }
             DrawLightAim(entities, entity, *draw);
         }
         const ImGuiPayload* payload = ImGui::GetDragDropPayload();
-        if (payload && payload->IsDataType(ShaderAssetPayloadType) &&
+        if (payload && (payload->IsDataType(ShaderAssetPayloadType) || payload->IsDataType(MaterialAssetPayloadType)) &&
             ImGui::IsWindowHovered(ImGuiHoveredFlags_AllowWhenBlockedByActiveItem))
         {
             WorldRayHit hit;
@@ -646,6 +640,11 @@ namespace MIKU
         {
             const SceneEntity entity = PickMesh(world, end);
             if (entity != NullSceneEntity) { hits.push_back(entity); }
+        }
+        if (!marquee && !hits.empty() && mode != SelectionMode::Subtract)
+        {
+            panels.SelectFromViewport(hits.front(), mode == SelectionMode::Add, mode == SelectionMode::Toggle);
+            return;
         }
         if (mode == SelectionMode::Replace) { panels.SetSelection(hits); }
         else

@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "shader": "Shaders/Surfaces/NightStage/Backdrop.hlsl",
+  "baseColorFactor": [
+    1,
+    1,
+    1,
+    0.82
+  ],
+  "alphaMode": "BLEND",
+  "doubleSided": true,
+  "parameters": {
+    "PanelMap": "Environments/CinderellaStage/Textures/Backdrop_MoonColumn.dds",
+    "PanelNoise": "Environments/CinderellaStage/Textures/Backdrop_PanelCloudNoise.dds",
+    "FogHeight": -0.008588595,
+    "PanelTint": [
+      0.3,
+      0.3,
+      0.3
+    ],
+    "PatternContrast": 0.8,
+    "Dissolve": -0.2,
+    "DissolveScale": 2,
+    "NoiseFloor": 0,
+    "NoiseRotation": [
+      -1,
+      0
+    ],
+    "NoiseScale": [
+      1,
+      1
+    ],
+    "NoiseOffset": [
+      0,
+      0
+    ],
+    "PanelOffset": [
+      -0.001,
+      0.001
+    ]
+  },
+  "renderState": {
+    "translucencySortPriority": -55,
+    "depthCompare": "greaterOrEqual",
+    "depthWrite": false
+  }
+}

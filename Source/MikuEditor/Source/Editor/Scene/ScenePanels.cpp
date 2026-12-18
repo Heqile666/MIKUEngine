@@ -4,6 +4,7 @@
 #include "Engine/World/World.h"
 #include <imgui_internal.h>
 #include <algorithm>
+#include <unordered_set>
 
 namespace MIKU
 {
@@ -12,6 +13,20 @@ namespace MIKU
         selection.clear();
         AddToSelection(entity);
         anchor = entity;
+    }
+
+    void ScenePanels::SelectFromViewport(SceneEntity entity, bool additive, bool toggle)
+    {
+        if (entity == NullSceneEntity) { return; }
+        if (toggle && std::find(selection.begin(), selection.end(), entity) != selection.end())
+        {
+            ToggleSelection(entity);
+            return;
+        }
+        if (GetSelectedEntity() == entity && (additive || selection.size() == 1)) { return; }
+        if (additive || toggle) { AddToSelection(entity); }
+        else { SelectEntity(entity); }
+        pendingOutlinerReveal = entity;
     }
 
     void ScenePanels::RenameSelection()
@@ -32,13 +47,15 @@ namespace MIKU
         pendingMesh = {};
         animationTarget = NullSceneEntity;
         animationDrop.clear();
+        postProcessDraft = {};
+        pendingLighting = {};
         pendingShader = {};
         pendingParameter = {};
-        pendingTexture = {};
         selectedBone.clear();
         lightDirectionDrag = {};
         focusName = false;
         SelectEntity(NullSceneEntity);
+        pendingOutlinerReveal = NullSceneEntity;
         revealDetails = false;
         SetViewportCamera(registry.GetActiveCamera());
     }
@@ -48,15 +65,64 @@ namespace MIKU
         return Inspector::MeshEntities(registry, selection);
     }
 
+    std::vector<SceneEntity> ScenePanels::GetOutlineMeshes(const World& world) const
+    {
+        if (selection.empty()) { return {}; }
+        const auto& registry = world.GetEntityRegistry();
+        const std::unordered_set<SceneEntity> selected(selection.begin(), selection.end());
+        std::vector<SceneEntity> result;
+        for (const auto entity : registry.GetEntities())
+        {
+            if (!registry.GetMesh(entity) || !registry.IsVisible(entity)) { continue; }
+            // A mesh and its pose followers share one silhouette. Independent attachments
+            // (e.g. a sky dome around a stage) could otherwise fill the selection mask.
+            if (selected.count(entity) || selected.count(world.GetPoseSource(entity)))
+            {
+                result.push_back(entity);
+                continue;
+            }
+            // A group without geometry still represents its entire visible branch.
+            for (auto parent = registry.GetParent(entity); parent != NullSceneEntity; parent = registry.GetParent(parent))
+            {
+                if (selected.count(parent) && !registry.GetMesh(parent)) { result.push_back(entity); break; }
+            }
+        }
+        return result;
+    }
+
+    std::vector<SceneEntity> ScenePanels::GetSelectedHierarchy(const EntityRegistry& registry) const
+    {
+        // Scan in level order. A selected child of a selected root only contributes once.
+        // Keep selection itself explicit so the gizmo and Details don't edit descendants twice.
+        if (selection.empty()) { return {}; }
+        std::vector<SceneEntity> result;
+        const std::unordered_set<SceneEntity> selected(selection.begin(), selection.end());
+        for (const SceneEntity entity : registry.GetEntities())
+        {
+            for (auto node = entity; node != NullSceneEntity; node = registry.GetParent(node))
+            {
+                if (selected.count(node)) { result.push_back(entity); break; }
+            }
+        }
+        return result;
+    }
+
     bool ScenePanels::HideUnselected(EntityRegistry& registry) const
     {
         if (selection.empty()) { return false; }
+        const auto hierarchy = GetSelectedHierarchy(registry);
+        std::unordered_set<SceneEntity> keep(hierarchy.begin(), hierarchy.end());
+        for (auto entity : selection)
+        {
+            for (auto parent = registry.GetParent(entity); parent != NullSceneEntity; parent = registry.GetParent(parent))
+            { keep.insert(parent); }
+        }
         bool edited = false;
         for (const SceneEntity entity : registry.GetEntities())
         {
             if (!registry.IsLevelVisible(registry.GetLevelId(entity))) { continue; }
             VisibilityComponent& visibility = *registry.TryGet<VisibilityComponent>(entity);
-            if (visibility.visible && std::find(selection.begin(), selection.end(), entity) == selection.end())
+            if (visibility.visible && !keep.count(entity))
             { visibility.visible = false; edited = true; }
         }
         return edited;
@@ -117,27 +183,45 @@ namespace MIKU
 
     bool ScenePanels::DeleteSelection(EntityRegistry& registry)
     {
+        const auto hierarchy = GetSelectedHierarchy(registry);
+        // Break internal links first. Destruction otherwise tries to preserve child world
+        // transforms, which can fail under non-uniform scale and leave orphaned parts.
+        for (const auto entity : hierarchy) { registry.SetParent(entity, NullSceneEntity); }
         bool edited = false;
-        for (const SceneEntity entity : selection) { edited |= registry.DestroyEntity(entity); }
+        for (const auto entity : hierarchy) { edited |= registry.DestroyEntity(entity); }
         SelectEntity(NullSceneEntity);
         return edited;
     }
 
+    void ScenePanels::SelectCopies(EntityRegistry& registry, const std::vector<SceneEntity>& copies)
+    {
+        const std::unordered_set<SceneEntity> copied(copies.begin(), copies.end());
+        std::vector<SceneEntity> roots;
+        for (const auto entity : copies)
+        {
+            if (copied.count(registry.GetParent(entity))) { continue; }
+            registry.TryGet<NameComponent>(entity)->name += " Copy";
+            roots.push_back(entity);
+        }
+        SetSelection(roots);
+    }
+
     bool ScenePanels::DuplicateSelection(EntityRegistry& registry)
     {
-        const std::vector<SceneEntity> copies = registry.CopyEntitiesTo(selection, registry, true);
+        const auto copies = registry.CopyEntitiesTo(GetSelectedHierarchy(registry), registry);
         if (copies.empty()) { return false; }
-        SetSelection(copies);
+        SelectCopies(registry, copies);
         return true;
     }
 
     bool ScenePanels::CopySelection(const EntityRegistry& registry)
     {
         EntityRegistry next;
-        if (registry.CopyEntitiesTo(selection, next).empty()) { return false; }
+        const auto hierarchy = GetSelectedHierarchy(registry);
+        if (registry.CopyEntitiesTo(hierarchy, next).empty()) { return false; }
         std::vector<SceneEntity> parents;
-        parents.reserve(selection.size());
-        for (const SceneEntity entity : selection) { parents.push_back(registry.GetParent(entity)); }
+        parents.reserve(hierarchy.size());
+        for (const auto entity : hierarchy) { parents.push_back(registry.GetParent(entity)); }
         clipboard = std::move(next);
         clipboardParents.swap(parents);
         return true;
@@ -150,14 +234,14 @@ namespace MIKU
 
     bool ScenePanels::PasteSelection(EntityRegistry& registry)
     {
-        const std::vector<SceneEntity> copies = clipboard.CopyEntitiesTo(clipboard.GetEntities(), registry, true);
+        const auto copies = clipboard.CopyEntitiesTo(clipboard.GetEntities(), registry);
         if (copies.empty()) { return false; }
         for (std::size_t i = 0; i < copies.size() && i < clipboardParents.size(); ++i)
         {
             if (registry.GetParent(copies[i]) == NullSceneEntity && registry.IsValid(clipboardParents[i]))
             { registry.SetParent(copies[i], clipboardParents[i]); }
         }
-        SetSelection(copies);
+        SelectCopies(registry, copies);
         return true;
     }
 
@@ -171,8 +255,8 @@ namespace MIKU
         }
         return Draw(world.GetEntityRegistry(), models,
                     [&world](const std::string& key) { return world.GetAssetManager().GetShaderLayout(key); }, thumbnails, reveal, textures, assets,
-                    world.GetAssetManager().GetLightParameterLayout(world.GetEntityRegistry().GetRenderSettings().sceneLighting.shader), levels,
-                    [&world](SceneEntity entity) { return world.FindPrimitiveSceneProxy(entity); });
+                    world.GetAssetManager().GetLightParameterLayout(world.GetEntityRegistry().GetRenderSettings().GetLightingShader()), levels,
+                    [&world](SceneEntity entity) { return world.FindPrimitiveSceneProxy(entity); }, &world);
     }
 
     void ScenePanels::UpdateLevelStreamingPreview(World& world, const glm::vec3& viewpoint)
@@ -201,13 +285,14 @@ namespace MIKU
     bool ScenePanels::Draw(EntityRegistry& registry, const std::vector<PanelMeshOption>& models, const ShaderLayoutLookup& layouts,
                            const TextureThumbnailLookup& thumbnails, const AssetReveal& reveal, const TextureBrowserActions& textures,
                            const InspectorAssetSelection& assets, const ShaderParameterLayout* lightLayout, const LevelEditor& levels,
-                           const PrimitiveLookup& findPrimitive)
+                           const PrimitiveLookup& findPrimitive, World* world)
     {
         PruneSelection(registry);
         bool edited = false;
         LevelAction action;
         if (ImGui::Begin("Outliner")) { edited = DrawOutliner(registry, reveal, levels, action); }
         ImGui::End();
+        pendingOutlinerReveal = NullSceneEntity;
         // Selecting a row updates visible details without taking keyboard focus from the tree.
         const ImGuiWindow* details = revealDetails ? ImGui::FindWindowByName("Details") : nullptr;
         if (focusName || (details && details->DockNode && !details->DockTabIsVisible)) { ImGui::SetNextWindowFocus(); }
@@ -216,10 +301,10 @@ namespace MIKU
         {
             const auto entity = InspectedEntity();
             const auto* primitive = entity != NullSceneEntity && findPrimitive ? findPrimitive(entity) : nullptr;
-            edited |= DrawDetails(registry, models, {layouts, thumbnails, reveal, textures, assetPicker, assets, lightLayout, primitive});
+            edited |= DrawDetails(registry, models, {layouts, thumbnails, reveal, textures, assetPicker, assets, lightLayout, primitive, world});
         }
         ImGui::End();
-        // Both panels borrow actor and mesh data. Finish drawing before streaming can invalidate it.
+        // Both panels borrow entity and mesh data. Finish drawing before streaming can invalidate it.
         if (levels.document && action.execute)
         {
             if (action.execute(*levels.document))

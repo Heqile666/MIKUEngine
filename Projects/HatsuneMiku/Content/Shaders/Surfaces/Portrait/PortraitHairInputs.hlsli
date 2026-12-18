@@ -1,10 +1,10 @@
 #ifndef PORTRAIT_HAIR_INPUTS
 #define PORTRAIT_HAIR_INPUTS
 
-#include "../../Common/Surface/SurfaceView.hlsli"
-#include "PortraitSpot.hlsli"
-#include "PortraitSpotShadow.hlsli"
-#include "PortraitProbe.hlsli"
+#include "Lighting/SurfaceView.hlsli"
+#include "Lighting/Portrait/PortraitSpot.hlsli"
+#include "Lighting/Portrait/PortraitSpotShadow.hlsli"
+#include "Lighting/Portrait/PortraitProbe.hlsli"
 #include "PortraitSurfaceInputs.hlsli"
 
 // Use the depth and stencil views of the accessory pass. The shader compares
@@ -120,7 +120,17 @@ float3 GetStrandDye(float Distance, float Group)
     return 1 + Along * (float3(-0.50, -0.70659, -0.98686) + Along * float3(-0.10, -0.052947, -0.01314));
 }
 
-float3 EvaluateHairSpots(VertexOutput Input, bool bFrontFace)
+struct FHairChannels
+{
+    float3 BaseColor;
+    float3 Normal;
+    float3 Tangent;
+    float Anisotropy;
+};
+
+static const float HairMaterialMask = 16.0 / 255;
+
+FHairChannels GetHairChannels(VertexOutput Input)
 {
     float4 Albedo = BaseColorMap.SampleBias(anisotropicWrap, Input.uv, MaterialMipBias()) * draw.baseColorFactor;
     float3 GBufferBase = Albedo.rgb;
@@ -129,7 +139,8 @@ float3 EvaluateHairSpots(VertexOutput Input, bool bFrontFace)
         float Group = CoverageMap.SampleBias(anisotropicWrap, Input.uv, MaterialMipBias() + MaskMipBias).g;
         GBufferBase *= GetStrandDye(Input.StrandUV.y, Group);
     }
-    float3 N = GetHairNormal(Input, bFrontFace);
+    // Local lighting uses the original strand orientation on both faces.
+    float3 N = GetHairNormal(Input, true);
     float3 V = GetSurfaceViewDirection(Input.worldPosition);
     float4 Layers = LayerMasks.SampleBias(anisotropicWrap, Input.uv, MaterialMipBias());
     float3 T = normalize(Input.tangent.xyz);
@@ -157,28 +168,42 @@ float3 EvaluateHairSpots(VertexOutput Input, bool bFrontFace)
         float Weight = Mask * Coverage * (1 - smoothstep(0.10, 0.21, length(Input.worldPosition - Origin)));
         GBufferBase = lerp(GBufferBase, FringeTint, 0.5 * Weight);
     }
-    GBufferBase = PortraitStoredColor(GBufferBase);
-    float3 Color = 0;
-    // Reconstruct the anisotropy pass before evaluating local lights.
-    // Its tangent is the mesh tangent projected onto the perturbed normal plane.
-    float3 RawNormal = bFrontFace ? N : -N;
-    float3 GNormal = HairGBufferNormal(RawNormal);
-    float3 GTangent = normalize(cross(cross(RawNormal, T), RawNormal));
     float3 GVolume = lerp(Input.normal, Radial, Layers.g + Layers.b);
     float FacingMask = smoothstep(FacingRange.x, FacingRange.y, saturate(dot(GVolume, V)));
-    float Anisotropy = min(FacingMask * Layers.r, 0.75);
-    float4 GBufferF = round(saturate(float4(GTangent, Anisotropy) * 0.5 + 0.5) * 255) / 255;
+
+    FHairChannels Channels;
+    Channels.BaseColor = saturate(GBufferBase);
+    Channels.Normal = N;
+    Channels.Tangent = normalize(cross(cross(N, T), N));
+    Channels.Anisotropy = min(FacingMask * Layers.r, 0.75);
+    return Channels;
+}
+
+GBufferOutput EncodeHairSurface(VertexOutput Input)
+{
+    FHairChannels Channels = GetHairChannels(Input);
+    return EncodeGBuffer(Input, Channels.Normal, Channels.BaseColor, 0, 1,
+        Channels.Tangent, Channels.Anisotropy, 1, GBufferHair, HairMaterialMask);
+}
+
+float3 EvaluateHairSpots(VertexOutput Input)
+{
+    FHairChannels Channels = GetHairChannels(Input);
+    float3 V = GetSurfaceViewDirection(Input.worldPosition);
+    float3 BaseColor = PortraitStoredColor(Channels.BaseColor);
+    float3 GNormal = HairGBufferNormal(Channels.Normal);
+    float4 GBufferF = round(saturate(float4(Channels.Tangent, Channels.Anisotropy) * 0.5 + 0.5) * 255) / 255;
     float3 SpotTangent = normalize(GBufferF.rgb * 2 - 1);
-    const float3 GBufferB = float3(0, 16.0 / 255, 1);
+    float3 Color = 0;
     [loop] for (uint Index = GetViewUniforms().directionalLightCount; Index < scenePass.lightCount; ++Index)
     {
         SceneLight Light = GetSceneLight(Index);
         if (Light.intensity <= 0) { continue; }
         float Visibility = SamplePortraitSpotShadow(Input.worldPosition, GNormal, Light, Index, 166.666656);
-        Color += EvaluatePortraitLight(Index, Input, Light, GNormal, V, saturate(GBufferBase),
-            GBufferB.r, GBufferB.b, SpotTangent, GBufferF.a * 2 - 1, 2u, GBufferB.g, Visibility);
+        Color += EvaluatePortraitLight(Index, Input, Light, GNormal, V, BaseColor,
+            0, 1, SpotTangent, GBufferF.a * 2 - 1, 2u, HairMaterialMask, Visibility);
     }
-    Color += EvaluatePortraitProbe(Input, GNormal, saturate(GBufferBase), 1, 0, SpotTangent, GBufferF.a * 2 - 1, 1);
+    Color += EvaluatePortraitProbe(Input, GNormal, BaseColor, 1, 0, SpotTangent, GBufferF.a * 2 - 1, 1);
     return Color;
 }
 #endif

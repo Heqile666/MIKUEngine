@@ -1,5 +1,5 @@
 // @domain Surface
-Texture2D OutlineAlbedo; // @default(baseColor) @group("Textures")
+Texture2D OutlineAlbedo; // @group("Textures")
 Texture2D DiffuseRamp;
 Texture2D ShadowColorLUT;
 float OutlineSaturation = 1.5; // @group("Ink") @range(0, 3) @label("Saturation")

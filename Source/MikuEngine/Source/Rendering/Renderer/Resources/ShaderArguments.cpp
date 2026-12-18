@@ -41,13 +41,13 @@ namespace MIKU
     }
 
     RenderBackendPushConstantValues ShaderArguments::Resolve(const RenderGraphResourceRegistry& registry,
-        uint32 drawIndex, uint32 parameterOffset) const
+        uint32 drawIndex, uint32 parameterOffset, uint32 vertexParameterOffset) const
     {
         auto descriptor = [&](RenderGraphBufferHandle handle) -> uint32 {
             return handle ? registry.GetBufferSRVBindlessResourceDescriptorIndex(handle) : UINT32_MAX;
         };
         const SceneShader::ShaderRoot root{descriptor(view), 0, descriptor(pass), 0,
-            descriptor(draw), drawIndex, descriptor(parameters), parameterOffset};
+            descriptor(draw), drawIndex, descriptor(parameters), parameterOffset, vertexParameterOffset};
         RenderBackendPushConstantValues result{};
         static_assert(sizeof(root) <= sizeof(result.data));
         std::memcpy(result.data, &root, sizeof(root));
@@ -62,9 +62,14 @@ namespace MIKU
         Data data{};
         std::memset(&data, 0xff, sizeof(data));
         data.lightCount = lightCount;
-        data.surfaceLayerPass = surfaceLayerPass;
+        data.cartoonPass = cartoonPass;
         data.occlusionCapsuleCount = occlusionCapsuleCount;
         block.Append(data);
+        static_assert(std::size(data.gBufferIndices) == GBufferFormats.size());
+        for (uint32 i = 0; i < gBuffer.size(); ++i)
+        {
+            if (gBuffer[i]) { block.Bind(offsetof(Data, gBufferIndices) + i * sizeof(uint32), gBuffer[i]); }
+        }
         if (lights) { block.Bind(offsetof(Data, lightsBufferIndex), lights); }
         if (lightParameters) { block.Bind(offsetof(Data, lightParametersIndex), lightParameters); }
         if (occlusionCapsules) { block.Bind(offsetof(Data, occlusionCapsulesIndex), occlusionCapsules); }

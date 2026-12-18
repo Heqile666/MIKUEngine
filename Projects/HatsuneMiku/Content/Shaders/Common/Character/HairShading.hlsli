@@ -2,7 +2,7 @@
 #define HAIR_SHADING_INCLUDED
 #include "CharacterDiffuse.hlsli"
 #include "CharacterNormals.hlsli"
-#include "CharacterShadow.hlsli"
+#include "Lighting/Studio/CharacterShadow.hlsli"
 
 // The first normal pair shapes the diffuse lobe. The second steers the strand tangent.
 struct FHairStrands

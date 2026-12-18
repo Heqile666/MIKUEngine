@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "shader": "Characters/Cinderella/Shaders/HeatHaze.hlsl",
+  "baseColorFactor": [
+    1,
+    0.55,
+    0.2,
+    0.23
+  ],
+  "alphaMode": "BLEND",
+  "doubleSided": true,
+  "parameters": {
+    "Distortion": "Characters/Cinderella/Textures/HeatDistortion_Normal.dds",
+    "FlameMap": "Characters/Cinderella/Textures/HeatDistortion_Flame.dds",
+    "DistortionScale": 0.015,
+    "NormalStrength": 0.12,
+    "NoiseVelocity": [
+      0,
+      0.5
+    ],
+    "PhaseSeconds": 55.53236,
+    "EffectOrigin": [
+      -0.4163400268554688,
+      -0.008588595000000199,
+      2.68718994140625
+    ],
+    "FadeDistance": 50,
+    "IntersectionFade": 0.5,
+    "RefractionScale": 0.00023
+  },
+  "renderState": {
+    "translucencySortPriority": 42,
+    "depthCompare": "greaterOrEqual",
+    "depthWrite": false,
+    "distortion": true
+  }
+}

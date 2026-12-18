@@ -4,7 +4,7 @@ float3 OcclusionTint = float3(0.64447975, 0.51204526, 0.47180292); // @group("Oc
 float OcclusionStrength = 1; // @range(0, 1) @label("Opacity")
 #include "ShellAttributes.hlsli" // @parameters
 
-#include "../../../Shaders/Common/Studio/StudioScene.hlsli"
+#include "Lighting/Studio/StudioScene.hlsli"
 #include "../../../Shaders/Common/Character/CharacterLighting.hlsli"
 
 float4 PSMain(VertexOutput Input) : SV_Target0

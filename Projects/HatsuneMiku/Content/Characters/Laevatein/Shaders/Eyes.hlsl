@@ -1,7 +1,7 @@
 // @domain Surface
 Texture2D CatchlightMap; // @default(black) @group("Textures")
 Texture2D DiffuseRamp;
-Texture2D IrisMap; // @default(baseColor)
+Texture2D IrisMap;
 float IrisRadius = 0.5; // @group("Iris") @range(0.05, 0.71) @label("Iris radius")
 float IrisCurvature = 0.125; // @range(0, 1) @label("Curvature")
 float ParallaxScale = 0.15; // @range(0, 0.5) @label("Parallax")
@@ -15,7 +15,7 @@ float EyeShadowScale = 0.55; // @range(0, 1) @label("Shadow level")
 #include "../../../Shaders/Common/Character/CharacterParameters.hlsli" // @parameters
 #include "../../../Shaders/Common/Character/HeadParameters.hlsli" // @parameters
 
-#include "../../../Shaders/Common/Studio/StudioScene.hlsli"
+#include "Lighting/Studio/StudioScene.hlsli"
 
 #include "EyeShading.hlsli"
 

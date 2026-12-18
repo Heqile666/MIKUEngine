@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "shader": "Shaders/Surfaces/NightStage/Clouds.hlsl",
+  "baseColorFactor": [
+    0.12,
+    0.15,
+    0.27,
+    0.32
+  ],
+  "alphaMode": "BLEND",
+  "doubleSided": true,
+  "parameters": {
+    "CloudMap": "Environments/CinderellaStage/Textures/HorizonClouds_CloudMask.dds",
+    "DensityNoise": "Environments/CinderellaStage/Textures/HorizonClouds_GradientNoise.dds",
+    "FogHeight": -0.008588595,
+    "EdgeMask": "Environments/CinderellaStage/Textures/HorizonClouds_EdgeFade.dds",
+    "PhaseSeconds": 55.53236
+  },
+  "renderState": {
+    "blend": {
+      "enabled": true,
+      "color": {
+        "source": "one",
+        "destination": "one"
+      },
+      "alpha": {
+        "source": "zero",
+        "destination": "one"
+      }
+    },
+    "translucencySortPriority": -81,
+    "depthWrite": false,
+    "depthCompare": "greaterOrEqual"
+  }
+}

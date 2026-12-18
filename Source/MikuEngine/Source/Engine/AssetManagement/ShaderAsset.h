@@ -12,9 +12,9 @@ namespace MIKU
     {
         ShaderTarget target = ShaderTarget::Surface;
         std::filesystem::path source;
-        std::string entry;
+        std::string entry = "PSMain";
         ShaderLayout layout;
-        std::optional<HlslSource> standalone;
+        HlslSource hlsl;
 
         static std::optional<ShaderAsset> Load(const std::filesystem::path& file, std::string* error = nullptr);
     };

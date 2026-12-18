@@ -18,9 +18,9 @@ float PhaseSeconds = 0;
 float FogHeight = 0; // @label("Base height (m)")
 float MipBias = 0; // @range(-3, 1)
 
-#include "../../Common/Surface/SurfaceView.hlsli"
+#include "Lighting/SurfaceView.hlsli"
 #include "../../Common/Surface/MaterialSampling.hlsli"
-#include "HeightFog.hlsli"
+#include "Lighting/HeightFog.hlsli"
 
 // The source vertex shader computes height fog before interpolation.
 void ModifySurfaceVertex(inout VertexOutput Input)

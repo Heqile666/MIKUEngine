@@ -22,3 +22,20 @@ void EvaluateLight(SceneLight light, float3 worldPosition, out float3 towardLigh
         }
     }
 }
+
+float3 EvaluateDefaultLighting(float3 worldPosition, float3 normal)
+{
+    float3 lighting = 0.65;
+    for (uint index = 0; index < scenePass.lightCount; ++index)
+    {
+        StructuredBuffer<SceneLight> lights = ResourceDescriptorHeap[scenePass.lightsBufferIndex];
+        SceneLight light = lights[index];
+        float3 towardLight;
+        float attenuation;
+        EvaluateLight(light, worldPosition, towardLight, attenuation);
+        float diffuse = saturate(dot(normal, normalize(towardLight)));
+        diffuse *= SampleSceneShadow(worldPosition, normal, index);
+        lighting += 0.35 * diffuse * light.intensity * light.diffuseScale * light.color * attenuation;
+    }
+    return lighting;
+}

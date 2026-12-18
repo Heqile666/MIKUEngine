@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "shader": "Shaders/Surfaces/Portrait/EyeMultiply.hlsl",
+  "parameters": {
+    "BaseColorMap": "Characters/Feisi/Client/Textures/T_FaessyDefault_EyeTrans01_A_D.png"
+  },
+  "doubleSided": false,
+  "alphaMode": "BLEND",
+  "renderState": {
+    "depthWrite": false,
+    "depthCompare": "greaterOrEqual",
+    "translucencySortPriority": -1,
+    "blend": {
+      "enabled": true,
+      "color": {
+        "source": "dstColor",
+        "destination": "zero",
+        "operation": "add"
+      },
+      "alpha": {
+        "source": "zero",
+        "destination": "one",
+        "operation": "add"
+      }
+    }
+  }
+}

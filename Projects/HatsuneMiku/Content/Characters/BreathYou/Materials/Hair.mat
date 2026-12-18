@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "shader": "Characters/BreathYou/Shaders/Toon.hlsl",
+  "baseColorFactor": [
+    0.800000011920929,
+    0.800000011920929,
+    0.800000011920929,
+    1.0
+  ],
+  "alphaCutoff": 0.35,
+  "parameters": {
+    "BaseColorMap": "Characters/BreathYou/Textures/hair.png",
+    "ToonRamp": "Characters/BreathYou/Shaders/Ramps/hair.png",
+    "UseRamp": 1,
+    "SphereMap": "Characters/BreathYou/Shaders/SphereMaps/hair.png",
+    "SphereMode": 2
+  }
+}

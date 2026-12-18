@@ -15,7 +15,7 @@ namespace MIKU
                                       mesh->sectionIndex >= asset->second.sections.size())) { return false; }
         SkeletalMeshPose* pose = GetPose(entity, asset->second);
         if (pose && !UploadPose(*pose)) { return false; }
-        BuildMeshBatches(proxy, asset->second, *mesh, pose);
+        BuildMeshBatches(proxy, asset->second, *mesh, pose, registry.TryGet<ParticleEmitterComponent>(entity));
         proxy.localToWorld = glm::mat4(1.0f);
         proxy.visible = true;
         return true;
@@ -60,7 +60,7 @@ namespace MIKU
             scale = glm::max(motion.startScale, motion.endScale);
         }
 
-        // Ignore the actor's world transform. The new proxy also supplies the implicit identity instance.
+        // Ignore the entity's world transform. The new proxy also supplies the implicit identity instance.
         glm::vec3 minimum{}, maximum{};
         float spriteRadius = 0.f;
         for (size_t i = 0; i < proxy.InstanceCount(); ++i)

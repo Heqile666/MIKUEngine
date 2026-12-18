@@ -43,13 +43,63 @@
     },
     {
       "path": "Projects/HatsuneMiku/Content/Characters/Laevatein/Laevatein.gltf",
-      "bytes": 39240,
-      "sha256": "9ba46217a889f1b11637ccba32cabe2842b54de3f8a3636df8ef030ebb9b2c1a"
+      "bytes": 22347,
+      "sha256": "cfb0a62e09d70e6dfdea5cd831a2022e2153c235074fdcb7e46f928ddc678c70"
     },
     {
       "path": "Projects/HatsuneMiku/Content/Characters/Laevatein/MODEL-NOTICE.md",
       "bytes": 910,
       "sha256": "417032d46f8b381e7c8ca647f97542d7ee56b27149d169cc5491ad94c06d74b9"
+    },
+    {
+      "path": "Projects/HatsuneMiku/Content/Characters/Laevatein/Materials/Clothing.mat",
+      "bytes": 1640,
+      "sha256": "40ec4d5fb58a6b01d924c76a4d35f90536a68043315b049f06de3dc1bce39a7e"
+    },
+    {
+      "path": "Projects/HatsuneMiku/Content/Characters/Laevatein/Materials/Eyelashes.mat",
+      "bytes": 1509,
+      "sha256": "c3dcde1d93dfc8885137dadd6eda93c28daf7dfb42c616124dd176c61bbb551e"
+    },
+    {
+      "path": "Projects/HatsuneMiku/Content/Characters/Laevatein/Materials/Eyes.mat",
+      "bytes": 1498,
+      "sha256": "711664ecc518cd75b28f0ffb0c94d092224ef751453f2f15639384e743caa618"
+    },
+    {
+      "path": "Projects/HatsuneMiku/Content/Characters/Laevatein/Materials/Face.mat",
+      "bytes": 1719,
+      "sha256": "c8e45259779ef2153d861b292bd7ea97f4c372f14ada7ad016515c7bc6d4f541"
+    },
+    {
+      "path": "Projects/HatsuneMiku/Content/Characters/Laevatein/Materials/GarmentDetails.mat",
+      "bytes": 1650,
+      "sha256": "d1f3495eaf05aae4da01e61a0ad8cd1f7566f369353f937ddf4550735796a440"
+    },
+    {
+      "path": "Projects/HatsuneMiku/Content/Characters/Laevatein/Materials/Hair.mat",
+      "bytes": 1810,
+      "sha256": "6e3cc01d587b0943958e79f9d4448da68b0d7423beb1b8024a7accb41c70a616"
+    },
+    {
+      "path": "Projects/HatsuneMiku/Content/Characters/Laevatein/Materials/MetalFittings.mat",
+      "bytes": 1431,
+      "sha256": "8f7ce224c7a06d2fdeb841b12990a4d9f8cc5429ec8a58140e2518463ecad716"
+    },
+    {
+      "path": "Projects/HatsuneMiku/Content/Characters/Laevatein/Materials/Skin.mat",
+      "bytes": 1245,
+      "sha256": "d3941410495d62fc855300c60dc82d2e62af14b6cde8b1ba8696bb08bbf506d6"
+    },
+    {
+      "path": "Projects/HatsuneMiku/Content/Characters/Laevatein/Materials/TranslucentClothing.mat",
+      "bytes": 1170,
+      "sha256": "ea1550d44b70e975e2ebf71bb476ae8b5473f7396bfc614ee4795d0f549742f8"
+    },
+    {
+      "path": "Projects/HatsuneMiku/Content/Characters/Laevatein/Materials/Weapon.mat",
+      "bytes": 1572,
+      "sha256": "91bacb6780e270c3eef24c1dea93c1b0fdcc3f4161dfe55073103bf3b8a23c5b"
     },
     {
       "path": "Projects/HatsuneMiku/Content/Characters/Laevatein/SourceData/texture_102719.dds",
@@ -303,8 +353,8 @@
     },
     {
       "path": "Projects/HatsuneMiku/Content/Characters/LaevateinLayers/EyeShadows.gltf",
-      "bytes": 5485,
-      "sha256": "395ca60e1e309f5ee9ae268a9137dc53aba65429fb90790047e1593fdb3604f3"
+      "bytes": 3340,
+      "sha256": "8830cde17c5be19a67f01bc9de64bc6a1a8b73cbdf398445028105b99358ad51"
     },
     {
       "path": "Projects/HatsuneMiku/Content/Characters/LaevateinLayers/LaevateinLayers.bin",
@@ -313,8 +363,78 @@
     },
     {
       "path": "Projects/HatsuneMiku/Content/Characters/LaevateinLayers/LaevateinLayers.gltf",
-      "bytes": 38087,
-      "sha256": "d4082d191c852a1b63950cafb9cafa564519b4a2116237e541edc3f1b427a306"
+      "bytes": 23106,
+      "sha256": "69f7a7860e30298bf30516e61f3ec767bec68c3932c785786a7007f20ed3076a"
+    },
+    {
+      "path": "Projects/HatsuneMiku/Content/Characters/LaevateinLayers/Materials/ClothingEffectBack.mat",
+      "bytes": 737,
+      "sha256": "f8dbf4559c7e901b92ea0bbc5f769595a12bfbac6a90531cf97cbf456b3b9bfa"
+    },
+    {
+      "path": "Projects/HatsuneMiku/Content/Characters/LaevateinLayers/Materials/ClothingEffectFront.mat",
+      "bytes": 844,
+      "sha256": "1ef3c1b0c0c65622119d2bd2163e818a327513c08cce4eb3c1a04b6b9ebe6d76"
+    },
+    {
+      "path": "Projects/HatsuneMiku/Content/Characters/LaevateinLayers/Materials/ClothingOutline.mat",
+      "bytes": 953,
+      "sha256": "89a77cc310de734d79e5e7ef9631d24f71ff8132c7104bd13212dea90198a3c7"
+    },
+    {
+      "path": "Projects/HatsuneMiku/Content/Characters/LaevateinLayers/Materials/EyeShadow.mat",
+      "bytes": 934,
+      "sha256": "63a62c2de4a840123476096774348851d9e93c6022eeedcb5d4a9b84d1fcfffb"
+    },
+    {
+      "path": "Projects/HatsuneMiku/Content/Characters/LaevateinLayers/Materials/FaceOutline.mat",
+      "bytes": 1423,
+      "sha256": "4ebe5eaccc90ab371863ee392baeea5a484ec9965e8c59015f121aee32981f1a"
+    },
+    {
+      "path": "Projects/HatsuneMiku/Content/Characters/LaevateinLayers/Materials/GarmentOutline.mat",
+      "bytes": 956,
+      "sha256": "dc74e053f16362e519d0e95dd3dc06c491de5a64cd78df9a555677c4dfc2dd1d"
+    },
+    {
+      "path": "Projects/HatsuneMiku/Content/Characters/LaevateinLayers/Materials/HairLayerBack.mat",
+      "bytes": 1470,
+      "sha256": "c29cc37d614442a95e39bf5c7e329b137683487614282a43ce4ab9528dc9ca43"
+    },
+    {
+      "path": "Projects/HatsuneMiku/Content/Characters/LaevateinLayers/Materials/HairLayerFront.mat",
+      "bytes": 1480,
+      "sha256": "0a627536174b1beb67a3d55ab6def662bf83b81afbda059f70ebf14df5a16ac5"
+    },
+    {
+      "path": "Projects/HatsuneMiku/Content/Characters/LaevateinLayers/Materials/HairOutline.mat",
+      "bytes": 1021,
+      "sha256": "1852cb13aaf15f2d2b23a560c91195ba455050a8e5b9bc26b2d50720d3db9bd6"
+    },
+    {
+      "path": "Projects/HatsuneMiku/Content/Characters/LaevateinLayers/Materials/IrisShadow.mat",
+      "bytes": 934,
+      "sha256": "a170cf8d9708d1f37383465aeb0899224c8357315417c35fce481539cde5cd4c"
+    },
+    {
+      "path": "Projects/HatsuneMiku/Content/Characters/LaevateinLayers/Materials/MetalOutline.mat",
+      "bytes": 951,
+      "sha256": "b67f0157695575c7ec8a1ba6d632a997f590a03e241ac14929bbe1b73446acca"
+    },
+    {
+      "path": "Projects/HatsuneMiku/Content/Characters/LaevateinLayers/Materials/SkinOutline.mat",
+      "bytes": 1023,
+      "sha256": "3c93315da7a5e2256c7ef985a4e2d5273d1cfafcce8aad20374696a8a7e67e2b"
+    },
+    {
+      "path": "Projects/HatsuneMiku/Content/Characters/LaevateinLayers/Materials/WeaponEffect.mat",
+      "bytes": 958,
+      "sha256": "b80cf7e95466d3f2464977f4bcf9bdd3b8c3a6a77364681c821b390c0c9f9a4d"
+    },
+    {
+      "path": "Projects/HatsuneMiku/Content/Characters/LaevateinLayers/Materials/WeaponOutline.mat",
+      "bytes": 1028,
+      "sha256": "f7e6581d34a1ab55f8976011e4e6f894bfdbc81f81338f75e869a9798f27dbd5"
     },
     {
       "path": "Projects/HatsuneMiku/Content/Characters/LaevateinLayers/SOURCE-NOTICE.md",
@@ -342,6 +462,11 @@
       "sha256": "936e723baf5b0714419f0f681db5ee38d67d5abddb5db467781794275ae2f8f1"
     },
     {
+      "path": "Projects/HatsuneMiku/Content/Environments/StudioBackdrop/Materials/StudioBackdrop.mat",
+      "bytes": 191,
+      "sha256": "bab8105df10addf81f3d6d4a69900a875a2fde96153a5f996171622374033770"
+    },
+    {
       "path": "Projects/HatsuneMiku/Content/Environments/StudioBackdrop/SOURCE-NOTICE.md",
       "bytes": 159,
       "sha256": "5005f65c99ac287df2bc0fb12cecd926e5365c3f99cdc78c0feee6c48c1d567c"
@@ -358,8 +483,18 @@
     },
     {
       "path": "Projects/HatsuneMiku/Content/Environments/StudioBackdrop/StudioBackdrop.gltf",
-      "bytes": 2364,
-      "sha256": "349e4dc0780950a8c1ea999fa2079fe6103a8168b84095adacfb0b691403da38"
+      "bytes": 2235,
+      "sha256": "a6039987b24fb57dddf56367e29d3e422f0f02b54f60b6542bd52f8b7f3c4cf0"
+    },
+    {
+      "path": "Projects/HatsuneMiku/Content/Environments/StudioEffects/Materials/StudioFog.mat",
+      "bytes": 481,
+      "sha256": "cd9b6dea397fc799b0a6585f142534a5607e36655d5b209686257a8c9f046f90"
+    },
+    {
+      "path": "Projects/HatsuneMiku/Content/Environments/StudioEffects/Materials/StudioGrid.mat",
+      "bytes": 567,
+      "sha256": "7da4469e9569dd8f43b91e872648e55922b0dd0114dd5a50e664b9143446c51d"
     },
     {
       "path": "Projects/HatsuneMiku/Content/Environments/StudioEffects/SOURCE-NOTICE.md",
@@ -383,8 +518,13 @@
     },
     {
       "path": "Projects/HatsuneMiku/Content/Environments/StudioEffects/StudioEffects.gltf",
-      "bytes": 5235,
-      "sha256": "4b3124daef1ff1eacd1af4f07a12e21c84cbc02eddcdb42c057253b54695bd59"
+      "bytes": 4163,
+      "sha256": "b2de606050c953f21c5f6b802be42374529d87af0fdec3201c517e24d1ed6863"
+    },
+    {
+      "path": "Projects/HatsuneMiku/Content/Environments/StudioFloor/Materials/StudioFloor.mat",
+      "bytes": 918,
+      "sha256": "682c0ba3c8eb26c1dcd64c5df23591624d7a15fd7b392c03097a39f76a0e5216"
     },
     {
       "path": "Projects/HatsuneMiku/Content/Environments/StudioFloor/SOURCE-NOTICE.md",
@@ -408,8 +548,8 @@
     },
     {
       "path": "Projects/HatsuneMiku/Content/Environments/StudioFloor/StudioFloor.gltf",
-      "bytes": 3096,
-      "sha256": "087e3e07d4ef76bd30bf3d18f45657812dc931c7602ee2d11f5ee3498c441b72"
+      "bytes": 2070,
+      "sha256": "755a159f4c0b3194c704f9fca6b8aa33fbbb44f0f764afb7227c633bc24e77f3"
     },
     {
       "path": "Projects/HatsuneMiku/Content/Environments/StudioLighting/SourceData/OcclusionVisibility.dds",

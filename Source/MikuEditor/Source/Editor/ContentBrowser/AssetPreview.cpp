@@ -11,6 +11,8 @@
 #include "Engine/AssetManagement/SceneAsset.h"
 #include "Engine/AssetManagement/SkeletonAsset.h"
 #include "Engine/AssetManagement/ShaderAsset.h"
+#include "Engine/Materials/Material.h"
+#include "Engine/Project/ProjectDescriptor.h"
 #include "Rendering/Renderer/Renderer.h"
 #include "Engine/World/World.h"
 #include "Engine/PreviewScene.h"
@@ -18,6 +20,7 @@
 #include "Rendering/Renderer/Resources/RenderTarget.h"
 #include <nlohmann/json.hpp>
 #include <glm/common.hpp>
+#include <glm/gtc/constants.hpp>
 #include <algorithm>
 #include <cmath>
 #include <map>
@@ -28,6 +31,38 @@
 
 namespace MIKU
 {
+    // The editor placement sphere has no UVs. Use a closed seam and a full tangent basis for material previews.
+    static SceneAsset MakePreviewSphere()
+    {
+        constexpr unsigned slices = 48, rings = 32;
+        SceneAsset sphere;
+        sphere.name = "Material sphere";
+        sphere.boundsMin = glm::vec3(-1.f);
+        sphere.boundsMax = glm::vec3(1.f);
+        sphere.slots.push_back({"Surface", {}});
+        sphere.vertices.reserve(slices * (rings - 1) * 6);
+        const auto vertex = [](unsigned x, unsigned y) {
+            const glm::vec2 uv(float(x) / slices, float(y) / rings);
+            const float a = (uv.x - .5f) * glm::two_pi<float>();
+            const float b = uv.y * glm::pi<float>();
+            const float r = y == 0 || y == rings ? 0.f : std::sin(b);
+            const glm::vec3 n(std::sin(a) * r, std::cos(b), std::cos(a) * r);
+            return SceneVertex{n, n, uv, uv, {std::cos(a), 0.f, -std::sin(a), -1.f}};
+        };
+        for (unsigned y = 0; y < rings; ++y)
+        {
+            for (unsigned x = 0; x < slices; ++x)
+            {
+                const auto a = vertex(x, y), b = vertex(x + 1, y);
+                const auto c = vertex(x, y + 1), e = vertex(x + 1, y + 1);
+                if (y != 0) { sphere.vertices.insert(sphere.vertices.end(), {a, c, b}); }
+                if (y + 1 != rings) { sphere.vertices.insert(sphere.vertices.end(), {b, c, e}); }
+            }
+        }
+        sphere.sections.push_back({0, static_cast<unsigned>(sphere.vertices.size()), 0, sphere.name});
+        return sphere;
+    }
+
     class AssetPreviewScene
     {
     public:
@@ -49,6 +84,39 @@ namespace MIKU
             details = info.boneNames.empty() ? "Static mesh" : "Skeletal mesh   " + std::to_string(info.boneNames.size()) + " bones";
             details += "   " + std::to_string(info.slots.size()) + " mesh slots   " +
                        std::to_string(asset.vertices.size() / 3) + " triangles";
+            return true;
+        }
+
+        bool LoadMaterial(const std::filesystem::path& root, const Material& value)
+        {
+            static const auto geometry = MakePreviewSphere();
+            SceneAsset sphere = geometry;
+            sphere.contentRoot = root;
+            if (value.domain == MaterialDomain::Surface)
+            {
+                auto& surface = sphere.slots.front().material;
+                surface = value;
+                // A single sphere has no other sections to prime a layer, stencil or depth prepass.
+                auto& state = surface.renderState;
+                state.isolatedLayer = false;
+                state.layerStencilMask = 0;
+                state.depthStencil.reset();
+                state.prepassDepthStencil.reset();
+                state.customDepth.reset();
+                state.depthPrepass.reset();
+            }
+            std::string error;
+            if (!Load("MaterialSphere", sphere, error)) { return false; }
+            radius = 1.f;
+            if (value.domain == MaterialDomain::PostProcess)
+            {
+                if (!world->GetAssetManager().RegisterMaterial(root, value.asset, &error, false, nullptr,
+                                                               MaterialDomain::PostProcess)) { return false; }
+                auto& entities = world->GetEntityRegistry();
+                auto& volume = entities.Add<PostProcessVolumeComponent>(entities.CreateEntity("Preview effect"));
+                volume.unbound = true;
+                volume.settings.postProcessMaterials.push_back({value.asset});
+            }
             return true;
         }
 
@@ -123,6 +191,87 @@ namespace MIKU
         bool dirty = true;
     };
 
+    struct AssetPreview::MaterialThumbnail
+    {
+        std::filesystem::path path;
+        std::map<std::filesystem::path, std::filesystem::file_time_type> sources;
+        double nextCheck = 0;
+        int lastUsed = -1;
+        RenderTarget target;
+
+        void Watch(const std::filesystem::path& source)
+        {
+            std::error_code ec;
+            sources[source] = std::filesystem::last_write_time(source, ec);
+        }
+
+        bool NeedsUpdate()
+        {
+            if (ImGui::GetTime() < nextCheck) { return false; }
+            if (sources.empty()) { return true; }
+            std::error_code ec;
+            for (const auto& [source, modified] : sources)
+            {
+                if (std::filesystem::last_write_time(source, ec) != modified) { return true; }
+            }
+            nextCheck = ImGui::GetTime() + 1.0;
+            return false;
+        }
+
+        void Update(Renderer& renderer, const std::filesystem::path& root)
+        {
+            sources.clear();
+            Watch(path);
+            nextCheck = ImGui::GetTime() + 1.0;
+            const auto value = Material::Load(root, path.lexically_relative(root).generic_u8string());
+            if (!value) { target.Reset(); return; }
+            if (!value->shader.empty()) { Watch(root / std::filesystem::u8path(value->shader)); }
+            for (const auto& item : value->parameters)
+            {
+                const auto& key = item.second.resourceKey;
+                if (!key.empty() && !BuiltinShaderResourceType(key)) { Watch(root / std::filesystem::u8path(key)); }
+            }
+            AssetPreviewScene scene(renderer);
+            if (!scene.LoadMaterial(root, *value) || !scene.Render(target, 224, 224, .3f, .18f, .97f))
+            { target.Reset(); }
+        }
+    };
+
+    void AssetPreview::InvalidateMaterialThumbnails()
+    {
+        // Keep targets alive until all draw lists that sampled them have been submitted.
+        for (auto& entry : materialThumbnails)
+        {
+            entry->sources.clear();
+            entry->nextCheck = 0;
+        }
+    }
+
+    TextureThumbnail AssetPreview::GetMaterialThumbnail(const std::filesystem::path& root, const std::filesystem::path& path)
+    {
+        if (!renderer.IsFrameOpen()) { return {}; }
+        const int frame = ImGui::GetFrameCount();
+        auto found = std::find_if(materialThumbnails.begin(), materialThumbnails.end(),
+                                  [&](const auto& entry) { return entry->path == path; });
+        MaterialThumbnail* thumbnail = nullptr;
+        if (found != materialThumbnails.end()) { thumbnail = found->get(); }
+        else
+        {
+            if (lastThumbnailFrame == frame) { return {}; }
+            thumbnail = materialThumbnails.emplace_back(std::make_unique<MaterialThumbnail>()).get();
+            thumbnail->path = path;
+        }
+        if (lastThumbnailFrame != frame && thumbnail->lastUsed != frame && thumbnail->NeedsUpdate())
+        {
+            // Share the single-render budget with mesh sections, including the Asset Viewer.
+            lastThumbnailFrame = frame;
+            thumbnail->Update(renderer, root);
+        }
+        thumbnail->lastUsed = frame;
+        if (!thumbnail->target.IsValid()) { return {TextureThumbnail::State::Unavailable}; }
+        return {TextureThumbnail::State::Image, images.GetSceneImage(thumbnail->target)};
+    }
+
     struct AssetPreview::BatchThumbnail
     {
         uint64 surface, geometry, deformation;
@@ -175,8 +324,9 @@ namespace MIKU
         yaw = .15f;
         pitch = .08f;
         modelZoom = 1.f;
-        details = fmt::format("Batch #{}  ·  {}\n{} triangles per instance  ·  {} instance{}", index, section,
-                              primitive.meshBatches[index].vertexCount / 3, primitive.DrawInstanceCapacity(),
+        const auto& batch = primitive.meshBatches[index];
+        details = fmt::format("Mesh Section #{}  ·  {}\n{} triangles per instance  ·  {} instance{}",
+                              batch.sectionIndex, section, batch.vertexCount / 3, primitive.DrawInstanceCapacity(),
                               primitive.DrawInstanceCapacity() == 1 ? "" : "s");
         modelScene = std::move(scene);
     }
@@ -187,12 +337,38 @@ namespace MIKU
 
     void AssetPreview::Clear()
     {
+        shaderEditor.Leave();
         if (texture.GetTexID() != ImTextureID_Invalid) { images.ReleaseImage(texture); }
         modelScene.reset();
         shaderLayout = {};
+        material.reset();
         file.clear(); details.clear(); texture = {}; original.reset();
         embeddedModel.clear();
         operation = AssetOperation::None;
+    }
+
+    void AssetPreview::RefreshShader()
+    {
+        wrapText = true;
+        shaderLayout = {};
+        details.clear();
+        operation = AssetOperation::None;
+        kind = AssetFileKind::Text;
+        if (auto shader = ShaderAsset::Load(file, &details))
+        {
+            kind = ShaderFileKind(shader->target);
+            details = std::string("Shader target: ") + ShaderTargetName(shader->target) +
+                      "\nSource: " + shader->source.filename().u8string() + " (" + shader->entry + ")";
+            shaderLayout = std::move(shader->layout);
+            if (shader->target == ShaderTarget::Surface) { operation = AssetOperation::AssignShader; }
+        }
+    }
+
+    bool AssetPreview::SaveShader(EditorSceneDocument& document, const std::filesystem::path& path, bool& saved)
+    {
+        const bool compiled = shaderEditor.Save(document, path, saved);
+        if (saved && path == file) { RefreshShader(); }
+        return compiled;
     }
 
     void AssetPreview::Open(const std::filesystem::path& path, AssetFileKind fileKind, bool focusViewer)
@@ -206,7 +382,14 @@ namespace MIKU
         wrapText = false;
         operation = AssetOperation::None;
         kind = fileKind;
-        if (kind == AssetFileKind::Texture) { SetTexturePreview(std::make_unique<DecodedImage>(file)); }
+        // Broken shaders may be classified as plain text. They still need the editor to fix them.
+        if (AssetFileExtensions::IsShader(file.extension().u8string()))
+        {
+            shaderEditor.Open(file);
+            sourceVisible = true;
+            RefreshShader();
+        }
+        else if (kind == AssetFileKind::Texture) { SetTexturePreview(std::make_unique<DecodedImage>(file)); }
         else if (HasMeshPreview(kind))
         {
             const bool sourceFbx = kind == AssetFileKind::FbxSource;
@@ -221,15 +404,20 @@ namespace MIKU
             pitch = 0.08f;
             modelZoom = 1.0f;
         }
-        else if (IsShaderKind(kind))
+        else if (IsMaterialKind(kind))
         {
             wrapText = true;
-            if (std::optional<ShaderAsset> shader = ShaderAsset::Load(file, &details))
+            const auto project = ProjectDescriptor::FindOwner(file, &details);
+            if (!project)
             {
-                details = std::string("Shader target: ") + ShaderTargetName(shader->target) +
-                          "\nSource: " + shader->source.generic_u8string() + " (" + shader->entry + ")";
-                shaderLayout = std::move(shader->layout);
-                if (shader->target == ShaderTarget::Surface) { operation = AssetOperation::AssignShader; }
+                if (details.empty()) { details = "Open the material inside its project's Content directory."; }
+                return;
+            }
+            const auto key = file.lexically_relative(project->contentDirectory).generic_u8string();
+            if (auto loaded = Material::Load(project->contentDirectory, key, &details))
+            {
+                materialRoot = project->contentDirectory;
+                material = std::make_unique<Material>(std::move(*loaded));
             }
         }
         else if (kind == AssetFileKind::MmdMotion) { details = "Drop this VMD in the Animation editor to import it for the selected skeletal mesh."; }
@@ -516,53 +704,154 @@ namespace MIKU
         if (texture.GetTexID() != ImTextureID_Invalid) { draw.AddImage(texture, min, max); }
     }
 
-    void AssetPreview::DrawShaderDefaults(const TextureThumbnailLookup& thumbnails, const AssetReveal& reveal)
+    void AssetPreview::DrawParameters(const TextureThumbnailLookup& thumbnails, const AssetReveal& reveal)
     {
-        if (shaderLayout.parameters.empty()) { return; }
-        ImGui::SeparatorText("Shader defaults");
-        if (!ImGui::BeginTable("##ShaderDefaults", 2, ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_NoPadOuterX)) { return; }
-        ImGui::TableSetupColumn("Parameter", ImGuiTableColumnFlags_WidthStretch, .44f);
-        ImGui::TableSetupColumn("Value", ImGuiTableColumnFlags_WidthStretch, .56f);
-        const auto drawImage = [&](const char* id, const std::filesystem::path& texture)
+        const auto beginTable = [](const char* id)
         {
-            const bool builtin = BuiltinShaderResourceType(texture.generic_u8string()).has_value();
-            const std::filesystem::path file = builtin ? std::filesystem::path{} : texture;
-            const auto label = texture == ShaderDefaultWhiteTexture ? "White" : texture.filename().u8string();
-            DrawTextureReference(id, {{file, {}}, file, label, {}}, thumbnails,
-                                 reveal, ImGui::GetContentRegionAvail().x);
+            if (!ImGui::BeginTable(id, 2, ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_NoPadOuterX |
+                                          ImGuiTableFlags_BordersInnerH)) { return false; }
+            ImGui::TableSetupColumn("Parameter", ImGuiTableColumnFlags_WidthStretch, .44f);
+            ImGui::TableSetupColumn("Value", ImGuiTableColumnFlags_WidthStretch, .56f);
+            return true;
         };
-        for (const ShaderParameter& parameter : shaderLayout.parameters)
+        const auto property = [](const char* label, const char* type = nullptr)
         {
             ImGui::TableNextRow();
             ImGui::TableSetColumnIndex(0);
-            ImGui::TextUnformatted(parameter.GetDisplayName().c_str());
-            ImGui::TextDisabled("%s", ShaderParameterTypeName(parameter.defaultValue.type).data());
+            ImGui::TextWrapped("%s", label);
+            if (type) { ImGui::TextDisabled("%s", type); }
             ImGui::TableSetColumnIndex(1);
-            const ShaderParameterValue& value = parameter.defaultValue;
-            if (IsShaderResourceParameter(value.type)) { drawImage(parameter.name.c_str(), std::filesystem::u8path(value.resourceKey)); }
-            else
+        };
+        const auto link = [&](const std::string& key)
+        {
+            const auto path = std::filesystem::u8path(key);
+            if (ImGui::TextLink(path.filename().u8string().c_str()) && reveal) { reveal(path); }
+            ImGui::SetItemTooltip("%s", key.c_str());
+        };
+        const auto drawImage = [&](const char* id, const std::filesystem::path& texture, TextureFallback fallback)
+        {
+            const bool builtin = texture.empty() || BuiltinShaderResourceType(texture.generic_u8string()).has_value();
+            const auto target = builtin ? std::filesystem::path{} : texture;
+            const std::string label = builtin ? TextureFallbackLabel(fallback) : texture.filename().u8string();
+            TextureReference reference{{target}, target, label, {}};
+            if (builtin) { reference.fallback = fallback; }
+            DrawTextureReference(id, reference, thumbnails, reveal, ImGui::GetContentRegionAvail().x);
+        };
+        if (material)
+        {
+            const auto preview = GetMaterialThumbnail(materialRoot, file);
+            if (preview.state == TextureThumbnail::State::Image)
             {
-                const std::uint32_t count = ShaderParameterComponents(value.type);
-                for (std::uint32_t component = 0; component < count; ++component)
-                {
-                    if (component) { ImGui::SameLine(); }
-                    ImGui::Text("%.3g", value.numbers[component]);
-                }
+                const float width = ImGui::GetContentRegionAvail().x;
+                const float size = Math::Min(width, ImGui::GetFontSize() * 13.f);
+                ImGui::SetCursorPosX(ImGui::GetCursorPosX() + (width - size) * .5f);
+                ImGui::Image(preview.image, {size, size});
             }
         }
-        ImGui::EndTable();
+        if (material && beginTable("##Material"))
+        {
+            property("Domain");
+            ImGui::TextUnformatted(material->domain == MaterialDomain::Surface ? "Surface" : "Post Process");
+            property("Shader");
+            if (material->shader.empty()) { ImGui::TextUnformatted("Built-in Lit"); }
+            else { link(material->shader); }
+            if (material->domain == MaterialDomain::PostProcess)
+            {
+                property("Stage");
+                ImGui::TextUnformatted(GetPostProcessStageLabel(material->stage));
+            }
+            else
+            {
+                property("Base color factor");
+                const auto& factor = material->baseColorFactor;
+                ImGui::TextWrapped("%.4g   %.4g   %.4g   %.4g", factor.r, factor.g, factor.b, factor.a);
+                property("Surface");
+                const auto& state = material->renderState;
+                ImGui::TextWrapped("%s / %s", state.alphaMode == SurfaceBlendMode::Mask ? "Masked" :
+                    state.alphaMode == SurfaceBlendMode::Blend ? "Translucent" : "Opaque",
+                    state.doubleSided ? "Two-sided" : "One-sided");
+                if (state.alphaMode == SurfaceBlendMode::Mask)
+                {
+                    property("Alpha cutoff");
+                    ImGui::Text("%.4g", state.alphaCutoff);
+                }
+            }
+            ImGui::EndTable();
+        }
+        const auto drawValue = [&](const std::string& name, const std::string& label, const ShaderParameterValue& value,
+                                   TextureFallback fallback)
+        {
+            ImGui::PushID(name.c_str());
+            property(label.c_str(), ShaderParameterTypeName(value.type).data());
+            if (IsShaderTextureParameter(value.type)) { drawImage("##Texture", std::filesystem::u8path(value.resourceKey), fallback); }
+            else if (value.type == ShaderParameterType::ByteAddressBuffer)
+            {
+                if (BuiltinShaderResourceType(value.resourceKey)) { ImGui::TextUnformatted("Zero buffer"); }
+                else { link(value.resourceKey); }
+            }
+            else
+            {
+                std::string numbers;
+                for (std::uint32_t i = 0; i < ShaderParameterComponents(value.type); ++i)
+                {
+                    if (i) { numbers += "   "; }
+                    numbers += fmt::format("{:.4g}", value.numbers[i]);
+                }
+                ImGui::TextWrapped("%s", numbers.c_str());
+            }
+            ImGui::PopID();
+        };
+        for (const bool textures : {false, true})
+        {
+            const auto matches = [textures](const ShaderParameterValue& value) {
+                return IsShaderTextureParameter(value.type) == textures;
+            };
+            const bool hasRows = material
+                ? std::any_of(material->parameters.begin(), material->parameters.end(),
+                              [&](const auto& entry) { return matches(entry.second); })
+                : std::any_of(shaderLayout.parameters.begin(), shaderLayout.parameters.end(),
+                              [&](const ShaderParameter& field) { return matches(field.defaultValue); });
+            if (!hasRows) { continue; }
+            ImGui::SeparatorText(textures ? "Textures" : material ? "Material parameters" : "Shader defaults");
+            if (!beginTable(textures ? "##Textures" : "##Parameters")) { continue; }
+            if (material)
+            {
+                for (const auto& [name, value] : material->parameters)
+                {
+                    if (matches(value)) { drawValue(name, name, value, TextureFallback::White); }
+                }
+            }
+            else
+            {
+                for (const auto& field : shaderLayout.parameters)
+                {
+                    if (matches(field.defaultValue))
+                    { drawValue(field.name, field.GetDisplayName(), field.defaultValue, field.fallback); }
+                }
+            }
+            ImGui::EndTable();
+        }
     }
 
-    AssetRequest AssetPreview::Draw(const TextureThumbnailLookup& thumbnails, const AssetReveal& reveal)
+    AssetRequest AssetPreview::Draw(const TextureThumbnailLookup& thumbnails, const AssetReveal& reveal,
+                                    ImGuiKeyChord saveShortcut)
     {
         const int frame = ImGui::GetFrameCount();
         batchThumbnails.erase(std::remove_if(batchThumbnails.begin(), batchThumbnails.end(),
             [frame](const auto& entry) { return entry->lastUsed < frame - 1; }), batchThumbnails.end());
+        // Allow a large view to show all its tiles. Evict only offscreen targets.
+        while (materialThumbnails.size() > 96)
+        {
+            const auto oldest = std::min_element(materialThumbnails.begin(), materialThumbnails.end(),
+                [](const auto& a, const auto& b) { return a->lastUsed < b->lastUsed; });
+            if ((*oldest)->lastUsed >= frame - 1) { break; }
+            materialThumbnails.erase(oldest);
+        }
         AssetRequest request;
         if (!open) { return request; }
         if (focus) { ImGui::SetNextWindowFocus(); focus = false; }
         ImGui::SetNextWindowSize(ImVec2(440, 410), ImGuiCond_FirstUseEver);
-        if (ImGui::Begin("Asset Viewer", &open))
+        if (ImGui::Begin("Asset Viewer", &open, shaderEditor.IsModified() ? ImGuiWindowFlags_UnsavedDocument : 0))
         {
             if (GetSourceFile().empty())
             {
@@ -582,14 +871,36 @@ namespace MIKU
             ImGui::BeginGroup();
             ImGui::PushFont(GetEditorHeadingFont(), 0.0f);
             ImGui::PushTextWrapPos(0);
-            const std::string assetName = IsShaderKind(kind) ? GetShaderDisplayName(file) : file.filename().u8string();
+            const std::string assetName = file.filename().u8string();
             ImGui::TextUnformatted(embeddedModel.empty() ? assetName.c_str() : "Embedded texture");
             ImGui::PopTextWrapPos();
             ImGui::PopFont();
             ImGui::TextDisabled("%s", embeddedModel.empty() ? look.label : embeddedModel.filename().u8string().c_str());
             ImGui::EndGroup();
             ImGui::SetItemTooltip("%s", GetSourceFile().u8string().c_str());
-            if (operation != AssetOperation::None)
+            if (shaderEditor.IsOpen())
+            {
+                const auto tab = [this](const char* label, bool source) {
+                    ImGui::PushStyleColor(ImGuiCol_Button, ImGui::GetStyleColorVec4(
+                        source == sourceVisible ? ImGuiCol_Header : ImGuiCol_Button));
+                    if (ImGui::Button(label)) { sourceVisible = source; }
+                    ImGui::PopStyleColor();
+                };
+                tab("Source", true);
+                ImGui::SameLine();
+                tab("Parameters", false);
+                if (sourceVisible)
+                {
+                    const auto& style = ImGui::GetStyle();
+                    const float width = ImGui::CalcTextSize("Expand").x + 2.f * style.FramePadding.x;
+                    const float x = ImGui::GetCursorPosX() + ImGui::GetContentRegionAvail().x - width;
+                    if (ImGui::GetItemRectMax().x + style.ItemSpacing.x + width <=
+                        ImGui::GetCursorScreenPos().x + ImGui::GetContentRegionAvail().x) { ImGui::SameLine(x); }
+                    if (ImGui::Button("Expand")) { ImGui::OpenPopup("###ExpandedShader"); }
+                    ImGui::SetItemTooltip("Edit in a larger window");
+                }
+            }
+            if (operation != AssetOperation::None && !IsShaderSourceVisible())
             {
                 const char* label = operation == AssetOperation::AssignShader ? "Apply to all slots" :
                     operation == AssetOperation::AddMesh ? "Add to scene" :
@@ -597,7 +908,7 @@ namespace MIKU
                 if (ImGui::Button(label, {-1.0f, 0.0f})) { request = {operation, file}; }
                 if (operation == AssetOperation::AssignShader)
                 {
-                    ImGui::SetItemTooltip("Replace the shader on every used slot of the selected meshes. Keep each slot's parameters.");
+                    ImGui::SetItemTooltip("Apply to each used slot. Changing shaders clears local shader parameters.");
                 }
                 else if (operation == AssetOperation::OpenAnimation)
                 {
@@ -607,7 +918,27 @@ namespace MIKU
             ImGui::Separator();
 
             const bool image = original && original->Data();
-            if (image || modelScene)
+            if (IsShaderSourceVisible())
+            {
+                ShaderSourceEditor::Action action = ShaderSourceEditor::Action::None;
+                if (ImGui::IsPopupOpen("###ExpandedShader"))
+                {
+                    const auto& viewport = *ImGui::GetWindowViewport();
+                    ImGui::SetNextWindowPos(viewport.GetCenter(), ImGuiCond_Appearing, {.5f, .5f});
+                    ImGui::SetNextWindowSize({viewport.WorkSize.x * .84f, viewport.WorkSize.y * .84f}, ImGuiCond_Appearing);
+                    bool expanded = true;
+                    if (ImGui::BeginPopupModal((assetName + "###ExpandedShader").c_str(), &expanded,
+                        ImGuiWindowFlags_NoSavedSettings | (shaderEditor.IsModified() ? ImGuiWindowFlags_UnsavedDocument : 0)))
+                    {
+                        action = shaderEditor.Draw(saveShortcut);
+                        ImGui::EndPopup();
+                    }
+                }
+                else { action = shaderEditor.Draw(saveShortcut); }
+                if (action == ShaderSourceEditor::Action::Save) { request = {AssetOperation::SaveShader, file}; }
+                if (action == ShaderSourceEditor::Action::Reload) { shaderEditor.Reload(); RefreshShader(); }
+            }
+            else if (image || modelScene)
             {
                 ImGui::PushTextWrapPos(0.f);
                 ImGui::TextDisabled("%s", details.c_str());
@@ -620,10 +951,13 @@ namespace MIKU
                 const ImGuiWindowFlags flags = wrapText ? ImGuiWindowFlags_None : ImGuiWindowFlags_HorizontalScrollbar;
                 if (ImGui::BeginChild("##Document", {0, 0}, ImGuiChildFlags_None, flags))
                 {
-                    if (wrapText) { ImGui::PushTextWrapPos(0); }
-                    ImGui::TextUnformatted(details.data(), details.data() + details.size());
-                    if (wrapText) { ImGui::PopTextWrapPos(); }
-                    if (IsShaderKind(kind)) { DrawShaderDefaults(thumbnails, reveal); }
+                    if (!details.empty())
+                    {
+                        if (wrapText) { ImGui::PushTextWrapPos(0); }
+                        ImGui::TextUnformatted(details.data(), details.data() + details.size());
+                        if (wrapText) { ImGui::PopTextWrapPos(); }
+                    }
+                    if (material || IsShaderKind(kind)) { DrawParameters(thumbnails, reveal); }
                 }
                 ImGui::EndChild();
             }

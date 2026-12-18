@@ -1,7 +1,7 @@
 #ifndef LAEVATEIN_SURFACE_SHADING
 #define LAEVATEIN_SURFACE_SHADING
 #include "CharacterSpecular.hlsli"
-#include "../../../Shaders/Common/Character/CharacterShadow.hlsli"
+#include "Lighting/Studio/CharacterShadow.hlsli"
 
 // Rational fit of the scale and bias of the split-sum environment BRDF.
 float2 IntegrateEnvironmentBRDF(float NoV, float Roughness)

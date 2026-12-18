@@ -1,0 +1,88 @@
+{
+  "version": 1,
+  "shader": "Shaders/Surfaces/NightStage/SkyParticles.hlsl",
+  "baseColorFactor": [
+    0.9,
+    0.63,
+    0.14,
+    0.7
+  ],
+  "alphaMode": "BLEND",
+  "doubleSided": true,
+  "parameters": {
+    "ShapeMask": "Environments/FeisiStage/Textures/SkyParticlesF_TriangleMask.dds",
+    "WarpNormal": "Environments/FeisiStage/Textures/SkyParticles_TriangleNormal.dds",
+    "Gradient": "Environments/FeisiStage/Textures/SkyParticles_GradientMask.dds",
+    "Cells": "Environments/FeisiStage/Textures/SkyParticles_CellNoise.dds",
+    "Detail": "Environments/FeisiStage/Textures/SkyParticles_DetailNoise.dds",
+    "Warp": 0.10000000149011612,
+    "ShapeWarp": 0.20000000298023224,
+    "CellWarp": 0.20000000298023224,
+    "CellScale": [
+      0.6000000238418579,
+      0.6000000238418579
+    ],
+    "CellOffset": [
+      0.0,
+      -0.15199999511241913
+    ],
+    "CellGrayscale": 0.11999999731779099,
+    "CellColor": [
+      0.8148469924926758,
+      0.630062997341156,
+      0.28010401129722595
+    ],
+    "CellLift": 0.10000000149011612,
+    "CellCurve": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "ShapeCurve": [
+      1.0,
+      1.0,
+      0.0
+    ],
+    "DetailScale": [
+      1.7000000476837158,
+      1.7000000476837158
+    ],
+    "GradientWeight": 0.4000000059604645,
+    "Contrast": 6.0,
+    "FogHeight": 0.00405123,
+    "GradientScale": [
+      1.0,
+      1.0
+    ],
+    "GradientOffset": [
+      0.0,
+      0.0
+    ],
+    "GradientOpacity": 0.0,
+    "AlphaScale": 1.0,
+    "ShapeChannels": [
+      1.0,
+      0.0,
+      0.0,
+      0.0
+    ]
+  },
+  "renderState": {
+    "blend": {
+      "enabled": true,
+      "color": {
+        "source": "srcAlpha",
+        "destination": "oneMinusSrcAlpha",
+        "operation": "add"
+      },
+      "alpha": {
+        "source": "zero",
+        "destination": "oneMinusSrcAlpha",
+        "operation": "add"
+      }
+    },
+    "depthCompare": "greaterOrEqual",
+    "depthWrite": false,
+    "translucencySortPriority": -75
+  }
+}

@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "shader": "Shaders/Surfaces/NightStage/Backdrop.hlsl",
+  "baseColorFactor": [
+    1,
+    1,
+    1,
+    0.82
+  ],
+  "alphaMode": "BLEND",
+  "doubleSided": true,
+  "parameters": {
+    "PanelMap": "Environments/CinderellaStage/Textures/Backdrop_CardRow.dds",
+    "PanelNoise": "Environments/CinderellaStage/Textures/Backdrop_LeftCardsSoftMask.dds",
+    "FogHeight": -0.008588595,
+    "PanelTint": [
+      2,
+      2,
+      2
+    ],
+    "PatternContrast": 1,
+    "Dissolve": 0,
+    "DissolveScale": 2,
+    "NoiseFloor": 0.1,
+    "NoiseRotation": [
+      1,
+      0
+    ],
+    "NoiseScale": [
+      1,
+      1
+    ],
+    "NoiseOffset": [
+      -0.08,
+      0.16
+    ],
+    "PanelOffset": [
+      0,
+      0
+    ],
+    "Desaturation": 0.20000000298023224
+  },
+  "renderState": {
+    "translucencySortPriority": -56,
+    "depthCompare": "greaterOrEqual",
+    "depthWrite": false
+  }
+}

@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "shader": "Characters/Cinderella/Shaders/FireVolume.hlsl",
+  "baseColorFactor": [
+    1,
+    1,
+    1,
+    0
+  ],
+  "alphaMode": "BLEND",
+  "doubleSided": true,
+  "parameters": {
+    "ScatterStrength": 1.0,
+    "ScatterTint": [
+      0.05999999865889549,
+      0.03344099968671799,
+      0.019139999523758888
+    ],
+    "ParticleCenter": [
+      -0.038275070190429666,
+      0.6108645299999999,
+      -0.4560290527343749
+    ],
+    "EffectOrigin": [
+      -0.4163400268554688,
+      -0.008588595000000199,
+      2.68718994140625
+    ],
+    "Radius": 10.0,
+    "FalloffExponent": 20
+  },
+  "renderState": {
+    "translucencySortPriority": 25,
+    "depthCompare": "always",
+    "depthWrite": false,
+    "blend": {
+      "enabled": true,
+      "color": {
+        "source": "one",
+        "destination": "one",
+        "operation": "add"
+      },
+      "alpha": {
+        "source": "zero",
+        "destination": "oneMinusSrcAlpha",
+        "operation": "add"
+      }
+    },
+    "afterDepthOfField": true
+  }
+}

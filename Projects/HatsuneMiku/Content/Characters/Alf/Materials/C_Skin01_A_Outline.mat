@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "shader": "Shaders/Surfaces/Portrait/SkinOutline.hlsl",
+  "parameters": {
+    "OutlineSettings": [
+      10.0,
+      0.0010000000474974513,
+      0.5
+    ],
+    "DitherNoise": "Characters/Feisi/Textures/Shared_DitherNoise.dds",
+    "StreakMasks": "Characters/Feisi/Textures/Surface_StreakMasks.dds",
+    "BaseColorMap": "Characters/Alf/Client/Textures/T_AlfDefault_Skin01_A_D.png",
+    "SurfaceMasks": "Characters/Alf/Client/Textures/T_AlfDefault_Skin01_A_MRA.png",
+    "NormalMap": "Characters/Alf/Client/Textures/T_AlfDefault_Skin01_A_N.png",
+    "RegionMasks": "Characters/Alf/Client/Textures/T_AlfDefault_Skin01_A_LBMaskPS.png",
+    "DetailMasks": "Characters/Alf/Client/Textures/T_AlfDefault_Skin01_A_WetMaskSP.png"
+  },
+  "renderState": {
+    "depthCompare": "equal",
+    "depthWrite": false,
+    "depthPrepass": true,
+    "prepass": {
+      "depthCompare": "greaterOrEqual",
+      "depthWrite": true,
+      "normalWrite": true,
+      "stencil": {
+        "reference": 8,
+        "readMask": 255,
+        "writeMask": 255,
+        "compare": "always",
+        "pass": "replace"
+      }
+    },
+    "castsDirectionalShadow": false,
+    "castsLocalShadow": false,
+    "directionalShadowMask": 15,
+    "prepassPriority": 16
+  }
+}

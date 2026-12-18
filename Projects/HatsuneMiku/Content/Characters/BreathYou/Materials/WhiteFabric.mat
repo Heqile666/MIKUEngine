@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "shader": "Characters/BreathYou/Shaders/Toon.hlsl",
+  "baseColorFactor": [
+    0.800000011920929,
+    0.800000011920929,
+    0.800000011920929,
+    1.0
+  ],
+  "alphaMode": "MASK",
+  "alphaCutoff": 0.35,
+  "doubleSided": true,
+  "parameters": {
+    "BaseColorMap": "Characters/BreathYou/Textures/RW.png",
+    "ToonRamp": "Characters/BreathYou/Shaders/Ramps/W.png",
+    "UseRamp": 1
+  }
+}

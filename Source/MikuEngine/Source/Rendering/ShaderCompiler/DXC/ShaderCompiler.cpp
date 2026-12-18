@@ -231,6 +231,6 @@ namespace MIKU
         ComPtr<IDxcContainerReflection> reflection;
         if (FAILED(impl->create(CLSID_DxcContainerReflection, IID_PPV_ARGS(&reflection))))
         { return Log::Error("Cannot initialize DXIL reflection: " + impl->input.sourceFile.u8string(), error); }
-        return ValidateSurfaceShaderReflection(*reflection.Get(), *program.Get(), layout, usage, impl->input.sourceFile, error);
+        return ValidateSurfaceShaderReflection(*reflection.Get(), *program.Get(), entry, layout, usage, impl->input.sourceFile, error);
     }
 }

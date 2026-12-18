@@ -2,6 +2,7 @@
 #include "AssetBrowser.h"
 #include "Editor/Thumbnails/MeshThumbnailLoader.h"
 #include "Engine/AssetManagement/AssetFileExtensions.h"
+#include "Engine/AssetManagement/DdsTexture.h"
 #include "Framework/UI/AssetDragDrop.h"
 #include "Editor/Workspace/WorkspacePanels.h"
 #include <imgui_internal.h>
@@ -63,7 +64,6 @@ namespace MIKU
         root = fs::canonical(contentDirectory, ec);
         if (ec) { Log::Error("Cannot resolve the project content directory: " + contentDirectory.u8string(), &error); }
         directory = root;
-        if (!root.empty()) { descriptorSources = content.DescriptorSources(error); }
         const std::optional<ProjectDescriptor> project = root.empty() ? std::nullopt : ProjectDescriptor::FindOwner(root);
         favoritesFile = (project ? project->rootDirectory : root.parent_path()) / "Saved" / "ContentFavorites.json";
         LoadFavorites();
@@ -77,13 +77,11 @@ namespace MIKU
     bool AssetBrowser::Contains(const fs::path& path) const
     {
         const fs::path relative = path.lexically_relative(root);
-        if (relative.empty() || relative.is_absolute() || *relative.begin() == "..") { return false; }
-        return IsBrowserPathVisible(relative);
+        return !relative.empty() && !relative.is_absolute() && *relative.begin() != "..";
     }
 
     AssetFileKind AssetBrowser::FileKind(const fs::path& file) const
     {
-        if (descriptorSources.count(file)) { return AssetFileKind::Text; }
         return GetAssetFileKind(file);
     }
 
@@ -104,7 +102,7 @@ namespace MIKU
             // Directory aliases can lead back to an ancestor. Navigate their real location in the tree.
             if (ec || (folder && resolved != item.path()) || (!folder && !item.is_regular_file(ec))) { continue; }
             const AssetFileKind kind = folder ? AssetFileKind::Folder : FileKind(resolved);
-            items.push_back({resolved, IsShaderKind(kind) ? GetShaderDisplayName(resolved) : item.path().filename().u8string(), kind});
+            items.push_back({resolved, item.path().filename().u8string(), kind});
         }
         if (iterationError) { error = iterationError.message(); }
         std::sort(items.begin(), items.end(), [](const Entry& a, const Entry& b) {
@@ -279,6 +277,13 @@ namespace MIKU
             if (item.image.GetTexID() == ImTextureID_Invalid) { error = "Cannot render mesh thumbnail."; }
             return;
         }
+        if (const auto* texture = std::get_if<TextureSource>(&data))
+        {
+            item.image = images.CreateTextureThumbnail(*texture);
+            if (item.image.GetTexID() == ImTextureID_Invalid) { error = "Cannot upload DDS thumbnail."; }
+            item.aspect = texture->height == 1 && texture->width > 1 ? 2.f : float(texture->width) / texture->height;
+            return;
+        }
         const CpuThumbnail& cpu = std::get<CpuThumbnail>(data);
         if (!cpu.error.empty()) { error = cpu.error; }
         if (!cpu.rgba.empty())
@@ -286,7 +291,7 @@ namespace MIKU
             item.image = images.CreateImage(cpu.rgba.data(), cpu.width, cpu.height);
             if (item.image.GetTexID() == ImTextureID_Invalid) { error = "Cannot upload asset thumbnail."; }
             // Make one-row lookup textures readable without altering the source pixels.
-                    item.aspect = cpu.originalHeight == 1 && cpu.originalWidth > 1 ? 2.f : float(cpu.width) / cpu.height;
+            item.aspect = cpu.originalHeight == 1 && cpu.originalWidth > 1 ? 2.f : float(cpu.width) / cpu.height;
         }
     }
 
@@ -307,6 +312,10 @@ namespace MIKU
                     std::optional<MeshThumbnailGeometry> mesh = LoadMeshThumbnailGeometry(source.file, &failure.error);
                     if (mesh) { return std::move(*mesh); }
                     return failure;
+                }
+                if (AssetFileExtensions::Equals(source.file.extension().u8string(), AssetFileExtensions::Dds))
+                {
+                    if (auto mip = LoadDdsThumbnail(source.file, textureThumbnailExtent)) { return std::move(*mip); }
                 }
                 return CpuThumbnail::Load(source.file, textureThumbnailExtent);
             });
@@ -347,11 +356,13 @@ namespace MIKU
         const ImVec2 center{a.x + width * 0.5f, a.y + artHeight * 0.5f};
         const Thumbnail* thumbnail = (entry.kind == AssetFileKind::Texture || HasMeshPreview(entry.kind))
                                   ? RequestThumbnail({entry.path, {}}) : nullptr;
-        if (thumbnail && thumbnail->image.GetTexID() != ImTextureID_Invalid)
+        const TextureThumbnail art = thumbnail ? TextureThumbnail{TextureThumbnail::State::Image, thumbnail->image, thumbnail->aspect} :
+            IsMaterialKind(entry.kind) ? preview.GetMaterialThumbnail(root, entry.path) : TextureThumbnail{};
+        if (art.image.GetTexID() != ImTextureID_Invalid)
         {
-            const float imageWidth = Math::Max(1.0f, Math::Min(width - 4, (artHeight - 4) * thumbnail->aspect));
-            const float imageHeight = imageWidth / thumbnail->aspect;
-            draw.AddImage(thumbnail->image, {center.x - imageWidth/2, center.y - imageHeight/2},
+            const float imageWidth = Math::Max(1.0f, Math::Min(width - 4, (artHeight - 4) * art.aspect));
+            const float imageHeight = imageWidth / art.aspect;
+            draw.AddImage(art.image, {center.x - imageWidth/2, center.y - imageHeight/2},
                           {center.x + imageWidth/2, center.y + imageHeight/2});
         }
         else { EditorIcons::Draw(draw, style.icon, center, font * 1.8f, style.color); }
@@ -419,14 +430,17 @@ namespace MIKU
         const char* payload = nullptr;
         switch (entry.kind)
         {
+        case AssetFileKind::AudioLibrary:
+        case AssetFileKind::Wave: payload = AudioAssetPayloadType; break;
         case AssetFileKind::Animation:
         case AssetFileKind::MmdMotion: payload = AnimationAssetPayloadType; break;
         case AssetFileKind::Texture: payload = TextureAssetPayloadType; break;
         case AssetFileKind::Buffer: payload = BufferAssetPayloadType; break;
+        case AssetFileKind::PostProcessMaterial: payload = PostProcessMaterialPayloadType; break;
+        case AssetFileKind::Material: payload = MaterialAssetPayloadType; break;
         case AssetFileKind::Mesh: payload = MeshAssetPayloadType; break;
-        default:
-            if (!IsShaderKind(entry.kind)) { return; }
-            payload = ShaderAssetPayloadType;
+        case AssetFileKind::Shader: payload = ShaderAssetPayloadType; break;
+        default: return;
         }
         const std::string key = entry.path.lexically_relative(root).generic_u8string();
         DrawAssetDragSource(payload, key, entry.displayName.c_str());
@@ -441,7 +455,11 @@ namespace MIKU
         else if (pressed)
         {
             SelectPath(entry.path, entry.kind);
-            if (entry.kind == AssetFileKind::Animation && preview.IsOpen() && preview.GetFile() != entry.path)
+            if (AssetFileExtensions::IsShader(entry.path.extension().u8string()))
+            {
+                preview.Open(entry.path, entry.kind);
+            }
+            else if (entry.kind == AssetFileKind::Animation && preview.IsOpen() && preview.GetFile() != entry.path)
             {
                 preview.Open(entry.path, entry.kind, false);
             }
@@ -502,8 +520,26 @@ namespace MIKU
         return matches;
     }
 
+    bool AssetBrowser::SaveShader(const fs::path& file)
+    {
+        bool saved = false;
+        const bool compiled = preview.SaveShader(document, file, saved);
+        if (saved)
+        {
+            preview.InvalidateMaterialThumbnails();
+            // The shader target, and thus its asset filter and drag payload, may have changed.
+            if (selection == file) { selectedKind = FileKind(file); }
+            indexed = false;
+            index.clear();
+            assetsByKind.clear();
+            directories.erase(file.parent_path());
+        }
+        return compiled;
+    }
+
     void AssetBrowser::Refresh()
     {
+        preview.InvalidateMaterialThumbnails();
         indexed = false;
         index.clear();
         assetsByKind.clear();
@@ -512,7 +548,6 @@ namespace MIKU
         for (const ThumbnailCache::value_type& entry : thumbnails) { images.ReleaseImage(entry.second.image); }
         thumbnails.clear();
         error.clear();
-        descriptorSources = content.DescriptorSources(error);
         std::error_code ec;
         while (directory != root && !fs::is_directory(directory, ec))
         {
@@ -835,8 +870,10 @@ namespace MIKU
         DrawContentPanel(panels);
         DrawOperation();
         const AssetRequest request = preview.Draw([this](const TextureThumbnailSource& source) { return GetTextureThumbnail(source); },
-                                                 [this](const fs::path& file) { Reveal(file); });
+                                                 [this](const fs::path& file) { Reveal(file); },
+                                                 session.shortcuts.Get(EditorShortcut::Save));
         if (request.operation == AssetOperation::None) { return; }
+        if (request.operation == AssetOperation::SaveShader) { SaveShader(request.file); return; }
         std::error_code ec;
         const fs::path resolved = fs::canonical(request.file, ec);
         if (ec || !Contains(resolved) || !fs::is_regular_file(resolved, ec))

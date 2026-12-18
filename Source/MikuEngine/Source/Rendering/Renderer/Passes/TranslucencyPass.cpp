@@ -1,12 +1,13 @@
 #include "mikupch.h"
 #include "ScreenPass.h"
+#include <algorithm>
 
 namespace MIKU
 {
     static void SnapshotSceneColor(RenderGraph& graph, RenderGraphTextureHandle source, RenderGraphTextureHandle target,
-                                   uint32 width, uint32 height)
+                                   uint32 width, uint32 height, const char* name = "CopySceneColor")
     {
-        graph.AddPass("TranslucencySceneColor", RenderGraphPassFlags::Copy, [=](RenderGraphBuilder& builder) {
+        graph.AddPass(name, RenderGraphPassFlags::Copy, [=](RenderGraphBuilder& builder) {
             builder.ReadTexture(source, RenderBackendResourceState::CopySrc);
             builder.WriteTexture(target, RenderBackendResourceState::CopyDst);
             return [=](RenderBackendCommandList& commands, const RenderGraphResourceRegistry& registry) {
@@ -16,29 +17,41 @@ namespace MIKU
         });
     }
 
-    RenderGraphTextureHandle SceneRenderer::RenderReflectionColor(RenderGraph& graph)
+    bool SceneRenderer::RenderFog(RenderGraph& graph, const char* name, RenderGraphTextureHandle& color,
+                                     const PostProcessMaterialPass& pass)
     {
-        const auto& post = view.GetPostProcessBindings();
-        const bool fog = post.shader && post.shader->screenFog;
+        // The fog entry composites into a loaded target. Preserve the original for partial influence.
+        auto target = color;
+        if (pass.weight < 1.f)
+        {
+            target = graph.CreateTexture(graph.GetTextureDesc(color), "FoggedColor");
+            SnapshotSceneColor(graph, color, target, view.renderWidth, view.renderHeight);
+        }
+        ScenePassInputs inputs{};
+        inputs.depth = textures.depth;
+        if (!AddScreenPass(graph, name, pass.bindings, inputs, target, ScreenPassEntry::ScreenFog)) { return false; }
+        color = BlendPostProcessMaterial(graph, color, target, pass.weight, name);
+        return valid;
+    }
+
+    RenderGraphTextureHandle SceneRenderer::RenderReflectionSceneColor(RenderGraph& graph)
+    {
+        const auto* tonemapper = view.GetReplacingTonemapper();
+        const bool fog = tonemapper && tonemapper->bindings.shader->screenFog;
         const auto meshes = meshDraws;
         if (!fog && meshes->reflectionLayers.empty()) { return textures.color; }
 
         // Leave the unmodified color available for transmission and regular shading.
         const uint32 width = view.renderWidth, height = view.renderHeight;
-        const auto source = graph.CreateTexture(graph.GetTextureDesc(textures.color), "ReflectionColor");
-        SnapshotSceneColor(graph, textures.color, source, width, height);
-        if (fog)
-        {
-            ScenePassInputs inputs{};
-            inputs.depth = textures.depth;
-            if (!AddScreenPass(graph, "ReflectionFog", post, inputs, source, ScreenPassEntry::ScreenFog)) { return {}; }
-        }
+        auto source = graph.CreateTexture(graph.GetTextureDesc(textures.color), "ReflectionColor");
+        SnapshotSceneColor(graph, textures.color, source, width, height, "ScreenSpaceReflections::CopySceneColor");
+        if (fog && !RenderFog(graph, "ScreenSpaceReflections::Fog", source, *tonemapper)) { return {}; }
         if (meshes->reflectionLayers.empty()) { return source; }
 
         using Load = RenderBackendRenderPassLoadOperation;
         using Store = RenderBackendRenderPassStoreOperation;
         using Access = RenderBackendDepthStencilAccessType;
-        graph.AddPass("ReflectionTranslucency", RenderGraphPassFlags::Graphics, [&](RenderGraphBuilder& builder) {
+        graph.AddPass("ScreenSpaceReflections::Translucency", RenderGraphPassFlags::Graphics, [&](RenderGraphBuilder& builder) {
             meshes->surfaceArguments.Declare(builder);
             meshes->DeclareInstances(builder);
             builder.SetRenderArea(0, 0, width, height);
@@ -73,8 +86,8 @@ namespace MIKU
         else { block.words[offsetof(Data, normalIndex) / 4] = UINT32_MAX; }
         block.Bind(offsetof(Data, outputIndex), output, RenderGraphParameters::Access::UAV, 0);
         ShaderArguments args;
-        args.pass = graph.CreateParameterBuffer(std::move(block), "TranslucencyComposite", sizeof(Data));
-        graph.AddPass("TranslucencyComposite", RenderGraphPassFlags::Compute, [=](RenderGraphBuilder& builder) {
+        args.pass = graph.CreateParameterBuffer(std::move(block), "TranslucencyCompositeParameters", sizeof(Data));
+        graph.AddPass("ComposeSeparateTranslucency", RenderGraphPassFlags::Compute, [=](RenderGraphBuilder& builder) {
             args.Declare(builder);
             return [=](RenderBackendCommandList& commands, const RenderGraphResourceRegistry& registry) {
                 commands.Dispatch(shader, args.Resolve(registry), (width + 7) / 8, (height + 7) / 8, 1);
@@ -88,26 +101,18 @@ namespace MIKU
         const uint32 width = view.renderWidth;
         const uint32 height = view.renderHeight;
         const std::shared_ptr<const MeshDrawList> meshes = meshDraws;
-        const bool beforeFog = stage == TranslucencyPass::BeforeFog;
-        const bool afterFocus = stage == TranslucencyPass::AfterFocus;
-        const auto& draws = beforeFog ? meshes->beforeFog : afterFocus ? meshes->afterFocus : meshes->translucent;
+        const bool earlyTranslucency = stage == TranslucencyPass::Early;
+        const bool afterDOF = stage == TranslucencyPass::AfterDOF;
+        const auto& draws = earlyTranslucency ? meshes->earlyTranslucency : afterDOF ? meshes->afterDOF : meshes->translucent;
         const auto& environment = view.GetScene()->GetEnvironment();
-        const bool separate = afterFocus && environment.separateTranslucency;
-        const bool pack = separate && environment.sceneColor == SceneColorFormat::R11G11B10Float;
-        if (draws.empty() && !pack) { return; }
+        const bool separate = afterDOF && environment.separateTranslucency;
+        if (draws.empty()) { return; }
         RenderGraphTextureHandle target = textures.color;
         RenderBackendShaderHandle composite{};
         if (separate)
         {
             composite = shaders.GetOrLoadShader(ShaderID::TranslucencyCompositeCS);
             if (!composite) { valid = false; return; }
-            // Keep the requested output format stable when the last emitter is culled.
-            if (draws.empty())
-            {
-                textures.color = CompositeTranslucency(graph, composite, textures.color, {},
-                    RenderBackendTextureFormat::R11G11B10Float, width, height);
-                return;
-            }
             target = graph.CreateTexture(RenderBackendTextureDesc::CreateTexture2D(width, height, 1,
                 RenderBackendTextureFormat::R16G16B16A16Float, RenderBackendTextureClearValue(0.f, 0.f, 0.f, 1.f)),
                 "SeparateTranslucency");
@@ -120,6 +125,8 @@ namespace MIKU
         const auto regularPass = inputs.reflections || inputs.surfaceContact ? inputs.Build(graph) : meshes->surfaceArguments.pass;
         auto render = [&](size_t first, size_t end, bool sampleSceneColor) {
             if (first == end) { return; }
+            const bool water = earlyTranslucency && std::all_of(draws.begin() + first, draws.begin() + end,
+                [](const auto& draw) { return draw.surfacePass == SurfacePass::SingleLayerWater; });
             ShaderArguments arguments = meshes->surfaceArguments;
             arguments.pass = regularPass;
             if (sampleSceneColor && separate)
@@ -138,10 +145,13 @@ namespace MIKU
                     inputs.color = snapshot;
                     snapshotPass = inputs.Build(graph);
                 }
-                SnapshotSceneColor(graph, textures.color, snapshot, width, height);
+                SnapshotSceneColor(graph, textures.color, snapshot, width, height,
+                    water ? "SingleLayerWater::CopySceneColor" : "CopySceneColor");
                 arguments.pass = snapshotPass;
             }
-            const auto name = beforeFog ? "BeforeFogTranslucency" : afterFocus ? "AfterFocusTranslucency" : "Translucency";
+            const char* name = water ? "SingleLayerWater::Composite" :
+                earlyTranslucency ? "Translucency(Early)" : separate ? "SeparateTranslucency" :
+                afterDOF ? "Translucency(AfterDOF)" : "Translucency(Standard)";
             graph.AddPass(name, RenderGraphPassFlags::Graphics, [&](RenderGraphBuilder& builder) {
                 arguments.Declare(builder);
                 meshes->DeclareInstances(builder);
@@ -178,11 +188,20 @@ namespace MIKU
             first = i;
         }
         render(first, draws.size(), false);
-        if (separate)
-        {
-            const auto format = pack
-                ? RenderBackendTextureFormat::R11G11B10Float : graph.GetTextureDesc(textures.color).format;
-            textures.color = CompositeTranslucency(graph, composite, textures.color, target, format, width, height);
-        }
+        if (separate) { textures.separateTranslucency = target; }
+    }
+
+    void SceneRenderer::ComposeSeparateTranslucency(RenderGraph& graph)
+    {
+        const auto& environment = view.GetScene()->GetEnvironment();
+        if (!environment.separateTranslucency) { return; }
+        // Keep the requested output format even when the last emitter is culled.
+        const bool pack = environment.sceneColor == SceneColorFormat::R11G11B10Float;
+        if (!textures.separateTranslucency && !pack) { return; }
+        const auto shader = shaders.GetOrLoadShader(ShaderID::TranslucencyCompositeCS);
+        if (!shader) { valid = false; return; }
+        const auto format = pack ? RenderBackendTextureFormat::R11G11B10Float : graph.GetTextureDesc(textures.color).format;
+        textures.color = CompositeTranslucency(graph, shader, textures.color, textures.separateTranslucency,
+                                               format, view.renderWidth, view.renderHeight);
     }
 }

@@ -42,6 +42,14 @@ namespace MIKU
                AssetFileExtensions::Equals(std::string_view(key).substr(dot), AssetFileExtensions::Animation);
     }
 
+    bool IsValidMaterialAssetKey(const std::string& key)
+    {
+        if (key.empty()) { return true; }
+        const auto dot = key.rfind('.');
+        return IsValidAssetKey(key) && dot != key.npos && dot > key.find_last_of('/') + 1 &&
+            AssetFileExtensions::Equals(std::string_view(key).substr(dot), AssetFileExtensions::Material);
+    }
+
     bool IsValidShaderAssetKey(const std::string& key)
     {
         if (key.empty()) { return true; }

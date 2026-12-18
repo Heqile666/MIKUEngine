@@ -34,7 +34,7 @@ foreach ($binding in $draw.psres) {
 
 ## 衣物和饰品
 
-下表以 `Build/CharacterMigration/NextPass/manifest.json` 的数组为基础，并补入鞋面的原始事件。四列依次是基础 GBuffer、切线与各向异性、主体着色和描边的 EID。列顺序遵循清单，实际回放时描边先于主体。项目在角色 glTF 的 `extras.mikuShader` 和 `extras.mikuSurface.parameters` 中选择程序并绑定参数，生成的材质位于 `Characters/<角色>/Shaders/Generated/`。
+下表以 `Build/CharacterMigration/NextPass/manifest.json` 的数组为基础，并补入鞋面的原始事件。四列依次是基础 GBuffer、切线与各向异性、主体着色和描边的 EID。列顺序遵循清单，实际回放时描边先于主体。从角色 glTF 的材质槽读取 `extras.mikuMaterial`，即可定位[灰姑娘](../Projects/HatsuneMiku/Content/Characters/Cinderella/Materials/)或[菲斯](../Projects/HatsuneMiku/Content/Characters/Feisi/Materials/)的 `.mat`。文件里的 `shader` 指向 HLSL 入口，`parameters` 记录贴图和数值，`renderState` 控制深度、模板和混合。两个角色的入口位于各自的 `Shaders/Generated/`。
 
 | 角色 | 网格槽 | 基础 | 切线 | 主体 | 描边 |
 | --- | --- | --- | --- | --- | --- |
@@ -162,7 +162,7 @@ foreach ($binding in $draw.psres) {
 
 两份截帧都提供主体的上一帧位置。把原始顶点输出变换回局部空间后，灰姑娘 13 组和菲斯 9 组描边均满足同一关系。上一帧描边位置等于上一帧主体位置加上当前帧的外扩向量。两帧共用这次外扩，轮廓宽度变化不会被误认为网格位移。用 22 组原始顶点核对，复用外扩后最大重投影误差为 0.00068 个 4K 像素。
 
-- [MeshVelocity](../Source/MikuEngine/Source/Rendering/Renderer/Passes/MeshVelocity.cpp) 按视图保存实例变换。变形网格在下一次上传覆盖顶点缓冲之前，由 `SaveMeshPositions` 单独保存位置。深度相等的可见面复用深度预通道的顶点程序与剔除状态。像素程序用外扩后的设备深度和逆投影恢复裁剪空间 W，按原帧编码保存屏幕位移及设备深度差。代理重新注册时丢弃旧对应关系。
+- [MeshVelocity](../Source/MikuEngine/Source/Rendering/Renderer/Passes/MeshVelocity.cpp) 按视图保存实例变换。变形网格在下一次上传覆盖顶点缓冲之前，由 `Velocity::StorePreviousPositions` 单独保存位置。深度相等的可见面复用深度预通道的顶点程序与剔除状态。像素程序用外扩后的设备深度和逆投影恢复裁剪空间 W，按原帧编码保存屏幕位移及设备深度差。代理重新注册时丢弃旧对应关系。
 - [TemporalMotion](../Source/MikuEngine/Shaders/PostProcess/TemporalMotion.hlsl) 对应灰姑娘 E11412、E11420、E11428 和菲斯 E9882、E9890、E9898。先清零，再比较 3×3 内四组相对深度，向上一帧网格投票并保留最近的候选表面。累加和取最大值的 UAV 使用 `ReadWriteUAV` 声明，保证渲染图保留清零步骤。在遮挡边缘，低分辨率颜色参考使用扩张后的速度，显示分辨率历史使用经过遮挡校正的速度。
 - 历史样本以五次双线性采样重建。运动一致性同时进入当帧的历史保留判断和下一帧的颜色参考。只有重投影可信时才缩窄重建核。正交视图、原生分辨率抗锯齿和 GPU 发射器未接入网格速度通道。实例和姿势没有更新时可跳过网格速度绘制。
 - 透视视图使用时序升采样时，[SceneViewState](../Source/MikuEngine/Source/Rendering/Renderer/View/SceneViewState.cpp) 跨平移和旋转保留历史。即使没有网格速度纹理，[TemporalMotionDilateCS](../Source/MikuEngine/Shaders/PostProcess/TemporalMotion.hlsl) 也可单独计算相机运动。它从深度选中的像素去掉投影抖动，先扣除物体位移，再通过上一帧和当前帧的无抖动矩阵投到上一帧。天空只跟随旋转。上帧位于相机背后或视口外的样本不能用于积累。
@@ -197,18 +197,39 @@ foreach ($binding in $draw.psres) {
 ### 对照原始数据
 
 - **主光**　皮肤主体 E10296、E9133 的 t4 可查 `Build/Exports/NextPass/<角色>/t4.bin`。按 `float4` 读，灰姑娘第 9、10 行和菲斯第 3、4 行分别记录辐射强度和方向。t0 提供球谐光照数据。局部灯程序另见 `Build/CharacterMigration/NextPass/PS9773.hlsl`、`PS8615.hlsl`。
-- **面部锚点**　每个角色在 t0 中占 51 个 `float4`，两帧角色索引分别为 2、0。从记录第 3 行开始取 24 点，分组边界分别为 17、16。原 CS 对投影做 5×5 PCF，按权重汇总，去掉极值后量化到 0.1，再混合历史。项目的 [PortraitFaceShadow.hlsli](../Projects/HatsuneMiku/Content/Shaders/Surfaces/Portrait/PortraitFaceShadow.hlsli) 用模型局部锚点和实时阴影图重算，供脸和虹膜共用。 锚点与普通表面共用聚光深度还原和灯光组件的 `spotDepthBias`。两者分别使用 5×5 和 3×3 滤波范围，端点按投影的小数部分加权。锚点先合并再平方。原始 PS 10240 和 9068 的偏移场景深度 t8 使用线性钳位 s2，自定义深度 t9 使用点采样 s1。
-- **角色聚光**　t8 每盏灯占 14 个 `float4`，对应聚光索引为 4、1。GBuffer B 的 RGB 为金属度、镜面参数或皮肤覆盖率、粗糙度，A 转为字节后低四位为 12 的像素进入角色分支。C 存基色和 AO。D.g 转为字节取低三位，1、2、3、4 分别为衣物饰品、头发、皮肤和面部。D.b 的低七位减一得到可见度索引，面部使用 t10 可见度的平方。实现见 [PortraitSpot.hlsli](../Projects/HatsuneMiku/Content/Shaders/Surfaces/Portrait/PortraitSpot.hlsli)。
+- **面部锚点**　每个角色在 t0 中占 51 个 `float4`，两帧角色索引分别为 2、0。从记录第 3 行开始取 24 点，分组边界分别为 17、16。原 CS 对投影做 5×5 PCF，按权重汇总，去掉极值后量化到 0.1，再混合历史。项目的 [PortraitFaceShadow.hlsli](../Source/MikuEngine/Shaders/Lighting/Portrait/PortraitFaceShadow.hlsli) 用模型局部锚点和实时阴影图重算，供脸和虹膜共用。 锚点与普通表面共用聚光深度还原和灯光组件的 `spotDepthBias`。两者分别使用 5×5 和 3×3 滤波范围，端点按投影的小数部分加权。锚点先合并再平方。原始 PS 10240 和 9068 的偏移场景深度 t8 使用线性钳位 s2，自定义深度 t9 使用点采样 s1。
+- **角色聚光**　t8 每盏灯占 14 个 `float4`，对应聚光索引为 4、1。GBuffer B 的 RGB 为金属度、镜面参数或皮肤覆盖率、粗糙度，A 转为字节后低四位为 12 的像素进入角色分支。C 存基色和 AO。D.g 转为字节取低三位，1、2、3、4 分别为衣物饰品、头发、皮肤和面部。D.b 的低七位减一得到可见度索引，面部使用 t10 可见度的平方。实现见 [PortraitSpot.hlsli](../Source/MikuEngine/Shaders/Lighting/Portrait/PortraitSpot.hlsli)。
 - **延迟材质输入**　局部灯和探针之前，按原帧读取的 GBuffer 格式量化法线、金属度、粗糙度、切线、各向异性及 AO。[PortraitSurfaceInputs.hlsli](../Projects/HatsuneMiku/Content/Shaders/Surfaces/Portrait/PortraitSurfaceInputs.hlsli) 和 [PortraitHairInputs.hlsli](../Projects/HatsuneMiku/Content/Shaders/Surfaces/Portrait/PortraitHairInputs.hlsli) 共用基色的 sRGB 八位存取。独立颜色层仍保留浮点精度。
 - **聚光投影与高光**　CS9909、CS8762 的 t8 每盏灯有 56 个 32 位字。从 0 开始，字 14、15 的半精度分量给出光源半径、软半径、长度及镜面系数，前三项从厘米换算成米。字 16–18 为发光轴，字 25 的第二个字节控制距离压缩。后者由灯光参数 `portraitDistanceCompression` 传入，两个角色聚光分别对应 0 和 127。投影横轴与发光轴反向，纵轴取灯光方向与发光轴的叉积。可用 t12 第 4–6 行核验方向。
-- **环境探针**　灰姑娘取 `Shared_ReflectionProbeArray` 的索引 3，菲斯取索引 6，分别导出到 `Environments/<角色>Stage/Textures/<角色>Probe.dds`。每个立方体有 6 个 64×64 面和 7 级 mip，球形影响半径为 5 米。角色通过 [PortraitProbe.hlsli](../Projects/HatsuneMiku/Content/Shaders/Surfaces/Portrait/PortraitProbe.hlsli) 计算 `lerp(0.04, BaseColor, Metallic)`，投影与采样见 [SphereProbe.hlsli](../Projects/HatsuneMiku/Content/Shaders/Common/Surface/SphereProbe.hlsli)。原帧 D.r 字节 90 对应常见的镜面分支，菲斯珍珠 E3971 使用 122，另有漫反射贡献。
-- **菲斯项链**　[位置与材质](../Projects/HatsuneMiku/Content/Characters/Feisi/Feisi.gltf) 中的 Pearls 采用双面遮罩。深度预通道 E1825、阴影 E6691、8261、8390 和着色 E9022 用 UV0 在 LOD −1 读透明度，按相同的五相位噪声裁切。E3971 和 E9022 从 UV1 还原视空间半球法线。E9022 中的 t4 方向和能量绑定实时主灯，t0 使用舞台球谐系数。环境合成 E9187 的 D.r 同时开启漫反射和镜面分支，前者乘场景遮蔽。项目把这几段计算放到 [Pearls.hlsl](../Projects/HatsuneMiku/Content/Characters/Feisi/Shaders/Pearls.hlsl) 的深度法线和着色入口。回放确认 E1825 和 E9022 以 `greaterOrEqual` 写深度，E9022 的模板参考值为 1。E3971 只比较 `equal`，不写深度，模板参考值为 138，写掩码为 254。
+- **环境探针**　灰姑娘取 `Shared_ReflectionProbeArray` 的索引 3，菲斯取索引 6，分别导出到 `Environments/<角色>Stage/Textures/<角色>Probe.dds`。每个立方体有 6 个 64×64 面和 7 级 mip，球形影响半径为 5 米。角色在 [DeferredReflectionsAndSkyLightingPS](../Source/MikuEngine/Shaders/Lighting/DeferredLighting.hlsl) 中计算 `lerp(0.04, BaseColor, Metallic)`，投影与采样见 [SphereProbe.hlsli](../Source/MikuEngine/Shaders/Lighting/SphereProbe.hlsli)。原帧 D.r 字节 90 对应常见的镜面分支，菲斯珍珠 E3971 使用 122，另有漫反射贡献。
+- **菲斯项链**　[菲斯网格](../Projects/HatsuneMiku/Content/Characters/Feisi/Feisi.gltf) 的 [Pearls.mat](../Projects/HatsuneMiku/Content/Characters/Feisi/Materials/Pearls.mat) 采用双面遮罩。深度预通道 E1825、阴影 E6691、8261、8390 和着色 E9022 用 UV0 在 LOD −1 读透明度，按相同的五相位噪声裁切。E3971 和 E9022 从 UV1 还原视空间半球法线。E9022 中的 t4 方向和能量绑定实时主灯，t0 使用舞台球谐系数。环境合成 E9187 的 D.r 同时开启漫反射和镜面分支，前者乘场景遮蔽。项目在 [Pearls.hlsl](../Projects/HatsuneMiku/Content/Characters/Feisi/Shaders/Pearls.hlsl) 写材质属性，在主光颜色层之后执行 [DeferredReflectionsAndSkyLightingPS](../Source/MikuEngine/Shaders/Lighting/DeferredLighting.hlsl)。回放确认 E1825 和 E9022 以 `greaterOrEqual` 写深度，E9022 的模板参考值为 1。E3971 只比较 `equal`，不写深度，模板参考值为 138，写掩码为 254。
+
+### 截帧顺序与引擎阶段
+
+下表依据两帧的绘制附件、资源读取和 DXIL 类型归类，事件号只对应本文开头的捕获。角色主体着色器中能看到 `CartoonBasePass` 常量布局。原帧缺少完整的调试事件名。下表将操作对应到 [Miku 的 RenderGraph 事件](Architecture.md#混合渲染管线)，合成等名称按职责概括。
+
+| 操作 | 灰姑娘 | 菲斯 |
+| --- | --- | --- |
+| `PrePass`、`SingleLayerWaterDepthPrepass` | 2181–2512、4346 | 1701–1988、3901 |
+| `BasePass`、`SkyPass` | 4412–4626 | 3971–4190 |
+| `AmbientOcclusion` | 5273 | 4846 |
+| `ShadowDepths`（聚光、方向光） | 7835–7928、9317–9545 | 6590–6691、8175–8438 |
+| `CustomDepth` | 9671–9727 | 8531–8582 |
+| `LocalLights`、`ShadowProjection` | 9773、9783 | 8615、8625 |
+| `DirectLighting`（舞台直射、角色聚光） | 9859、9909 | 8712、8762 |
+| `CartoonOutline`、`CartoonBasePass` | 9968–10132、10169–10324 | 8839–8968、9005–9161 |
+| `CartoonComposite`、`DeferredReflectionsAndSkyLighting` | 10336、10350 | 9173、9187 |
+| `SingleLayerWater::CopySceneColor`、水面几何、`SingleLayerWater::ScreenSpaceReflections`、`SingleLayerWater::Composite` | 10363、10408、10444、10463 | 9200、9245、9281、9300 |
+| `Fog`、`Translucency(Standard)` 起点 | 10507、10553 | 9344、9390 |
+| `SeparateTranslucency`、`Distortion::Accumulate` 和 `Distortion::Apply` | 10961–11205、11232–11259 | 9731、无热扰动 |
+
+原帧水面可识别 `WaterRefractionCopyPS`、`SingleLayerWater` 布局、`ScreenSpaceReflectionsPS` 和 `SingleLayerWaterCompositePS`。Miku 在计算反射后复制背景，透射与合成由一次水面绘制完成。原帧主几何组绑定六个目标。Miku 的五张 GBuffer 由 BasePass 输出，场景色由单独的 SkyPass 写入。Miku 将切线并入几何输出，共用阴影图集，舞台直射与角色聚光在同一次全屏绘制中按材质分类计算，面部锚点也在光照着色器中求值。
 
 ### 刘海透射与分层合成
 
 两次刘海绘制分别是灰姑娘 E10317、E10324 和菲斯 E9154、E9161。主体与透射共用着色器、纹理和表面参数。两次绘制在 **独立的** D32S8 上测试模板。第一次在模板不等于 1 的位置写入 RGB，第二次在等于 1 的位置按源 Alpha 混合。描边写入主场景的模板 8 不会覆盖脸部在独立层写入的模板 1。额前投影仍由自定义深度与模板位 64 控制。
 
-[RenderSurfaceLayers](../Source/MikuEngine/Source/Rendering/Renderer/Passes/BasePass.cpp) 先在主场景按等深测试写入局部光与探针项，再将独立颜色和深度模板分别清为 (0, 0, 0, 1) 与 (0, 0)。[合成着色器](../Source/MikuEngine/Shaders/ScreenPass/SurfaceLayer.hlsl) 用整数像素坐标读颜色和深度，并输出 SV_Depth。灰姑娘 E10336、菲斯 E9173 对应的管线要求等深且主模板与 8 按位与的结果非零。RGB 相加，主场景 Alpha、深度和模板不变。
+[RenderCartoonBasePass](../Source/MikuEngine/Source/Rendering/Renderer/Passes/CartoonBasePass.cpp) 在延迟局部光完成后，将独立颜色和深度模板分别清为 (0, 0, 0, 1) 与 (0, 0)。[合成着色器](../Source/MikuEngine/Shaders/ScreenPass/CartoonComposite.hlsl) 用整数像素坐标读颜色和深度，并输出 SV_Depth。灰姑娘 E10336、菲斯 E9173 对应的管线要求等深且主模板与 8 按位与的结果非零。RGB 相加，主场景 Alpha、深度和模板不变。
 
 ### 灰姑娘刘海的两处暖色
 
@@ -238,7 +259,7 @@ foreach ($binding in $draw.psres) {
 
 `Build/Evidence/CharacterMigration/SilkPass/Compare.html` 可以切换独立描边、背景光合成后的单帧和正式场景 4K 输出。独立描边的灰底用于显示覆盖范围。单帧在匹配投影及采样序号后，从原始浮点纹理统计。灰姑娘、菲斯的头发描边与其周围一像素的线性 RGB 平均绝对误差分别从 0.002062、0.001758 降至 0.001108、0.000673。4K 下相同区域的 8 位误差分别从 12.200、11.083 降至 12.181、11.028。两者的采样位置和处理阶段不同。部分细发仍不连续，跨帧重建未改动。
 
-- [PortraitSpot.hlsli](../Projects/HatsuneMiku/Content/Shaders/Surfaces/Portrait/PortraitSpot.hlsli) 对应灰姑娘 CS9909 和菲斯 CS8762。头发、脸部两个子类型的聚光分支检查自定义模板值与 32 的按位与。命中时用主深度和当前片元的视距差限制可见度，20 到 21 厘米之间线性过渡。普通局部光不使用这个限制。脸部轮廓光用偏移位置的模板掩码 128 判断是否仍在脸内，再测深度差。
+- [PortraitSpot.hlsli](../Source/MikuEngine/Shaders/Lighting/Portrait/PortraitSpot.hlsli) 对应灰姑娘 CS9909 和菲斯 CS8762。头发、脸部两个子类型的聚光分支检查自定义模板值与 32 的按位与。命中时用主深度和当前片元的视距差限制可见度，20 到 21 厘米之间线性过渡。普通局部光不使用这个限制。脸部轮廓光用偏移位置的模板掩码 128 判断是否仍在脸内，再测深度差。
 - 灰姑娘 E10979 的发光发束通过 `SV_IsFrontFace` 决定法线与观察方向点积的符号。[HairGlow.hlsl](../Projects/HatsuneMiku/Content/Characters/Cinderella/Shaders/HairGlow.hlsl) 保留短发和长发各自的滚动常量与遮挡衰减。水面深度抖动与角色裁切共同读取采样序号，水波流动仍取世界时间。
 - 本地 `Build/Evidence/CharacterMigration/NightMatch/Compare.html` 可以查看原始捕获、上一版和当前结果。`OutlineMatch.json` 记录雾前独立描边绘制。灰姑娘和菲斯分别命中全部 5,590 和 8,480 个原始描边像素，各多出 1 个。此轮保留原顶点扩张和描边着色程序。
 - `LinearError.json` 在有效视口 1707 × 960 比较背景光合成后的线性 RGB。仅验证副本采用原投影偏移，灰姑娘取第 23 个采样序号和 45 FPS，菲斯取第 17 个采样序号和 33.75 FPS。零起始的两个序号分别对应推进 24 步和 18 步，时间均为 32/60 秒。描边向外扩一像素后，灰姑娘的头发与刘海区域平均绝对误差从 0.003354、0.001979 降至 0.002390、0.000839，菲斯从 0.004055、0.001746 降至 0.001758、0.001317。
@@ -258,8 +279,8 @@ foreach ($binding in $draw.psres) {
 | --- | --- | --- | --- |
 | 发丝偏移深度 | 10169 | 9005 | [PortraitSurfaceInputs.hlsli](../Projects/HatsuneMiku/Content/Shaders/Surfaces/Portrait/PortraitSurfaceInputs.hlsli) 对硬件深度用 Linear Clamp，再转视距做亮边判断。外描边的光照遮罩仍用 Point Clamp，自定义深度和模板不变。 |
 | 方向光投影 | 9317、9339 | 8185、8189、8244、8438 | 主光按槽位剔除背面，脸部着色允许双面，投影只取正面。长发、刘海及菲斯头饰按完整几何投影。菲斯箱体在相机中被溶解，仍在第 2 层投射实体阴影。原帧 E8244 写入的 6191 个像素已逐点核对。 |
-| 屏幕遮蔽与探针 | 5273、10350 | 4846、9187 | 复用 `ScreenSpaceShadows` 的 G 通道。12 个半分辨率深度采样的 LOD 都落在首级。逐组读取 2×2 反向深度的最小值，转换到原深度表示，向下量化到 R16F。旋转纹理的 UV 步长为 (2.48, 7.52) / 64，采样序号模 8。主体材质的环境反射用屏幕遮蔽乘材质 AO，再计算镜面可见度。独立描边和透射绘制不重复计算。 |
-| 水面深度与雾 | 10408、10463、10507、10513 | 9245、9300、9344、9350 | 水面在 `BeforeFogTranslucency` 读取背景并写入波峰深度。[ScreenFogPSMain](../Projects/HatsuneMiku/Content/Shaders/PostProcess/PortraitFilm/PortraitFilm.hlsl) 用更新后的深度、当前相机与大气基准高度恢复射线，按原两层密度积分。天空使用穹顶距离，雾后半透明材质保留自身的雾计算。 |
+| 屏幕遮蔽与探针 | 5273、10350 | 4846、9187 | 复用 `AmbientOcclusion` 写入、`ShadowProjection` 保留的遮罩 G 通道。12 个半分辨率深度采样的 LOD 都落在首级。逐组读取 2×2 反向深度的最小值，转换到原深度表示，向下量化到 R16F。旋转纹理的 UV 步长为 (2.48, 7.52) / 64，采样序号模 8。主体材质的环境反射用屏幕遮蔽乘材质 AO，再计算镜面可见度。独立描边和透射绘制不重复计算。 |
+| 水面深度与雾 | 10408、10463、10507、10513 | 9245、9300、9344、9350 | 水面在 `SingleLayerWater::Composite` 读取背景并写入波峰深度。[ScreenFogPSMain](../Projects/HatsuneMiku/Content/Shaders/PostProcess/PortraitFilm/PortraitFilm.hlsl) 用更新后的深度、当前相机与大气基准高度恢复射线，按原两层密度积分。天空使用穹顶距离，雾后半透明材质保留自身的雾计算。 |
 | 背景光覆盖 | 11314、11399 | 9784、9869 | 有效区域为 1707×960，遮罩物理宽度为 1708。奇数宽度时为遮罩补齐半分辨率采样网格。偏移仍由场景方向光和相机计算。 |
 
 灰姑娘金叶 E9530 和相同投影程序的裙装按当前阴影分区的局部像素计算五相位和蓝噪声，贴图采样偏移为 0。程序只执行一次材质覆盖测试。局部灯光保留既有裁剪。菲斯 E8220、E8224、E8228、E8232 没有像素程序，相应的躯干、裙摆和长袜以完整网格向方向光投影。
@@ -280,7 +301,7 @@ foreach ($binding in $draw.psres) {
 
 [SurfaceEffects.cpp](../Source/MikuEngine/Source/Rendering/Renderer/Passes/SurfaceEffects.cpp) 按 2 × 2 的最小反向深度生成三层 R16F，法线按通道存储 10 位，粗糙度为 8 位。射线最多走 16 步，按粗糙度选择第 2、3 层。普通远平面天空可以通过 `ReflectionSkyDepth` 提供射线距离。灰姑娘和菲斯采用无限远反向 Z，穹顶的实际距离已包含在主深度中。
 
-两张地图的水面开启 `reflectTranslucency`。[TranslucencyPass.cpp](../Source/MikuEngine/Source/Rendering/Renderer/Passes/TranslucencyPass.cpp) 先复制本帧不透明颜色，在副本上按视图设置执行 `ReflectionFog`，接着以只读深度执行 `ReflectionTranslucency`。屏幕空间反射在交点采样该副本。水体透射仍使用未经雾化的原场景。灰姑娘 E10463 与菲斯 E9300 的反射合成输入含历史颜色，本帧副本不能恢复屏外或上一帧可见的信息。
+两张地图的水面开启 `reflectTranslucency`。[TranslucencyPass.cpp](../Source/MikuEngine/Source/Rendering/Renderer/Passes/TranslucencyPass.cpp) 先复制本帧不透明颜色，在副本上按视图设置执行 `ScreenSpaceReflections::Fog`，接着以只读深度执行 `ScreenSpaceReflections::Translucency`。屏幕空间反射在交点采样该副本。水体透射仍使用未经雾化的原场景。灰姑娘 E10463 与菲斯 E9300 的反射合成输入含历史颜色，本帧副本不能恢复屏外或上一帧可见的信息。
 
 ### 舞台深度与远景透明层
 
@@ -294,7 +315,7 @@ foreach ($binding in $draw.psres) {
 
 `Build/Evidence/CharacterMigration/Horizon/Compare.html` 可对照最终 4K、单帧受光及独立描边。单帧保持采样位置与时刻一致，水面漏绘分别为 4 和 0 个像素。正式项目使用默认相机和第 32 帧，跨帧重建保持原样。历史测量保存在 `WaterPass` 和 `SilkPass`。
 
-舞台材质位于 [NightStage](../Projects/HatsuneMiku/Content/Shaders/Surfaces/NightStage/)。原帧的水面底色、屏幕空间反射和最终合成可以分别检查。
+[灰姑娘舞台](../Projects/HatsuneMiku/Content/Environments/CinderellaStage/Materials/)和[菲斯舞台](../Projects/HatsuneMiku/Content/Environments/FeisiStage/Materials/)的材质共享 [NightStage](../Projects/HatsuneMiku/Content/Shaders/Surfaces/NightStage/) 内的着色程序。原帧的水面底色、屏幕空间反射和最终合成可以分别检查。
 
 | 原帧步骤 | 灰姑娘 EID | 菲斯 EID | 关键输入或核验点 |
 | --- | --- | --- | --- |
@@ -319,16 +340,16 @@ foreach ($binding in $draw.psres) {
 
 | 内容 | 灰姑娘 EID | 菲斯 EID | 资源与项目去向 |
 | --- | --- | --- | --- |
-| 屏幕空间接触遮蔽 | 5273 | 4846 | [HorizonVisibility.hlsli](../Projects/HatsuneMiku/Content/Shaders/Lighting/PortraitContours/HorizonVisibility.hlsli) 由 `ShadingMask` 调用。原旋转噪声保存在 `Textures/Lighting/HorizonRotation.dds`。运行时从当前反向深度求 2×2 远端深度，再按视图投影重建采样位置。 |
-| 方向光深度与可见性 | 9317–9545、9783 | 8175–8438、8625 | 投影顶点程序按光向与法线夹角求偏移。可见性 CS 的 t5 为深度图，t6 为分区记录。[PortraitCaster.hlsli](../Projects/HatsuneMiku/Content/Shaders/Surfaces/Portrait/PortraitCaster.hlsli) 在深度绘制阶段施加偏移，[PortraitDirectionalShadow.hlsli](../Projects/HatsuneMiku/Content/Shaders/Surfaces/Portrait/PortraitDirectionalShadow.hlsli) 读取实时图集，按 4×4 样点与分数边界计算可见性。 |
+| 屏幕空间接触遮蔽 | 5273 | 4846 | [HorizonVisibility.hlsli](../Source/MikuEngine/Shaders/Lighting/ContactShadows/HorizonVisibility.hlsli) 由引擎的 [ContactShadows.hlsl](../Source/MikuEngine/Shaders/Lighting/ContactShadows/ContactShadows.hlsl) 调用。原旋转噪声保存在 `Textures/Lighting/HorizonRotation.dds`。运行时从当前反向深度求 2×2 远端深度，再按视图投影重建采样位置。 |
+| 方向光深度与可见性 | 9317–9545、9783 | 8175–8438、8625 | 投影顶点程序按光向与法线夹角求偏移。可见性 CS 的 t5 为深度图，t6 为分区记录。[PortraitCaster.hlsli](../Projects/HatsuneMiku/Content/Shaders/Surfaces/Portrait/PortraitCaster.hlsli) 在深度绘制阶段施加偏移，[DirectionalShadow.hlsli](../Source/MikuEngine/Shaders/Lighting/ContactShadows/DirectionalShadow.hlsli) 读取实时图集，按 4×4 样点与分数边界计算可见性。 |
 | 角色自定义深度与模板 | 9671、9678、9686、9705、9713、9727 | 8531、8536、8542、8561、8568、8582 | 面部写入位 7，发丝写入位 6，头饰写入位 5。先后绘制的表面只替换自己的位，使用各自的裁剪入口。 |
 | 模板遮挡与深度差 | 10169、10231、10240、10317 | 9005、9061、9068、9154 | 发丝使用 t10 深度与 t12.g 的 32 掩码。脸部和虹膜使用 t9 深度与 t10.g 的 96 掩码，四点求平均。脸部和发丝的深度阈值为 20 厘米，虹膜为 15 厘米，过渡宽度为 1 厘米。面部边界按偏移坐标采样位 7，另取 t8 场景深度。 |
 | 岩石深度与水面 | 2213、2218、2222、4346 | 1739、1744、1748、3901 | [Rocks.hlsl](../Projects/HatsuneMiku/Content/Shaders/Surfaces/NightStage/Rocks.hlsl) 以水岸相对高度和抖动纹理裁剪。水面法线和颜色入口共用波峰深度偏移，按反向 Z 限制写出的深度。 |
-| 发丝聚光投影 | 7883 | 6646 | [PortraitSpotShadow.hlsli](../Projects/HatsuneMiku/Content/Shaders/Surfaces/Portrait/PortraitSpotShadow.hlsli) 从当前聚光投影恢复线性深度。灯光参数 `spotDepthBias` 取自投影 VS，`HairHeightRange` 使高度遮罩随网格移动。 |
+| 发丝聚光投影 | 7883 | 6646 | [PortraitSpotShadow.hlsli](../Source/MikuEngine/Shaders/Lighting/Portrait/PortraitSpotShadow.hlsli) 从当前聚光投影恢复线性深度。灯光参数 `spotDepthBias` 取自投影 VS，`HairHeightRange` 使高度遮罩随网格移动。 |
 | 配件箱聚光投影 | 无 | 6636、6674 | 与 4057、4064 的 12,630 和 26,082 个索引匹配。仅第一组改变阴影图，其中 785 个纹素保留到投影结束。不同于另外两组无接收像素的方向光绘制。 |
 | 岩石和直射光 | 4531、4541、4550、9859 | 4097、4107、4116、8712 | 按岩石材质输入计算遮罩和表面响应。沙地高光取场景方向光的 `specularScale`，水面按当前水深和视角计算散射。 |
 | 天空 B、E、F 层 | 10691、10723、10733 | 9523、9555、9565 | [SkySprite.hlsl](../Projects/HatsuneMiku/Content/Shaders/Surfaces/NightStage/SkySprite.hlsl) 读取 t2–t6 对应的扰动法线、渐变、形状、细胞噪声、细节噪声。按 b5 绑定色调、曲线和消隐参数。VS 的 TEXCOORD0 是实例色，TEXCOORD1.xy 是 UV，PARTICLE_DYNAMIC_PARAM0.x 控制消隐，TEXCOORD11.w 决定 V 方向。 |
-| 景深后的前景透明层 | 10961–11205 | 9731 | 原帧分别输出到 1481653 和 3245722。引擎通过 `afterDepthOfField` 将发光发束、火焰和气泡送入 `AfterFocusTranslucency`。眼部覆盖层仍在景深之前。 |
+| 独立前景透明层 | 10961–11205 | 9731 | 原帧分别输出到 1481653 和 3245722。引擎通过 `afterDepthOfField` 将发光发束、火焰和气泡送入独立的 `SeparateTranslucency`。眼部覆盖层仍在景深之前。 |
 | 球形发光粒子与热扰动 | 11097、11232、11247、11259 | 无 | 发光体使用实例中心、衰减半径、颜色和当前场景深度、法线。热扰动只重采样先前的场景颜色。 |
 | 火光、火星与火焰 | 11043、11083、11114、11171 | 无 | 原程序使用实例颜色中的透明度。前三次绘制的粒子颜色已有衰减，EmberHalo、RisingSpark 和 FlameSheet 取消重复乘 `ParticleState.z`。 |
 
@@ -358,7 +379,7 @@ foreach ($binding in $draw.psres) {
 
 原帧在独立的 RGBA16F 缓冲中绘制发束发光、粒子和气泡。灰姑娘清空事件为 E10933，菲斯为 E9704。颜色累加从 0 开始，剩余透过率从 1 开始。常规粒子的 RGB 因子为 SrcAlpha、OneMinusSrcAlpha，Alpha 因子为 Zero、OneMinusSrcAlpha。灰姑娘 E11097 叠加 RGB，输出 Alpha 为 0。E11002 的 198 个顶点均带有相同的 COLOR1，项目把它绑定成统一材质参数。该帧的 Alpha 为 0，皇冠光效不会额外增亮头部。
 
-原帧灰姑娘 E11439、菲斯 E9909 对发缘背景光合成结果逐像素取值，线性采样透明层，再计算 `min(16376, background.rgb * layer.a + layer.rgb)`。项目中的 [TranslucencyCompositeCS](../Source/MikuEngine/Shaders/ScreenPass/Translucency.hlsl) 直接写入地图指定的 R11G11B10F 目标。两张地图的背景、普通透明、热扰动和发缘背景光中间结果使用 RGBA16F。独立透明层沿用引擎的景深后绘制阶段，普通透明材质的场景颜色快照仍按优先级隔离。
+原帧灰姑娘 E11439、菲斯 E9909 对发缘背景光合成结果逐像素取值，线性采样透明层，再计算 `min(16376, background.rgb * layer.a + layer.rgb)`。项目中的 [TranslucencyCompositeCS](../Source/MikuEngine/Shaders/ScreenPass/Translucency.hlsl) 直接写入地图指定的 R11G11B10F 目标。两张地图的背景、普通透明、热扰动和发缘背景光中间结果使用 RGBA16F。独立透明层可提前绘制，在景深与发缘背景光处理完成后合成，普通透明材质的场景颜色快照仍按优先级隔离。
 
 灰姑娘 E11232 将覆盖率加权的 UV 位移放大 4 倍，RG 记录正向分量，BA 记录负向分量的绝对值。E11247 使用 `(RG - BA) * 0.25` 还原偏移，越过有效像素中心范围时回退到原坐标。项目的 [DistortionApplyPS](../Source/MikuEngine/Shaders/ScreenPass/SurfaceEffects.hlsl) 直接输出完整场景颜色，零位移时采样原像素，对应原帧 E11259 回写后的结果。
 

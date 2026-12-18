@@ -1,6 +1,6 @@
 #ifndef PORTRAIT_KEY_LIGHT
 #define PORTRAIT_KEY_LIGHT
-#include "../../Common/Surface/SurfaceView.hlsli"
+#include "Lighting/SurfaceView.hlsli"
 #include "../../Common/Surface/MaterialSampling.hlsli"
 
 // RG feeds the background-light filter. BA carries the material's

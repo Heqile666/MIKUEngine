@@ -1,8 +1,9 @@
 // @domain Surface
+// @gbuffer Layer
 // @vertexModifier ModifySurfaceVertex
 // E3971 supplies the surface channels. E9022 shades the same sphere impostor.
 float2 CastBias = float2(0, 0); // @group("Directional shadow") @label("Constant and slope bias")
-Texture2D BaseColorMap; // @default(baseColor)
+Texture2D BaseColorMap;
 Texture2D DitherNoise; // @default(black)
 float PearlMetallic = 0.15; // @group("Surface") @range(0, 1)
 float PearlRoughness = 0.3; // @range(0.05, 1)
@@ -13,16 +14,16 @@ float3 RimShadow = float3(0, 0, 0); // @color
 
 float3 SkyScale = float3(1, 1, 1); // @group("Irradiance") @color
 float3 ProbeScale = float3(1, 1, 1); // @color
-#include "../../../Shaders/Surfaces/Portrait/PortraitIrradiance.hlsli"
+#include "Lighting/Portrait/PortraitIrradiance.hlsli"
 
 #include "../../../Shaders/Surfaces/Portrait/PortraitSpotParameters.hlsli" // @parameters
 #include "../../../Shaders/Surfaces/Portrait/PortraitProbeParameters.hlsli" // @parameters
 #include "../../../Shaders/Surfaces/Portrait/PortraitCaster.hlsli"
 #include "../../../Shaders/Surfaces/Portrait/PortraitKeyLight.hlsli"
-#include "../../../Shaders/Surfaces/Portrait/PortraitDirectionalShadow.hlsli"
-#include "../../../Shaders/Surfaces/Portrait/PortraitSpotShadow.hlsli"
-#include "../../../Shaders/Surfaces/Portrait/PortraitSpot.hlsli"
-#include "../../../Shaders/Surfaces/Portrait/PortraitProbe.hlsli"
+#include "Lighting/ContactShadows/DirectionalShadow.hlsli"
+#include "Lighting/Portrait/PortraitSpotShadow.hlsli"
+#include "Lighting/Portrait/PortraitSpot.hlsli"
+#include "Lighting/Portrait/PortraitProbe.hlsli"
 #include "../../../Shaders/Surfaces/Portrait/PortraitDither.hlsli"
 
 float GetMaterialCoverage(VertexOutput Input)
@@ -78,16 +79,35 @@ float3 PearlKey(VertexOutput Input, float3 N, float3 V, float3 Base, bool FrontF
     return Diffuse + Direct * (Visibility * saturate(NL) * F0 * Specular) + Rim * Sky * lerp(RimShadow, RimLit, Ramp);
 }
 
-float4 PSMain(VertexOutput Input, bool FrontFace : SV_IsFrontFace) : SV_Target0
+#include "GBuffer.hlsli"
+
+float3 SamplePearlColor(VertexOutput Input)
 {
-    float3 Base = BaseColorMap.SampleLevel(anisotropicWrap, Input.uv, -1).rgb;
-    float3 N = PearlNormal(Input.uv1);
-    float3 V = GetSurfaceViewDirection(Input.worldPosition);
-    float3 Color = scenePass.surfaceLayerPass == SurfaceLayerBase ? 0 : PearlKey(Input, N, V, Base, FrontFace);
-    if (scenePass.surfaceLayerPass == SurfaceLayerColor) { return SurfaceOutput(ApplySurfaceFog(Input, Color), 1); }
+    return BaseColorMap.SampleLevel(anisotropicWrap, Input.uv, -1).rgb;
+}
+
+float3 PearlTangent(VertexOutput Input, float3 N)
+{
     float3 T = Input.tangent.xyz - N * dot(Input.tangent.xyz, N);
     if (dot(T, T) < 1e-8) { T = cross(N, abs(N.z) < 0.9 ? float3(0, 0, 1) : float3(0, 1, 0)); }
-    T = normalize(T);
+    return normalize(T);
+}
+
+GBufferOutput GBufferPSMain(VertexOutput Input)
+{
+    float3 N = PearlNormal(Input.uv1);
+    return EncodeGBuffer(Input, N, SamplePearlColor(Input), PearlMetallic, PearlRoughness,
+        PearlTangent(Input, N), 0, 1, GBufferPearl, 0.0625);
+}
+
+float4 PSMain(VertexOutput Input, bool FrontFace : SV_IsFrontFace) : SV_Target0
+{
+    float3 Base = SamplePearlColor(Input);
+    float3 N = PearlNormal(Input.uv1);
+    float3 V = GetSurfaceViewDirection(Input.worldPosition);
+    float3 Color = PearlKey(Input, N, V, Base, FrontFace);
+    if (scenePass.cartoonPass == CartoonBasePass) { return SurfaceOutput(ApplySurfaceFog(Input, Color), 1); }
+    float3 T = PearlTangent(Input, N);
     [loop] for (uint Index = GetViewUniforms().directionalLightCount; Index < scenePass.lightCount; ++Index)
     {
         SceneLight Light = GetSceneLight(Index);

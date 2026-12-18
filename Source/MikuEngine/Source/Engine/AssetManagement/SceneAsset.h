@@ -65,6 +65,19 @@ namespace MIKU
         glm::vec3 center, anchor0, anchor1;
     };
 
+    // Bind-space offsets indexed by the final triangle corners, before skinning.
+    struct MorphDelta
+    {
+        std::uint32_t vertex;
+        glm::vec3 position;
+    };
+
+    struct MorphTarget
+    {
+        std::string name;
+        std::vector<MorphDelta> deltas;
+    };
+
     // CPU geometry and materials shared by the manifest and glTF importers.
     struct SceneAsset
     {
@@ -81,6 +94,7 @@ namespace MIKU
         std::shared_ptr<const SkeletonAsset> sharedSkeleton;
         std::vector<SkinInfluences> skinWeights;
         std::vector<SphericalDeform> sphericalDeforms;
+        std::vector<MorphTarget> morphTargets;
 
         static std::optional<SceneAsset> Load(const std::filesystem::path& manifestPath, std::string* error = nullptr);
         // Geometry-only access for source asset previews; material and attachment overrides belong to the manifest.

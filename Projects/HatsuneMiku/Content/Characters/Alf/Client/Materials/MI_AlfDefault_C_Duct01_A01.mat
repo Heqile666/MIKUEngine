@@ -1,0 +1,137 @@
+{
+  "version": 1,
+  "shader": "Characters/Alf/Shaders/Generated/Colloid.hlsl",
+  "parameters": {
+    "BaseColorMap": "Characters/Alf/Client/Textures/T_AlfDefault_Ducta01_A_D.png",
+    "NormalMap": "Characters/Alf/Client/Textures/T_FX_Normal_400_N.png",
+    "NormalStrength": 1.0,
+    "DetailNormal": "Characters/Alf/Client/Textures/T_FX_Normal_703.png",
+    "NormalMotion": [
+      10.0,
+      10.0,
+      0.029999999329447746,
+      0.05000000074505806
+    ],
+    "NoiseUV": [
+      0.5,
+      0.5,
+      0.0,
+      0.0
+    ],
+    "NoiseSpeed": 0.00800000037997961,
+    "Roughness": 0.430400013923645,
+    "ParallaxStrength": 0.11999999731779099,
+    "EdgeTint": [
+      2.5,
+      1.924226999282837,
+      1.4867149591445923
+    ],
+    "SpecularTint": [
+      1.0,
+      0.44176799058914185,
+      0.3217160105705261
+    ],
+    "FresnelRange": [
+      0.6000000238418579,
+      0.5
+    ],
+    "RefractionDepth": [
+      0.3499999940395355,
+      0.4000000059604645
+    ],
+    "DepthDesaturation": [
+      -0.5,
+      -0.6000000238418579
+    ],
+    "DetailsThickness": 0.20999999344348907,
+    "DetailsRange": 0.30000001192092896,
+    "DistortionUV": [
+      0.699999988079071,
+      0.699999988079071,
+      0.0,
+      0.05000000074505806
+    ],
+    "DistortionStrength": 0.24799999594688416,
+    "GlitterTint": [
+      1.0,
+      0.4030359983444214,
+      0.3632189929485321
+    ],
+    "GlitterStrength": 1.0,
+    "FlareUV": [
+      30.0,
+      38.0,
+      0.0,
+      0.0
+    ],
+    "FlareSpeed": 0.6000000238418579,
+    "FlareStrength": 10.0,
+    "FlareSize": 0.10000000149011612,
+    "BloomScale": 2.0,
+    "VerticalRange": [
+      0.75,
+      0.8500000238418579
+    ],
+    "DistortionMotion": [
+      1.2000000476837158,
+      0.009999999776482582
+    ],
+    "EdgeOverride": 0.0,
+    "EdgeColor1": [
+      0.15104199945926666,
+      0.02121499925851822,
+      0.0
+    ],
+    "EdgeColor2": [
+      0.5520830154418945,
+      0.18274299800395966,
+      0.12651899456977844
+    ],
+    "TintRange": [
+      0.15000000596046448,
+      1.0
+    ],
+    "GlitterUV": [
+      30.0,
+      30.0,
+      0.0,
+      0.0
+    ],
+    "GlitterMotion": [
+      0.30000001192092896,
+      0.0
+    ],
+    "GlitterShape": [
+      0.10000000149011612,
+      0.20000000298023224,
+      0.07000000029802322
+    ],
+    "GlitterHue": 0.30000001192092896,
+    "GlitterHighlight": 5.0,
+    "GlitterCameraSpeed": 1.0,
+    "ShadeScaleSplit": [
+      0.6284090280532837,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "FlareSeed": 0.20000000298023224,
+    "FlareMask": 0.0,
+    "FlareSmooth": 0.4000000059604645,
+    "TubeMask": [
+      0.0,
+      1.0,
+      1.0
+    ],
+    "DitherNoise": "Textures/Lighting/Shared_DitherNoise.dds"
+  },
+  "doubleSided": true,
+  "alphaMode": "MASK",
+  "alphaCutoff": 0.3333,
+  "baseColorFactor": [
+    0.98125,
+    0.507945,
+    0.480403,
+    1
+  ]
+}

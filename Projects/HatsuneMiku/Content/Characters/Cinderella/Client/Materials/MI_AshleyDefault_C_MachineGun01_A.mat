@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "shader": "Shaders/Surfaces/Client/Weapon.hlsl",
+  "parameters": {
+    "BaseColorMap": "Characters/Cinderella/Client/Textures/T_AshleyDefault_MachineGun01_A_D.png",
+    "NormalMap": "Characters/Cinderella/Client/Textures/T_AshleyDefault_MachineGun01_A_N.png",
+    "NormalStrength": 1.0,
+    "WetMask": "Characters/Cinderella/Client/Textures/T_Rainy_Mask.png",
+    "MaterialMap": "Characters/Cinderella/Client/Textures/T_AshleyDefault_MachineGun01_A_MRA.png",
+    "UseMaterialMap": 1,
+    "WetRoughness": 0.6
+  },
+  "doubleSided": false,
+  "alphaMode": "MASK",
+  "alphaCutoff": 0.3333
+}

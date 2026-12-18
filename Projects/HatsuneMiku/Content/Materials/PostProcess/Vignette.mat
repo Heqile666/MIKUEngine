@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "domain": "PostProcess",
+  "stage": "AfterTonemapping",
+  "shader": "Shaders/PostProcess/Vignette.hlsl",
+  "parameters": {
+    "Radius": 0.45,
+    "Strength": 0.55
+  }
+}

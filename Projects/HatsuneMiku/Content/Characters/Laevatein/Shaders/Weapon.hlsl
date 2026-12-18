@@ -5,7 +5,7 @@ Texture2D SurfaceProperties; // @default(gray)
 Texture2D EmissiveMap; // @default(black)
 Texture2D DiffuseRamp;
 Texture2D NormalMap; // @default(normal)
-Texture2D BaseColorMap; // @default(baseColor)
+Texture2D BaseColorMap;
 TextureCube EnvironmentMap;
 float EmissionStrength = 4; // @group("Emission") @range(0, 32) @label("Emission strength")
 float3 EmissionTint = float3(1, 1, 1); // @color @label("Emission tint")
@@ -14,7 +14,7 @@ float3 EmissionTint = float3(1, 1, 1); // @color @label("Emission tint")
 
 #include "../../../Shaders/Common/Character/CharacterParameters.hlsli" // @parameters
 
-#include "../../../Shaders/Common/Studio/StudioScene.hlsli"
+#include "Lighting/Studio/StudioScene.hlsli"
 
 #include "SurfaceShading.hlsli"
 

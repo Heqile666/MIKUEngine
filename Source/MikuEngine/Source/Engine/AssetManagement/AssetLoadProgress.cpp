@@ -33,13 +33,23 @@ namespace MIKU
         stageStarted = now;
     }
 
-    void AssetLoadProgress::SetModelCount(std::size_t completed, std::size_t total)
+    double AssetLoadStatus::Fraction() const
     {
-        std::lock_guard<std::mutex> lock(mutex);
-        status.completedModels = completed;
-        status.totalModels = total;
+        if (stage == AssetLoadStage::Complete) { return 1.0; }
+        if (!sceneRead) { return 0.0; }
+        return (1.0 + completedModels + completedEntities) / (2.0 + totalModels + totalEntities);
     }
 
+    void AssetLoadProgress::BeginPreparation(std::size_t models, std::size_t entities)
+    {
+        std::lock_guard<std::mutex> lock(mutex);
+        status.sceneRead = true;
+        status.totalModels = models;
+        status.totalEntities = entities;
+    }
+
+    void AssetLoadProgress::ModelPrepared() { std::lock_guard<std::mutex> lock(mutex); ++status.completedModels; }
+    void AssetLoadProgress::EntityPrepared() { std::lock_guard<std::mutex> lock(mutex); ++status.completedEntities; }
     void AssetLoadProgress::ShaderLoaded() { std::lock_guard<std::mutex> lock(mutex); ++status.shaders; }
     void AssetLoadProgress::ResourceLoaded() { std::lock_guard<std::mutex> lock(mutex); ++status.resources; }
 

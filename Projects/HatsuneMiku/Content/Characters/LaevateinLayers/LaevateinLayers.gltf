@@ -1043,47 +1043,7 @@
         "roughnessFactor": 1.0
       },
       "extras": {
-        "mikuShader": "Shaders/SkinOutline.hlsl",
-        "mikuSurface": {
-          "parameters": {
-            "OutlineAlbedo": "../Laevatein/SourceData/texture_77909.dds",
-            "DiffuseRamp": "../Laevatein/SourceData/texture_86533.dds",
-            "ShadowColorLUT": "../Laevatein/SourceData/texture_62125.dds",
-            "LightingPivot": [
-              -0.1562044620513916,
-              1.003969430923462,
-              0.2828333377838135
-            ]
-          }
-        },
-        "mikuRenderState": {
-          "depthPrepass": false,
-          "depthCompare": "greater",
-          "depthWrite": true,
-          "blend": {
-            "enabled": false,
-            "writeMask": 15,
-            "color": {
-              "source": "zero",
-              "destination": "zero",
-              "operation": "add"
-            },
-            "alpha": {
-              "source": "zero",
-              "destination": "zero",
-              "operation": "add"
-            }
-          },
-          "stencil": {
-            "reference": 36,
-            "compare": "always",
-            "readMask": 255,
-            "writeMask": 255,
-            "pass": "replace",
-            "fail": "keep",
-            "depthFail": "keep"
-          }
-        }
+        "mikuMaterial": "Materials/SkinOutline.mat"
       }
     },
     {
@@ -1095,46 +1055,7 @@
         "roughnessFactor": 1.0
       },
       "extras": {
-        "mikuShader": "Shaders/GarmentOutline.hlsl",
-        "mikuSurface": {
-          "parameters": {
-            "OutlineAlbedo": "../Laevatein/SourceData/texture_76738.dds",
-            "DiffuseRamp": "../Laevatein/SourceData/texture_103071.dds",
-            "LightingPivot": [
-              -0.052910786122083664,
-              1.1177700757980347,
-              0.20997634530067444
-            ]
-          }
-        },
-        "mikuRenderState": {
-          "depthPrepass": false,
-          "depthCompare": "greater",
-          "depthWrite": true,
-          "blend": {
-            "enabled": false,
-            "writeMask": 15,
-            "color": {
-              "source": "zero",
-              "destination": "zero",
-              "operation": "add"
-            },
-            "alpha": {
-              "source": "zero",
-              "destination": "zero",
-              "operation": "add"
-            }
-          },
-          "stencil": {
-            "reference": 36,
-            "compare": "always",
-            "readMask": 255,
-            "writeMask": 255,
-            "pass": "replace",
-            "fail": "keep",
-            "depthFail": "keep"
-          }
-        }
+        "mikuMaterial": "Materials/GarmentOutline.mat"
       }
     },
     {
@@ -1146,46 +1067,7 @@
         "roughnessFactor": 1.0
       },
       "extras": {
-        "mikuShader": "Shaders/ClothingOutline.hlsl",
-        "mikuSurface": {
-          "parameters": {
-            "OutlineAlbedo": "../Laevatein/SourceData/texture_76738.dds",
-            "DiffuseRamp": "../Laevatein/SourceData/texture_103071.dds",
-            "LightingPivot": [
-              -0.1562044620513916,
-              1.003969430923462,
-              0.2828333377838135
-            ]
-          }
-        },
-        "mikuRenderState": {
-          "depthPrepass": false,
-          "depthCompare": "greater",
-          "depthWrite": true,
-          "blend": {
-            "enabled": false,
-            "writeMask": 15,
-            "color": {
-              "source": "zero",
-              "destination": "zero",
-              "operation": "add"
-            },
-            "alpha": {
-              "source": "zero",
-              "destination": "zero",
-              "operation": "add"
-            }
-          },
-          "stencil": {
-            "reference": 36,
-            "compare": "always",
-            "readMask": 255,
-            "writeMask": 255,
-            "pass": "replace",
-            "fail": "keep",
-            "depthFail": "keep"
-          }
-        }
+        "mikuMaterial": "Materials/ClothingOutline.mat"
       }
     },
     {
@@ -1197,63 +1079,7 @@
         "roughnessFactor": 1.0
       },
       "extras": {
-        "mikuShader": "Shaders/FaceOutline.hlsl",
-        "mikuSurface": {
-          "parameters": {
-            "OutlineAlbedo": "../Laevatein/SourceData/texture_77958.dds",
-            "DiffuseRamp": "../Laevatein/SourceData/texture_86533.dds",
-            "ShadowColorLUT": "../Laevatein/SourceData/texture_62125.dds",
-            "FaceControl": "../Laevatein/SourceData/texture_76840.dds",
-            "LightingPivot": [
-              -0.06386405974626541,
-              1.5173195600509644,
-              0.20914973318576813
-            ],
-            "HeadBasisX": [
-              -0.9956323504447937,
-              -0.09016779065132141,
-              -0.024217259138822556
-            ],
-            "HeadBasisY": [
-              -0.08795130252838135,
-              0.9928464889526367,
-              -0.08074793219566345
-            ],
-            "HeadBasisZ": [
-              -0.03132493421435356,
-              0.07826537638902664,
-              0.9964405298233032
-            ]
-          }
-        },
-        "mikuRenderState": {
-          "depthPrepass": false,
-          "depthCompare": "greater",
-          "depthWrite": true,
-          "blend": {
-            "enabled": false,
-            "writeMask": 15,
-            "color": {
-              "source": "zero",
-              "destination": "zero",
-              "operation": "add"
-            },
-            "alpha": {
-              "source": "zero",
-              "destination": "zero",
-              "operation": "add"
-            }
-          },
-          "stencil": {
-            "reference": 36,
-            "compare": "always",
-            "readMask": 255,
-            "writeMask": 255,
-            "pass": "replace",
-            "fail": "keep",
-            "depthFail": "keep"
-          }
-        }
+        "mikuMaterial": "Materials/FaceOutline.mat"
       }
     },
     {
@@ -1265,47 +1091,7 @@
         "roughnessFactor": 1.0
       },
       "extras": {
-        "mikuShader": "Shaders/WeaponOutline.hlsl",
-        "mikuSurface": {
-          "parameters": {
-            "OutlineAlbedo": "../Laevatein/SourceData/texture_77083.dds",
-            "DiffuseRamp": "../Laevatein/SourceData/texture_103071.dds",
-            "ShadowColorLUT": "../Laevatein/SourceData/texture_89611.dds",
-            "LightingPivot": [
-              -0.13661141693592072,
-              1.080521583557129,
-              0.31221380829811096
-            ]
-          }
-        },
-        "mikuRenderState": {
-          "depthPrepass": false,
-          "depthCompare": "greater",
-          "depthWrite": true,
-          "blend": {
-            "enabled": false,
-            "writeMask": 15,
-            "color": {
-              "source": "zero",
-              "destination": "zero",
-              "operation": "add"
-            },
-            "alpha": {
-              "source": "zero",
-              "destination": "zero",
-              "operation": "add"
-            }
-          },
-          "stencil": {
-            "reference": 36,
-            "compare": "always",
-            "readMask": 255,
-            "writeMask": 255,
-            "pass": "replace",
-            "fail": "keep",
-            "depthFail": "keep"
-          }
-        }
+        "mikuMaterial": "Materials/WeaponOutline.mat"
       }
     },
     {
@@ -1317,46 +1103,7 @@
         "roughnessFactor": 1.0
       },
       "extras": {
-        "mikuShader": "Shaders/MetalOutline.hlsl",
-        "mikuSurface": {
-          "parameters": {
-            "OutlineAlbedo": "../Laevatein/SourceData/texture_76998.dds",
-            "DiffuseRamp": "../Laevatein/SourceData/texture_103071.dds",
-            "LightingPivot": [
-              -0.092262864112854,
-              1.1997745037078857,
-              0.24995294213294983
-            ]
-          }
-        },
-        "mikuRenderState": {
-          "depthPrepass": false,
-          "depthCompare": "greater",
-          "depthWrite": true,
-          "blend": {
-            "enabled": false,
-            "writeMask": 15,
-            "color": {
-              "source": "zero",
-              "destination": "zero",
-              "operation": "add"
-            },
-            "alpha": {
-              "source": "zero",
-              "destination": "zero",
-              "operation": "add"
-            }
-          },
-          "stencil": {
-            "reference": 36,
-            "compare": "always",
-            "readMask": 255,
-            "writeMask": 255,
-            "pass": "replace",
-            "fail": "keep",
-            "depthFail": "keep"
-          }
-        }
+        "mikuMaterial": "Materials/MetalOutline.mat"
       }
     },
     {
@@ -1368,47 +1115,7 @@
         "roughnessFactor": 1.0
       },
       "extras": {
-        "mikuShader": "Shaders/HairOutline.hlsl",
-        "mikuSurface": {
-          "parameters": {
-            "OutlineAlbedo": "../Laevatein/SourceData/texture_77040.dds",
-            "DiffuseRamp": "../Laevatein/SourceData/texture_44029.dds",
-            "HairCoverage": "../Laevatein/SourceData/texture_86677.dds",
-            "LightingPivot": [
-              -0.06386405974626541,
-              1.5173195600509644,
-              0.20914973318576813
-            ]
-          }
-        },
-        "mikuRenderState": {
-          "depthPrepass": false,
-          "depthCompare": "equal",
-          "depthWrite": false,
-          "blend": {
-            "enabled": false,
-            "writeMask": 15,
-            "color": {
-              "source": "zero",
-              "destination": "zero",
-              "operation": "add"
-            },
-            "alpha": {
-              "source": "zero",
-              "destination": "zero",
-              "operation": "add"
-            }
-          },
-          "stencil": {
-            "reference": 16,
-            "compare": "notEqual",
-            "readMask": 16,
-            "writeMask": 255,
-            "pass": "keep",
-            "fail": "keep",
-            "depthFail": "keep"
-          }
-        }
+        "mikuMaterial": "Materials/HairOutline.mat"
       }
     },
     {
@@ -1420,57 +1127,7 @@
         "roughnessFactor": 1.0
       },
       "extras": {
-        "mikuShader": "Shaders/HairLayerBack.hlsl",
-        "mikuSurface": {
-          "parameters": {
-            "HairBaseColor": "../Laevatein/SourceData/texture_77040.dds",
-            "HairControl": "../Laevatein/SourceData/texture_77023.dds",
-            "HairNormalPairs": "../Laevatein/SourceData/texture_86668.dds",
-            "StrandGrain": "../Laevatein/SourceData/texture_86503.dds",
-            "HairDiffuseRamp": "../Laevatein/SourceData/texture_44029.dds",
-            "HairSpecularRamp": "../Laevatein/SourceData/texture_62404.dds",
-            "LightingPivot": [
-              -0.06386405974626541,
-              1.5173195600509644,
-              0.20914973318576813
-            ],
-            "HeadBasisX": [
-              -0.9956323504447937,
-              -0.09016779065132141,
-              -0.024217259138822556
-            ],
-            "HeadBasisY": [
-              -0.08795130252838135,
-              0.9928464889526367,
-              -0.08074793219566345
-            ],
-            "HeadBasisZ": [
-              -0.03132493421435356,
-              0.07826537638902664,
-              0.9964405298233032
-            ]
-          }
-        },
-        "mikuRenderState": {
-          "depthPrepass": false,
-          "depthCompare": "greater",
-          "depthWrite": true,
-          "blend": {
-            "enabled": true,
-            "writeMask": 15,
-            "color": {
-              "source": "srcAlpha",
-              "destination": "oneMinusSrcAlpha",
-              "operation": "add"
-            },
-            "alpha": {
-              "source": "one",
-              "destination": "oneMinusSrcAlpha",
-              "operation": "add"
-            }
-          },
-          "translucencySortPriority": 1
-        }
+        "mikuMaterial": "Materials/HairLayerBack.mat"
       }
     },
     {
@@ -1482,63 +1139,7 @@
         "roughnessFactor": 1.0
       },
       "extras": {
-        "mikuShader": "Shaders/HairLayerFront.hlsl",
-        "mikuSurface": {
-          "parameters": {
-            "FringeColor": "../Laevatein/SourceData/texture_77040.dds",
-            "DiffuseRamp": "../Laevatein/SourceData/texture_44029.dds",
-            "FringeCoverage": "../Laevatein/SourceData/texture_86677.dds",
-            "LightingPivot": [
-              -0.06386405974626541,
-              1.5173195600509644,
-              0.20914973318576813
-            ]
-          }
-        },
-        "mikuRenderState": {
-          "depthPrepass": true,
-          "depthCompare": "greater",
-          "depthWrite": true,
-          "blend": {
-            "enabled": true,
-            "writeMask": 15,
-            "color": {
-              "source": "srcAlpha",
-              "destination": "oneMinusSrcAlpha",
-              "operation": "add"
-            },
-            "alpha": {
-              "source": "one",
-              "destination": "oneMinusSrcAlpha",
-              "operation": "add"
-            }
-          },
-          "prepassStencilReference": 36,
-          "translucencySortPriority": 2,
-          "stencil": {
-            "reference": 16,
-            "compare": "notEqual",
-            "readMask": 16,
-            "writeMask": 255,
-            "pass": "keep",
-            "fail": "keep",
-            "depthFail": "keep"
-          },
-          "prepass": {
-            "depthCompare": "greaterOrEqual",
-            "depthWrite": true,
-            "stencil": {
-              "reference": 36,
-              "compare": "greaterOrEqual",
-              "readMask": 16,
-              "writeMask": 239,
-              "pass": "replace",
-              "fail": "keep",
-              "depthFail": "keep"
-            },
-            "normalWrite": false
-          }
-        }
+        "mikuMaterial": "Materials/HairLayerFront.mat"
       }
     },
     {
@@ -1550,39 +1151,7 @@
         "roughnessFactor": 1.0
       },
       "extras": {
-        "mikuShader": "Shaders/ClothingEffectBack.hlsl",
-        "mikuSurface": {
-          "parameters": {}
-        },
-        "mikuRenderState": {
-          "depthPrepass": false,
-          "depthCompare": "greaterOrEqual",
-          "depthWrite": true,
-          "blend": {
-            "enabled": true,
-            "writeMask": 15,
-            "color": {
-              "source": "zero",
-              "destination": "one",
-              "operation": "add"
-            },
-            "alpha": {
-              "source": "zero",
-              "destination": "one",
-              "operation": "add"
-            }
-          },
-          "translucencySortPriority": 3,
-          "stencil": {
-            "reference": 4,
-            "compare": "equal",
-            "readMask": 20,
-            "writeMask": 255,
-            "pass": "keep",
-            "fail": "keep",
-            "depthFail": "keep"
-          }
-        }
+        "mikuMaterial": "Materials/ClothingEffectBack.mat"
       }
     },
     {
@@ -1594,41 +1163,7 @@
         "roughnessFactor": 1.0
       },
       "extras": {
-        "mikuShader": "Shaders/ClothingEffectFront.hlsl",
-        "mikuSurface": {
-          "parameters": {
-            "OcclusionMap": "SourceData/texture_86522.dds"
-          }
-        },
-        "mikuRenderState": {
-          "depthPrepass": false,
-          "depthCompare": "greaterOrEqual",
-          "depthWrite": false,
-          "blend": {
-            "enabled": true,
-            "writeMask": 15,
-            "color": {
-              "source": "zero",
-              "destination": "srcColor",
-              "operation": "add"
-            },
-            "alpha": {
-              "source": "one",
-              "destination": "one",
-              "operation": "add"
-            }
-          },
-          "translucencySortPriority": 4,
-          "stencil": {
-            "reference": 4,
-            "compare": "equal",
-            "readMask": 20,
-            "writeMask": 255,
-            "pass": "keep",
-            "fail": "keep",
-            "depthFail": "keep"
-          }
-        }
+        "mikuMaterial": "Materials/ClothingEffectFront.mat"
       }
     },
     {
@@ -1640,46 +1175,7 @@
         "roughnessFactor": 1.0
       },
       "extras": {
-        "mikuShader": "Shaders/WeaponEffect.hlsl",
-        "mikuSurface": {
-          "parameters": {
-            "VisibilityLUT": "SourceData/texture_86171.dds",
-            "ShadowCenter": [
-              -0.07117106765508652,
-              0.027984533458948135,
-              0.2238030582666397
-            ]
-          }
-        },
-        "mikuRenderState": {
-          "depthPrepass": false,
-          "depthCompare": "greaterOrEqual",
-          "depthWrite": false,
-          "blend": {
-            "enabled": true,
-            "writeMask": 15,
-            "color": {
-              "source": "zero",
-              "destination": "srcColor",
-              "operation": "add"
-            },
-            "alpha": {
-              "source": "zero",
-              "destination": "srcAlpha",
-              "operation": "add"
-            }
-          },
-          "translucencySortPriority": 5,
-          "stencil": {
-            "reference": 32,
-            "compare": "notEqual",
-            "readMask": 32,
-            "writeMask": 255,
-            "pass": "keep",
-            "fail": "keep",
-            "depthFail": "keep"
-          }
-        }
+        "mikuMaterial": "Materials/WeaponEffect.mat"
       }
     }
   ],

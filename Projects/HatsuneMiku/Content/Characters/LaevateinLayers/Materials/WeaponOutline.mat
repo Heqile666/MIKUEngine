@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "shader": "Characters/LaevateinLayers/Shaders/WeaponOutline.hlsl",
+  "parameters": {
+    "OutlineAlbedo": "Characters/Laevatein/SourceData/texture_77083.dds",
+    "DiffuseRamp": "Characters/Laevatein/SourceData/texture_103071.dds",
+    "ShadowColorLUT": "Characters/Laevatein/SourceData/texture_89611.dds",
+    "LightingPivot": [
+      -0.13661141693592072,
+      1.080521583557129,
+      0.31221380829811096
+    ]
+  },
+  "renderState": {
+    "depthPrepass": false,
+    "depthCompare": "greater",
+    "depthWrite": true,
+    "blend": {
+      "enabled": false,
+      "writeMask": 15,
+      "color": {
+        "source": "zero",
+        "destination": "zero",
+        "operation": "add"
+      },
+      "alpha": {
+        "source": "zero",
+        "destination": "zero",
+        "operation": "add"
+      }
+    },
+    "stencil": {
+      "reference": 36,
+      "compare": "always",
+      "readMask": 255,
+      "writeMask": 255,
+      "pass": "replace",
+      "fail": "keep",
+      "depthFail": "keep"
+    }
+  }
+}

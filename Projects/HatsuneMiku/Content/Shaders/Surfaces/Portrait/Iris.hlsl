@@ -1,4 +1,5 @@
 // @domain Surface
+// @gbuffer Layer
 // @vertexModifier ModifySurfaceVertex
 float2 CastBias = float2(0, 0); // @group("Directional shadow") @label("Constant and slope bias")
 #include "PortraitCaster.hlsli"
@@ -22,9 +23,10 @@ float4 IrisTint = float4(0.453125, 0.248631999, 0.312887013, 1.5);
 float4 EyeShape = float4(1.0, 0.0, 0.0, 1.0);
 
 #include "PortraitLighting.hlsli"
-#include "PortraitSpot.hlsli"
-#include "PortraitProbe.hlsli"
-#include "PortraitFaceShadow.hlsli"
+#include "Lighting/Portrait/PortraitSpot.hlsli"
+#include "Lighting/Portrait/PortraitProbe.hlsli"
+#include "Lighting/Portrait/PortraitFaceShadow.hlsli"
+#include "PortraitFaceSurface.hlsli"
 
 #include "PortraitDither.hlsli"
 
@@ -44,18 +46,28 @@ float2 IrisParallaxUV(VertexOutput Input)
     return UV;
 }
 
+float4 SampleIrisBase(float2 UV)
+{
+    return BaseColorMap.SampleBias(anisotropicClamp, UV, MaterialMipBias());
+}
+
 float GetMaterialCoverage(VertexOutput Input)
 {
     float2 UV = IrisParallaxUV(Input);
-    return PortraitDitherCoverage(Input, BaseColorMap.SampleBias(anisotropicClamp, UV, MaterialMipBias()).a);
+    return PortraitDitherCoverage(Input, SampleIrisBase(UV).a);
 }
 
 float4 DepthNormalsPSMain(VertexOutput Input, out float4 SurfaceMask : SV_Target1) : SV_Target0
 {
-    clip(GetMaterialCoverage(Input));
     // Quantized log2(1.2 + 1/256) / 16 + 0.5 in GBuffer E.
     SurfaceMask = PortraitSurfaceMask(0);
     return float4(normalize(Input.normal) * 0.5 + 0.5, -(4 + 132.0 / 256.0));
+}
+
+GBufferOutput GBufferPSMain(VertexOutput Input)
+{
+    float3 BaseColor = SampleIrisBase(IrisParallaxUV(Input)).rgb;
+    return EncodePortraitFace(Input, BaseColor, 1);
 }
 
 float4 PSMain(VertexOutput Input) : SV_Target0
@@ -66,7 +78,6 @@ float4 PSMain(VertexOutput Input) : SV_Target0
     float3x3 Basis = (float3x3)View.worldToReference;
     float3x3 Rotation = mul(Basis, (float3x3)Model.localToWorld);
     float4 Normal = float4(mul(Basis, Input.normal), -Input.tangent.w);
-    float4 Tangent = float4(mul(Basis, Input.tangent.xyz), 0);
     float4 UVPair = float4(Input.uv, Input.uv1);
     float4 ViewForward = float4(mul(Basis, -View.worldToView[2].xyz), 0);
     float4 RelativePosition = float4(mul(Basis, Input.worldPosition - View.cameraPosition.xyz) * 100, 1);
@@ -83,17 +94,9 @@ float4 PSMain(VertexOutput Input) : SV_Target0
     float3 Adjusted = KeyDirection.xyz + 2 * cross(Q.xyz, cross(Q.xyz, KeyDirection.xyz) + Q.w * KeyDirection.xyz);
     float4 LightDirection = float4(Adjusted, 0);
 
-    float4 Animation = float4(View.sampleIndex, 0, 0, 0);
     float4 Projection = 0;
-    float W = 1 / max(SurfaceViewDepth(Input.position.z) * 100, 1e-6);
-    float4 Screen = float4(Input.position.xy, W * 2, W);
-    float DeviceDepth = Screen.z;
-    if (scenePass.sceneDepthTextureIndex != 0xffffffffu)
-    {
-        Texture2D<float> Depth = ResourceDescriptorHeap[scenePass.sceneDepthTextureIndex];
-        float Z = Depth.Load(int3(Input.position.xy, 0));
-        DeviceDepth = Z > 0 ? 0.02 / SurfaceViewDepth(Z) : Screen.z;
-    }
+    float DeviceDepth;
+    float4 Screen = GetFaceScreen(Input, DeviceDepth);
     float4 Visibility = float4(1, 0, 1, DeviceDepth);
     // Specialized source pixel program, with shared material and scene bindings.
     float4 Target = 0;
@@ -121,34 +124,14 @@ float4 PSMain(VertexOutput Input) : SV_Target0
     float _94 = _93 * Normal.x;
     float _95 = _93 * Normal.y;
     float _96 = _93 * Normal.z;
-    float _97 = (-0.0f) - _74;
-    float _98 = (-0.0f) - _75;
-    float _99 = (-0.0f) - _76;
-    float _103 = rsqrt(dot(float3(_97, _98, _99), float3(_97, _98, _99)));
-    float _104 = _103 * _97;
-    float _105 = _103 * _98;
-    float _106 = _103 * _99;
-    float _109 = mad(Tangent.z, _106, mad(Tangent.y, _105, _104 * Tangent.x));
-    float _124 = mad(((Normal.x * Tangent.y) - (Normal.y * Tangent.x)) * Normal.w, _106, mad(((Normal.z * Tangent.x) - (Normal.x * Tangent.z)) * Normal.w, _105, (((Normal.y * Tangent.z) - (Normal.z * Tangent.y)) * Normal.w) * _104));
     float _150 = (UVPair.z < 0.5f) ? 0.0f : 2.0f;
-    float _152 = _150 + (-1.0f);
-    float _154 = _152 * HeadForward.x;
-    float _155 = _152 * HeadForward.y;
-    float _156 = _152 * HeadForward.z;
-    float _159 = (_155 * HeadUp.z) - (_156 * HeadUp.y);
-    float _162 = (_156 * HeadUp.x) - (_154 * HeadUp.z);
-    float _165 = (_154 * HeadUp.y) - (_155 * HeadUp.x);
-    float _170 = min(max(dot(float3(_104, _105, _106), float3(HeadForward.xyz)), 0.0f), 1.0f);
-    float _172 = UVPair.x + (-0.5f);
-    float _175 = UVPair.y + (-0.5f);
-    float _192 = min(max(1.66666663f - (sqrt((_175 * _175) + (_172 * _172)) * 4.16666651f), 0.0f), 1.0f) * 0.100000001f;
-    float _195 = UVPair.x - (_192 * (((mad(_106, _165, mad(_105, _162, _159 * _104)) - _109) * _170) + _109));
-    float _212 = UVPair.y - (_192 * (((mad(_106, (_162 * _154) - (_159 * _155), mad(_105, (_159 * _156) - (_165 * _154), ((_165 * _155) - (_162 * _156)) * _104)) - _124) * _170) + _124));
-    float4 _217 = BaseColorMap.SampleBias(anisotropicClamp, float2(_195, _212), MaterialMipBias());
+    float2 IrisUV = IrisParallaxUV(Input);
+    float _195 = IrisUV.x;
+    float _212 = IrisUV.y;
+    float4 _217 = SampleIrisBase(IrisUV);
     float _220 = _217.x;
     float _221 = _217.y;
     float _222 = _217.z;
-    float _223 = _217.w;
     float _228 = Visibility.x * Visibility.x;
     float _241;
     float _243;
@@ -300,21 +283,11 @@ float4 PSMain(VertexOutput Input) : SV_Target0
     float _843 = (((((((_542 * ((_354 * 1.35000002f) - _350)) + _350) * 0.318309993f) * _551) + (_782 * _318)) + (((((_760 - _754) * _542) + _754) * _735) * _776)) * _221) + (((((_566 * ((_542 * ((_354 * 0.429718494f) - _318)) + _318)) * _736) * _752) * IrisTint.y) * ((IrisBase.w * (_727 - _723)) + _723));
     float _871 = (((((((_542 * ((_355 * 1.35000002f) - _351)) + _351) * 0.318309993f) * _551) + (_782 * _322)) + (((((_760 - _755) * _542) + _755) * _735) * _776)) * _222) + (((((_566 * ((_542 * ((_355 * 0.429718494f) - _322)) + _322)) * _736) * _752) * IrisTint.z) * ((IrisBase.w * (_727 - _726)) + _726));
     float _872 = dot(float3(_815, _843, _871), float3(0.300000012f, 0.589999974f, 0.109999999f));
-    float _901 = ((float(((uint(Animation.x + Screen.y) << 1u) + uint(Animation.x + Screen.x)) % 5u) + DitherNoise.SampleBias(anisotropicWrap, float2(Screen.x * 0.015625f, Screen.y * 0.015625f), MaterialMipBias()).x) * 0.166649997f) + _223;
-    if (((_901 + (-0.833299994f)) + ((1.5f - _901) * ((_223 < 0.99000001f) ? 0.0f : 1.0f))) < 0.0f)
-    {
-        discard;
-    }
-    if ((10.0f - abs((1.0f / ((Visibility.w * 0.5f) + 9.99999994e-09f)) - (1.0f / ((Screen.z * 0.5f) + 9.99999994e-09f)))) < 0.0f)
-    {
-        discard;
-    }
     Target.x = min(max((EyeShape.y * (_872 - _815)) + _815, 0.0f), 32256.0f);
     Target.y = min(max((EyeShape.y * (_872 - _843)) + _843, 0.0f), 32256.0f);
     Target.z = min(max((EyeShape.y * (_872 - _871)) + _871, 0.0f), 32256.0f);
     Target.w = 0.0f;
-    if (scenePass.surfaceLayerPass == SurfaceLayerColor) { return SurfaceOutput(ApplySurfaceFog(Input, Target.rgb), 1); }
-    if (scenePass.surfaceLayerPass == SurfaceLayerBase) { Target.rgb = 0; }
+    if (scenePass.cartoonPass == CartoonBasePass) { return SurfaceOutput(ApplySurfaceFog(Input, Target.rgb), 1); }
     // GBuffer C uses the same parallax-corrected iris sample.
     float3 N = normalize(Input.normal);
     float3 V = GetPortraitView(Input);

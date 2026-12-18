@@ -9,6 +9,7 @@
 #include <array>
 #include <memory>
 #include <optional>
+#include <string>
 
 namespace MIKU
 {
@@ -34,40 +35,57 @@ namespace MIKU
         void RenderPrePass(RenderGraph& graph);
         bool BuildVelocity(RenderGraph& graph, const MeshViewData& shared, MeshDrawList& meshes);
         void RenderVelocity(RenderGraph& graph);
-        bool AddTemporalMotionPasses(RenderGraph& graph, ScreenPassInputs& inputs,
+        bool AddTemporalAAMotionPasses(RenderGraph& graph, ScreenPassInputs& inputs,
             SceneShader::ScreenPassConstants& constants, RenderGraphTextureHandle& dilatedVelocity);
         void RenderCustomDepth(RenderGraph& graph);
-        void RenderScreenSpaceShadows(RenderGraph& graph);
+        void RenderShadowProjection(RenderGraph& graph);
         void RenderScreenSpaceLighting(RenderGraph& graph);
         void RenderBasePass(RenderGraph& graph);
-        void RenderSurfaceLayers(RenderGraph& graph);
+        void RenderSkyPass(RenderGraph& graph);
+        void RenderDeferredLighting(RenderGraph& graph);
+        void RenderDeferredReflectionsAndSkyLighting(RenderGraph& graph);
+        void AddDeferredLightingPass(RenderGraph& graph, const char* name, ShaderID pixelShader,
+            const ScenePassInputs& inputs, bool additive);
+        enum class ForwardPass { EqualDepth, Opaque };
+        void RenderForwardOpaque(RenderGraph& graph, ForwardPass pass);
+        void RenderCartoonBasePass(RenderGraph& graph);
         void RenderEditorPrimitives(RenderGraph& graph);
-        RenderGraphTextureHandle RenderReflectionColor(RenderGraph& graph);
+        RenderGraphTextureHandle RenderReflectionSceneColor(RenderGraph& graph);
         void RenderScreenSpaceReflections(RenderGraph& graph);
         void RenderSurfaceContact(RenderGraph& graph);
         void RenderDistortion(RenderGraph& graph);
-        RenderGraphTextureHandle RenderSurfaceField(RenderGraph& graph, const char* name,
+        void RenderTranslucencyDepth(RenderGraph& graph);
+        RenderGraphTextureHandle RenderMeshPassToTexture(RenderGraph& graph, const char* name, const char* textureName,
             const std::vector<MeshDrawCommand>& draws, const ShaderArguments& arguments,
             RenderBackendTextureFormat format = RenderBackendTextureFormat::R16G16B16A16Float);
-        enum class TranslucencyPass { BeforeFog, Regular, AfterFocus };
+        enum class TranslucencyPass { Early, Standard, AfterDOF };
         void RenderTranslucency(RenderGraph& graph, TranslucencyPass stage);
+        void ComposeSeparateTranslucency(RenderGraph& graph);
         void ResolveSceneDepth(RenderGraph& graph);
         void RenderPostProcessing(RenderGraph& graph);
+        RenderGraphTextureHandle RenderSelectionDepth(RenderGraph& graph);
         void ResolveSceneColor(RenderGraph& graph);
 
         RenderGraphTextureHandle AddFarDepthOfFieldPasses(RenderGraph& graph, RenderGraphTextureHandle color);
-        RenderGraphTextureHandle AddOutlinePass(RenderGraph& graph, RenderGraphTextureHandle color);
+        RenderGraphTextureHandle AddScreenSpaceOutlinePass(RenderGraph& graph, RenderGraphTextureHandle color);
         RenderGraphTextureHandle AddBloomPasses(RenderGraph& graph, RenderGraphTextureHandle color);
-        void AddLightWrapPasses(RenderGraph& graph);
-        void AddLocalExposurePasses(RenderGraph& graph, ScenePassInputs& inputs);
-        RenderGraphTextureHandle AddConvolutionBloom(RenderGraph& graph, RenderGraphTextureHandle color, const ShaderBindings& bindings);
+        bool RenderFog(RenderGraph& graph, const char* name, RenderGraphTextureHandle& color,
+            const PostProcessMaterialPass& pass);
+        void AddLightWrapPasses(RenderGraph& graph, const PostProcessMaterialPass& pass);
+        void AddLocalExposurePasses(RenderGraph& graph, ScenePassInputs& inputs, const ShaderBindings& bindings);
+        static std::string IndexedPostProcessEvent(const char* name, size_t index);
+        RenderGraphTextureHandle AddPostProcessMaterialPass(RenderGraph& graph, const char* eventName,
+            const PostProcessMaterialPass& pass, RenderGraphTextureHandle color, RenderGraphTextureHandle bloom);
+        RenderGraphTextureHandle BlendPostProcessMaterial(RenderGraph& graph, RenderGraphTextureHandle base,
+            RenderGraphTextureHandle result, float weight, const char* eventName = "PostProcessMaterial");
+        RenderGraphTextureHandle AddConvolutionBloomPasses(RenderGraph& graph, RenderGraphTextureHandle color, const ShaderBindings& bindings);
         RenderGraphTextureHandle AddTonemapPass(RenderGraph& graph, RenderGraphTextureHandle color, RenderGraphTextureHandle bloom);
-        RenderGraphTextureHandle AddAntiAliasingPass(RenderGraph& graph, RenderGraphTextureHandle color);
-        RenderGraphTextureHandle AddTemporalAntiAliasingPass(RenderGraph& graph, RenderGraphTextureHandle color);
-        RenderGraphTextureHandle AddBloomPyramid(RenderGraph& graph, RenderGraphTextureHandle color);
+        RenderGraphTextureHandle AddFXAAPass(RenderGraph& graph, RenderGraphTextureHandle color);
+        RenderGraphTextureHandle AddTemporalAAPasses(RenderGraph& graph, RenderGraphTextureHandle color);
+        RenderGraphTextureHandle AddBloomPyramidPasses(RenderGraph& graph, RenderGraphTextureHandle color);
 
         // Shared fullscreen draw helpers for the view.
-        enum class ScreenPassEntry { Main, ColorGrading, LocalExposure, ScreenFog, LightWrapSetup, LightWrapComposite };
+        enum class ScreenPassEntry { Main, AmbientOcclusion, ColorGrading, LocalExposure, ScreenFog, LightWrapSetup, LightWrapComposite };
         bool AddScreenPass(RenderGraph& graph, const char* name, const ShaderBindings& bindings,
             const ScenePassInputs& inputs, RenderGraphTextureHandle output, ScreenPassEntry entry = ScreenPassEntry::Main);
 
@@ -83,9 +101,11 @@ namespace MIKU
         const SceneView& view;
         ShaderLibrary& shaders;
         SceneTextures textures;
-        const PostProcessValues& postProcess;
+        const FinalPostProcessSettings& postProcess;
         SceneShadowData shadows;
         bool depthPrepass = false;
+        bool hasBackground = false;
+        ScenePassInputs deferredInputs;
         bool valid = true;
         std::shared_ptr<const MeshDrawList> meshDraws;
         struct ShadowDraw

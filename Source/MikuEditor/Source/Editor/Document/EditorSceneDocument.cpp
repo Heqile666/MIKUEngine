@@ -24,6 +24,7 @@ namespace MIKU
         std::error_code ec;
         root = fs::canonical(contentRoot, ec);
         if (ec) { Log::Error("Cannot resolve content directory: " + contentRoot.u8string(), &error); }
+        else { world.SetAudioContentRoot(root); }
     }
 
     bool EditorSceneDocument::IsWorldFile(const fs::path& file)
@@ -70,11 +71,14 @@ namespace MIKU
         if (ec) { return Log::Error("Cannot inspect model map: " + map.u8string(), &error); }
         if (progress && !progress->Continue(&error)) { return false; }
         const auto key = resolved.lexically_relative(root).generic_u8string();
+        if (progress) { progress->BeginPreparation(1, 0); }
         if (progress) { progress->Report(AssetLoadStage::ImportModel, key); }
         const SceneAsset* model = database.ImportAsset(resolved, &error);
         if (!model || !world.LoadModel(key, *model, &error, progress)) { return false; }
+        if (progress) { progress->ModelPrepared(); }
         worldPath = std::move(map);
         saved = false;
+        if (progress) { progress->Report(AssetLoadStage::Complete, resolved.filename().u8string()); }
         return true;
     }
 
@@ -100,31 +104,45 @@ namespace MIKU
         {
             if (const auto* mesh = pending.GetMesh(entity)) { models.try_emplace(mesh->asset); }
         }
-        if (progress) { progress->SetModelCount(0, models.size()); }
-        std::size_t done = 0;
+        if (progress) { progress->BeginPreparation(models.size(), pending.GetEntities().size()); }
         for (auto& [key, resolved] : models)
         {
             if (!RegisterModel(fs::u8path(key), resolved, &newAssets, progress)) { return false; }
-            if (progress) { progress->SetModelCount(++done, models.size()); }
+            if (progress) { progress->ModelPrepared(); }
         }
+        auto& assets = world.GetAssetManager();
+        const auto prepareMaterial = [&](const std::string& key, MaterialDomain domain) {
+            const bool existing = assets.FindMaterial(key) != nullptr;
+            if (!assets.RegisterMaterial(root, key, &error, false, progress, domain)) { return false; }
+            if (!existing) { newAssets.materials.push_back(key); }
+            return true;
+        };
         for (const SceneEntity entity : pending.GetEntities())
         {
             if (progress && !progress->Continue(&error)) { return false; }
-            if (!VisitActorShaders(pending, entity, [&](ShaderTarget target, std::string& shader, ShaderParameterValues& values) {
+            if (!VisitEntityShaders(pending, entity, [&](ShaderTarget target, std::string& shader, ShaderParameterValues& values) {
                 return RegisterShader(target, shader, newAssets.shaders, progress) &&
                        world.GetAssetManager().PrepareShaderResources(root, values, newAssets.resources, &error, progress);
             })) { return false; }
-            MeshComponent* mesh = pending.GetMesh(entity);
-            if (!mesh) { continue; }
-            for (std::pair<const std::string, MeshSlotOverrides>& slot : mesh->slotOverrides)
+            if (auto* env = pending.TryGet<WorldEnvironmentComponent>(entity);
+                env && !assets.PrepareEnvironment(root, env->settings, newAssets.resources, &error, progress)) { return false; }
+            if (const auto* volume = pending.TryGet<PostProcessVolumeComponent>(entity))
             {
-                if (slot.second.baseColorTexture)
+                for (const auto& entry : volume->settings.postProcessMaterials)
                 {
-                    const std::string& key = *slot.second.baseColorTexture;
-                    if (key.empty() || world.GetAssetManager().HasModelTexture(key)) { continue; }
-                    if (!world.GetAssetManager().RegisterModelTexture(root, key, &error)) { return false; }
-                    newAssets.modelTextures.push_back(key);
+                    if (!prepareMaterial(entry.material, MaterialDomain::PostProcess)) { return false; }
                 }
+            }
+            MeshComponent* mesh = pending.GetMesh(entity);
+            if (!mesh)
+            {
+                if (progress) { progress->EntityPrepared(); }
+                continue;
+            }
+            for (const auto& slot : mesh->slotOverrides)
+            {
+                const auto& material = slot.second.materialAsset;
+                if (!material.empty() && !prepareMaterial(material, MaterialDomain::Surface)) { return false; }
             }
             mesh->asset = models.at(mesh->asset);
             const SkeletalMeshComponent* rig = pending.TryGet<SkeletalMeshComponent>(entity);
@@ -134,6 +152,7 @@ namespace MIKU
                 if (clip.empty() || !world.LoadAnimationClip(clip, rig->animationClip, &error)) { return false; }
                 newAssets.animations.push_back(rig->animationClip);
             }
+            if (progress) { progress->EntityPrepared(); }
         }
         return true;
     }
@@ -141,9 +160,9 @@ namespace MIKU
     void EditorSceneDocument::DiscardNewAssets(const NewlyRegisteredAssets& assets)
     {
         for (const std::string& key : assets.models) { world.DiscardUnusedMeshAsset(key, false); }
+        for (const auto& key : assets.materials) { world.DiscardUnusedMaterial(key); }
         for (const std::string& key : assets.shaders) { world.DiscardUnusedShaderAsset(key); }
         for (const std::string& key : assets.resources) { world.DiscardUnusedShaderResource(key); }
-        for (const std::string& key : assets.modelTextures) { world.DiscardUnusedModelTexture(key); }
         for (const std::string& key : assets.animations) { world.DiscardUnusedAnimationClip(key); }
     }
 
@@ -151,14 +170,12 @@ namespace MIKU
     {
         std::vector<fs::path> files;
         for (const auto& key : world.GetAssetManager().GetMeshAssetKeys()) { files.push_back(root / fs::u8path(key)); }
+        for (const auto& key : world.GetAssetManager().GetMaterialKeys()) { files.push_back(root / fs::u8path(key)); }
         // Undo can restore an override after the live entity has been cleared or deleted.
         for (const std::string& key : world.GetAssetManager().GetShaderAssetKeys()) { files.push_back(root / fs::u8path(key)); }
+        for (const std::string& key : world.GetAudioAssetKeys()) { files.push_back(root / fs::u8path(key)); }
         for (const std::string& key : world.GetAnimationClipKeys()) { files.push_back(root / fs::u8path(key)); }
         for (const std::string& key : world.GetAssetManager().GetShaderResourceKeys()) { files.push_back(root / fs::u8path(key)); }
-        for (const std::string& key : world.GetAssetManager().GetModelTextureKeys())
-        {
-            if (!world.GetAssetManager().HasShaderResource(key)) { files.push_back(root / fs::u8path(key)); }
-        }
         for (const auto& level : world.GetStreamingLevels()) { files.push_back(root / fs::u8path(level.map)); }
         if (!worldPath.empty()) { files.push_back(worldPath); }
         return files;
@@ -170,6 +187,7 @@ namespace MIKU
         const fs::path file = ResolveContentFile(model);
         if (file.empty()) { return false; }
         const std::string relative = file.lexically_relative(root).generic_u8string();
+        if (IsValidMaterialAssetKey(relative)) { return world.GetAssetManager().RegisterMaterial(root, relative, &error, true, nullptr, std::nullopt); }
         if (IsValidShaderAssetKey(relative)) { return world.GetAssetManager().RegisterShaderAsset(root, relative, &error, true, nullptr, std::nullopt); }
         if (IsValidAnimationAssetKey(relative))
         {
@@ -249,6 +267,7 @@ namespace MIKU
         if (resolved.empty() || !ReplaceFromFile(resolved, progress)) { return false; }
         worldPath = resolved;
         saved = true;
+        if (progress) { progress->Report(AssetLoadStage::Complete, resolved.filename().u8string()); }
         return true;
     }
 
@@ -339,10 +358,10 @@ namespace MIKU
         return world.SetCurrentLevel(id) || Log::Error("Select a loaded, visible level", &error);
     }
 
-    bool EditorSceneDocument::MoveActorsToLevel(const std::vector<SceneEntity>& actors, LevelId id)
+    bool EditorSceneDocument::MoveEntitiesToLevel(const std::vector<SceneEntity>& entities, LevelId id)
     {
         error.clear();
-        return world.MoveActorsToLevel(actors, id, &error);
+        return world.MoveEntitiesToLevel(entities, id, &error);
     }
 
     SceneEntity EditorSceneDocument::AddModel(const fs::path& file, glm::vec3 position)
@@ -356,17 +375,18 @@ namespace MIKU
         std::string key;
         NewlyRegisteredAssets newAssets;
         if (!RegisterModel(file, key, &newAssets)) { return NullSceneEntity; }
-        const Actor actor = world.SpawnActor(file.stem().u8string());
-        if (!actor.IsValid())
+        auto& registry = world.GetEntityRegistry();
+        const SceneEntity entity = registry.CreateEntity(file.stem().u8string());
+        if (entity == NullSceneEntity)
         {
             DiscardNewAssets(newAssets);
             Log::Error("Cannot create a mesh entity", &error);
             return NullSceneEntity;
         }
-        actor.GetRootComponent()->position = position;
-        if (world.GetAssetManager().FindMeshAsset(key)->boneNames.empty()) { actor.AddComponent<StaticMeshComponent>()->SetModel(key); }
-        else { actor.AddComponent<SkeletalMeshComponent>()->SetModel(key); }
-        return actor.GetId();
+        registry.TryGet<TransformComponent>(entity)->position = position;
+        if (world.GetAssetManager().FindMeshAsset(key)->boneNames.empty()) { registry.Add<StaticMeshComponent>(entity).SetModel(key); }
+        else { registry.Add<SkeletalMeshComponent>(entity).SetModel(key); }
+        return entity;
     }
 
     bool EditorSceneDocument::AssignModel(const fs::path& file, const std::vector<SceneEntity>& targets)
@@ -386,6 +406,8 @@ namespace MIKU
                 if (SkeletalMeshComponent* skeletal = registry.TryGet<SkeletalMeshComponent>(entity))
                 {
                     skeletal->boneRotations.clear();
+                    skeletal->boneRotationInputs.clear();
+                    skeletal->bonePositionInputs.clear();
                     skeletal->animationClip.clear();
                     world.ClearAnimationPreview(entity);
                 }

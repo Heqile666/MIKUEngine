@@ -46,9 +46,9 @@ namespace MIKU
         }
         else { constants.direction = {1.0f / projection[3][2], projection[2][2] / projection[3][2]}; }
         constants.inverseSize = {1.0f / width, 1.0f / height};
-        AddScreenPass(graph, "DepthOfFieldCoC", ShaderID::DofCircleOfConfusionPS,
+        AddScreenPass(graph, "DepthOfField::CircleOfConfusion", ShaderID::DofCircleOfConfusionPS,
             ScreenPassInputs{}.Depth(textures.depthStencil), coc, width, height, constants);
-        AddScreenPassMrt(graph, "DepthOfFieldPrefilter", ShaderID::DofPrefilterPS,
+        AddScreenPassMrt(graph, "DepthOfField::Prefilter", ShaderID::DofPrefilterPS,
             ScreenPassInputs{}.Color(color).Coc(coc).HistoryColor(historyColor).HistoryCoc(historyCoc), {halfCoc, halfColor}, halfWidth, halfHeight, constants);
         if (history)
         {
@@ -56,12 +56,12 @@ namespace MIKU
             graph.ExportTextureDeferred(halfCoc, &history->circleOfConfusion);
         }
         constants.inverseSize = {1.0f / halfWidth, 1.0f / halfHeight};
-        AddScreenPassMrt(graph, "DepthOfFieldFarHorizontal", ShaderID::DofFarHorizontalPS,
+        AddScreenPassMrt(graph, "DepthOfField::FarBlurHorizontal", ShaderID::DofFarHorizontalPS,
             ScreenPassInputs{}.Color(halfColor).Coc(halfCoc), {real, imaginary}, halfWidth, halfHeight, constants);
-        AddScreenPass(graph, "DepthOfFieldFarVertical", ShaderID::DofFarVerticalPS,
+        AddScreenPass(graph, "DepthOfField::FarBlurVertical", ShaderID::DofFarVerticalPS,
             ScreenPassInputs{}.Coc(halfCoc).Real(real).Imaginary(imaginary), blurred, halfWidth, halfHeight, constants);
         constants.inverseSize = {1.0f / width, 1.0f / height};
-        AddScreenPass(graph, "DepthOfFieldComposite", ShaderID::DofCompositePS,
+        AddScreenPass(graph, "DepthOfField::Recombine", ShaderID::DofCompositePS,
             ScreenPassInputs{}.Color(color).Coc(coc).Blurred(blurred), output, width, height, constants);
         return output;
     }

@@ -495,7 +495,10 @@ namespace MIKU
         {
             if (document.shortcuts.Pressed(EditorShortcut::New)) { actions.file = SceneFileAction::New; }
             if (document.shortcuts.Pressed(EditorShortcut::Open)) { actions.file = SceneFileAction::Open; }
-            if (document.shortcuts.Pressed(EditorShortcut::Save)) { actions.file = SceneFileAction::Save; }
+            ImGuiWindow* focused = ImGui::GetCurrentContext()->NavWindow;
+            ImGuiWindow* panel = focused ? focused->RootWindow : nullptr;
+            const bool editingShader = document.shaderSourceVisible && panel && panel == ImGui::FindWindowByName("Asset Viewer");
+            if (!editingShader && document.shortcuts.Pressed(EditorShortcut::Save)) { actions.file = SceneFileAction::Save; }
             if (document.shortcuts.Pressed(EditorShortcut::SaveAs)) { actions.file = SceneFileAction::SaveAs; }
             if (document.canUndo && document.shortcuts.Pressed(EditorShortcut::Undo)) { actions.file = SceneFileAction::Undo; }
             const ImGuiKeyChord alternateRedo = ImGuiMod_Ctrl | ImGuiMod_Shift | ImGuiKey_Z;
@@ -503,8 +506,6 @@ namespace MIKU
                                           !document.shortcuts.Uses(alternateRedo);
             if (document.canRedo && (document.shortcuts.Pressed(EditorShortcut::Redo) || (useAlternateRedo && ImGui::IsKeyChordPressed(alternateRedo))))
             { actions.file = SceneFileAction::Redo; }
-            ImGuiWindow* focused = ImGui::GetCurrentContext()->NavWindow;
-            ImGuiWindow* panel = focused ? focused->RootWindow : nullptr;
             const auto isViewport = [](const ImGuiWindow* window) {
                 return window && (window == ImGui::FindWindowByName("Viewport") ||
                                   window == ImGui::FindWindowByName("###ImmersiveViewport"));

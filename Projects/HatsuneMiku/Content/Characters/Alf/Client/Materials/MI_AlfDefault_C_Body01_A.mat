@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "shader": "Characters/Alf/Shaders/Cloth.hlsl",
+  "parameters": {
+    "BaseColorMap": "Characters/Alf/Client/Textures/T_AlfDefault_Body01_A_D.png",
+    "LightingMask": "Characters/Alf/Client/Textures/T_AlfDefault_Body01_A_LBMaskSP.png",
+    "NormalMap": "Characters/Alf/Client/Textures/T_AlfDefault_Body01_A_N.png",
+    "NormalStrength": 1.0,
+    "WetMask": "Characters/Alf/Client/Textures/T_AlfDefault_Body01_A_WetMaskSP.png",
+    "HighlightMask": "Characters/Alf/Client/Textures/T_AlfDefault_Body01_A_AnisoMaskSP.png",
+    "HighlightTint": [
+      0.08649999648332596,
+      0.0,
+      0.06760899722576141
+    ],
+    "HighlightTint2": [
+      0.05996700003743172,
+      0.0,
+      0.08228299766778946
+    ],
+    "AnisotropyDirection": [
+      0.74720299243927,
+      0.8432009816169739
+    ],
+    "AnisotropyRoughness": [
+      0.6959999799728394,
+      0.7023990154266357
+    ],
+    "AnisotropyOffset": -0.06299100071191788,
+    "AnisotropyIntensity": 1.0,
+    "HighlightBaseBlend": 0.949999988079071,
+    "MaterialMap": "Characters/Alf/Client/Textures/T_AlfDefault_Body01_A_MRA.png",
+    "UseMaterialMap": 1,
+    "Drips": "Characters/Alf/Client/Textures/T_Drip_02.png",
+    "DripScale": [
+      10.0,
+      8.0
+    ],
+    "LightIntensity": 0.6499999761581421,
+    "ShadowStrength": 0.800000011920929,
+    "AnisotropyNormal": 1.0,
+    "HighlightSaturation": [
+      1.100000023841858,
+      1.1800010204315186
+    ]
+  },
+  "doubleSided": true,
+  "alphaMode": "MASK",
+  "alphaCutoff": 0.3333
+}

@@ -5,12 +5,36 @@ import json
 from pathlib import Path
 import shutil
 import re
+from urllib.parse import quote, unquote
 
 import numpy as np
 
 from ConversionFiles import content_root, inside, offline_path, read_json, read_recipe, source_basis
 from MeshVaryings import append_vertex_inputs
 from SurfaceStates import captured_surface_state
+
+
+def captured_material(content, folder, material, report, state):
+    # Reports refer to the mesh directory. Material dependencies are Content keys.
+    def parameter(value):
+        if not isinstance(value, str) or value in ('white', 'white_cube', 'white_volume', 'zero_buffer'):
+            return value
+        return inside(content, folder / unquote(value)).relative_to(content).as_posix()
+
+    result = {
+        'version': 1,
+        'shader': inside(folder, report['shader']).relative_to(content).as_posix(),
+        'parameters': {key: parameter(value) for key, value in report['parameters'].items()},
+    }
+    pbr = material.get('pbrMetallicRoughness', {})
+    if 'baseColorFactor' in pbr:
+        result['baseColorFactor'] = pbr['baseColorFactor']
+    for field in ('alphaMode', 'alphaCutoff', 'doubleSided'):
+        if field in material:
+            result[field] = material[field]
+    if state:
+        result['renderState'] = state
+    return result
 
 
 def reverse_triangles(mesh, binary, primitive):
@@ -80,6 +104,7 @@ def install(export, project, recipe_file, reports=(), transform_file=None):
     mesh['images'], mesh['textures'] = [], []
     textures = {t['resource']: t for t in manifest['textures']}
     images = {}
+    material_files = {}
     included = set(recipe.get('includeEvents', [d['event'] for d in manifest['selection']['draws']]))
     primitives, materials, matrices = [], [], []
     for index, choice in enumerate(manifest['selection']['draws']):
@@ -128,17 +153,10 @@ def install(export, project, recipe_file, reports=(), transform_file=None):
         if (binding.get('rasterizer', {}).get('cullMode') == 1) != reverse:
             reverse_triangles(mesh, binary, primitive)
 
-        if report:
-            material = mesh['materials'][primitive['material']]
-            material['name'] = slot
-            material['extras'] = {'mikuShader': report['shader'], 'mikuSurface': {'parameters': report['parameters']}}
-            if recipe.get('copyRenderState'):
-                state = captured_surface_state(binding, event in recipe.get('depthPrepassEvents', []),
-                    sort_priority=recipe.get('translucencySortPriorities', {}).get(str(event), 0))
-                material['extras']['mikuRenderState'] = state
-        else:
-            material = existing[slot]
+        material = mesh['materials'][primitive['material']] if report else existing[slot]
         pbr = material.get('pbrMetallicRoughness', {})
+        # The glTF preview remains available to other readers. Runtime texture
+        # bindings come exclusively from the authored shader parameters.
         if choice.get('baseColorResource') and 'TEXCOORD_0' in primitive['attributes']:
             source = textures[choice['baseColorResource']]
             if source['frameResource']:
@@ -147,11 +165,24 @@ def install(export, project, recipe_file, reports=(), transform_file=None):
             if image.suffix.lower() != '.png' or not image.is_file():
                 raise ValueError('Missing PNG for ' + slot)
             images[image.name] = image
+            material['pbrMetallicRoughness'] = pbr
             pbr['baseColorTexture'] = {'index': len(mesh['textures'])}
             mesh['textures'].append({'source': len(mesh['images']), 'sampler': 0})
-            mesh['images'].append({'uri': 'Textures/' + image.name})
+            mesh['images'].append({'uri': 'Textures/' + quote(image.name)})
         else:
             pbr.pop('baseColorTexture', None)
+        if report:
+            material['name'] = slot
+            stem = ''.join(part[:1].upper() + part[1:] for part in re.findall(r'[^\W_]+', name if slot == 'Sprite' else slot))
+            target = inside(folder, f'Materials/{stem}.mat')
+            if not stem or target in material_files:
+                raise ValueError('Expected unique material file names for ' + slot)
+            material['extras'] = {'mikuMaterial': quote(target.relative_to(folder).as_posix())}
+            state = None
+            if recipe.get('copyRenderState'):
+                state = captured_surface_state(binding, event in recipe.get('depthPrepassEvents', []),
+                    sort_priority=recipe.get('translucencySortPriorities', {}).get(str(event), 0))
+            material_files[target] = captured_material(content, folder, material, report, state)
         primitive['material'] = len(materials)
         materials.append(material)
         primitives.append(primitive)
@@ -166,6 +197,9 @@ def install(export, project, recipe_file, reports=(), transform_file=None):
             mesh.pop(key, None)
 
     folder.mkdir(parents=True, exist_ok=True)
+    for target, data in material_files.items():
+        target.parent.mkdir(exist_ok=True)
+        target.write_text(json.dumps(data, ensure_ascii=False, indent=2) + '\n', encoding='utf-8', newline='\n')
     for filename, image in images.items():
         target = inside(folder, 'Textures/' + filename)
         target.parent.mkdir(exist_ok=True)

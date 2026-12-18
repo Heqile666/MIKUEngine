@@ -23,7 +23,7 @@ namespace MIKU
         ShaderArguments args;
         args.pass = graph.CreateParameterBuffer(std::move(block), "PositionOutput", sizeof(uint32));
         args.draw = graph.CreateParameterBuffer(std::move(sections), "DeformedSections", sizeof(glm::uvec4));
-        graph.AddPass("SaveMeshPositions", RenderGraphPassFlags::Compute, [=](RenderGraphBuilder& builder) {
+        graph.AddPass("Velocity::StorePreviousPositions", RenderGraphPassFlags::Compute, [=](RenderGraphBuilder& builder) {
             args.Declare(builder);
             return [=](RenderBackendCommandList& commands, const RenderGraphResourceRegistry& registry) {
                 for (uint32 i = 0; i < groups.size(); ++i)
@@ -146,7 +146,7 @@ namespace MIKU
     void SceneRenderer::RenderVelocity(RenderGraph& graph)
     {
         if (meshDraws->velocity.empty()) { return; }
-        textures.velocity = RenderSurfaceField(graph, "MeshVelocity", meshDraws->velocity,
+        textures.velocity = RenderMeshPassToTexture(graph, "Velocity", "MeshVelocity", meshDraws->velocity,
             meshDraws->velocityArguments, RenderBackendTextureFormat::R16G16B16A16Unorm);
     }
 }

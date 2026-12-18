@@ -7,27 +7,6 @@ namespace MIKU
 {
     namespace fs = std::filesystem;
 
-    static std::string ParameterAccessors(const ShaderParameterLayout& layout)
-    {
-        std::ostringstream output;
-        for (const ShaderParameter& parameter : layout.parameters)
-        {
-            const ShaderParameterType type = parameter.defaultValue.type;
-            if (IsShaderResourceParameter(type))
-            {
-                const std::string spelling = std::string(ShaderParameterTypeName(type)) + (IsShaderTextureParameter(type) ? "<float4>" : "");
-                output << spelling << " Get" << parameter.name << "() { " << spelling << " result = "
-                       << SurfaceParameterReadExpression(parameter) << "; return result; }\n";
-            }
-            else
-            {
-                output << ShaderParameterTypeName(type) << " Get" << parameter.name << "() { return "
-                       << SurfaceParameterReadExpression(parameter) << "; }\n";
-            }
-        }
-        return output.str();
-    }
-
     static std::string VertexFields(const MeshInputLayout& inputs)
     {
         if (!inputs.HasVertexAttributes()) { return {}; }
@@ -46,11 +25,11 @@ namespace MIKU
 
     // Both stages share VertexFields. The vertex factory owns all fixed inputs and
     // transforms. Only the typed loads below depend on the shader's requested fields.
-    std::string MeshVertexTranslationUnit(const ShaderLayout& layout, bool standalone, const fs::path& source, const fs::path& includes)
+    std::string MeshVertexTranslationUnit(const ShaderLayout& layout, const fs::path& source, const fs::path& includes)
     {
         std::ostringstream code;
         const auto& inputs = layout.inputs;
-        if (layout.vertexModifier) { code << SurfaceTranslationUnit(layout, standalone, source, includes); }
+        if (layout.vertexModifier) { code << "#define MIKU_VERTEX_MODIFIER 1\n" << SurfaceTranslationUnit(layout, source, includes); }
         else
         {
             code << VertexFields(inputs)
@@ -96,13 +75,12 @@ namespace MIKU
         return code.str();
     }
 
-    std::string SurfaceTranslationUnit(const ShaderLayout& layout, bool standalone, const fs::path& source,
+    std::string SurfaceTranslationUnit(const ShaderLayout& layout, const fs::path& source,
                                        const fs::path& includeDirectory)
     {
         return VertexFields(layout.inputs) +
             "#include \"" + (includeDirectory / "MeshSurface.hlsli").generic_u8string() + "\"\n" +
             "#include \"" + (includeDirectory / "MeshLighting.hlsli").generic_u8string() + "\"\n" +
-            (standalone ? std::string{} : "#define MIKU_SHADER_DESCRIPTOR 1\n" + ParameterAccessors(layout)) +
             "#include \"" + source.generic_u8string() + "\"\n";
     }
 }

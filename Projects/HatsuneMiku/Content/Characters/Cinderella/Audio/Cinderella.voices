@@ -1,0 +1,5189 @@
+{
+  "clips": [
+    {
+      "id": "Chinese/VO_Game_Battle_Dia_C01_Battle_End__305B83BE58",
+      "name": "Battle End (1)",
+      "locale": "Chinese",
+      "file": "Characters/Cinderella/Audio/Chinese/VO_Game_Battle_Dia_C01_Battle_End__305B83BE58.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Dia_C01_Battle_End",
+        "AKE_Play_VO_Game_Battle_Dia_C01_Battle_End_S"
+      ]
+    },
+    {
+      "id": "Chinese/VO_Game_Battle_Dia_C01_Battle_End__F1D76BBE67",
+      "name": "Battle End (2)",
+      "locale": "Chinese",
+      "file": "Characters/Cinderella/Audio/Chinese/VO_Game_Battle_Dia_C01_Battle_End__F1D76BBE67.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Dia_C01_Battle_End",
+        "AKE_Play_VO_Game_Battle_Dia_C01_Battle_End_R02"
+      ]
+    },
+    {
+      "id": "Chinese/VO_Game_Battle_Shout_C01_Atk_Hvy_01__723A34F4FE",
+      "name": "Battle Shout C01 Atk Hvy 01",
+      "locale": "Chinese",
+      "file": "Characters/Cinderella/Audio/Chinese/VO_Game_Battle_Shout_C01_Atk_Hvy_01__723A34F4FE.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_Atk_Hvy_01",
+        "AKE_Play_VO_Game_Battle_Shout_C01_Atk_Hvy_01_S"
+      ]
+    },
+    {
+      "id": "Chinese/VO_Game_Battle_Shout_C01_Atk_Hvy_02__BC11A7FCE4",
+      "name": "Battle Shout C01 Atk Hvy 02",
+      "locale": "Chinese",
+      "file": "Characters/Cinderella/Audio/Chinese/VO_Game_Battle_Shout_C01_Atk_Hvy_02__BC11A7FCE4.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_Atk_Hvy_02",
+        "AKE_Play_VO_Game_Battle_Shout_C01_Atk_Hvy_02_S"
+      ]
+    },
+    {
+      "id": "Chinese/VO_Game_Battle_Shout_C01_Atk_Hvy_03__514AF4160E",
+      "name": "Battle Shout C01 Atk Hvy 03",
+      "locale": "Chinese",
+      "file": "Characters/Cinderella/Audio/Chinese/VO_Game_Battle_Shout_C01_Atk_Hvy_03__514AF4160E.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_Atk_Hvy_03",
+        "AKE_Play_VO_Game_Battle_Shout_C01_Atk_Hvy_03_S"
+      ]
+    },
+    {
+      "id": "Chinese/VO_Game_Battle_Shout_C01_Atk_Lit_01__DDFC4812D1",
+      "name": "Battle Shout C01 Atk Lit 01",
+      "locale": "Chinese",
+      "file": "Characters/Cinderella/Audio/Chinese/VO_Game_Battle_Shout_C01_Atk_Lit_01__DDFC4812D1.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_Atk_Lit_01",
+        "AKE_Play_VO_Game_Battle_Shout_C01_Atk_Lit_01_S"
+      ]
+    },
+    {
+      "id": "Chinese/VO_Game_Battle_Shout_C01_Atk_Lit_02__2B92ACDF53",
+      "name": "Battle Shout C01 Atk Lit 02",
+      "locale": "Chinese",
+      "file": "Characters/Cinderella/Audio/Chinese/VO_Game_Battle_Shout_C01_Atk_Lit_02__2B92ACDF53.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_Atk_Lit_02",
+        "AKE_Play_VO_Game_Battle_Shout_C01_Atk_Lit_02_S"
+      ]
+    },
+    {
+      "id": "Chinese/VO_Game_Battle_Shout_C01_Atk_Lit_03__9093C5B39F",
+      "name": "Battle Shout C01 Atk Lit 03",
+      "locale": "Chinese",
+      "file": "Characters/Cinderella/Audio/Chinese/VO_Game_Battle_Shout_C01_Atk_Lit_03__9093C5B39F.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_Atk_Lit_03",
+        "AKE_Play_VO_Game_Battle_Shout_C01_Atk_Lit_03_S"
+      ]
+    },
+    {
+      "id": "Chinese/VO_Game_Battle_Shout_C01_Atk_Mid_01__A9E19A5F41",
+      "name": "Battle Shout C01 Atk Mid 01",
+      "locale": "Chinese",
+      "file": "Characters/Cinderella/Audio/Chinese/VO_Game_Battle_Shout_C01_Atk_Mid_01__A9E19A5F41.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_Atk_Mid_01",
+        "AKE_Play_VO_Game_Battle_Shout_C01_Atk_Mid_01_S"
+      ]
+    },
+    {
+      "id": "Chinese/VO_Game_Battle_Shout_C01_Atk_Mid_02__1760F549C4",
+      "name": "Battle Shout C01 Atk Mid 02",
+      "locale": "Chinese",
+      "file": "Characters/Cinderella/Audio/Chinese/VO_Game_Battle_Shout_C01_Atk_Mid_02__1760F549C4.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_Atk_Mid_02",
+        "AKE_Play_VO_Game_Battle_Shout_C01_Atk_Mid_02_S"
+      ]
+    },
+    {
+      "id": "Chinese/VO_Game_Battle_Shout_C01_Atk_Mid_03__66EF6E33DA",
+      "name": "Battle Shout C01 Atk Mid 03",
+      "locale": "Chinese",
+      "file": "Characters/Cinderella/Audio/Chinese/VO_Game_Battle_Shout_C01_Atk_Mid_03__66EF6E33DA.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_Atk_Mid_03",
+        "AKE_Play_VO_Game_Battle_Shout_C01_Atk_Mid_03_S"
+      ]
+    },
+    {
+      "id": "Chinese/VO_Game_Battle_Shout_C01_Counter__0DF38DA733",
+      "name": "Battle Shout C01 Counter (1)",
+      "locale": "Chinese",
+      "file": "Characters/Cinderella/Audio/Chinese/VO_Game_Battle_Shout_C01_Counter__0DF38DA733.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_Counter"
+      ]
+    },
+    {
+      "id": "Chinese/VO_Game_Battle_Shout_C01_Counter__480C50E47E",
+      "name": "Battle Shout C01 Counter (2)",
+      "locale": "Chinese",
+      "file": "Characters/Cinderella/Audio/Chinese/VO_Game_Battle_Shout_C01_Counter__480C50E47E.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_Counter"
+      ]
+    },
+    {
+      "id": "Chinese/VO_Game_Battle_Shout_C01_Counter__70596F7BD8",
+      "name": "Battle Shout C01 Counter (3)",
+      "locale": "Chinese",
+      "file": "Characters/Cinderella/Audio/Chinese/VO_Game_Battle_Shout_C01_Counter__70596F7BD8.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_Counter"
+      ]
+    },
+    {
+      "id": "Chinese/VO_Game_Battle_Shout_C01_Dodge__471462C7B7",
+      "name": "Battle Shout C01 Dodge (1)",
+      "locale": "Chinese",
+      "file": "Characters/Cinderella/Audio/Chinese/VO_Game_Battle_Shout_C01_Dodge__471462C7B7.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_Dodge",
+        "AKE_Play_VO_Game_Battle_Shout_C01_Dodge_R03"
+      ]
+    },
+    {
+      "id": "Chinese/VO_Game_Battle_Shout_C01_Dodge__70156A994F",
+      "name": "Battle Shout C01 Dodge (2)",
+      "locale": "Chinese",
+      "file": "Characters/Cinderella/Audio/Chinese/VO_Game_Battle_Shout_C01_Dodge__70156A994F.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_Dodge",
+        "AKE_Play_VO_Game_Battle_Shout_C01_Dodge_S"
+      ]
+    },
+    {
+      "id": "Chinese/VO_Game_Battle_Shout_C01_Dodge__C296B55973",
+      "name": "Battle Shout C01 Dodge (3)",
+      "locale": "Chinese",
+      "file": "Characters/Cinderella/Audio/Chinese/VO_Game_Battle_Shout_C01_Dodge__C296B55973.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_Dodge",
+        "AKE_Play_VO_Game_Battle_Shout_C01_Dodge_R02"
+      ]
+    },
+    {
+      "id": "Chinese/VO_Game_Battle_Shout_C01_ESkill__2506F260F2",
+      "name": "Battle Shout C01 ESkill (1)",
+      "locale": "Chinese",
+      "file": "Characters/Cinderella/Audio/Chinese/VO_Game_Battle_Shout_C01_ESkill__2506F260F2.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_ESkill",
+        "AKE_Play_VO_Game_Battle_Shout_C01_ESkill_R04"
+      ]
+    },
+    {
+      "id": "Chinese/VO_Game_Battle_Shout_C01_ESkill__859F34F2FE",
+      "name": "Battle Shout C01 ESkill (2)",
+      "locale": "Chinese",
+      "file": "Characters/Cinderella/Audio/Chinese/VO_Game_Battle_Shout_C01_ESkill__859F34F2FE.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_ESkill",
+        "AKE_Play_VO_Game_Battle_Shout_C01_ESkill_R02"
+      ]
+    },
+    {
+      "id": "Chinese/VO_Game_Battle_Shout_C01_ESkill__8C9F0F5CDE",
+      "name": "Battle Shout C01 ESkill (3)",
+      "locale": "Chinese",
+      "file": "Characters/Cinderella/Audio/Chinese/VO_Game_Battle_Shout_C01_ESkill__8C9F0F5CDE.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_ESkill",
+        "AKE_Play_VO_Game_Battle_Shout_C01_ESkill_R03"
+      ]
+    },
+    {
+      "id": "Chinese/VO_Game_Battle_Shout_C01_ESkill__C03819B59A",
+      "name": "Battle Shout C01 ESkill (4)",
+      "locale": "Chinese",
+      "file": "Characters/Cinderella/Audio/Chinese/VO_Game_Battle_Shout_C01_ESkill__C03819B59A.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_ESkill"
+      ]
+    },
+    {
+      "id": "Chinese/VO_Game_Battle_Shout_C01_Focus__262276FD00",
+      "name": "Battle Shout C01 Focus (1)",
+      "locale": "Chinese",
+      "file": "Characters/Cinderella/Audio/Chinese/VO_Game_Battle_Shout_C01_Focus__262276FD00.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_Focus",
+        "AKE_Play_VO_Game_Battle_Shout_C01_Focus_R02"
+      ]
+    },
+    {
+      "id": "Chinese/VO_Game_Battle_Shout_C01_Focus__610FF4A3BE",
+      "name": "Battle Shout C01 Focus (2)",
+      "locale": "Chinese",
+      "file": "Characters/Cinderella/Audio/Chinese/VO_Game_Battle_Shout_C01_Focus__610FF4A3BE.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_Focus",
+        "AKE_Play_VO_Game_Battle_Shout_C01_Focus_R03"
+      ]
+    },
+    {
+      "id": "Chinese/VO_Game_Battle_Shout_C01_Focus__7BE2ACF411",
+      "name": "Battle Shout C01 Focus (3)",
+      "locale": "Chinese",
+      "file": "Characters/Cinderella/Audio/Chinese/VO_Game_Battle_Shout_C01_Focus__7BE2ACF411.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_Focus",
+        "AKE_Play_VO_Game_Battle_Shout_C01_Focus_S"
+      ]
+    },
+    {
+      "id": "Chinese/VO_Game_Battle_Shout_C01_Focus_Pre__539DCF21E2",
+      "name": "Battle Shout C01 Focus Pre (1)",
+      "locale": "Chinese",
+      "file": "Characters/Cinderella/Audio/Chinese/VO_Game_Battle_Shout_C01_Focus_Pre__539DCF21E2.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_Focus_Pre",
+        "AKE_Play_VO_Game_Battle_Shout_C01_Focus_Pre_R03"
+      ]
+    },
+    {
+      "id": "Chinese/VO_Game_Battle_Shout_C01_Focus_Pre__8AC7AB9DB6",
+      "name": "Battle Shout C01 Focus Pre (2)",
+      "locale": "Chinese",
+      "file": "Characters/Cinderella/Audio/Chinese/VO_Game_Battle_Shout_C01_Focus_Pre__8AC7AB9DB6.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_Focus_Pre",
+        "AKE_Play_VO_Game_Battle_Shout_C01_Focus_Pre_S"
+      ]
+    },
+    {
+      "id": "Chinese/VO_Game_Battle_Shout_C01_Focus_Pre__DD7EDD8013",
+      "name": "Battle Shout C01 Focus Pre (3)",
+      "locale": "Chinese",
+      "file": "Characters/Cinderella/Audio/Chinese/VO_Game_Battle_Shout_C01_Focus_Pre__DD7EDD8013.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_Focus_Pre",
+        "AKE_Play_VO_Game_Battle_Shout_C01_Focus_Pre_R02"
+      ]
+    },
+    {
+      "id": "Chinese/VO_Game_Battle_Shout_C01_Focus_Ready_01__909195F90D",
+      "name": "Battle Shout C01 Focus Ready 01",
+      "locale": "Chinese",
+      "file": "Characters/Cinderella/Audio/Chinese/VO_Game_Battle_Shout_C01_Focus_Ready_01__909195F90D.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_Focus_Ready_01",
+        "AKE_Play_VO_Game_Battle_Shout_C01_Focus_Ready_01_S"
+      ]
+    },
+    {
+      "id": "Chinese/VO_Game_Battle_Shout_C01_Focus_Ready_02__0BAEEB5B0D",
+      "name": "Battle Shout C01 Focus Ready 02",
+      "locale": "Chinese",
+      "file": "Characters/Cinderella/Audio/Chinese/VO_Game_Battle_Shout_C01_Focus_Ready_02__0BAEEB5B0D.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_Focus_Ready_02",
+        "AKE_Play_VO_Game_Battle_Shout_C01_Focus_Ready_02_S"
+      ]
+    },
+    {
+      "id": "Chinese/VO_Game_Battle_Shout_C01_Hit_Hvy__9D7CA4A30C",
+      "name": "Battle Shout C01 Hit Hvy (1)",
+      "locale": "Chinese",
+      "file": "Characters/Cinderella/Audio/Chinese/VO_Game_Battle_Shout_C01_Hit_Hvy__9D7CA4A30C.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_Hit_Hvy",
+        "AKE_Play_VO_Game_Battle_Shout_C01_Hit_Hvy_S"
+      ]
+    },
+    {
+      "id": "Chinese/VO_Game_Battle_Shout_C01_Hit_Hvy__C0B64E16F2",
+      "name": "Battle Shout C01 Hit Hvy (2)",
+      "locale": "Chinese",
+      "file": "Characters/Cinderella/Audio/Chinese/VO_Game_Battle_Shout_C01_Hit_Hvy__C0B64E16F2.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_Hit_Hvy",
+        "AKE_Play_VO_Game_Battle_Shout_C01_Hit_Hvy_R03"
+      ]
+    },
+    {
+      "id": "Chinese/VO_Game_Battle_Shout_C01_Hit_Hvy__C53B1D5469",
+      "name": "Battle Shout C01 Hit Hvy (3)",
+      "locale": "Chinese",
+      "file": "Characters/Cinderella/Audio/Chinese/VO_Game_Battle_Shout_C01_Hit_Hvy__C53B1D5469.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_Hit_Hvy",
+        "AKE_Play_VO_Game_Battle_Shout_C01_Hit_Hvy_R02"
+      ]
+    },
+    {
+      "id": "Chinese/VO_Game_Battle_Shout_C01_Hit_Lit__0E6345EAA2",
+      "name": "Battle Shout C01 Hit Lit (1)",
+      "locale": "Chinese",
+      "file": "Characters/Cinderella/Audio/Chinese/VO_Game_Battle_Shout_C01_Hit_Lit__0E6345EAA2.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_Hit_Lit",
+        "AKE_Play_VO_Game_Battle_Shout_C01_Hit_Lit_R03"
+      ]
+    },
+    {
+      "id": "Chinese/VO_Game_Battle_Shout_C01_Hit_Lit__5DA1822163",
+      "name": "Battle Shout C01 Hit Lit (2)",
+      "locale": "Chinese",
+      "file": "Characters/Cinderella/Audio/Chinese/VO_Game_Battle_Shout_C01_Hit_Lit__5DA1822163.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_Hit_Lit",
+        "AKE_Play_VO_Game_Battle_Shout_C01_Hit_Lit_S"
+      ]
+    },
+    {
+      "id": "Chinese/VO_Game_Battle_Shout_C01_Hit_Lit__FF2306D1DF",
+      "name": "Battle Shout C01 Hit Lit (3)",
+      "locale": "Chinese",
+      "file": "Characters/Cinderella/Audio/Chinese/VO_Game_Battle_Shout_C01_Hit_Lit__FF2306D1DF.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_Hit_Lit",
+        "AKE_Play_VO_Game_Battle_Shout_C01_Hit_Lit_R02"
+      ]
+    },
+    {
+      "id": "Chinese/VO_Game_Battle_Dia_C01_Battle_Start__388FC46D85",
+      "name": "Battle Start (1)",
+      "locale": "Chinese",
+      "file": "Characters/Cinderella/Audio/Chinese/VO_Game_Battle_Dia_C01_Battle_Start__388FC46D85.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Dia_C01_Battle_Start",
+        "AKE_Play_VO_Game_Battle_Dia_C01_Battle_Start_R02"
+      ]
+    },
+    {
+      "id": "Chinese/VO_Game_Battle_Dia_C01_Battle_Start__7464415A0C",
+      "name": "Battle Start (2)",
+      "locale": "Chinese",
+      "file": "Characters/Cinderella/Audio/Chinese/VO_Game_Battle_Dia_C01_Battle_Start__7464415A0C.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Dia_C01_Battle_Start",
+        "AKE_Play_VO_Game_Battle_Dia_C01_Battle_Start_S"
+      ]
+    },
+    {
+      "id": "Chinese/VO_Game_Battle_Dia_C01_Chain_Skill__46C0881DCE",
+      "name": "Chain Skill (1)",
+      "locale": "Chinese",
+      "file": "Characters/Cinderella/Audio/Chinese/VO_Game_Battle_Dia_C01_Chain_Skill__46C0881DCE.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Dia_C01_Chain_Skill",
+        "AKE_Play_VO_Game_Battle_Dia_C01_Chain_Skill_S"
+      ]
+    },
+    {
+      "id": "Chinese/VO_Game_Battle_Dia_C01_Chain_Skill__B98889967E",
+      "name": "Chain Skill (2)",
+      "locale": "Chinese",
+      "file": "Characters/Cinderella/Audio/Chinese/VO_Game_Battle_Dia_C01_Chain_Skill__B98889967E.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Dia_C01_Chain_Skill",
+        "AKE_Play_VO_Game_Battle_Dia_C01_Chain_Skill_R02"
+      ]
+    },
+    {
+      "id": "Chinese/VO_Game_Battle_Dia_C01_Death__8879A88DC4",
+      "name": "Death",
+      "locale": "Chinese",
+      "file": "Characters/Cinderella/Audio/Chinese/VO_Game_Battle_Dia_C01_Death__8879A88DC4.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Dia_C01_Death",
+        "AKE_Play_VO_Game_Battle_Dia_C01_Death_S"
+      ]
+    },
+    {
+      "id": "Chinese/VO_Game_Battle_Dia_C01_ESkill1__6565B2EFC1",
+      "name": "ESkill1 (1)",
+      "locale": "Chinese",
+      "file": "Characters/Cinderella/Audio/Chinese/VO_Game_Battle_Dia_C01_ESkill1__6565B2EFC1.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Dia_C01_ESkill1",
+        "AKE_Play_VO_Game_Battle_Dia_C01_ESkill1_R02"
+      ]
+    },
+    {
+      "id": "Chinese/VO_Game_Battle_Dia_C01_ESkill1__A0B2ACC773",
+      "name": "ESkill1 (2)",
+      "locale": "Chinese",
+      "file": "Characters/Cinderella/Audio/Chinese/VO_Game_Battle_Dia_C01_ESkill1__A0B2ACC773.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Dia_C01_ESkill1"
+      ]
+    },
+    {
+      "id": "Chinese/VO_Game_Battle_Dia_C01_ESkill2__7BD712DEA0",
+      "name": "ESkill2 (1)",
+      "locale": "Chinese",
+      "file": "Characters/Cinderella/Audio/Chinese/VO_Game_Battle_Dia_C01_ESkill2__7BD712DEA0.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Dia_C01_ESkill2"
+      ]
+    },
+    {
+      "id": "Chinese/VO_Game_Battle_Dia_C01_ESkill2__97EF6DB997",
+      "name": "ESkill2 (2)",
+      "locale": "Chinese",
+      "file": "Characters/Cinderella/Audio/Chinese/VO_Game_Battle_Dia_C01_ESkill2__97EF6DB997.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Dia_C01_ESkill2",
+        "AKE_Play_VO_Game_Battle_Dia_C01_ESkill2_R02"
+      ]
+    },
+    {
+      "id": "Chinese/VO_Game_Battle_Dia_C01_Execu__9D6A242E69",
+      "name": "Execu (1)",
+      "locale": "Chinese",
+      "file": "Characters/Cinderella/Audio/Chinese/VO_Game_Battle_Dia_C01_Execu__9D6A242E69.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Dia_C01_Execu"
+      ]
+    },
+    {
+      "id": "Chinese/VO_Game_Battle_Dia_C01_Execu__CC67B8EE22",
+      "name": "Execu (2)",
+      "locale": "Chinese",
+      "file": "Characters/Cinderella/Audio/Chinese/VO_Game_Battle_Dia_C01_Execu__CC67B8EE22.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Dia_C01_Execu"
+      ]
+    },
+    {
+      "id": "Chinese/VO_Game_Explore_C01_Expose__4E767B7975",
+      "name": "Expose",
+      "locale": "Chinese",
+      "file": "Characters/Cinderella/Audio/Chinese/VO_Game_Explore_C01_Expose__4E767B7975.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C01_Expose"
+      ]
+    },
+    {
+      "id": "Chinese/VO_Game_Explore_C01_Falling__193729F481",
+      "name": "Falling (1)",
+      "locale": "Chinese",
+      "file": "Characters/Cinderella/Audio/Chinese/VO_Game_Explore_C01_Falling__193729F481.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C01_Falling"
+      ]
+    },
+    {
+      "id": "Chinese/VO_Game_Explore_C01_Falling__547F268162",
+      "name": "Falling (2)",
+      "locale": "Chinese",
+      "file": "Characters/Cinderella/Audio/Chinese/VO_Game_Explore_C01_Falling__547F268162.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C01_Falling"
+      ]
+    },
+    {
+      "id": "Chinese/VO_Game_Explore_C01_Focus_Actor__AF7C6AA95F",
+      "name": "Focus Actor",
+      "locale": "Chinese",
+      "file": "Characters/Cinderella/Audio/Chinese/VO_Game_Explore_C01_Focus_Actor__AF7C6AA95F.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C01_Focus_Actor"
+      ]
+    },
+    {
+      "id": "Chinese/VO_Game_Explore_C01_Greeting__AA558601B7",
+      "name": "Greeting",
+      "locale": "Chinese",
+      "file": "Characters/Cinderella/Audio/Chinese/VO_Game_Explore_C01_Greeting__AA558601B7.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C01_Greeting"
+      ]
+    },
+    {
+      "id": "Chinese/VO_Game_Battle_Dia_C01_HP_Low__F61490DE9B",
+      "name": "HP Low",
+      "locale": "Chinese",
+      "file": "Characters/Cinderella/Audio/Chinese/VO_Game_Battle_Dia_C01_HP_Low__F61490DE9B.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Dia_C01_HP_Low",
+        "AKE_Play_VO_Game_Battle_Dia_C01_HP_Low_S"
+      ]
+    },
+    {
+      "id": "Chinese/VO_Game_Explore_C01_Hook__BE71D30EBE",
+      "name": "Hook (1)",
+      "locale": "Chinese",
+      "file": "Characters/Cinderella/Audio/Chinese/VO_Game_Explore_C01_Hook__BE71D30EBE.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C01_Hook"
+      ]
+    },
+    {
+      "id": "Chinese/VO_Game_Explore_C01_Hook__C636624842",
+      "name": "Hook (2)",
+      "locale": "Chinese",
+      "file": "Characters/Cinderella/Audio/Chinese/VO_Game_Explore_C01_Hook__C636624842.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C01_Hook"
+      ]
+    },
+    {
+      "id": "Chinese/VO_Game_Explore_C01_Hook__D8CE493B1D",
+      "name": "Hook (3)",
+      "locale": "Chinese",
+      "file": "Characters/Cinderella/Audio/Chinese/VO_Game_Explore_C01_Hook__D8CE493B1D.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C01_Hook"
+      ]
+    },
+    {
+      "id": "Chinese/VO_Game_Explore_C01_Keepfocus__FDCFAD19EF",
+      "name": "Keepfocus",
+      "locale": "Chinese",
+      "file": "Characters/Cinderella/Audio/Chinese/VO_Game_Explore_C01_Keepfocus__FDCFAD19EF.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C01_Keepfocus"
+      ]
+    },
+    {
+      "id": "Chinese/VO_Game_Menu_Const_C01_Full__78F67D8448",
+      "name": "Menu Const C01 Full",
+      "locale": "Chinese",
+      "file": "Characters/Cinderella/Audio/Chinese/VO_Game_Menu_Const_C01_Full__78F67D8448.wav",
+      "events": [
+        "AKE_Play_VO_Game_Menu_Const_C01_Full"
+      ]
+    },
+    {
+      "id": "Chinese/VO_Game_Menu_Lead_C01_04__160540C035",
+      "name": "Menu Lead C01 04 (1)",
+      "locale": "Chinese",
+      "file": "Characters/Cinderella/Audio/Chinese/VO_Game_Menu_Lead_C01_04__160540C035.wav",
+      "events": [
+        "AKE_Play_VO_Game_Menu_Lead_C01_04"
+      ]
+    },
+    {
+      "id": "Chinese/VO_Game_Menu_Lead_C01_04__5FEA7FD534",
+      "name": "Menu Lead C01 04 (2)",
+      "locale": "Chinese",
+      "file": "Characters/Cinderella/Audio/Chinese/VO_Game_Menu_Lead_C01_04__5FEA7FD534.wav",
+      "events": [
+        "AKE_Play_VO_Game_Menu_Lead_C01_04"
+      ]
+    },
+    {
+      "id": "Chinese/VO_Game_Menu_Level_C01_Full__18536A6DE5",
+      "name": "Menu Level C01 Full",
+      "locale": "Chinese",
+      "file": "Characters/Cinderella/Audio/Chinese/VO_Game_Menu_Level_C01_Full__18536A6DE5.wav",
+      "events": [
+        "AKE_Play_VO_Game_Menu_Level_C01_Full"
+      ]
+    },
+    {
+      "id": "Chinese/VO_Game_Menu_Show_C01_Symbol__53CE345B60",
+      "name": "Menu Show C01 Symbol",
+      "locale": "Chinese",
+      "file": "Characters/Cinderella/Audio/Chinese/VO_Game_Menu_Show_C01_Symbol__53CE345B60.wav",
+      "events": [
+        "AKE_Play_VO_Game_Menu_Show_C01_Symbol"
+      ]
+    },
+    {
+      "id": "Chinese/VO_Game_Explore_C01_Office__43D16DCD61",
+      "name": "Office",
+      "locale": "Chinese",
+      "file": "Characters/Cinderella/Audio/Chinese/VO_Game_Explore_C01_Office__43D16DCD61.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C01_Office"
+      ]
+    },
+    {
+      "id": "Chinese/VO_Game_Battle_Dia_C01_Perfect_Dodge__D838EE5795",
+      "name": "Perfect Dodge",
+      "locale": "Chinese",
+      "file": "Characters/Cinderella/Audio/Chinese/VO_Game_Battle_Dia_C01_Perfect_Dodge__D838EE5795.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Dia_C01_Perfect_Dodge",
+        "AKE_Play_VO_Game_Battle_Dia_C01_Perfect_Dodge_S"
+      ]
+    },
+    {
+      "id": "Chinese/VO_Game_Explore_C01_Ride__125396B021",
+      "name": "Ride (1)",
+      "locale": "Chinese",
+      "file": "Characters/Cinderella/Audio/Chinese/VO_Game_Explore_C01_Ride__125396B021.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C01_Ride"
+      ]
+    },
+    {
+      "id": "Chinese/VO_Game_Explore_C01_Ride__CBDF4F3790",
+      "name": "Ride (2)",
+      "locale": "Chinese",
+      "file": "Characters/Cinderella/Audio/Chinese/VO_Game_Explore_C01_Ride__CBDF4F3790.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C01_Ride"
+      ]
+    },
+    {
+      "id": "Chinese/VO_Game_Explore_C01_Ride_Fly__5E4802F865",
+      "name": "Ride Fly",
+      "locale": "Chinese",
+      "file": "Characters/Cinderella/Audio/Chinese/VO_Game_Explore_C01_Ride_Fly__5E4802F865.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C01_Ride_Fly"
+      ]
+    },
+    {
+      "id": "Chinese/VO_Game_Explore_C01_Ride_Sprint__6A9276897C",
+      "name": "Ride Sprint",
+      "locale": "Chinese",
+      "file": "Characters/Cinderella/Audio/Chinese/VO_Game_Explore_C01_Ride_Sprint__6A9276897C.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C01_Ride_Sprint"
+      ]
+    },
+    {
+      "id": "Chinese/VO_Game_Explore_C01_Ride_Stop__CDE987110B",
+      "name": "Ride Stop",
+      "locale": "Chinese",
+      "file": "Characters/Cinderella/Audio/Chinese/VO_Game_Explore_C01_Ride_Stop__CDE987110B.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C01_Ride_Stop"
+      ]
+    },
+    {
+      "id": "Chinese/VO_Game_Explore_C01_Ride_Time__5D8F39732E",
+      "name": "Ride Time (1)",
+      "locale": "Chinese",
+      "file": "Characters/Cinderella/Audio/Chinese/VO_Game_Explore_C01_Ride_Time__5D8F39732E.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C01_Ride_Time"
+      ]
+    },
+    {
+      "id": "Chinese/VO_Game_Explore_C01_Ride_Time__B5A1AD97CE",
+      "name": "Ride Time (2)",
+      "locale": "Chinese",
+      "file": "Characters/Cinderella/Audio/Chinese/VO_Game_Explore_C01_Ride_Time__B5A1AD97CE.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C01_Ride_Time"
+      ]
+    },
+    {
+      "id": "Chinese/VO_Game_Battle_Dia_C01_Showing_Skill__43F6A766B2",
+      "name": "Showing Skill",
+      "locale": "Chinese",
+      "file": "Characters/Cinderella/Audio/Chinese/VO_Game_Battle_Dia_C01_Showing_Skill__43F6A766B2.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Dia_C01_Showing_Skill",
+        "AKE_Play_VO_Game_Battle_Dia_C01_Showing_Skill_S"
+      ]
+    },
+    {
+      "id": "Chinese/VO_Game_Explore_C01_Smalltalk__2B899F6C03",
+      "name": "Smalltalk (1)",
+      "locale": "Chinese",
+      "file": "Characters/Cinderella/Audio/Chinese/VO_Game_Explore_C01_Smalltalk__2B899F6C03.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C01_Smalltalk"
+      ]
+    },
+    {
+      "id": "Chinese/VO_Game_Explore_C01_Smalltalk__6EB52A3495",
+      "name": "Smalltalk (2)",
+      "locale": "Chinese",
+      "file": "Characters/Cinderella/Audio/Chinese/VO_Game_Explore_C01_Smalltalk__6EB52A3495.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C01_Smalltalk"
+      ]
+    },
+    {
+      "id": "Chinese/VO_Game_Explore_C01_Smalltalk_Bar__06BCF210D5",
+      "name": "Smalltalk Bar",
+      "locale": "Chinese",
+      "file": "Characters/Cinderella/Audio/Chinese/VO_Game_Explore_C01_Smalltalk_Bar__06BCF210D5.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C01_Smalltalk_Bar"
+      ]
+    },
+    {
+      "id": "Chinese/VO_Game_Explore_C01_Smalltalk_Clinic__9C1B0FC28F",
+      "name": "Smalltalk Clinic",
+      "locale": "Chinese",
+      "file": "Characters/Cinderella/Audio/Chinese/VO_Game_Explore_C01_Smalltalk_Clinic__9C1B0FC28F.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C01_Smalltalk_Clinic"
+      ]
+    },
+    {
+      "id": "Chinese/VO_Game_Explore_C01_Smalltalk_Night__D4EA777DD8",
+      "name": "Smalltalk Night",
+      "locale": "Chinese",
+      "file": "Characters/Cinderella/Audio/Chinese/VO_Game_Explore_C01_Smalltalk_Night__D4EA777DD8.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C01_Smalltalk_Night",
+        "AKE_Play_VO_Game_Explore_C01_Smalltalk_Rain_Night",
+        "AKE_Play_VO_Game_Explore_C01_Smalltalk_Sunny_Night"
+      ]
+    },
+    {
+      "id": "Chinese/VO_Game_Explore_C01_Smalltalk_Office__C25B44C727",
+      "name": "Smalltalk Office",
+      "locale": "Chinese",
+      "file": "Characters/Cinderella/Audio/Chinese/VO_Game_Explore_C01_Smalltalk_Office__C25B44C727.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C01_Smalltalk_Office"
+      ]
+    },
+    {
+      "id": "Chinese/VO_Game_Explore_C01_Smalltalk_Rain__63A77B4B8A",
+      "name": "Smalltalk Rain",
+      "locale": "Chinese",
+      "file": "Characters/Cinderella/Audio/Chinese/VO_Game_Explore_C01_Smalltalk_Rain__63A77B4B8A.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C01_Smalltalk_Rain",
+        "AKE_Play_VO_Game_Explore_C01_Smalltalk_Rain_Night"
+      ]
+    },
+    {
+      "id": "Chinese/VO_Game_Explore_C01_Smalltalk_Sunny_Night__E7FDF82B72",
+      "name": "Smalltalk Sunny Night",
+      "locale": "Chinese",
+      "file": "Characters/Cinderella/Audio/Chinese/VO_Game_Explore_C01_Smalltalk_Sunny_Night__E7FDF82B72.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C01_Smalltalk_Sunny_Night"
+      ]
+    },
+    {
+      "id": "Chinese/VO_Game_Battle_Dia_C01_Special_Execu__602EF3A2F3",
+      "name": "Special Execu (1)",
+      "locale": "Chinese",
+      "file": "Characters/Cinderella/Audio/Chinese/VO_Game_Battle_Dia_C01_Special_Execu__602EF3A2F3.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Dia_C01_Special_Execu",
+        "AKE_Play_VO_Game_Battle_Dia_C01_Special_Execu_R02"
+      ]
+    },
+    {
+      "id": "Chinese/VO_Game_Battle_Dia_C01_Special_Execu__88C70FB7B9",
+      "name": "Special Execu (2)",
+      "locale": "Chinese",
+      "file": "Characters/Cinderella/Audio/Chinese/VO_Game_Battle_Dia_C01_Special_Execu__88C70FB7B9.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Dia_C01_Special_Execu"
+      ]
+    },
+    {
+      "id": "Chinese/VO_Game_Explore_C01_Sprint__3341D33D24",
+      "name": "Sprint (1)",
+      "locale": "Chinese",
+      "file": "Characters/Cinderella/Audio/Chinese/VO_Game_Explore_C01_Sprint__3341D33D24.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C01_Sprint"
+      ]
+    },
+    {
+      "id": "Chinese/VO_Game_Explore_C01_Sprint__6B3AE5A0B7",
+      "name": "Sprint (2)",
+      "locale": "Chinese",
+      "file": "Characters/Cinderella/Audio/Chinese/VO_Game_Explore_C01_Sprint__6B3AE5A0B7.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C01_Sprint"
+      ]
+    },
+    {
+      "id": "Chinese/VO_Game_Explore_C01_Treasure__112DC26C07",
+      "name": "Treasure (1)",
+      "locale": "Chinese",
+      "file": "Characters/Cinderella/Audio/Chinese/VO_Game_Explore_C01_Treasure__112DC26C07.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C01_Treasure"
+      ]
+    },
+    {
+      "id": "Chinese/VO_Game_Explore_C01_Treasure__95BE1B434C",
+      "name": "Treasure (2)",
+      "locale": "Chinese",
+      "file": "Characters/Cinderella/Audio/Chinese/VO_Game_Explore_C01_Treasure__95BE1B434C.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C01_Treasure"
+      ]
+    },
+    {
+      "id": "Chinese/VO_Game_Battle_Dia_C01_Ult__19213BB772",
+      "name": "Ult (1)",
+      "locale": "Chinese",
+      "file": "Characters/Cinderella/Audio/Chinese/VO_Game_Battle_Dia_C01_Ult__19213BB772.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Dia_C01_Ult",
+        "AKE_Play_VO_Game_Battle_Dia_C01_Ult_S"
+      ]
+    },
+    {
+      "id": "Chinese/VO_Game_Battle_Dia_C01_Ult__5385FF3856",
+      "name": "Ult (2)",
+      "locale": "Chinese",
+      "file": "Characters/Cinderella/Audio/Chinese/VO_Game_Battle_Dia_C01_Ult__5385FF3856.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Dia_C01_Ult",
+        "AKE_Play_VO_Game_Battle_Dia_C01_Ult_R02"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Battle_Dia_C01_Battle_End__4BF48AAC08",
+      "name": "Battle End (1)",
+      "locale": "Japanese",
+      "file": "Characters/Cinderella/Audio/Japanese/VO_Game_Battle_Dia_C01_Battle_End__4BF48AAC08.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Dia_C01_Battle_End",
+        "AKE_Play_VO_Game_Battle_Dia_C01_Battle_End_R02"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Battle_Dia_C01_Battle_End__D57102B285",
+      "name": "Battle End (2)",
+      "locale": "Japanese",
+      "file": "Characters/Cinderella/Audio/Japanese/VO_Game_Battle_Dia_C01_Battle_End__D57102B285.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Dia_C01_Battle_End",
+        "AKE_Play_VO_Game_Battle_Dia_C01_Battle_End_S"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Battle_Shout_C01_Atk_Hvy_01__6DC8221476",
+      "name": "Battle Shout C01 Atk Hvy 01",
+      "locale": "Japanese",
+      "file": "Characters/Cinderella/Audio/Japanese/VO_Game_Battle_Shout_C01_Atk_Hvy_01__6DC8221476.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_Atk_Hvy_01",
+        "AKE_Play_VO_Game_Battle_Shout_C01_Atk_Hvy_01_S"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Battle_Shout_C01_Atk_Hvy_02__BBE2DBF229",
+      "name": "Battle Shout C01 Atk Hvy 02",
+      "locale": "Japanese",
+      "file": "Characters/Cinderella/Audio/Japanese/VO_Game_Battle_Shout_C01_Atk_Hvy_02__BBE2DBF229.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_Atk_Hvy_02",
+        "AKE_Play_VO_Game_Battle_Shout_C01_Atk_Hvy_02_S"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Battle_Shout_C01_Atk_Hvy_03__FC2EFECAE9",
+      "name": "Battle Shout C01 Atk Hvy 03",
+      "locale": "Japanese",
+      "file": "Characters/Cinderella/Audio/Japanese/VO_Game_Battle_Shout_C01_Atk_Hvy_03__FC2EFECAE9.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_Atk_Hvy_03",
+        "AKE_Play_VO_Game_Battle_Shout_C01_Atk_Hvy_03_S"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Battle_Shout_C01_Atk_Lit_01__26C24859CB",
+      "name": "Battle Shout C01 Atk Lit 01",
+      "locale": "Japanese",
+      "file": "Characters/Cinderella/Audio/Japanese/VO_Game_Battle_Shout_C01_Atk_Lit_01__26C24859CB.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_Atk_Lit_01",
+        "AKE_Play_VO_Game_Battle_Shout_C01_Atk_Lit_01_S"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Battle_Shout_C01_Atk_Lit_02__DF70C89D85",
+      "name": "Battle Shout C01 Atk Lit 02",
+      "locale": "Japanese",
+      "file": "Characters/Cinderella/Audio/Japanese/VO_Game_Battle_Shout_C01_Atk_Lit_02__DF70C89D85.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_Atk_Lit_02",
+        "AKE_Play_VO_Game_Battle_Shout_C01_Atk_Lit_02_S"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Battle_Shout_C01_Atk_Lit_03__C89EB15C96",
+      "name": "Battle Shout C01 Atk Lit 03",
+      "locale": "Japanese",
+      "file": "Characters/Cinderella/Audio/Japanese/VO_Game_Battle_Shout_C01_Atk_Lit_03__C89EB15C96.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_Atk_Lit_03",
+        "AKE_Play_VO_Game_Battle_Shout_C01_Atk_Lit_03_S"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Battle_Shout_C01_Atk_Mid_01__66B0AA7675",
+      "name": "Battle Shout C01 Atk Mid 01",
+      "locale": "Japanese",
+      "file": "Characters/Cinderella/Audio/Japanese/VO_Game_Battle_Shout_C01_Atk_Mid_01__66B0AA7675.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_Atk_Mid_01",
+        "AKE_Play_VO_Game_Battle_Shout_C01_Atk_Mid_01_S"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Battle_Shout_C01_Atk_Mid_02__1E000F1758",
+      "name": "Battle Shout C01 Atk Mid 02",
+      "locale": "Japanese",
+      "file": "Characters/Cinderella/Audio/Japanese/VO_Game_Battle_Shout_C01_Atk_Mid_02__1E000F1758.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_Atk_Mid_02",
+        "AKE_Play_VO_Game_Battle_Shout_C01_Atk_Mid_02_S"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Battle_Shout_C01_Atk_Mid_03__A1AAAE04B7",
+      "name": "Battle Shout C01 Atk Mid 03",
+      "locale": "Japanese",
+      "file": "Characters/Cinderella/Audio/Japanese/VO_Game_Battle_Shout_C01_Atk_Mid_03__A1AAAE04B7.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_Atk_Mid_03",
+        "AKE_Play_VO_Game_Battle_Shout_C01_Atk_Mid_03_S"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Battle_Shout_C01_Counter__5B41E88647",
+      "name": "Battle Shout C01 Counter (1)",
+      "locale": "Japanese",
+      "file": "Characters/Cinderella/Audio/Japanese/VO_Game_Battle_Shout_C01_Counter__5B41E88647.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_Counter"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Battle_Shout_C01_Counter__7E90000FF2",
+      "name": "Battle Shout C01 Counter (2)",
+      "locale": "Japanese",
+      "file": "Characters/Cinderella/Audio/Japanese/VO_Game_Battle_Shout_C01_Counter__7E90000FF2.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_Counter"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Battle_Shout_C01_Counter__A391BBB7E7",
+      "name": "Battle Shout C01 Counter (3)",
+      "locale": "Japanese",
+      "file": "Characters/Cinderella/Audio/Japanese/VO_Game_Battle_Shout_C01_Counter__A391BBB7E7.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_Counter"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Battle_Shout_C01_Dodge__ACB14C34CA",
+      "name": "Battle Shout C01 Dodge (1)",
+      "locale": "Japanese",
+      "file": "Characters/Cinderella/Audio/Japanese/VO_Game_Battle_Shout_C01_Dodge__ACB14C34CA.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_Dodge",
+        "AKE_Play_VO_Game_Battle_Shout_C01_Dodge_R02"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Battle_Shout_C01_Dodge__C933BF6582",
+      "name": "Battle Shout C01 Dodge (2)",
+      "locale": "Japanese",
+      "file": "Characters/Cinderella/Audio/Japanese/VO_Game_Battle_Shout_C01_Dodge__C933BF6582.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_Dodge",
+        "AKE_Play_VO_Game_Battle_Shout_C01_Dodge_S"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Battle_Shout_C01_Dodge__E41F7E4FCD",
+      "name": "Battle Shout C01 Dodge (3)",
+      "locale": "Japanese",
+      "file": "Characters/Cinderella/Audio/Japanese/VO_Game_Battle_Shout_C01_Dodge__E41F7E4FCD.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_Dodge",
+        "AKE_Play_VO_Game_Battle_Shout_C01_Dodge_R03"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Battle_Shout_C01_ESkill__19D58BC54A",
+      "name": "Battle Shout C01 ESkill (1)",
+      "locale": "Japanese",
+      "file": "Characters/Cinderella/Audio/Japanese/VO_Game_Battle_Shout_C01_ESkill__19D58BC54A.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_ESkill",
+        "AKE_Play_VO_Game_Battle_Shout_C01_ESkill_R03"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Battle_Shout_C01_ESkill__458BBB0050",
+      "name": "Battle Shout C01 ESkill (2)",
+      "locale": "Japanese",
+      "file": "Characters/Cinderella/Audio/Japanese/VO_Game_Battle_Shout_C01_ESkill__458BBB0050.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_ESkill",
+        "AKE_Play_VO_Game_Battle_Shout_C01_ESkill_R04"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Battle_Shout_C01_ESkill__A2AE632AE3",
+      "name": "Battle Shout C01 ESkill (3)",
+      "locale": "Japanese",
+      "file": "Characters/Cinderella/Audio/Japanese/VO_Game_Battle_Shout_C01_ESkill__A2AE632AE3.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_ESkill",
+        "AKE_Play_VO_Game_Battle_Shout_C01_ESkill_R02"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Battle_Shout_C01_ESkill__EE228EB9CD",
+      "name": "Battle Shout C01 ESkill (4)",
+      "locale": "Japanese",
+      "file": "Characters/Cinderella/Audio/Japanese/VO_Game_Battle_Shout_C01_ESkill__EE228EB9CD.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_ESkill"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Battle_Shout_C01_Focus__03828B045D",
+      "name": "Battle Shout C01 Focus (1)",
+      "locale": "Japanese",
+      "file": "Characters/Cinderella/Audio/Japanese/VO_Game_Battle_Shout_C01_Focus__03828B045D.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_Focus",
+        "AKE_Play_VO_Game_Battle_Shout_C01_Focus_R03"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Battle_Shout_C01_Focus__5B019C84B2",
+      "name": "Battle Shout C01 Focus (2)",
+      "locale": "Japanese",
+      "file": "Characters/Cinderella/Audio/Japanese/VO_Game_Battle_Shout_C01_Focus__5B019C84B2.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_Focus",
+        "AKE_Play_VO_Game_Battle_Shout_C01_Focus_R02"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Battle_Shout_C01_Focus__AB39BE8983",
+      "name": "Battle Shout C01 Focus (3)",
+      "locale": "Japanese",
+      "file": "Characters/Cinderella/Audio/Japanese/VO_Game_Battle_Shout_C01_Focus__AB39BE8983.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_Focus",
+        "AKE_Play_VO_Game_Battle_Shout_C01_Focus_S"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Battle_Shout_C01_Focus_Pre__060A55078A",
+      "name": "Battle Shout C01 Focus Pre (1)",
+      "locale": "Japanese",
+      "file": "Characters/Cinderella/Audio/Japanese/VO_Game_Battle_Shout_C01_Focus_Pre__060A55078A.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_Focus_Pre",
+        "AKE_Play_VO_Game_Battle_Shout_C01_Focus_Pre_S"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Battle_Shout_C01_Focus_Pre__C66E24CB97",
+      "name": "Battle Shout C01 Focus Pre (2)",
+      "locale": "Japanese",
+      "file": "Characters/Cinderella/Audio/Japanese/VO_Game_Battle_Shout_C01_Focus_Pre__C66E24CB97.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_Focus_Pre",
+        "AKE_Play_VO_Game_Battle_Shout_C01_Focus_Pre_R02"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Battle_Shout_C01_Focus_Pre__EBB414B3C7",
+      "name": "Battle Shout C01 Focus Pre (3)",
+      "locale": "Japanese",
+      "file": "Characters/Cinderella/Audio/Japanese/VO_Game_Battle_Shout_C01_Focus_Pre__EBB414B3C7.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_Focus_Pre",
+        "AKE_Play_VO_Game_Battle_Shout_C01_Focus_Pre_R03"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Battle_Shout_C01_Focus_Ready_01__19D424098B",
+      "name": "Battle Shout C01 Focus Ready 01",
+      "locale": "Japanese",
+      "file": "Characters/Cinderella/Audio/Japanese/VO_Game_Battle_Shout_C01_Focus_Ready_01__19D424098B.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_Focus_Ready_01",
+        "AKE_Play_VO_Game_Battle_Shout_C01_Focus_Ready_01_S"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Battle_Shout_C01_Focus_Ready_02__5B360DEB7C",
+      "name": "Battle Shout C01 Focus Ready 02",
+      "locale": "Japanese",
+      "file": "Characters/Cinderella/Audio/Japanese/VO_Game_Battle_Shout_C01_Focus_Ready_02__5B360DEB7C.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_Focus_Ready_02",
+        "AKE_Play_VO_Game_Battle_Shout_C01_Focus_Ready_02_S"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Battle_Shout_C01_Hit_Hvy__4CCD5688FE",
+      "name": "Battle Shout C01 Hit Hvy (1)",
+      "locale": "Japanese",
+      "file": "Characters/Cinderella/Audio/Japanese/VO_Game_Battle_Shout_C01_Hit_Hvy__4CCD5688FE.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_Hit_Hvy",
+        "AKE_Play_VO_Game_Battle_Shout_C01_Hit_Hvy_R03"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Battle_Shout_C01_Hit_Hvy__EBFA09B7A7",
+      "name": "Battle Shout C01 Hit Hvy (2)",
+      "locale": "Japanese",
+      "file": "Characters/Cinderella/Audio/Japanese/VO_Game_Battle_Shout_C01_Hit_Hvy__EBFA09B7A7.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_Hit_Hvy",
+        "AKE_Play_VO_Game_Battle_Shout_C01_Hit_Hvy_R02"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Battle_Shout_C01_Hit_Hvy__FD52FAB3D2",
+      "name": "Battle Shout C01 Hit Hvy (3)",
+      "locale": "Japanese",
+      "file": "Characters/Cinderella/Audio/Japanese/VO_Game_Battle_Shout_C01_Hit_Hvy__FD52FAB3D2.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_Hit_Hvy",
+        "AKE_Play_VO_Game_Battle_Shout_C01_Hit_Hvy_S"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Battle_Shout_C01_Hit_Lit__19FC885690",
+      "name": "Battle Shout C01 Hit Lit (1)",
+      "locale": "Japanese",
+      "file": "Characters/Cinderella/Audio/Japanese/VO_Game_Battle_Shout_C01_Hit_Lit__19FC885690.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_Hit_Lit",
+        "AKE_Play_VO_Game_Battle_Shout_C01_Hit_Lit_R02"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Battle_Shout_C01_Hit_Lit__6E8F9B4020",
+      "name": "Battle Shout C01 Hit Lit (2)",
+      "locale": "Japanese",
+      "file": "Characters/Cinderella/Audio/Japanese/VO_Game_Battle_Shout_C01_Hit_Lit__6E8F9B4020.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_Hit_Lit",
+        "AKE_Play_VO_Game_Battle_Shout_C01_Hit_Lit_R03"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Battle_Shout_C01_Hit_Lit__92B43AB0C7",
+      "name": "Battle Shout C01 Hit Lit (3)",
+      "locale": "Japanese",
+      "file": "Characters/Cinderella/Audio/Japanese/VO_Game_Battle_Shout_C01_Hit_Lit__92B43AB0C7.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_Hit_Lit",
+        "AKE_Play_VO_Game_Battle_Shout_C01_Hit_Lit_S"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Battle_Dia_C01_Battle_Start__55233F1EC8",
+      "name": "Battle Start (1)",
+      "locale": "Japanese",
+      "file": "Characters/Cinderella/Audio/Japanese/VO_Game_Battle_Dia_C01_Battle_Start__55233F1EC8.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Dia_C01_Battle_Start",
+        "AKE_Play_VO_Game_Battle_Dia_C01_Battle_Start_S"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Battle_Dia_C01_Battle_Start__AFE84F9188",
+      "name": "Battle Start (2)",
+      "locale": "Japanese",
+      "file": "Characters/Cinderella/Audio/Japanese/VO_Game_Battle_Dia_C01_Battle_Start__AFE84F9188.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Dia_C01_Battle_Start",
+        "AKE_Play_VO_Game_Battle_Dia_C01_Battle_Start_R02"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Battle_Dia_C01_Chain_Skill__011F619B97",
+      "name": "Chain Skill (1)",
+      "locale": "Japanese",
+      "file": "Characters/Cinderella/Audio/Japanese/VO_Game_Battle_Dia_C01_Chain_Skill__011F619B97.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Dia_C01_Chain_Skill",
+        "AKE_Play_VO_Game_Battle_Dia_C01_Chain_Skill_R02"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Battle_Dia_C01_Chain_Skill__F8B6BAA9B3",
+      "name": "Chain Skill (2)",
+      "locale": "Japanese",
+      "file": "Characters/Cinderella/Audio/Japanese/VO_Game_Battle_Dia_C01_Chain_Skill__F8B6BAA9B3.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Dia_C01_Chain_Skill",
+        "AKE_Play_VO_Game_Battle_Dia_C01_Chain_Skill_S"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Battle_Dia_C01_Death__40F751BDE4",
+      "name": "Death",
+      "locale": "Japanese",
+      "file": "Characters/Cinderella/Audio/Japanese/VO_Game_Battle_Dia_C01_Death__40F751BDE4.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Dia_C01_Death",
+        "AKE_Play_VO_Game_Battle_Dia_C01_Death_S"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Battle_Dia_C01_ESkill1__63DE831F83",
+      "name": "ESkill1 (1)",
+      "locale": "Japanese",
+      "file": "Characters/Cinderella/Audio/Japanese/VO_Game_Battle_Dia_C01_ESkill1__63DE831F83.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Dia_C01_ESkill1",
+        "AKE_Play_VO_Game_Battle_Dia_C01_ESkill1_R02"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Battle_Dia_C01_ESkill1__6B35433D20",
+      "name": "ESkill1 (2)",
+      "locale": "Japanese",
+      "file": "Characters/Cinderella/Audio/Japanese/VO_Game_Battle_Dia_C01_ESkill1__6B35433D20.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Dia_C01_ESkill1"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Battle_Dia_C01_ESkill2__2F06C12F7A",
+      "name": "ESkill2 (1)",
+      "locale": "Japanese",
+      "file": "Characters/Cinderella/Audio/Japanese/VO_Game_Battle_Dia_C01_ESkill2__2F06C12F7A.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Dia_C01_ESkill2"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Battle_Dia_C01_ESkill2__3DB304995A",
+      "name": "ESkill2 (2)",
+      "locale": "Japanese",
+      "file": "Characters/Cinderella/Audio/Japanese/VO_Game_Battle_Dia_C01_ESkill2__3DB304995A.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Dia_C01_ESkill2",
+        "AKE_Play_VO_Game_Battle_Dia_C01_ESkill2_R02"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Battle_Dia_C01_Execu__C273860166",
+      "name": "Execu (1)",
+      "locale": "Japanese",
+      "file": "Characters/Cinderella/Audio/Japanese/VO_Game_Battle_Dia_C01_Execu__C273860166.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Dia_C01_Execu"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Battle_Dia_C01_Execu__DD8F64A44B",
+      "name": "Execu (2)",
+      "locale": "Japanese",
+      "file": "Characters/Cinderella/Audio/Japanese/VO_Game_Battle_Dia_C01_Execu__DD8F64A44B.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Dia_C01_Execu"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Explore_C01_Expose__08683CF205",
+      "name": "Expose",
+      "locale": "Japanese",
+      "file": "Characters/Cinderella/Audio/Japanese/VO_Game_Explore_C01_Expose__08683CF205.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C01_Expose"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Explore_C01_Falling__62931F5AEE",
+      "name": "Falling (1)",
+      "locale": "Japanese",
+      "file": "Characters/Cinderella/Audio/Japanese/VO_Game_Explore_C01_Falling__62931F5AEE.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C01_Falling"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Explore_C01_Falling__9FE386802D",
+      "name": "Falling (2)",
+      "locale": "Japanese",
+      "file": "Characters/Cinderella/Audio/Japanese/VO_Game_Explore_C01_Falling__9FE386802D.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C01_Falling"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Explore_C01_Focus_Actor__4305D55AD6",
+      "name": "Focus Actor",
+      "locale": "Japanese",
+      "file": "Characters/Cinderella/Audio/Japanese/VO_Game_Explore_C01_Focus_Actor__4305D55AD6.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C01_Focus_Actor"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_GP_Eliminate_C01_Skill__8AE516B2EC",
+      "name": "GP Eliminate C01 Skill",
+      "locale": "Japanese",
+      "file": "Characters/Cinderella/Audio/Japanese/VO_Game_GP_Eliminate_C01_Skill__8AE516B2EC.wav",
+      "events": [
+        "AKE_Play_VO_Game_GP_Eliminate_C01_Skill"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Explore_C01_Greeting__FFD3F24ABF",
+      "name": "Greeting",
+      "locale": "Japanese",
+      "file": "Characters/Cinderella/Audio/Japanese/VO_Game_Explore_C01_Greeting__FFD3F24ABF.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C01_Greeting"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Battle_Dia_C01_HP_Low__FA903B99A8",
+      "name": "HP Low",
+      "locale": "Japanese",
+      "file": "Characters/Cinderella/Audio/Japanese/VO_Game_Battle_Dia_C01_HP_Low__FA903B99A8.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Dia_C01_HP_Low",
+        "AKE_Play_VO_Game_Battle_Dia_C01_HP_Low_S"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Explore_C01_Hook__73D22FB731",
+      "name": "Hook (1)",
+      "locale": "Japanese",
+      "file": "Characters/Cinderella/Audio/Japanese/VO_Game_Explore_C01_Hook__73D22FB731.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C01_Hook"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Explore_C01_Hook__7C8C1482FD",
+      "name": "Hook (2)",
+      "locale": "Japanese",
+      "file": "Characters/Cinderella/Audio/Japanese/VO_Game_Explore_C01_Hook__7C8C1482FD.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C01_Hook"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Explore_C01_Keepfocus__5FED25A1F2",
+      "name": "Keepfocus",
+      "locale": "Japanese",
+      "file": "Characters/Cinderella/Audio/Japanese/VO_Game_Explore_C01_Keepfocus__5FED25A1F2.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C01_Keepfocus"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Menu_Const_C01_Full__A84E1E1192",
+      "name": "Menu Const C01 Full",
+      "locale": "Japanese",
+      "file": "Characters/Cinderella/Audio/Japanese/VO_Game_Menu_Const_C01_Full__A84E1E1192.wav",
+      "events": [
+        "AKE_Play_VO_Game_Menu_Const_C01_Full"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Menu_Lead_C01_04__0B744BC725",
+      "name": "Menu Lead C01 04 (1)",
+      "locale": "Japanese",
+      "file": "Characters/Cinderella/Audio/Japanese/VO_Game_Menu_Lead_C01_04__0B744BC725.wav",
+      "events": [
+        "AKE_Play_VO_Game_Menu_Lead_C01_04"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Menu_Lead_C01_04__79174F8110",
+      "name": "Menu Lead C01 04 (2)",
+      "locale": "Japanese",
+      "file": "Characters/Cinderella/Audio/Japanese/VO_Game_Menu_Lead_C01_04__79174F8110.wav",
+      "events": [
+        "AKE_Play_VO_Game_Menu_Lead_C01_04"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Menu_Level_C01_Full__872E211F80",
+      "name": "Menu Level C01 Full",
+      "locale": "Japanese",
+      "file": "Characters/Cinderella/Audio/Japanese/VO_Game_Menu_Level_C01_Full__872E211F80.wav",
+      "events": [
+        "AKE_Play_VO_Game_Menu_Level_C01_Full"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Menu_Show_C01_Symbol__A4363C45FE",
+      "name": "Menu Show C01 Symbol",
+      "locale": "Japanese",
+      "file": "Characters/Cinderella/Audio/Japanese/VO_Game_Menu_Show_C01_Symbol__A4363C45FE.wav",
+      "events": [
+        "AKE_Play_VO_Game_Menu_Show_C01_Symbol"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Explore_C01_Office__D0E73F62FC",
+      "name": "Office",
+      "locale": "Japanese",
+      "file": "Characters/Cinderella/Audio/Japanese/VO_Game_Explore_C01_Office__D0E73F62FC.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C01_Office"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Battle_Dia_C01_Perfect_Dodge__2D7AA08663",
+      "name": "Perfect Dodge",
+      "locale": "Japanese",
+      "file": "Characters/Cinderella/Audio/Japanese/VO_Game_Battle_Dia_C01_Perfect_Dodge__2D7AA08663.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Dia_C01_Perfect_Dodge",
+        "AKE_Play_VO_Game_Battle_Dia_C01_Perfect_Dodge_S"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Explore_C01_Ride__3205BEF230",
+      "name": "Ride (1)",
+      "locale": "Japanese",
+      "file": "Characters/Cinderella/Audio/Japanese/VO_Game_Explore_C01_Ride__3205BEF230.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C01_Ride"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Explore_C01_Ride__ED54979DC5",
+      "name": "Ride (2)",
+      "locale": "Japanese",
+      "file": "Characters/Cinderella/Audio/Japanese/VO_Game_Explore_C01_Ride__ED54979DC5.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C01_Ride"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Explore_C01_Ride_Fly__4AD864928E",
+      "name": "Ride Fly",
+      "locale": "Japanese",
+      "file": "Characters/Cinderella/Audio/Japanese/VO_Game_Explore_C01_Ride_Fly__4AD864928E.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C01_Ride_Fly"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Explore_C01_Ride_Sprint__5B0652E43F",
+      "name": "Ride Sprint",
+      "locale": "Japanese",
+      "file": "Characters/Cinderella/Audio/Japanese/VO_Game_Explore_C01_Ride_Sprint__5B0652E43F.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C01_Ride_Sprint"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Explore_C01_Ride_Stop__BCE1364FDC",
+      "name": "Ride Stop",
+      "locale": "Japanese",
+      "file": "Characters/Cinderella/Audio/Japanese/VO_Game_Explore_C01_Ride_Stop__BCE1364FDC.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C01_Ride_Stop"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Explore_C01_Ride_Time__434EF7F604",
+      "name": "Ride Time (1)",
+      "locale": "Japanese",
+      "file": "Characters/Cinderella/Audio/Japanese/VO_Game_Explore_C01_Ride_Time__434EF7F604.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C01_Ride_Time"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Explore_C01_Ride_Time__5768113FB7",
+      "name": "Ride Time (2)",
+      "locale": "Japanese",
+      "file": "Characters/Cinderella/Audio/Japanese/VO_Game_Explore_C01_Ride_Time__5768113FB7.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C01_Ride_Time"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Battle_Dia_C01_Showing_Skill__D8AFCC8C1D",
+      "name": "Showing Skill",
+      "locale": "Japanese",
+      "file": "Characters/Cinderella/Audio/Japanese/VO_Game_Battle_Dia_C01_Showing_Skill__D8AFCC8C1D.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Dia_C01_Showing_Skill",
+        "AKE_Play_VO_Game_Battle_Dia_C01_Showing_Skill_S"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Explore_C01_Smalltalk__24B95805F0",
+      "name": "Smalltalk (1)",
+      "locale": "Japanese",
+      "file": "Characters/Cinderella/Audio/Japanese/VO_Game_Explore_C01_Smalltalk__24B95805F0.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C01_Smalltalk"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Explore_C01_Smalltalk__905E28FBB1",
+      "name": "Smalltalk (2)",
+      "locale": "Japanese",
+      "file": "Characters/Cinderella/Audio/Japanese/VO_Game_Explore_C01_Smalltalk__905E28FBB1.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C01_Smalltalk"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Explore_C01_Smalltalk_Bar__7842BC8EB6",
+      "name": "Smalltalk Bar",
+      "locale": "Japanese",
+      "file": "Characters/Cinderella/Audio/Japanese/VO_Game_Explore_C01_Smalltalk_Bar__7842BC8EB6.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C01_Smalltalk_Bar"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Explore_C01_Smalltalk_Clinic__D9FA1E83A5",
+      "name": "Smalltalk Clinic",
+      "locale": "Japanese",
+      "file": "Characters/Cinderella/Audio/Japanese/VO_Game_Explore_C01_Smalltalk_Clinic__D9FA1E83A5.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C01_Smalltalk_Clinic"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Explore_C01_Smalltalk_Night__794B2D4AEB",
+      "name": "Smalltalk Night",
+      "locale": "Japanese",
+      "file": "Characters/Cinderella/Audio/Japanese/VO_Game_Explore_C01_Smalltalk_Night__794B2D4AEB.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C01_Smalltalk_Night",
+        "AKE_Play_VO_Game_Explore_C01_Smalltalk_Rain_Night",
+        "AKE_Play_VO_Game_Explore_C01_Smalltalk_Sunny_Night"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Explore_C01_Smalltalk_Office__1054AD87FE",
+      "name": "Smalltalk Office",
+      "locale": "Japanese",
+      "file": "Characters/Cinderella/Audio/Japanese/VO_Game_Explore_C01_Smalltalk_Office__1054AD87FE.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C01_Smalltalk_Office"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Explore_C01_Smalltalk_Rain__6AD4332487",
+      "name": "Smalltalk Rain",
+      "locale": "Japanese",
+      "file": "Characters/Cinderella/Audio/Japanese/VO_Game_Explore_C01_Smalltalk_Rain__6AD4332487.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C01_Smalltalk_Rain",
+        "AKE_Play_VO_Game_Explore_C01_Smalltalk_Rain_Night"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Explore_C01_Smalltalk_Rain_Night__469064524F",
+      "name": "Smalltalk Rain Night",
+      "locale": "Japanese",
+      "file": "Characters/Cinderella/Audio/Japanese/VO_Game_Explore_C01_Smalltalk_Rain_Night__469064524F.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C01_Smalltalk_Rain_Night",
+        "AKE_Play_VO_Game_Explore_C01_Smalltalk_Sunny_Night"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Explore_C01_Smalltalk_Sunny_Night__9B54E3BDE1",
+      "name": "Smalltalk Sunny Night",
+      "locale": "Japanese",
+      "file": "Characters/Cinderella/Audio/Japanese/VO_Game_Explore_C01_Smalltalk_Sunny_Night__9B54E3BDE1.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C01_Smalltalk_Sunny_Night"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Battle_Dia_C01_Special_Execu__1210F6B700",
+      "name": "Special Execu (1)",
+      "locale": "Japanese",
+      "file": "Characters/Cinderella/Audio/Japanese/VO_Game_Battle_Dia_C01_Special_Execu__1210F6B700.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Dia_C01_Special_Execu"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Battle_Dia_C01_Special_Execu__57DF137C70",
+      "name": "Special Execu (2)",
+      "locale": "Japanese",
+      "file": "Characters/Cinderella/Audio/Japanese/VO_Game_Battle_Dia_C01_Special_Execu__57DF137C70.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Dia_C01_Special_Execu",
+        "AKE_Play_VO_Game_Battle_Dia_C01_Special_Execu_R02"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Explore_C01_Sprint__DC2F19A4FA",
+      "name": "Sprint (1)",
+      "locale": "Japanese",
+      "file": "Characters/Cinderella/Audio/Japanese/VO_Game_Explore_C01_Sprint__DC2F19A4FA.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C01_Sprint"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Explore_C01_Sprint__E196DDCF6D",
+      "name": "Sprint (2)",
+      "locale": "Japanese",
+      "file": "Characters/Cinderella/Audio/Japanese/VO_Game_Explore_C01_Sprint__E196DDCF6D.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C01_Sprint"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Explore_C01_Treasure__352A6C97B7",
+      "name": "Treasure (1)",
+      "locale": "Japanese",
+      "file": "Characters/Cinderella/Audio/Japanese/VO_Game_Explore_C01_Treasure__352A6C97B7.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C01_Treasure"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Explore_C01_Treasure__E98ABAE515",
+      "name": "Treasure (2)",
+      "locale": "Japanese",
+      "file": "Characters/Cinderella/Audio/Japanese/VO_Game_Explore_C01_Treasure__E98ABAE515.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C01_Treasure"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Battle_Dia_C01_Ult__5C3EDB4713",
+      "name": "Ult (1)",
+      "locale": "Japanese",
+      "file": "Characters/Cinderella/Audio/Japanese/VO_Game_Battle_Dia_C01_Ult__5C3EDB4713.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Dia_C01_Ult",
+        "AKE_Play_VO_Game_Battle_Dia_C01_Ult_R02"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Game_Battle_Dia_C01_Ult__7CCA94FC17",
+      "name": "Ult (2)",
+      "locale": "Japanese",
+      "file": "Characters/Cinderella/Audio/Japanese/VO_Game_Battle_Dia_C01_Ult__7CCA94FC17.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Dia_C01_Ult",
+        "AKE_Play_VO_Game_Battle_Dia_C01_Ult_S"
+      ]
+    },
+    {
+      "id": "Japanese/VO_Story_30130_Ashley__15CA427BD2",
+      "name": "VO Story 30130 Ashley",
+      "locale": "Japanese",
+      "file": "Characters/Cinderella/Audio/Japanese/VO_Story_30130_Ashley__15CA427BD2.wav",
+      "events": [
+        "AKE_Play_VO_Story_30130_Ashley"
+      ]
+    },
+    {
+      "id": "English/VO_Game_Battle_Dia_C01_Battle_End__3147EB1715",
+      "name": "Battle End (1)",
+      "locale": "English",
+      "file": "Characters/Cinderella/Audio/English/VO_Game_Battle_Dia_C01_Battle_End__3147EB1715.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Dia_C01_Battle_End",
+        "AKE_Play_VO_Game_Battle_Dia_C01_Battle_End_S"
+      ]
+    },
+    {
+      "id": "English/VO_Game_Battle_Dia_C01_Battle_End__DB7186CBC4",
+      "name": "Battle End (2)",
+      "locale": "English",
+      "file": "Characters/Cinderella/Audio/English/VO_Game_Battle_Dia_C01_Battle_End__DB7186CBC4.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Dia_C01_Battle_End",
+        "AKE_Play_VO_Game_Battle_Dia_C01_Battle_End_R02"
+      ]
+    },
+    {
+      "id": "English/VO_Game_Battle_Shout_C01_Atk_Hvy_01__29BFBE8D4E",
+      "name": "Battle Shout C01 Atk Hvy 01",
+      "locale": "English",
+      "file": "Characters/Cinderella/Audio/English/VO_Game_Battle_Shout_C01_Atk_Hvy_01__29BFBE8D4E.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_Atk_Hvy_01",
+        "AKE_Play_VO_Game_Battle_Shout_C01_Atk_Hvy_01_S"
+      ]
+    },
+    {
+      "id": "English/VO_Game_Battle_Shout_C01_Atk_Hvy_02__E4F1CC85F4",
+      "name": "Battle Shout C01 Atk Hvy 02",
+      "locale": "English",
+      "file": "Characters/Cinderella/Audio/English/VO_Game_Battle_Shout_C01_Atk_Hvy_02__E4F1CC85F4.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_Atk_Hvy_02",
+        "AKE_Play_VO_Game_Battle_Shout_C01_Atk_Hvy_02_S"
+      ]
+    },
+    {
+      "id": "English/VO_Game_Battle_Shout_C01_Atk_Hvy_03__6AB6D2362C",
+      "name": "Battle Shout C01 Atk Hvy 03",
+      "locale": "English",
+      "file": "Characters/Cinderella/Audio/English/VO_Game_Battle_Shout_C01_Atk_Hvy_03__6AB6D2362C.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_Atk_Hvy_03",
+        "AKE_Play_VO_Game_Battle_Shout_C01_Atk_Hvy_03_S"
+      ]
+    },
+    {
+      "id": "English/VO_Game_Battle_Shout_C01_Atk_Lit_01__C56425A690",
+      "name": "Battle Shout C01 Atk Lit 01",
+      "locale": "English",
+      "file": "Characters/Cinderella/Audio/English/VO_Game_Battle_Shout_C01_Atk_Lit_01__C56425A690.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_Atk_Lit_01",
+        "AKE_Play_VO_Game_Battle_Shout_C01_Atk_Lit_01_S"
+      ]
+    },
+    {
+      "id": "English/VO_Game_Battle_Shout_C01_Atk_Lit_02__2FB1F3080C",
+      "name": "Battle Shout C01 Atk Lit 02",
+      "locale": "English",
+      "file": "Characters/Cinderella/Audio/English/VO_Game_Battle_Shout_C01_Atk_Lit_02__2FB1F3080C.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_Atk_Lit_02",
+        "AKE_Play_VO_Game_Battle_Shout_C01_Atk_Lit_02_S"
+      ]
+    },
+    {
+      "id": "English/VO_Game_Battle_Shout_C01_Atk_Lit_03__B7A493828E",
+      "name": "Battle Shout C01 Atk Lit 03",
+      "locale": "English",
+      "file": "Characters/Cinderella/Audio/English/VO_Game_Battle_Shout_C01_Atk_Lit_03__B7A493828E.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_Atk_Lit_03",
+        "AKE_Play_VO_Game_Battle_Shout_C01_Atk_Lit_03_S"
+      ]
+    },
+    {
+      "id": "English/VO_Game_Battle_Shout_C01_Atk_Mid_01__1DF3CC2908",
+      "name": "Battle Shout C01 Atk Mid 01",
+      "locale": "English",
+      "file": "Characters/Cinderella/Audio/English/VO_Game_Battle_Shout_C01_Atk_Mid_01__1DF3CC2908.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_Atk_Mid_01",
+        "AKE_Play_VO_Game_Battle_Shout_C01_Atk_Mid_01_S"
+      ]
+    },
+    {
+      "id": "English/VO_Game_Battle_Shout_C01_Atk_Mid_02__F2DD02766B",
+      "name": "Battle Shout C01 Atk Mid 02",
+      "locale": "English",
+      "file": "Characters/Cinderella/Audio/English/VO_Game_Battle_Shout_C01_Atk_Mid_02__F2DD02766B.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_Atk_Mid_02",
+        "AKE_Play_VO_Game_Battle_Shout_C01_Atk_Mid_02_S"
+      ]
+    },
+    {
+      "id": "English/VO_Game_Battle_Shout_C01_Atk_Mid_03__952A63546F",
+      "name": "Battle Shout C01 Atk Mid 03",
+      "locale": "English",
+      "file": "Characters/Cinderella/Audio/English/VO_Game_Battle_Shout_C01_Atk_Mid_03__952A63546F.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_Atk_Mid_03",
+        "AKE_Play_VO_Game_Battle_Shout_C01_Atk_Mid_03_S"
+      ]
+    },
+    {
+      "id": "English/VO_Game_Battle_Shout_C01_Counter__7805B170A7",
+      "name": "Battle Shout C01 Counter (1)",
+      "locale": "English",
+      "file": "Characters/Cinderella/Audio/English/VO_Game_Battle_Shout_C01_Counter__7805B170A7.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_Counter"
+      ]
+    },
+    {
+      "id": "English/VO_Game_Battle_Shout_C01_Counter__D8820FB98D",
+      "name": "Battle Shout C01 Counter (2)",
+      "locale": "English",
+      "file": "Characters/Cinderella/Audio/English/VO_Game_Battle_Shout_C01_Counter__D8820FB98D.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_Counter"
+      ]
+    },
+    {
+      "id": "English/VO_Game_Battle_Shout_C01_Counter__FB1CA2B90D",
+      "name": "Battle Shout C01 Counter (3)",
+      "locale": "English",
+      "file": "Characters/Cinderella/Audio/English/VO_Game_Battle_Shout_C01_Counter__FB1CA2B90D.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_Counter"
+      ]
+    },
+    {
+      "id": "English/VO_Game_Battle_Shout_C01_Dodge__44B2641E68",
+      "name": "Battle Shout C01 Dodge (1)",
+      "locale": "English",
+      "file": "Characters/Cinderella/Audio/English/VO_Game_Battle_Shout_C01_Dodge__44B2641E68.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_Dodge",
+        "AKE_Play_VO_Game_Battle_Shout_C01_Dodge_R03"
+      ]
+    },
+    {
+      "id": "English/VO_Game_Battle_Shout_C01_Dodge__6187C37A17",
+      "name": "Battle Shout C01 Dodge (2)",
+      "locale": "English",
+      "file": "Characters/Cinderella/Audio/English/VO_Game_Battle_Shout_C01_Dodge__6187C37A17.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_Dodge",
+        "AKE_Play_VO_Game_Battle_Shout_C01_Dodge_S"
+      ]
+    },
+    {
+      "id": "English/VO_Game_Battle_Shout_C01_Dodge__F5BFF1F838",
+      "name": "Battle Shout C01 Dodge (3)",
+      "locale": "English",
+      "file": "Characters/Cinderella/Audio/English/VO_Game_Battle_Shout_C01_Dodge__F5BFF1F838.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_Dodge",
+        "AKE_Play_VO_Game_Battle_Shout_C01_Dodge_R02"
+      ]
+    },
+    {
+      "id": "English/VO_Game_Battle_Shout_C01_ESkill__529479F04D",
+      "name": "Battle Shout C01 ESkill (1)",
+      "locale": "English",
+      "file": "Characters/Cinderella/Audio/English/VO_Game_Battle_Shout_C01_ESkill__529479F04D.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_ESkill",
+        "AKE_Play_VO_Game_Battle_Shout_C01_ESkill_R04"
+      ]
+    },
+    {
+      "id": "English/VO_Game_Battle_Shout_C01_ESkill__62E877D515",
+      "name": "Battle Shout C01 ESkill (2)",
+      "locale": "English",
+      "file": "Characters/Cinderella/Audio/English/VO_Game_Battle_Shout_C01_ESkill__62E877D515.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_ESkill",
+        "AKE_Play_VO_Game_Battle_Shout_C01_ESkill_R02"
+      ]
+    },
+    {
+      "id": "English/VO_Game_Battle_Shout_C01_ESkill__814FC7A544",
+      "name": "Battle Shout C01 ESkill (3)",
+      "locale": "English",
+      "file": "Characters/Cinderella/Audio/English/VO_Game_Battle_Shout_C01_ESkill__814FC7A544.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_ESkill",
+        "AKE_Play_VO_Game_Battle_Shout_C01_ESkill_R03"
+      ]
+    },
+    {
+      "id": "English/VO_Game_Battle_Shout_C01_ESkill__9610284F11",
+      "name": "Battle Shout C01 ESkill (4)",
+      "locale": "English",
+      "file": "Characters/Cinderella/Audio/English/VO_Game_Battle_Shout_C01_ESkill__9610284F11.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_ESkill"
+      ]
+    },
+    {
+      "id": "English/VO_Game_Battle_Shout_C01_Focus__6AFE849CED",
+      "name": "Battle Shout C01 Focus (1)",
+      "locale": "English",
+      "file": "Characters/Cinderella/Audio/English/VO_Game_Battle_Shout_C01_Focus__6AFE849CED.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_Focus",
+        "AKE_Play_VO_Game_Battle_Shout_C01_Focus_R03"
+      ]
+    },
+    {
+      "id": "English/VO_Game_Battle_Shout_C01_Focus__FBC2EB1AF8",
+      "name": "Battle Shout C01 Focus (2)",
+      "locale": "English",
+      "file": "Characters/Cinderella/Audio/English/VO_Game_Battle_Shout_C01_Focus__FBC2EB1AF8.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_Focus",
+        "AKE_Play_VO_Game_Battle_Shout_C01_Focus_R02"
+      ]
+    },
+    {
+      "id": "English/VO_Game_Battle_Shout_C01_Focus__FF47932063",
+      "name": "Battle Shout C01 Focus (3)",
+      "locale": "English",
+      "file": "Characters/Cinderella/Audio/English/VO_Game_Battle_Shout_C01_Focus__FF47932063.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_Focus",
+        "AKE_Play_VO_Game_Battle_Shout_C01_Focus_S"
+      ]
+    },
+    {
+      "id": "English/VO_Game_Battle_Shout_C01_Focus_Pre__46C7B4C090",
+      "name": "Battle Shout C01 Focus Pre (1)",
+      "locale": "English",
+      "file": "Characters/Cinderella/Audio/English/VO_Game_Battle_Shout_C01_Focus_Pre__46C7B4C090.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_Focus_Pre",
+        "AKE_Play_VO_Game_Battle_Shout_C01_Focus_Pre_R03"
+      ]
+    },
+    {
+      "id": "English/VO_Game_Battle_Shout_C01_Focus_Pre__6E53DF7564",
+      "name": "Battle Shout C01 Focus Pre (2)",
+      "locale": "English",
+      "file": "Characters/Cinderella/Audio/English/VO_Game_Battle_Shout_C01_Focus_Pre__6E53DF7564.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_Focus_Pre",
+        "AKE_Play_VO_Game_Battle_Shout_C01_Focus_Pre_R02"
+      ]
+    },
+    {
+      "id": "English/VO_Game_Battle_Shout_C01_Focus_Pre__C5B194D786",
+      "name": "Battle Shout C01 Focus Pre (3)",
+      "locale": "English",
+      "file": "Characters/Cinderella/Audio/English/VO_Game_Battle_Shout_C01_Focus_Pre__C5B194D786.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_Focus_Pre",
+        "AKE_Play_VO_Game_Battle_Shout_C01_Focus_Pre_S"
+      ]
+    },
+    {
+      "id": "English/VO_Game_Battle_Shout_C01_Focus_Ready_01__7C084734E7",
+      "name": "Battle Shout C01 Focus Ready 01",
+      "locale": "English",
+      "file": "Characters/Cinderella/Audio/English/VO_Game_Battle_Shout_C01_Focus_Ready_01__7C084734E7.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_Focus_Ready_01",
+        "AKE_Play_VO_Game_Battle_Shout_C01_Focus_Ready_01_S"
+      ]
+    },
+    {
+      "id": "English/VO_Game_Battle_Shout_C01_Focus_Ready_02__A2D0B3DC01",
+      "name": "Battle Shout C01 Focus Ready 02",
+      "locale": "English",
+      "file": "Characters/Cinderella/Audio/English/VO_Game_Battle_Shout_C01_Focus_Ready_02__A2D0B3DC01.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_Focus_Ready_02",
+        "AKE_Play_VO_Game_Battle_Shout_C01_Focus_Ready_02_S"
+      ]
+    },
+    {
+      "id": "English/VO_Game_Battle_Shout_C01_Hit_Hvy__4DC65DD3D8",
+      "name": "Battle Shout C01 Hit Hvy (1)",
+      "locale": "English",
+      "file": "Characters/Cinderella/Audio/English/VO_Game_Battle_Shout_C01_Hit_Hvy__4DC65DD3D8.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_Hit_Hvy",
+        "AKE_Play_VO_Game_Battle_Shout_C01_Hit_Hvy_S"
+      ]
+    },
+    {
+      "id": "English/VO_Game_Battle_Shout_C01_Hit_Hvy__AE119A1E79",
+      "name": "Battle Shout C01 Hit Hvy (2)",
+      "locale": "English",
+      "file": "Characters/Cinderella/Audio/English/VO_Game_Battle_Shout_C01_Hit_Hvy__AE119A1E79.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_Hit_Hvy",
+        "AKE_Play_VO_Game_Battle_Shout_C01_Hit_Hvy_R02"
+      ]
+    },
+    {
+      "id": "English/VO_Game_Battle_Shout_C01_Hit_Hvy__B8E96F6BDE",
+      "name": "Battle Shout C01 Hit Hvy (3)",
+      "locale": "English",
+      "file": "Characters/Cinderella/Audio/English/VO_Game_Battle_Shout_C01_Hit_Hvy__B8E96F6BDE.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_Hit_Hvy",
+        "AKE_Play_VO_Game_Battle_Shout_C01_Hit_Hvy_R03"
+      ]
+    },
+    {
+      "id": "English/VO_Game_Battle_Shout_C01_Hit_Lit__1DDD2E5F7E",
+      "name": "Battle Shout C01 Hit Lit (1)",
+      "locale": "English",
+      "file": "Characters/Cinderella/Audio/English/VO_Game_Battle_Shout_C01_Hit_Lit__1DDD2E5F7E.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_Hit_Lit",
+        "AKE_Play_VO_Game_Battle_Shout_C01_Hit_Lit_R02"
+      ]
+    },
+    {
+      "id": "English/VO_Game_Battle_Shout_C01_Hit_Lit__4D2A4B0C32",
+      "name": "Battle Shout C01 Hit Lit (2)",
+      "locale": "English",
+      "file": "Characters/Cinderella/Audio/English/VO_Game_Battle_Shout_C01_Hit_Lit__4D2A4B0C32.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_Hit_Lit",
+        "AKE_Play_VO_Game_Battle_Shout_C01_Hit_Lit_R03"
+      ]
+    },
+    {
+      "id": "English/VO_Game_Battle_Shout_C01_Hit_Lit__D452D74BDF",
+      "name": "Battle Shout C01 Hit Lit (3)",
+      "locale": "English",
+      "file": "Characters/Cinderella/Audio/English/VO_Game_Battle_Shout_C01_Hit_Lit__D452D74BDF.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_Hit_Lit",
+        "AKE_Play_VO_Game_Battle_Shout_C01_Hit_Lit_S"
+      ]
+    },
+    {
+      "id": "English/VO_Game_Battle_Dia_C01_Battle_Start__9040159645",
+      "name": "Battle Start (1)",
+      "locale": "English",
+      "file": "Characters/Cinderella/Audio/English/VO_Game_Battle_Dia_C01_Battle_Start__9040159645.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Dia_C01_Battle_Start",
+        "AKE_Play_VO_Game_Battle_Dia_C01_Battle_Start_R02"
+      ]
+    },
+    {
+      "id": "English/VO_Game_Battle_Dia_C01_Battle_Start__C0E0B6B03B",
+      "name": "Battle Start (2)",
+      "locale": "English",
+      "file": "Characters/Cinderella/Audio/English/VO_Game_Battle_Dia_C01_Battle_Start__C0E0B6B03B.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Dia_C01_Battle_Start",
+        "AKE_Play_VO_Game_Battle_Dia_C01_Battle_Start_S"
+      ]
+    },
+    {
+      "id": "English/VO_Game_Battle_Dia_C01_Chain_Skill__006AB39D6C",
+      "name": "Chain Skill (1)",
+      "locale": "English",
+      "file": "Characters/Cinderella/Audio/English/VO_Game_Battle_Dia_C01_Chain_Skill__006AB39D6C.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Dia_C01_Chain_Skill",
+        "AKE_Play_VO_Game_Battle_Dia_C01_Chain_Skill_R02"
+      ]
+    },
+    {
+      "id": "English/VO_Game_Battle_Dia_C01_Chain_Skill__A6B5A8EB37",
+      "name": "Chain Skill (2)",
+      "locale": "English",
+      "file": "Characters/Cinderella/Audio/English/VO_Game_Battle_Dia_C01_Chain_Skill__A6B5A8EB37.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Dia_C01_Chain_Skill",
+        "AKE_Play_VO_Game_Battle_Dia_C01_Chain_Skill_S"
+      ]
+    },
+    {
+      "id": "English/VO_Game_Battle_Dia_C01_Death__B1C265903F",
+      "name": "Death",
+      "locale": "English",
+      "file": "Characters/Cinderella/Audio/English/VO_Game_Battle_Dia_C01_Death__B1C265903F.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Dia_C01_Death",
+        "AKE_Play_VO_Game_Battle_Dia_C01_Death_S"
+      ]
+    },
+    {
+      "id": "English/VO_Game_Battle_Dia_C01_ESkill1__B49BC032FF",
+      "name": "ESkill1 (1)",
+      "locale": "English",
+      "file": "Characters/Cinderella/Audio/English/VO_Game_Battle_Dia_C01_ESkill1__B49BC032FF.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Dia_C01_ESkill1"
+      ]
+    },
+    {
+      "id": "English/VO_Game_Battle_Dia_C01_ESkill1__CC8A06C847",
+      "name": "ESkill1 (2)",
+      "locale": "English",
+      "file": "Characters/Cinderella/Audio/English/VO_Game_Battle_Dia_C01_ESkill1__CC8A06C847.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Dia_C01_ESkill1",
+        "AKE_Play_VO_Game_Battle_Dia_C01_ESkill1_R02"
+      ]
+    },
+    {
+      "id": "English/VO_Game_Battle_Dia_C01_ESkill2__213FDA3ABC",
+      "name": "ESkill2 (1)",
+      "locale": "English",
+      "file": "Characters/Cinderella/Audio/English/VO_Game_Battle_Dia_C01_ESkill2__213FDA3ABC.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Dia_C01_ESkill2"
+      ]
+    },
+    {
+      "id": "English/VO_Game_Battle_Dia_C01_ESkill2__ADFD184593",
+      "name": "ESkill2 (2)",
+      "locale": "English",
+      "file": "Characters/Cinderella/Audio/English/VO_Game_Battle_Dia_C01_ESkill2__ADFD184593.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Dia_C01_ESkill2",
+        "AKE_Play_VO_Game_Battle_Dia_C01_ESkill2_R02"
+      ]
+    },
+    {
+      "id": "English/VO_Game_Battle_Dia_C01_Execu__3361A848AE",
+      "name": "Execu (1)",
+      "locale": "English",
+      "file": "Characters/Cinderella/Audio/English/VO_Game_Battle_Dia_C01_Execu__3361A848AE.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Dia_C01_Execu"
+      ]
+    },
+    {
+      "id": "English/VO_Game_Battle_Dia_C01_Execu__7574ABB5DC",
+      "name": "Execu (2)",
+      "locale": "English",
+      "file": "Characters/Cinderella/Audio/English/VO_Game_Battle_Dia_C01_Execu__7574ABB5DC.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Dia_C01_Execu"
+      ]
+    },
+    {
+      "id": "English/VO_Game_Explore_C01_Expose__D1F5D3C250",
+      "name": "Expose",
+      "locale": "English",
+      "file": "Characters/Cinderella/Audio/English/VO_Game_Explore_C01_Expose__D1F5D3C250.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C01_Expose"
+      ]
+    },
+    {
+      "id": "English/VO_Game_Explore_C01_Falling__0D7E6E9885",
+      "name": "Falling (1)",
+      "locale": "English",
+      "file": "Characters/Cinderella/Audio/English/VO_Game_Explore_C01_Falling__0D7E6E9885.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C01_Falling"
+      ]
+    },
+    {
+      "id": "English/VO_Game_Explore_C01_Falling__C2BB557FE9",
+      "name": "Falling (2)",
+      "locale": "English",
+      "file": "Characters/Cinderella/Audio/English/VO_Game_Explore_C01_Falling__C2BB557FE9.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C01_Falling"
+      ]
+    },
+    {
+      "id": "English/VO_Game_Explore_C01_Focus_Actor__6BA6E94414",
+      "name": "Focus Actor",
+      "locale": "English",
+      "file": "Characters/Cinderella/Audio/English/VO_Game_Explore_C01_Focus_Actor__6BA6E94414.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C01_Focus_Actor"
+      ]
+    },
+    {
+      "id": "English/VO_Game_Explore_C01_Greeting__EF6C23FF3C",
+      "name": "Greeting",
+      "locale": "English",
+      "file": "Characters/Cinderella/Audio/English/VO_Game_Explore_C01_Greeting__EF6C23FF3C.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C01_Greeting"
+      ]
+    },
+    {
+      "id": "English/VO_Game_Battle_Dia_C01_HP_Low__640306D6D9",
+      "name": "HP Low",
+      "locale": "English",
+      "file": "Characters/Cinderella/Audio/English/VO_Game_Battle_Dia_C01_HP_Low__640306D6D9.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Dia_C01_HP_Low",
+        "AKE_Play_VO_Game_Battle_Dia_C01_HP_Low_S"
+      ]
+    },
+    {
+      "id": "English/VO_Game_Explore_C01_Hook__01C31154E5",
+      "name": "Hook (1)",
+      "locale": "English",
+      "file": "Characters/Cinderella/Audio/English/VO_Game_Explore_C01_Hook__01C31154E5.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C01_Hook"
+      ]
+    },
+    {
+      "id": "English/VO_Game_Explore_C01_Hook__59D9A8DDE2",
+      "name": "Hook (2)",
+      "locale": "English",
+      "file": "Characters/Cinderella/Audio/English/VO_Game_Explore_C01_Hook__59D9A8DDE2.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C01_Hook"
+      ]
+    },
+    {
+      "id": "English/VO_Game_Explore_C01_Hook__ACB9EF15C7",
+      "name": "Hook (3)",
+      "locale": "English",
+      "file": "Characters/Cinderella/Audio/English/VO_Game_Explore_C01_Hook__ACB9EF15C7.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C01_Hook"
+      ]
+    },
+    {
+      "id": "English/VO_Game_Explore_C01_Keepfocus__246BC22045",
+      "name": "Keepfocus",
+      "locale": "English",
+      "file": "Characters/Cinderella/Audio/English/VO_Game_Explore_C01_Keepfocus__246BC22045.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C01_Keepfocus"
+      ]
+    },
+    {
+      "id": "English/VO_Game_Menu_Const_C01_Full__5E8B67B5E8",
+      "name": "Menu Const C01 Full",
+      "locale": "English",
+      "file": "Characters/Cinderella/Audio/English/VO_Game_Menu_Const_C01_Full__5E8B67B5E8.wav",
+      "events": [
+        "AKE_Play_VO_Game_Menu_Const_C01_Full"
+      ]
+    },
+    {
+      "id": "English/VO_Game_Menu_Lead_C01_04__1C59DECDFB",
+      "name": "Menu Lead C01 04 (1)",
+      "locale": "English",
+      "file": "Characters/Cinderella/Audio/English/VO_Game_Menu_Lead_C01_04__1C59DECDFB.wav",
+      "events": [
+        "AKE_Play_VO_Game_Menu_Lead_C01_04"
+      ]
+    },
+    {
+      "id": "English/VO_Game_Menu_Lead_C01_04__8E89F8CB8D",
+      "name": "Menu Lead C01 04 (2)",
+      "locale": "English",
+      "file": "Characters/Cinderella/Audio/English/VO_Game_Menu_Lead_C01_04__8E89F8CB8D.wav",
+      "events": [
+        "AKE_Play_VO_Game_Menu_Lead_C01_04"
+      ]
+    },
+    {
+      "id": "English/VO_Game_Menu_Level_C01_Full__D511EEF533",
+      "name": "Menu Level C01 Full",
+      "locale": "English",
+      "file": "Characters/Cinderella/Audio/English/VO_Game_Menu_Level_C01_Full__D511EEF533.wav",
+      "events": [
+        "AKE_Play_VO_Game_Menu_Level_C01_Full"
+      ]
+    },
+    {
+      "id": "English/VO_Game_Menu_Show_C01_Symbol__7C01BCD7D3",
+      "name": "Menu Show C01 Symbol",
+      "locale": "English",
+      "file": "Characters/Cinderella/Audio/English/VO_Game_Menu_Show_C01_Symbol__7C01BCD7D3.wav",
+      "events": [
+        "AKE_Play_VO_Game_Menu_Show_C01_Symbol"
+      ]
+    },
+    {
+      "id": "English/VO_Game_Explore_C01_Office__761DE2034F",
+      "name": "Office",
+      "locale": "English",
+      "file": "Characters/Cinderella/Audio/English/VO_Game_Explore_C01_Office__761DE2034F.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C01_Office"
+      ]
+    },
+    {
+      "id": "English/VO_Game_Battle_Dia_C01_Perfect_Dodge__FD34FB511C",
+      "name": "Perfect Dodge",
+      "locale": "English",
+      "file": "Characters/Cinderella/Audio/English/VO_Game_Battle_Dia_C01_Perfect_Dodge__FD34FB511C.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Dia_C01_Perfect_Dodge",
+        "AKE_Play_VO_Game_Battle_Dia_C01_Perfect_Dodge_S"
+      ]
+    },
+    {
+      "id": "English/VO_Game_Explore_C01_Ride__5422DBE40C",
+      "name": "Ride (1)",
+      "locale": "English",
+      "file": "Characters/Cinderella/Audio/English/VO_Game_Explore_C01_Ride__5422DBE40C.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C01_Ride"
+      ]
+    },
+    {
+      "id": "English/VO_Game_Explore_C01_Ride__8EAA042D0C",
+      "name": "Ride (2)",
+      "locale": "English",
+      "file": "Characters/Cinderella/Audio/English/VO_Game_Explore_C01_Ride__8EAA042D0C.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C01_Ride"
+      ]
+    },
+    {
+      "id": "English/VO_Game_Explore_C01_Ride_Fly__E4C0EFF833",
+      "name": "Ride Fly",
+      "locale": "English",
+      "file": "Characters/Cinderella/Audio/English/VO_Game_Explore_C01_Ride_Fly__E4C0EFF833.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C01_Ride_Fly"
+      ]
+    },
+    {
+      "id": "English/VO_Game_Explore_C01_Ride_Sprint__F2274B9D3A",
+      "name": "Ride Sprint",
+      "locale": "English",
+      "file": "Characters/Cinderella/Audio/English/VO_Game_Explore_C01_Ride_Sprint__F2274B9D3A.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C01_Ride_Sprint"
+      ]
+    },
+    {
+      "id": "English/VO_Game_Explore_C01_Ride_Stop__7110FF30A0",
+      "name": "Ride Stop",
+      "locale": "English",
+      "file": "Characters/Cinderella/Audio/English/VO_Game_Explore_C01_Ride_Stop__7110FF30A0.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C01_Ride_Stop"
+      ]
+    },
+    {
+      "id": "English/VO_Game_Explore_C01_Ride_Time__5CA529930A",
+      "name": "Ride Time (1)",
+      "locale": "English",
+      "file": "Characters/Cinderella/Audio/English/VO_Game_Explore_C01_Ride_Time__5CA529930A.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C01_Ride_Time"
+      ]
+    },
+    {
+      "id": "English/VO_Game_Explore_C01_Ride_Time__DADA2AF7BA",
+      "name": "Ride Time (2)",
+      "locale": "English",
+      "file": "Characters/Cinderella/Audio/English/VO_Game_Explore_C01_Ride_Time__DADA2AF7BA.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C01_Ride_Time"
+      ]
+    },
+    {
+      "id": "English/VO_Game_Battle_Dia_C01_Showing_Skill__C9842295C7",
+      "name": "Showing Skill",
+      "locale": "English",
+      "file": "Characters/Cinderella/Audio/English/VO_Game_Battle_Dia_C01_Showing_Skill__C9842295C7.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Dia_C01_Showing_Skill",
+        "AKE_Play_VO_Game_Battle_Dia_C01_Showing_Skill_S"
+      ]
+    },
+    {
+      "id": "English/VO_Game_Explore_C01_Smalltalk__08CAC7B6AE",
+      "name": "Smalltalk (1)",
+      "locale": "English",
+      "file": "Characters/Cinderella/Audio/English/VO_Game_Explore_C01_Smalltalk__08CAC7B6AE.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C01_Smalltalk"
+      ]
+    },
+    {
+      "id": "English/VO_Game_Explore_C01_Smalltalk__78DA8E274F",
+      "name": "Smalltalk (2)",
+      "locale": "English",
+      "file": "Characters/Cinderella/Audio/English/VO_Game_Explore_C01_Smalltalk__78DA8E274F.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C01_Smalltalk"
+      ]
+    },
+    {
+      "id": "English/VO_Game_Explore_C01_Smalltalk_Bar__8EADE9EAE9",
+      "name": "Smalltalk Bar",
+      "locale": "English",
+      "file": "Characters/Cinderella/Audio/English/VO_Game_Explore_C01_Smalltalk_Bar__8EADE9EAE9.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C01_Smalltalk_Bar"
+      ]
+    },
+    {
+      "id": "English/VO_Game_Explore_C01_Smalltalk_Clinic__55DA9B4FD3",
+      "name": "Smalltalk Clinic",
+      "locale": "English",
+      "file": "Characters/Cinderella/Audio/English/VO_Game_Explore_C01_Smalltalk_Clinic__55DA9B4FD3.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C01_Smalltalk_Clinic"
+      ]
+    },
+    {
+      "id": "English/VO_Game_Explore_C01_Smalltalk_Night__1417234819",
+      "name": "Smalltalk Night",
+      "locale": "English",
+      "file": "Characters/Cinderella/Audio/English/VO_Game_Explore_C01_Smalltalk_Night__1417234819.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C01_Smalltalk_Night",
+        "AKE_Play_VO_Game_Explore_C01_Smalltalk_Rain_Night",
+        "AKE_Play_VO_Game_Explore_C01_Smalltalk_Sunny_Night"
+      ]
+    },
+    {
+      "id": "English/VO_Game_Explore_C01_Smalltalk_Office__E8DE90300C",
+      "name": "Smalltalk Office",
+      "locale": "English",
+      "file": "Characters/Cinderella/Audio/English/VO_Game_Explore_C01_Smalltalk_Office__E8DE90300C.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C01_Smalltalk_Office"
+      ]
+    },
+    {
+      "id": "English/VO_Game_Explore_C01_Smalltalk_Rain__C834B3A6F2",
+      "name": "Smalltalk Rain",
+      "locale": "English",
+      "file": "Characters/Cinderella/Audio/English/VO_Game_Explore_C01_Smalltalk_Rain__C834B3A6F2.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C01_Smalltalk_Rain"
+      ]
+    },
+    {
+      "id": "English/VO_Game_Explore_C01_Smalltalk_Rain_Night__B909EF38CB",
+      "name": "Smalltalk Rain Night",
+      "locale": "English",
+      "file": "Characters/Cinderella/Audio/English/VO_Game_Explore_C01_Smalltalk_Rain_Night__B909EF38CB.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C01_Smalltalk_Rain_Night"
+      ]
+    },
+    {
+      "id": "English/VO_Game_Explore_C01_Smalltalk_Sunny_Night__58D9E7E23E",
+      "name": "Smalltalk Sunny Night",
+      "locale": "English",
+      "file": "Characters/Cinderella/Audio/English/VO_Game_Explore_C01_Smalltalk_Sunny_Night__58D9E7E23E.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C01_Smalltalk_Sunny_Night"
+      ]
+    },
+    {
+      "id": "English/VO_Game_Battle_Dia_C01_Special_Execu__7319B3E531",
+      "name": "Special Execu (1)",
+      "locale": "English",
+      "file": "Characters/Cinderella/Audio/English/VO_Game_Battle_Dia_C01_Special_Execu__7319B3E531.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Dia_C01_Special_Execu",
+        "AKE_Play_VO_Game_Battle_Dia_C01_Special_Execu_R02"
+      ]
+    },
+    {
+      "id": "English/VO_Game_Battle_Dia_C01_Special_Execu__B9A17DF793",
+      "name": "Special Execu (2)",
+      "locale": "English",
+      "file": "Characters/Cinderella/Audio/English/VO_Game_Battle_Dia_C01_Special_Execu__B9A17DF793.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Dia_C01_Special_Execu"
+      ]
+    },
+    {
+      "id": "English/VO_Game_Explore_C01_Sprint__965C969A2D",
+      "name": "Sprint (1)",
+      "locale": "English",
+      "file": "Characters/Cinderella/Audio/English/VO_Game_Explore_C01_Sprint__965C969A2D.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C01_Sprint"
+      ]
+    },
+    {
+      "id": "English/VO_Game_Explore_C01_Sprint__BFB32AD701",
+      "name": "Sprint (2)",
+      "locale": "English",
+      "file": "Characters/Cinderella/Audio/English/VO_Game_Explore_C01_Sprint__BFB32AD701.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C01_Sprint"
+      ]
+    },
+    {
+      "id": "English/VO_Game_Explore_C01_Treasure__1024E89C75",
+      "name": "Treasure (1)",
+      "locale": "English",
+      "file": "Characters/Cinderella/Audio/English/VO_Game_Explore_C01_Treasure__1024E89C75.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C01_Treasure"
+      ]
+    },
+    {
+      "id": "English/VO_Game_Explore_C01_Treasure__D7BF5B31D1",
+      "name": "Treasure (2)",
+      "locale": "English",
+      "file": "Characters/Cinderella/Audio/English/VO_Game_Explore_C01_Treasure__D7BF5B31D1.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C01_Treasure"
+      ]
+    },
+    {
+      "id": "English/VO_Game_Battle_Dia_C01_Ult__33BD0E2321",
+      "name": "Ult (1)",
+      "locale": "English",
+      "file": "Characters/Cinderella/Audio/English/VO_Game_Battle_Dia_C01_Ult__33BD0E2321.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Dia_C01_Ult",
+        "AKE_Play_VO_Game_Battle_Dia_C01_Ult_R02"
+      ]
+    },
+    {
+      "id": "English/VO_Game_Battle_Dia_C01_Ult__42899E2885",
+      "name": "Ult (2)",
+      "locale": "English",
+      "file": "Characters/Cinderella/Audio/English/VO_Game_Battle_Dia_C01_Ult__42899E2885.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Dia_C01_Ult",
+        "AKE_Play_VO_Game_Battle_Dia_C01_Ult_S"
+      ]
+    },
+    {
+      "id": "Korean/VO_Game_Battle_Dia_C01_Battle_End__404EB97EAF",
+      "name": "Battle End (1)",
+      "locale": "Korean",
+      "file": "Characters/Cinderella/Audio/Korean/VO_Game_Battle_Dia_C01_Battle_End__404EB97EAF.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Dia_C01_Battle_End",
+        "AKE_Play_VO_Game_Battle_Dia_C01_Battle_End_S"
+      ]
+    },
+    {
+      "id": "Korean/VO_Game_Battle_Dia_C01_Battle_End__71BE6B2608",
+      "name": "Battle End (2)",
+      "locale": "Korean",
+      "file": "Characters/Cinderella/Audio/Korean/VO_Game_Battle_Dia_C01_Battle_End__71BE6B2608.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Dia_C01_Battle_End",
+        "AKE_Play_VO_Game_Battle_Dia_C01_Battle_End_R02"
+      ]
+    },
+    {
+      "id": "Korean/VO_Game_Battle_Shout_C01_Atk_Hvy_01__5A2B2C0309",
+      "name": "Battle Shout C01 Atk Hvy 01",
+      "locale": "Korean",
+      "file": "Characters/Cinderella/Audio/Korean/VO_Game_Battle_Shout_C01_Atk_Hvy_01__5A2B2C0309.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_Atk_Hvy_01",
+        "AKE_Play_VO_Game_Battle_Shout_C01_Atk_Hvy_01_S"
+      ]
+    },
+    {
+      "id": "Korean/VO_Game_Battle_Shout_C01_Atk_Hvy_02__1C90B7548A",
+      "name": "Battle Shout C01 Atk Hvy 02",
+      "locale": "Korean",
+      "file": "Characters/Cinderella/Audio/Korean/VO_Game_Battle_Shout_C01_Atk_Hvy_02__1C90B7548A.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_Atk_Hvy_02",
+        "AKE_Play_VO_Game_Battle_Shout_C01_Atk_Hvy_02_S"
+      ]
+    },
+    {
+      "id": "Korean/VO_Game_Battle_Shout_C01_Atk_Hvy_03__1F2091D1BB",
+      "name": "Battle Shout C01 Atk Hvy 03",
+      "locale": "Korean",
+      "file": "Characters/Cinderella/Audio/Korean/VO_Game_Battle_Shout_C01_Atk_Hvy_03__1F2091D1BB.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_Atk_Hvy_03",
+        "AKE_Play_VO_Game_Battle_Shout_C01_Atk_Hvy_03_S"
+      ]
+    },
+    {
+      "id": "Korean/VO_Game_Battle_Shout_C01_Atk_Lit_01__435C44D1C2",
+      "name": "Battle Shout C01 Atk Lit 01",
+      "locale": "Korean",
+      "file": "Characters/Cinderella/Audio/Korean/VO_Game_Battle_Shout_C01_Atk_Lit_01__435C44D1C2.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_Atk_Lit_01",
+        "AKE_Play_VO_Game_Battle_Shout_C01_Atk_Lit_01_S"
+      ]
+    },
+    {
+      "id": "Korean/VO_Game_Battle_Shout_C01_Atk_Lit_02__F841F0DD8C",
+      "name": "Battle Shout C01 Atk Lit 02",
+      "locale": "Korean",
+      "file": "Characters/Cinderella/Audio/Korean/VO_Game_Battle_Shout_C01_Atk_Lit_02__F841F0DD8C.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_Atk_Lit_02",
+        "AKE_Play_VO_Game_Battle_Shout_C01_Atk_Lit_02_S"
+      ]
+    },
+    {
+      "id": "Korean/VO_Game_Battle_Shout_C01_Atk_Lit_03__6159261F50",
+      "name": "Battle Shout C01 Atk Lit 03",
+      "locale": "Korean",
+      "file": "Characters/Cinderella/Audio/Korean/VO_Game_Battle_Shout_C01_Atk_Lit_03__6159261F50.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_Atk_Lit_03",
+        "AKE_Play_VO_Game_Battle_Shout_C01_Atk_Lit_03_S"
+      ]
+    },
+    {
+      "id": "Korean/VO_Game_Battle_Shout_C01_Atk_Mid_01__3771F842BD",
+      "name": "Battle Shout C01 Atk Mid 01",
+      "locale": "Korean",
+      "file": "Characters/Cinderella/Audio/Korean/VO_Game_Battle_Shout_C01_Atk_Mid_01__3771F842BD.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_Atk_Mid_01",
+        "AKE_Play_VO_Game_Battle_Shout_C01_Atk_Mid_01_S"
+      ]
+    },
+    {
+      "id": "Korean/VO_Game_Battle_Shout_C01_Atk_Mid_02__E6B5A7D43F",
+      "name": "Battle Shout C01 Atk Mid 02",
+      "locale": "Korean",
+      "file": "Characters/Cinderella/Audio/Korean/VO_Game_Battle_Shout_C01_Atk_Mid_02__E6B5A7D43F.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_Atk_Mid_02",
+        "AKE_Play_VO_Game_Battle_Shout_C01_Atk_Mid_02_S"
+      ]
+    },
+    {
+      "id": "Korean/VO_Game_Battle_Shout_C01_Atk_Mid_03__D2CF2D2CAB",
+      "name": "Battle Shout C01 Atk Mid 03",
+      "locale": "Korean",
+      "file": "Characters/Cinderella/Audio/Korean/VO_Game_Battle_Shout_C01_Atk_Mid_03__D2CF2D2CAB.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_Atk_Mid_03",
+        "AKE_Play_VO_Game_Battle_Shout_C01_Atk_Mid_03_S"
+      ]
+    },
+    {
+      "id": "Korean/VO_Game_Battle_Shout_C01_Counter__140A094657",
+      "name": "Battle Shout C01 Counter (1)",
+      "locale": "Korean",
+      "file": "Characters/Cinderella/Audio/Korean/VO_Game_Battle_Shout_C01_Counter__140A094657.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_Counter"
+      ]
+    },
+    {
+      "id": "Korean/VO_Game_Battle_Shout_C01_Counter__71E2605584",
+      "name": "Battle Shout C01 Counter (2)",
+      "locale": "Korean",
+      "file": "Characters/Cinderella/Audio/Korean/VO_Game_Battle_Shout_C01_Counter__71E2605584.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_Counter"
+      ]
+    },
+    {
+      "id": "Korean/VO_Game_Battle_Shout_C01_Counter__846F82EC8A",
+      "name": "Battle Shout C01 Counter (3)",
+      "locale": "Korean",
+      "file": "Characters/Cinderella/Audio/Korean/VO_Game_Battle_Shout_C01_Counter__846F82EC8A.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_Counter"
+      ]
+    },
+    {
+      "id": "Korean/VO_Game_Battle_Shout_C01_Dodge__472B43BC19",
+      "name": "Battle Shout C01 Dodge (1)",
+      "locale": "Korean",
+      "file": "Characters/Cinderella/Audio/Korean/VO_Game_Battle_Shout_C01_Dodge__472B43BC19.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_Dodge",
+        "AKE_Play_VO_Game_Battle_Shout_C01_Dodge_R03"
+      ]
+    },
+    {
+      "id": "Korean/VO_Game_Battle_Shout_C01_Dodge__4C87B96494",
+      "name": "Battle Shout C01 Dodge (2)",
+      "locale": "Korean",
+      "file": "Characters/Cinderella/Audio/Korean/VO_Game_Battle_Shout_C01_Dodge__4C87B96494.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_Dodge",
+        "AKE_Play_VO_Game_Battle_Shout_C01_Dodge_R02"
+      ]
+    },
+    {
+      "id": "Korean/VO_Game_Battle_Shout_C01_Dodge__D663ADBB3B",
+      "name": "Battle Shout C01 Dodge (3)",
+      "locale": "Korean",
+      "file": "Characters/Cinderella/Audio/Korean/VO_Game_Battle_Shout_C01_Dodge__D663ADBB3B.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_Dodge",
+        "AKE_Play_VO_Game_Battle_Shout_C01_Dodge_S"
+      ]
+    },
+    {
+      "id": "Korean/VO_Game_Battle_Shout_C01_ESkill__0C6D0B5B15",
+      "name": "Battle Shout C01 ESkill (1)",
+      "locale": "Korean",
+      "file": "Characters/Cinderella/Audio/Korean/VO_Game_Battle_Shout_C01_ESkill__0C6D0B5B15.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_ESkill",
+        "AKE_Play_VO_Game_Battle_Shout_C01_ESkill_R03"
+      ]
+    },
+    {
+      "id": "Korean/VO_Game_Battle_Shout_C01_ESkill__1906209251",
+      "name": "Battle Shout C01 ESkill (2)",
+      "locale": "Korean",
+      "file": "Characters/Cinderella/Audio/Korean/VO_Game_Battle_Shout_C01_ESkill__1906209251.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_ESkill"
+      ]
+    },
+    {
+      "id": "Korean/VO_Game_Battle_Shout_C01_ESkill__C8BF2D9E44",
+      "name": "Battle Shout C01 ESkill (3)",
+      "locale": "Korean",
+      "file": "Characters/Cinderella/Audio/Korean/VO_Game_Battle_Shout_C01_ESkill__C8BF2D9E44.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_ESkill",
+        "AKE_Play_VO_Game_Battle_Shout_C01_ESkill_R04"
+      ]
+    },
+    {
+      "id": "Korean/VO_Game_Battle_Shout_C01_ESkill__F7AE6F64DF",
+      "name": "Battle Shout C01 ESkill (4)",
+      "locale": "Korean",
+      "file": "Characters/Cinderella/Audio/Korean/VO_Game_Battle_Shout_C01_ESkill__F7AE6F64DF.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_ESkill",
+        "AKE_Play_VO_Game_Battle_Shout_C01_ESkill_R02"
+      ]
+    },
+    {
+      "id": "Korean/VO_Game_Battle_Shout_C01_Focus__1A06191F4B",
+      "name": "Battle Shout C01 Focus (1)",
+      "locale": "Korean",
+      "file": "Characters/Cinderella/Audio/Korean/VO_Game_Battle_Shout_C01_Focus__1A06191F4B.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_Focus",
+        "AKE_Play_VO_Game_Battle_Shout_C01_Focus_R02"
+      ]
+    },
+    {
+      "id": "Korean/VO_Game_Battle_Shout_C01_Focus__5D2473FB5C",
+      "name": "Battle Shout C01 Focus (2)",
+      "locale": "Korean",
+      "file": "Characters/Cinderella/Audio/Korean/VO_Game_Battle_Shout_C01_Focus__5D2473FB5C.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_Focus",
+        "AKE_Play_VO_Game_Battle_Shout_C01_Focus_S"
+      ]
+    },
+    {
+      "id": "Korean/VO_Game_Battle_Shout_C01_Focus__E9E080F0CE",
+      "name": "Battle Shout C01 Focus (3)",
+      "locale": "Korean",
+      "file": "Characters/Cinderella/Audio/Korean/VO_Game_Battle_Shout_C01_Focus__E9E080F0CE.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_Focus",
+        "AKE_Play_VO_Game_Battle_Shout_C01_Focus_R03"
+      ]
+    },
+    {
+      "id": "Korean/VO_Game_Battle_Shout_C01_Focus_Pre__5BC073ADC5",
+      "name": "Battle Shout C01 Focus Pre (1)",
+      "locale": "Korean",
+      "file": "Characters/Cinderella/Audio/Korean/VO_Game_Battle_Shout_C01_Focus_Pre__5BC073ADC5.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_Focus_Pre",
+        "AKE_Play_VO_Game_Battle_Shout_C01_Focus_Pre_R03"
+      ]
+    },
+    {
+      "id": "Korean/VO_Game_Battle_Shout_C01_Focus_Pre__643BDB624D",
+      "name": "Battle Shout C01 Focus Pre (2)",
+      "locale": "Korean",
+      "file": "Characters/Cinderella/Audio/Korean/VO_Game_Battle_Shout_C01_Focus_Pre__643BDB624D.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_Focus_Pre",
+        "AKE_Play_VO_Game_Battle_Shout_C01_Focus_Pre_S"
+      ]
+    },
+    {
+      "id": "Korean/VO_Game_Battle_Shout_C01_Focus_Pre__E31D9185E9",
+      "name": "Battle Shout C01 Focus Pre (3)",
+      "locale": "Korean",
+      "file": "Characters/Cinderella/Audio/Korean/VO_Game_Battle_Shout_C01_Focus_Pre__E31D9185E9.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_Focus_Pre",
+        "AKE_Play_VO_Game_Battle_Shout_C01_Focus_Pre_R02"
+      ]
+    },
+    {
+      "id": "Korean/VO_Game_Battle_Shout_C01_Focus_Ready_01__8989D3EC46",
+      "name": "Battle Shout C01 Focus Ready 01",
+      "locale": "Korean",
+      "file": "Characters/Cinderella/Audio/Korean/VO_Game_Battle_Shout_C01_Focus_Ready_01__8989D3EC46.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_Focus_Ready_01",
+        "AKE_Play_VO_Game_Battle_Shout_C01_Focus_Ready_01_S"
+      ]
+    },
+    {
+      "id": "Korean/VO_Game_Battle_Shout_C01_Focus_Ready_02__5FEA005319",
+      "name": "Battle Shout C01 Focus Ready 02",
+      "locale": "Korean",
+      "file": "Characters/Cinderella/Audio/Korean/VO_Game_Battle_Shout_C01_Focus_Ready_02__5FEA005319.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_Focus_Ready_02",
+        "AKE_Play_VO_Game_Battle_Shout_C01_Focus_Ready_02_S"
+      ]
+    },
+    {
+      "id": "Korean/VO_Game_Battle_Shout_C01_Hit_Hvy__350A4F0976",
+      "name": "Battle Shout C01 Hit Hvy (1)",
+      "locale": "Korean",
+      "file": "Characters/Cinderella/Audio/Korean/VO_Game_Battle_Shout_C01_Hit_Hvy__350A4F0976.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_Hit_Hvy",
+        "AKE_Play_VO_Game_Battle_Shout_C01_Hit_Hvy_S"
+      ]
+    },
+    {
+      "id": "Korean/VO_Game_Battle_Shout_C01_Hit_Hvy__5B9131900F",
+      "name": "Battle Shout C01 Hit Hvy (2)",
+      "locale": "Korean",
+      "file": "Characters/Cinderella/Audio/Korean/VO_Game_Battle_Shout_C01_Hit_Hvy__5B9131900F.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_Hit_Hvy",
+        "AKE_Play_VO_Game_Battle_Shout_C01_Hit_Hvy_R03"
+      ]
+    },
+    {
+      "id": "Korean/VO_Game_Battle_Shout_C01_Hit_Hvy__72699A1585",
+      "name": "Battle Shout C01 Hit Hvy (3)",
+      "locale": "Korean",
+      "file": "Characters/Cinderella/Audio/Korean/VO_Game_Battle_Shout_C01_Hit_Hvy__72699A1585.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_Hit_Hvy",
+        "AKE_Play_VO_Game_Battle_Shout_C01_Hit_Hvy_R02"
+      ]
+    },
+    {
+      "id": "Korean/VO_Game_Battle_Shout_C01_Hit_Lit__15FB16B790",
+      "name": "Battle Shout C01 Hit Lit (1)",
+      "locale": "Korean",
+      "file": "Characters/Cinderella/Audio/Korean/VO_Game_Battle_Shout_C01_Hit_Lit__15FB16B790.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_Hit_Lit",
+        "AKE_Play_VO_Game_Battle_Shout_C01_Hit_Lit_S"
+      ]
+    },
+    {
+      "id": "Korean/VO_Game_Battle_Shout_C01_Hit_Lit__266EF0973B",
+      "name": "Battle Shout C01 Hit Lit (2)",
+      "locale": "Korean",
+      "file": "Characters/Cinderella/Audio/Korean/VO_Game_Battle_Shout_C01_Hit_Lit__266EF0973B.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_Hit_Lit",
+        "AKE_Play_VO_Game_Battle_Shout_C01_Hit_Lit_R02"
+      ]
+    },
+    {
+      "id": "Korean/VO_Game_Battle_Shout_C01_Hit_Lit__7A6AABBC77",
+      "name": "Battle Shout C01 Hit Lit (3)",
+      "locale": "Korean",
+      "file": "Characters/Cinderella/Audio/Korean/VO_Game_Battle_Shout_C01_Hit_Lit__7A6AABBC77.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Shout_C01_Hit_Lit",
+        "AKE_Play_VO_Game_Battle_Shout_C01_Hit_Lit_R03"
+      ]
+    },
+    {
+      "id": "Korean/VO_Game_Battle_Dia_C01_Battle_Start__332266343E",
+      "name": "Battle Start (1)",
+      "locale": "Korean",
+      "file": "Characters/Cinderella/Audio/Korean/VO_Game_Battle_Dia_C01_Battle_Start__332266343E.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Dia_C01_Battle_Start",
+        "AKE_Play_VO_Game_Battle_Dia_C01_Battle_Start_R02"
+      ]
+    },
+    {
+      "id": "Korean/VO_Game_Battle_Dia_C01_Battle_Start__470E6289DA",
+      "name": "Battle Start (2)",
+      "locale": "Korean",
+      "file": "Characters/Cinderella/Audio/Korean/VO_Game_Battle_Dia_C01_Battle_Start__470E6289DA.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Dia_C01_Battle_Start",
+        "AKE_Play_VO_Game_Battle_Dia_C01_Battle_Start_S"
+      ]
+    },
+    {
+      "id": "Korean/VO_Game_Battle_Dia_C01_Chain_Skill__67F8C86DD3",
+      "name": "Chain Skill (1)",
+      "locale": "Korean",
+      "file": "Characters/Cinderella/Audio/Korean/VO_Game_Battle_Dia_C01_Chain_Skill__67F8C86DD3.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Dia_C01_Chain_Skill",
+        "AKE_Play_VO_Game_Battle_Dia_C01_Chain_Skill_S"
+      ]
+    },
+    {
+      "id": "Korean/VO_Game_Battle_Dia_C01_Chain_Skill__ED14330BE3",
+      "name": "Chain Skill (2)",
+      "locale": "Korean",
+      "file": "Characters/Cinderella/Audio/Korean/VO_Game_Battle_Dia_C01_Chain_Skill__ED14330BE3.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Dia_C01_Chain_Skill",
+        "AKE_Play_VO_Game_Battle_Dia_C01_Chain_Skill_R02"
+      ]
+    },
+    {
+      "id": "Korean/VO_Game_Battle_Dia_C01_Death__2CA9BB514C",
+      "name": "Death",
+      "locale": "Korean",
+      "file": "Characters/Cinderella/Audio/Korean/VO_Game_Battle_Dia_C01_Death__2CA9BB514C.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Dia_C01_Death",
+        "AKE_Play_VO_Game_Battle_Dia_C01_Death_S"
+      ]
+    },
+    {
+      "id": "Korean/VO_Game_Battle_Dia_C01_ESkill1__815EA3A1FF",
+      "name": "ESkill1 (1)",
+      "locale": "Korean",
+      "file": "Characters/Cinderella/Audio/Korean/VO_Game_Battle_Dia_C01_ESkill1__815EA3A1FF.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Dia_C01_ESkill1"
+      ]
+    },
+    {
+      "id": "Korean/VO_Game_Battle_Dia_C01_ESkill1__A51D01F8C4",
+      "name": "ESkill1 (2)",
+      "locale": "Korean",
+      "file": "Characters/Cinderella/Audio/Korean/VO_Game_Battle_Dia_C01_ESkill1__A51D01F8C4.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Dia_C01_ESkill1",
+        "AKE_Play_VO_Game_Battle_Dia_C01_ESkill1_R02"
+      ]
+    },
+    {
+      "id": "Korean/VO_Game_Battle_Dia_C01_ESkill2__9D67046E7B",
+      "name": "ESkill2 (1)",
+      "locale": "Korean",
+      "file": "Characters/Cinderella/Audio/Korean/VO_Game_Battle_Dia_C01_ESkill2__9D67046E7B.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Dia_C01_ESkill2",
+        "AKE_Play_VO_Game_Battle_Dia_C01_ESkill2_R02"
+      ]
+    },
+    {
+      "id": "Korean/VO_Game_Battle_Dia_C01_ESkill2__A9C38A2007",
+      "name": "ESkill2 (2)",
+      "locale": "Korean",
+      "file": "Characters/Cinderella/Audio/Korean/VO_Game_Battle_Dia_C01_ESkill2__A9C38A2007.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Dia_C01_ESkill2"
+      ]
+    },
+    {
+      "id": "Korean/VO_Game_Battle_Dia_C01_Execu__02AED2EA39",
+      "name": "Execu (1)",
+      "locale": "Korean",
+      "file": "Characters/Cinderella/Audio/Korean/VO_Game_Battle_Dia_C01_Execu__02AED2EA39.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Dia_C01_Execu"
+      ]
+    },
+    {
+      "id": "Korean/VO_Game_Battle_Dia_C01_Execu__4CA987D7FC",
+      "name": "Execu (2)",
+      "locale": "Korean",
+      "file": "Characters/Cinderella/Audio/Korean/VO_Game_Battle_Dia_C01_Execu__4CA987D7FC.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Dia_C01_Execu"
+      ]
+    },
+    {
+      "id": "Korean/VO_Game_Explore_C01_Expose__975993CD51",
+      "name": "Expose",
+      "locale": "Korean",
+      "file": "Characters/Cinderella/Audio/Korean/VO_Game_Explore_C01_Expose__975993CD51.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C01_Expose"
+      ]
+    },
+    {
+      "id": "Korean/VO_Game_Explore_C01_Falling__4CF470175A",
+      "name": "Falling (1)",
+      "locale": "Korean",
+      "file": "Characters/Cinderella/Audio/Korean/VO_Game_Explore_C01_Falling__4CF470175A.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C01_Falling"
+      ]
+    },
+    {
+      "id": "Korean/VO_Game_Explore_C01_Falling__773A714AEE",
+      "name": "Falling (2)",
+      "locale": "Korean",
+      "file": "Characters/Cinderella/Audio/Korean/VO_Game_Explore_C01_Falling__773A714AEE.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C01_Falling"
+      ]
+    },
+    {
+      "id": "Korean/VO_Game_Explore_C01_Focus_Actor__930E5C135E",
+      "name": "Focus Actor",
+      "locale": "Korean",
+      "file": "Characters/Cinderella/Audio/Korean/VO_Game_Explore_C01_Focus_Actor__930E5C135E.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C01_Focus_Actor"
+      ]
+    },
+    {
+      "id": "Korean/VO_Game_Explore_C01_Greeting__EEEF9C3FBA",
+      "name": "Greeting",
+      "locale": "Korean",
+      "file": "Characters/Cinderella/Audio/Korean/VO_Game_Explore_C01_Greeting__EEEF9C3FBA.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C01_Greeting"
+      ]
+    },
+    {
+      "id": "Korean/VO_Game_Battle_Dia_C01_HP_Low__719ABB702A",
+      "name": "HP Low",
+      "locale": "Korean",
+      "file": "Characters/Cinderella/Audio/Korean/VO_Game_Battle_Dia_C01_HP_Low__719ABB702A.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Dia_C01_HP_Low",
+        "AKE_Play_VO_Game_Battle_Dia_C01_HP_Low_S"
+      ]
+    },
+    {
+      "id": "Korean/VO_Game_Explore_C01_Hook__C488C5CCA8",
+      "name": "Hook (1)",
+      "locale": "Korean",
+      "file": "Characters/Cinderella/Audio/Korean/VO_Game_Explore_C01_Hook__C488C5CCA8.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C01_Hook"
+      ]
+    },
+    {
+      "id": "Korean/VO_Game_Explore_C01_Hook__D3DBE79E13",
+      "name": "Hook (2)",
+      "locale": "Korean",
+      "file": "Characters/Cinderella/Audio/Korean/VO_Game_Explore_C01_Hook__D3DBE79E13.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C01_Hook"
+      ]
+    },
+    {
+      "id": "Korean/VO_Game_Explore_C01_Keepfocus__4E0F121BBA",
+      "name": "Keepfocus",
+      "locale": "Korean",
+      "file": "Characters/Cinderella/Audio/Korean/VO_Game_Explore_C01_Keepfocus__4E0F121BBA.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C01_Keepfocus"
+      ]
+    },
+    {
+      "id": "Korean/VO_Game_Menu_Const_C01_Full__0E59312925",
+      "name": "Menu Const C01 Full",
+      "locale": "Korean",
+      "file": "Characters/Cinderella/Audio/Korean/VO_Game_Menu_Const_C01_Full__0E59312925.wav",
+      "events": [
+        "AKE_Play_VO_Game_Menu_Const_C01_Full"
+      ]
+    },
+    {
+      "id": "Korean/VO_Game_Menu_Lead_C01_04__191B04D941",
+      "name": "Menu Lead C01 04 (1)",
+      "locale": "Korean",
+      "file": "Characters/Cinderella/Audio/Korean/VO_Game_Menu_Lead_C01_04__191B04D941.wav",
+      "events": [
+        "AKE_Play_VO_Game_Menu_Lead_C01_04"
+      ]
+    },
+    {
+      "id": "Korean/VO_Game_Menu_Lead_C01_04__74B8EEF9D3",
+      "name": "Menu Lead C01 04 (2)",
+      "locale": "Korean",
+      "file": "Characters/Cinderella/Audio/Korean/VO_Game_Menu_Lead_C01_04__74B8EEF9D3.wav",
+      "events": [
+        "AKE_Play_VO_Game_Menu_Lead_C01_04"
+      ]
+    },
+    {
+      "id": "Korean/VO_Game_Menu_Level_C01_Full__87DBE9B522",
+      "name": "Menu Level C01 Full",
+      "locale": "Korean",
+      "file": "Characters/Cinderella/Audio/Korean/VO_Game_Menu_Level_C01_Full__87DBE9B522.wav",
+      "events": [
+        "AKE_Play_VO_Game_Menu_Level_C01_Full"
+      ]
+    },
+    {
+      "id": "Korean/VO_Game_Menu_Show_C01_Symbol__194DF17D38",
+      "name": "Menu Show C01 Symbol",
+      "locale": "Korean",
+      "file": "Characters/Cinderella/Audio/Korean/VO_Game_Menu_Show_C01_Symbol__194DF17D38.wav",
+      "events": [
+        "AKE_Play_VO_Game_Menu_Show_C01_Symbol"
+      ]
+    },
+    {
+      "id": "Korean/VO_Game_Explore_C01_Office__881905ED7B",
+      "name": "Office",
+      "locale": "Korean",
+      "file": "Characters/Cinderella/Audio/Korean/VO_Game_Explore_C01_Office__881905ED7B.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C01_Office"
+      ]
+    },
+    {
+      "id": "Korean/VO_Game_Battle_Dia_C01_Perfect_Dodge__A1DAA8EACE",
+      "name": "Perfect Dodge",
+      "locale": "Korean",
+      "file": "Characters/Cinderella/Audio/Korean/VO_Game_Battle_Dia_C01_Perfect_Dodge__A1DAA8EACE.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Dia_C01_Perfect_Dodge",
+        "AKE_Play_VO_Game_Battle_Dia_C01_Perfect_Dodge_S"
+      ]
+    },
+    {
+      "id": "Korean/VO_Game_Explore_C01_Ride__493236F496",
+      "name": "Ride (1)",
+      "locale": "Korean",
+      "file": "Characters/Cinderella/Audio/Korean/VO_Game_Explore_C01_Ride__493236F496.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C01_Ride"
+      ]
+    },
+    {
+      "id": "Korean/VO_Game_Explore_C01_Ride__91C1D189D3",
+      "name": "Ride (2)",
+      "locale": "Korean",
+      "file": "Characters/Cinderella/Audio/Korean/VO_Game_Explore_C01_Ride__91C1D189D3.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C01_Ride"
+      ]
+    },
+    {
+      "id": "Korean/VO_Game_Explore_C01_Ride_Fly__1AD597886C",
+      "name": "Ride Fly",
+      "locale": "Korean",
+      "file": "Characters/Cinderella/Audio/Korean/VO_Game_Explore_C01_Ride_Fly__1AD597886C.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C01_Ride_Fly"
+      ]
+    },
+    {
+      "id": "Korean/VO_Game_Explore_C01_Ride_Sprint__DC32138E3E",
+      "name": "Ride Sprint",
+      "locale": "Korean",
+      "file": "Characters/Cinderella/Audio/Korean/VO_Game_Explore_C01_Ride_Sprint__DC32138E3E.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C01_Ride_Sprint"
+      ]
+    },
+    {
+      "id": "Korean/VO_Game_Explore_C01_Ride_Stop__8F1499F65B",
+      "name": "Ride Stop",
+      "locale": "Korean",
+      "file": "Characters/Cinderella/Audio/Korean/VO_Game_Explore_C01_Ride_Stop__8F1499F65B.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C01_Ride_Stop"
+      ]
+    },
+    {
+      "id": "Korean/VO_Game_Explore_C01_Ride_Time__9266B51529",
+      "name": "Ride Time (1)",
+      "locale": "Korean",
+      "file": "Characters/Cinderella/Audio/Korean/VO_Game_Explore_C01_Ride_Time__9266B51529.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C01_Ride_Time"
+      ]
+    },
+    {
+      "id": "Korean/VO_Game_Explore_C01_Ride_Time__9B3B40855A",
+      "name": "Ride Time (2)",
+      "locale": "Korean",
+      "file": "Characters/Cinderella/Audio/Korean/VO_Game_Explore_C01_Ride_Time__9B3B40855A.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C01_Ride_Time"
+      ]
+    },
+    {
+      "id": "Korean/VO_Game_Battle_Dia_C01_Showing_Skill__A82BB8E805",
+      "name": "Showing Skill",
+      "locale": "Korean",
+      "file": "Characters/Cinderella/Audio/Korean/VO_Game_Battle_Dia_C01_Showing_Skill__A82BB8E805.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Dia_C01_Showing_Skill",
+        "AKE_Play_VO_Game_Battle_Dia_C01_Showing_Skill_S"
+      ]
+    },
+    {
+      "id": "Korean/VO_Game_Explore_C01_Smalltalk__8C85FC109F",
+      "name": "Smalltalk (1)",
+      "locale": "Korean",
+      "file": "Characters/Cinderella/Audio/Korean/VO_Game_Explore_C01_Smalltalk__8C85FC109F.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C01_Smalltalk"
+      ]
+    },
+    {
+      "id": "Korean/VO_Game_Explore_C01_Smalltalk__C66DC28E0B",
+      "name": "Smalltalk (2)",
+      "locale": "Korean",
+      "file": "Characters/Cinderella/Audio/Korean/VO_Game_Explore_C01_Smalltalk__C66DC28E0B.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C01_Smalltalk"
+      ]
+    },
+    {
+      "id": "Korean/VO_Game_Explore_C01_Smalltalk_Bar__89DD1E2F78",
+      "name": "Smalltalk Bar",
+      "locale": "Korean",
+      "file": "Characters/Cinderella/Audio/Korean/VO_Game_Explore_C01_Smalltalk_Bar__89DD1E2F78.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C01_Smalltalk_Bar"
+      ]
+    },
+    {
+      "id": "Korean/VO_Game_Explore_C01_Smalltalk_Clinic__22D42394D6",
+      "name": "Smalltalk Clinic",
+      "locale": "Korean",
+      "file": "Characters/Cinderella/Audio/Korean/VO_Game_Explore_C01_Smalltalk_Clinic__22D42394D6.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C01_Smalltalk_Clinic"
+      ]
+    },
+    {
+      "id": "Korean/VO_Game_Explore_C01_Smalltalk_Night__6A7B6ABB0A",
+      "name": "Smalltalk Night",
+      "locale": "Korean",
+      "file": "Characters/Cinderella/Audio/Korean/VO_Game_Explore_C01_Smalltalk_Night__6A7B6ABB0A.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C01_Smalltalk_Night",
+        "AKE_Play_VO_Game_Explore_C01_Smalltalk_Rain_Night",
+        "AKE_Play_VO_Game_Explore_C01_Smalltalk_Sunny_Night"
+      ]
+    },
+    {
+      "id": "Korean/VO_Game_Explore_C01_Smalltalk_Office__6B62F17E22",
+      "name": "Smalltalk Office",
+      "locale": "Korean",
+      "file": "Characters/Cinderella/Audio/Korean/VO_Game_Explore_C01_Smalltalk_Office__6B62F17E22.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C01_Smalltalk_Office"
+      ]
+    },
+    {
+      "id": "Korean/VO_Game_Explore_C01_Smalltalk_Rain__9938181FA6",
+      "name": "Smalltalk Rain",
+      "locale": "Korean",
+      "file": "Characters/Cinderella/Audio/Korean/VO_Game_Explore_C01_Smalltalk_Rain__9938181FA6.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C01_Smalltalk_Rain"
+      ]
+    },
+    {
+      "id": "Korean/VO_Game_Explore_C01_Smalltalk_Rain_Night__04436BB236",
+      "name": "Smalltalk Rain Night",
+      "locale": "Korean",
+      "file": "Characters/Cinderella/Audio/Korean/VO_Game_Explore_C01_Smalltalk_Rain_Night__04436BB236.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C01_Smalltalk_Rain_Night"
+      ]
+    },
+    {
+      "id": "Korean/VO_Game_Explore_C01_Smalltalk_Sunny_Night__85C90AFC16",
+      "name": "Smalltalk Sunny Night",
+      "locale": "Korean",
+      "file": "Characters/Cinderella/Audio/Korean/VO_Game_Explore_C01_Smalltalk_Sunny_Night__85C90AFC16.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C01_Smalltalk_Sunny_Night"
+      ]
+    },
+    {
+      "id": "Korean/VO_Game_Battle_Dia_C01_Special_Execu__4517DE818B",
+      "name": "Special Execu (1)",
+      "locale": "Korean",
+      "file": "Characters/Cinderella/Audio/Korean/VO_Game_Battle_Dia_C01_Special_Execu__4517DE818B.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Dia_C01_Special_Execu",
+        "AKE_Play_VO_Game_Battle_Dia_C01_Special_Execu_R02"
+      ]
+    },
+    {
+      "id": "Korean/VO_Game_Battle_Dia_C01_Special_Execu__93F8FDEE37",
+      "name": "Special Execu (2)",
+      "locale": "Korean",
+      "file": "Characters/Cinderella/Audio/Korean/VO_Game_Battle_Dia_C01_Special_Execu__93F8FDEE37.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Dia_C01_Special_Execu"
+      ]
+    },
+    {
+      "id": "Korean/VO_Game_Explore_C01_Sprint__84E6DBEA56",
+      "name": "Sprint (1)",
+      "locale": "Korean",
+      "file": "Characters/Cinderella/Audio/Korean/VO_Game_Explore_C01_Sprint__84E6DBEA56.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C01_Sprint"
+      ]
+    },
+    {
+      "id": "Korean/VO_Game_Explore_C01_Sprint__C2420A4839",
+      "name": "Sprint (2)",
+      "locale": "Korean",
+      "file": "Characters/Cinderella/Audio/Korean/VO_Game_Explore_C01_Sprint__C2420A4839.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C01_Sprint"
+      ]
+    },
+    {
+      "id": "Korean/VO_Game_Explore_C01_Treasure__127C845BA3",
+      "name": "Treasure (1)",
+      "locale": "Korean",
+      "file": "Characters/Cinderella/Audio/Korean/VO_Game_Explore_C01_Treasure__127C845BA3.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C01_Treasure"
+      ]
+    },
+    {
+      "id": "Korean/VO_Game_Explore_C01_Treasure__33F6D51EC6",
+      "name": "Treasure (2)",
+      "locale": "Korean",
+      "file": "Characters/Cinderella/Audio/Korean/VO_Game_Explore_C01_Treasure__33F6D51EC6.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C01_Treasure"
+      ]
+    },
+    {
+      "id": "Korean/VO_Game_Battle_Dia_C01_Ult__B3BD22D746",
+      "name": "Ult (1)",
+      "locale": "Korean",
+      "file": "Characters/Cinderella/Audio/Korean/VO_Game_Battle_Dia_C01_Ult__B3BD22D746.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Dia_C01_Ult",
+        "AKE_Play_VO_Game_Battle_Dia_C01_Ult_R02"
+      ]
+    },
+    {
+      "id": "Korean/VO_Game_Battle_Dia_C01_Ult__CF35CDE404",
+      "name": "Ult (2)",
+      "locale": "Korean",
+      "file": "Characters/Cinderella/Audio/Korean/VO_Game_Battle_Dia_C01_Ult__CF35CDE404.wav",
+      "events": [
+        "AKE_Play_VO_Game_Battle_Dia_C01_Ult",
+        "AKE_Play_VO_Game_Battle_Dia_C01_Ult_S"
+      ]
+    },
+    {
+      "id": "SFX/CG_Cutscene_30121_Ashley_FootStep01__AFDB8F1E06",
+      "name": "CG Cutscene 30121 Ashley FootStep01",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/CG_Cutscene_30121_Ashley_FootStep01__AFDB8F1E06.wav",
+      "events": [
+        "AKE_Play_CG_Cutscene_30121_Ashley_FootStep01"
+      ]
+    },
+    {
+      "id": "SFX/CG_Cutscene_30121_Ashley_FootStep02__7B253DFD09",
+      "name": "CG Cutscene 30121 Ashley FootStep02",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/CG_Cutscene_30121_Ashley_FootStep02__7B253DFD09.wav",
+      "events": [
+        "AKE_Play_CG_Cutscene_30121_Ashley_FootStep02"
+      ]
+    },
+    {
+      "id": "SFX/CG_Cutscene_30178_Ashley_FootStep01__C9F9893904",
+      "name": "CG Cutscene 30178 Ashley FootStep01",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/CG_Cutscene_30178_Ashley_FootStep01__C9F9893904.wav",
+      "events": [
+        "AKE_Play_CG_Cutscene_30178_Ashley_FootStep01"
+      ]
+    },
+    {
+      "id": "SFX/CG_Cutscene_30182_Ashley_FootStep01__9246C9CE90",
+      "name": "CG Cutscene 30182 Ashley FootStep01",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/CG_Cutscene_30182_Ashley_FootStep01__9246C9CE90.wav",
+      "events": [
+        "AKE_Play_CG_Cutscene_30182_Ashley_FootStep01"
+      ]
+    },
+    {
+      "id": "SFX/CG_Cutscene_30182_Ashley_FootStep02__43C5B6E391",
+      "name": "CG Cutscene 30182 Ashley FootStep02",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/CG_Cutscene_30182_Ashley_FootStep02__43C5B6E391.wav",
+      "events": [
+        "AKE_Play_CG_Cutscene_30182_Ashley_FootStep02"
+      ]
+    },
+    {
+      "id": "SFX/CG_Cutscene_30182_Ashley_FootStep03__A0F9F7F987",
+      "name": "CG Cutscene 30182 Ashley FootStep03",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/CG_Cutscene_30182_Ashley_FootStep03__A0F9F7F987.wav",
+      "events": [
+        "AKE_Play_CG_Cutscene_30182_Ashley_FootStep03"
+      ]
+    },
+    {
+      "id": "SFX/CG_Cutscene_30182_Ashley_FootStep04__9ACBB95AF5",
+      "name": "CG Cutscene 30182 Ashley FootStep04",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/CG_Cutscene_30182_Ashley_FootStep04__9ACBB95AF5.wav",
+      "events": [
+        "AKE_Play_CG_Cutscene_30182_Ashley_FootStep04"
+      ]
+    },
+    {
+      "id": "SFX/CG_Cutscene_30182_Ashley_FootStep05__6E482627B8",
+      "name": "CG Cutscene 30182 Ashley FootStep05",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/CG_Cutscene_30182_Ashley_FootStep05__6E482627B8.wav",
+      "events": [
+        "AKE_Play_CG_Cutscene_30182_Ashley_FootStep05"
+      ]
+    },
+    {
+      "id": "SFX/CG_Cutscene_30188_Ashley_FootStep01__36941478DC",
+      "name": "CG Cutscene 30188 Ashley FootStep01",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/CG_Cutscene_30188_Ashley_FootStep01__36941478DC.wav",
+      "events": [
+        "AKE_Play_CG_Cutscene_30188_Ashley_FootStep01"
+      ]
+    },
+    {
+      "id": "SFX/CG_Cutscene_30188_Ashley_FootStep02__E6166538C4",
+      "name": "CG Cutscene 30188 Ashley FootStep02",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/CG_Cutscene_30188_Ashley_FootStep02__E6166538C4.wav",
+      "events": [
+        "AKE_Play_CG_Cutscene_30188_Ashley_FootStep02"
+      ]
+    },
+    {
+      "id": "SFX/CG_Cutscene_30212_Ashley_FootStep01__3A10458665",
+      "name": "CG Cutscene 30212 Ashley FootStep01",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/CG_Cutscene_30212_Ashley_FootStep01__3A10458665.wav",
+      "events": [
+        "AKE_Play_CG_Cutscene_30212_Ashley_FootStep01"
+      ]
+    },
+    {
+      "id": "SFX/CG_Cutscene_30212_Ashley_FootStep02__B3CFAB8F0A",
+      "name": "CG Cutscene 30212 Ashley FootStep02",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/CG_Cutscene_30212_Ashley_FootStep02__B3CFAB8F0A.wav",
+      "events": [
+        "AKE_Play_CG_Cutscene_30212_Ashley_FootStep02"
+      ]
+    },
+    {
+      "id": "SFX/CG_Cutscene_30213_Ashley_FootStep01__C1AB758C74",
+      "name": "CG Cutscene 30213 Ashley FootStep01",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/CG_Cutscene_30213_Ashley_FootStep01__C1AB758C74.wav",
+      "events": [
+        "AKE_Play_CG_Cutscene_30213_Ashley_FootStep01"
+      ]
+    },
+    {
+      "id": "SFX/CG_Cutscene_30227_Ashley_FootStep01__D1A6C9407A",
+      "name": "CG Cutscene 30227 Ashley FootStep01",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/CG_Cutscene_30227_Ashley_FootStep01__D1A6C9407A.wav",
+      "events": [
+        "AKE_Play_CG_Cutscene_30227_Ashley_FootStep01"
+      ]
+    },
+    {
+      "id": "SFX/CG_Cutscene_30228_Ashley_FootStep01__81B7B80D01",
+      "name": "CG Cutscene 30228 Ashley FootStep01",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/CG_Cutscene_30228_Ashley_FootStep01__81B7B80D01.wav",
+      "events": [
+        "AKE_Play_CG_Cutscene_30228_Ashley_FootStep01"
+      ]
+    },
+    {
+      "id": "SFX/CG_Cutscene_30229_Ashley_FootStep01__430C514864",
+      "name": "CG Cutscene 30229 Ashley FootStep01",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/CG_Cutscene_30229_Ashley_FootStep01__430C514864.wav",
+      "events": [
+        "AKE_Play_CG_Cutscene_30229_Ashley_FootStep01"
+      ]
+    },
+    {
+      "id": "SFX/CG_Cutscene_30229_Ashley_FootStep02__FE9D42659B",
+      "name": "CG Cutscene 30229 Ashley FootStep02",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/CG_Cutscene_30229_Ashley_FootStep02__FE9D42659B.wav",
+      "events": [
+        "AKE_Play_CG_Cutscene_30229_Ashley_FootStep02"
+      ]
+    },
+    {
+      "id": "SFX/CG_Cutscene_30229_Ashley_FootStep03__BC7D60B7AE",
+      "name": "CG Cutscene 30229 Ashley FootStep03",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/CG_Cutscene_30229_Ashley_FootStep03__BC7D60B7AE.wav",
+      "events": [
+        "AKE_Play_CG_Cutscene_30229_Ashley_FootStep03"
+      ]
+    },
+    {
+      "id": "SFX/CG_Cutscene_30229_Ashley_FootStep04__A9D2A23889",
+      "name": "CG Cutscene 30229 Ashley FootStep04",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/CG_Cutscene_30229_Ashley_FootStep04__A9D2A23889.wav",
+      "events": [
+        "AKE_Play_CG_Cutscene_30229_Ashley_FootStep04"
+      ]
+    },
+    {
+      "id": "SFX/Char_Foley_C01_3C_Sit__533B4C314E",
+      "name": "Char Foley C01 3C Sit",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Char_Foley_C01_3C_Sit__533B4C314E.wav",
+      "events": [
+        "AKE_Play_Char_Foley_C01_3C_Sit"
+      ]
+    },
+    {
+      "id": "SFX/Char_Foley_C01_3C_Stand__44D4D259D0",
+      "name": "Char Foley C01 3C Stand (1)",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Char_Foley_C01_3C_Stand__44D4D259D0.wav",
+      "events": [
+        "AKE_Play_Char_Foley_C01_3C_Stand"
+      ]
+    },
+    {
+      "id": "SFX/Char_Foley_C01_3C_Stand__5E3E4812ED",
+      "name": "Char Foley C01 3C Stand (2)",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Char_Foley_C01_3C_Stand__5E3E4812ED.wav",
+      "events": [
+        "AKE_Play_Char_Foley_C01_3C_Stand"
+      ]
+    },
+    {
+      "id": "SFX/Char_Foley_C01_3C_Stand__D3914B0406",
+      "name": "Char Foley C01 3C Stand (3)",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Char_Foley_C01_3C_Stand__D3914B0406.wav",
+      "events": [
+        "AKE_Play_Char_Foley_C01_3C_Stand"
+      ]
+    },
+    {
+      "id": "SFX/Char_Foley_C01_3C_Wall_Off__3050893101",
+      "name": "Char Foley C01 3C Wall Off (1)",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Char_Foley_C01_3C_Wall_Off__3050893101.wav",
+      "events": [
+        "AKE_Play_Char_Foley_C01_3C_Wall_Off"
+      ]
+    },
+    {
+      "id": "SFX/Char_Foley_C01_3C_Wall_Off__C71C7068B5",
+      "name": "Char Foley C01 3C Wall Off (2)",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Char_Foley_C01_3C_Wall_Off__C71C7068B5.wav",
+      "events": [
+        "AKE_Play_Char_Foley_C01_3C_Wall_Off"
+      ]
+    },
+    {
+      "id": "SFX/Char_Foley_C01_Combat_Dodge__0374E880E1",
+      "name": "Char Foley C01 Combat Dodge",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Char_Foley_C01_Combat_Dodge__0374E880E1.wav",
+      "events": [
+        "AKE_Play_Char_Foley_C01_3C_Wall_Off",
+        "AKE_Play_Char_Foley_C01_Combat_Dodge",
+        "AKE_Play_Char_Foley_C01_Combat_Dodge2"
+      ]
+    },
+    {
+      "id": "SFX/Char_Other_C01_Idle_Revolver__14AFCE8336",
+      "name": "Char Other C01 Idle Revolver",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Char_Other_C01_Idle_Revolver__14AFCE8336.wav",
+      "events": [
+        "AKE_Play_Char_Other_C01_Idle_Revolver"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C01_Atk_Rush__DD6DB7EF87",
+      "name": "Char Skill C01 Atk Rush",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Char_Skill_C01_Atk_Rush__DD6DB7EF87.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C01_Atk_Rush"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C01_Atk1__C876129BD4",
+      "name": "Char Skill C01 Atk1",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Char_Skill_C01_Atk1__C876129BD4.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C01_Atk1"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C01_Atk2__7D4A7D95FA",
+      "name": "Char Skill C01 Atk2",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Char_Skill_C01_Atk2__7D4A7D95FA.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C01_Atk2"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C01_Atk2_2nd__C2C1529863",
+      "name": "Char Skill C01 Atk2 2nd",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Char_Skill_C01_Atk2_2nd__C2C1529863.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C01_Atk2_2nd"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C01_Atk3__ECCF0944E8",
+      "name": "Char Skill C01 Atk3",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Char_Skill_C01_Atk3__ECCF0944E8.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C01_Atk3",
+        "AKE_Play_Char_Skill_C01_Atk3_2nd"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C01_Atk3_2nd__80A30D192F",
+      "name": "Char Skill C01 Atk3 2nd",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Char_Skill_C01_Atk3_2nd__80A30D192F.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C01_Atk3_2nd"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C01_Atk4__DCCBFCDBA6",
+      "name": "Char Skill C01 Atk4",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Char_Skill_C01_Atk4__DCCBFCDBA6.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C01_Atk4"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C01_Atk4_2nd__D77CCCDC3D",
+      "name": "Char Skill C01 Atk4 2nd",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Char_Skill_C01_Atk4_2nd__D77CCCDC3D.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C01_Atk4_2nd"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C01_Atk4_3rd__D0ECBAA24A",
+      "name": "Char Skill C01 Atk4 3rd",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Char_Skill_C01_Atk4_3rd__D0ECBAA24A.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C01_Atk4_3rd"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C01_Atk5__2447790993",
+      "name": "Char Skill C01 Atk5",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Char_Skill_C01_Atk5__2447790993.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C01_Atk5"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C01_Atk5_2nd__75F7436A36",
+      "name": "Char Skill C01 Atk5 2nd",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Char_Skill_C01_Atk5_2nd__75F7436A36.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C01_Atk5_2nd"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C01_Atk5_3rd__1557793CAD",
+      "name": "Char Skill C01 Atk5 3rd (1)",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Char_Skill_C01_Atk5_3rd__1557793CAD.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C01_Atk5_3rd"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C01_Atk5_3rd__44A10CCFEB",
+      "name": "Char Skill C01 Atk5 3rd (2)",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Char_Skill_C01_Atk5_3rd__44A10CCFEB.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C01_Atk5_3rd"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C01_Atk5_3rd__B30CCEFF66",
+      "name": "Char Skill C01 Atk5 3rd (3)",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Char_Skill_C01_Atk5_3rd__B30CCEFF66.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C01_Atk5_3rd"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C01_Chain_Skl_Atk__DB9487EA2C",
+      "name": "Char Skill C01 Chain Skl Atk",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Char_Skill_C01_Chain_Skl_Atk__DB9487EA2C.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C01_Chain_Skl_Atk",
+        "AKE_Play_Char_Skill_C01_Chain_Skl_Atk_2nd"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C01_Chain_Skl_Atk_2nd__91FA903F79",
+      "name": "Char Skill C01 Chain Skl Atk 2nd",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Char_Skill_C01_Chain_Skl_Atk_2nd__91FA903F79.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C01_Chain_Skl_Atk_2nd",
+        "AKE_Play_Char_Skill_C01_Chain_Skl_Atk_3nd"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C01_Chain_Skl_Atk_3nd__2ED2CA4348",
+      "name": "Char Skill C01 Chain Skl Atk 3nd",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Char_Skill_C01_Chain_Skl_Atk_3nd__2ED2CA4348.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C01_Chain_Skl_Atk_3nd"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C01_Chain1_ForStory_Atk__3E8823FF05",
+      "name": "Char Skill C01 Chain1 ForStory Atk",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Char_Skill_C01_Chain1_ForStory_Atk__3E8823FF05.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C01_Chain1_ForStory_Atk"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C01_Chain1_ForStory_Show__FB2F24955F",
+      "name": "Char Skill C01 Chain1 ForStory Show",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Char_Skill_C01_Chain1_ForStory_Show__FB2F24955F.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C01_Chain1_ForStory_Show"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C01_Counter__8A603A42B7",
+      "name": "Char Skill C01 Counter (1)",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Char_Skill_C01_Counter__8A603A42B7.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C01_Counter"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C01_Counter__9895469AE6",
+      "name": "Char Skill C01 Counter (2)",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Char_Skill_C01_Counter__9895469AE6.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C01_Counter"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C01_Counter__A78BDBFD7C",
+      "name": "Char Skill C01 Counter (3)",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Char_Skill_C01_Counter__A78BDBFD7C.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C01_Counter"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C01_Execu1_Atk__27AAD16EC9",
+      "name": "Char Skill C01 Execu1 Atk",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Char_Skill_C01_Execu1_Atk__27AAD16EC9.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C01_Execu1_Atk",
+        "AKE_Play_Char_Skill_C01_Execu1_Atk_2nd"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C01_Execu1_Atk_2nd__D6C3A9110E",
+      "name": "Char Skill C01 Execu1 Atk 2nd",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Char_Skill_C01_Execu1_Atk_2nd__D6C3A9110E.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C01_Execu1_Atk_2nd",
+        "AKE_Play_Char_Skill_C01_Execu1_Atk_3rd"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C01_Execu1_Atk_3rd__092B00B510",
+      "name": "Char Skill C01 Execu1 Atk 3rd",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Char_Skill_C01_Execu1_Atk_3rd__092B00B510.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C01_Execu1_Atk_3rd"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C01_Execu2_Atk__617EA4B19F",
+      "name": "Char Skill C01 Execu2 Atk",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Char_Skill_C01_Execu2_Atk__617EA4B19F.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C01_Execu2_Atk",
+        "AKE_Play_Char_Skill_C01_Execu2_Pull_Revolver"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C01_Execu2_Pull_Revolver__B9D9595180",
+      "name": "Char Skill C01 Execu2 Pull Revolver",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Char_Skill_C01_Execu2_Pull_Revolver__B9D9595180.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C01_Execu2_Pull_Revolver",
+        "AKE_Play_Char_Skill_C01_Execu2_Shoot"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C01_Execu2_Shoot__01CD33DE2F",
+      "name": "Char Skill C01 Execu2 Shoot (1)",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Char_Skill_C01_Execu2_Shoot__01CD33DE2F.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C01_Execu2_Shoot",
+        "AKE_Play_Char_Skill_C01_Strafe_SPShoot",
+        "AKE_Play_Char_Skill_C01_Strafe_Shoot",
+        "AKE_Play_Char_Skill_C01_Strafe_Trigger"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C01_Execu2_Shoot__046EBE70E7",
+      "name": "Char Skill C01 Execu2 Shoot (2)",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Char_Skill_C01_Execu2_Shoot__046EBE70E7.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C01_Execu2_Shoot",
+        "AKE_Play_Char_Skill_C01_Strafe_SPShoot",
+        "AKE_Play_Char_Skill_C01_Strafe_Shoot",
+        "AKE_Play_Char_Skill_C01_Strafe_Trigger"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C01_Execu2_Shoot__2DBA5A6764",
+      "name": "Char Skill C01 Execu2 Shoot (3)",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Char_Skill_C01_Execu2_Shoot__2DBA5A6764.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C01_Execu2_Shoot",
+        "AKE_Play_Char_Skill_C01_Strafe_SPShoot",
+        "AKE_Play_Char_Skill_C01_Strafe_Shoot",
+        "AKE_Play_Char_Skill_C01_Strafe_Trigger"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C01_Execu2_Shoot__34879F2323",
+      "name": "Char Skill C01 Execu2 Shoot (4)",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Char_Skill_C01_Execu2_Shoot__34879F2323.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C01_Execu2_Shoot",
+        "AKE_Play_Char_Skill_C01_Strafe_SPShoot",
+        "AKE_Play_Char_Skill_C01_Strafe_Shoot",
+        "AKE_Play_Char_Skill_C01_Strafe_Trigger"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C01_Execu2_Shoot__69DEA8147B",
+      "name": "Char Skill C01 Execu2 Shoot (5)",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Char_Skill_C01_Execu2_Shoot__69DEA8147B.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C01_Execu2_Shoot"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C01_Execu2_Shoot__70A3515930",
+      "name": "Char Skill C01 Execu2 Shoot (6)",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Char_Skill_C01_Execu2_Shoot__70A3515930.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C01_Execu2_Shoot",
+        "AKE_Play_Char_Skill_C01_Strafe_SPShoot",
+        "AKE_Play_Char_Skill_C01_Strafe_Shoot",
+        "AKE_Play_Char_Skill_C01_Strafe_Trigger"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C01_Execu2_Shoot__90BE758ED9",
+      "name": "Char Skill C01 Execu2 Shoot (7)",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Char_Skill_C01_Execu2_Shoot__90BE758ED9.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C01_Execu2_Shoot",
+        "AKE_Play_Char_Skill_C01_Strafe_SPShoot",
+        "AKE_Play_Char_Skill_C01_Strafe_Shoot",
+        "AKE_Play_Char_Skill_C01_Strafe_Trigger"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C01_Focus1_Atk__B882A2D2C9",
+      "name": "Char Skill C01 Focus1 Atk",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Char_Skill_C01_Focus1_Atk__B882A2D2C9.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C01_Focus1_Atk",
+        "AKE_Play_Char_Skill_C01_Focus1_Atk_2nd"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C01_Focus1_Atk_2nd__15C5F2194F",
+      "name": "Char Skill C01 Focus1 Atk 2nd",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Char_Skill_C01_Focus1_Atk_2nd__15C5F2194F.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C01_Focus1_Atk_2nd",
+        "AKE_Play_Char_Skill_C01_Focus1_Atk_3rd"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C01_Focus1_Atk_3rd__8FB2D7EB1D",
+      "name": "Char Skill C01 Focus1 Atk 3rd",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Char_Skill_C01_Focus1_Atk_3rd__8FB2D7EB1D.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C01_Focus1_Atk_3rd"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C01_Focus2__9D233AAD10",
+      "name": "Char Skill C01 Focus2",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Char_Skill_C01_Focus2__9D233AAD10.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C01_Focus2"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C01_Focus2_Atk__AEFD116C76",
+      "name": "Char Skill C01 Focus2 Atk",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Char_Skill_C01_Focus2_Atk__AEFD116C76.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C01_Focus2_Atk",
+        "AKE_Play_Char_Skill_C01_Focus2_Atk_2nd"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C01_Focus2_Atk_2nd__87AE816838",
+      "name": "Char Skill C01 Focus2 Atk 2nd",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Char_Skill_C01_Focus2_Atk_2nd__87AE816838.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C01_Focus2_Atk_2nd",
+        "AKE_Play_Char_Skill_C01_Focus2_Atk_3rd"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C01_Focus2_Atk_3rd__96CA99E273",
+      "name": "Char Skill C01 Focus2 Atk 3rd",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Char_Skill_C01_Focus2_Atk_3rd__96CA99E273.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C01_Focus2_Atk_3rd"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C01_FocusAtk__0B430B5D4E",
+      "name": "Char Skill C01 FocusAtk",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Char_Skill_C01_FocusAtk__0B430B5D4E.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C01_FocusAtk",
+        "AKE_Play_Char_Skill_C01_FocusAtk_2nd"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C01_FocusAtk_2nd__F9E0147834",
+      "name": "Char Skill C01 FocusAtk 2nd",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Char_Skill_C01_FocusAtk_2nd__F9E0147834.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C01_FocusAtk_2nd",
+        "AKE_Play_Char_Skill_C01_FocusAtk_3rd"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C01_FocusAtk_3rd__FF28E87802",
+      "name": "Char Skill C01 FocusAtk 3rd",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Char_Skill_C01_FocusAtk_3rd__FF28E87802.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C01_FocusAtk_3rd"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C01_Gen_Hat__31E59C6C9D",
+      "name": "Char Skill C01 Gen Hat (1)",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Char_Skill_C01_Gen_Hat__31E59C6C9D.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C01_Gen_Hat"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C01_Gen_Hat__9BAA30C511",
+      "name": "Char Skill C01 Gen Hat (2)",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Char_Skill_C01_Gen_Hat__9BAA30C511.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C01_Gen_Hat"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C01_Gen_Hat__C09F062AE8",
+      "name": "Char Skill C01 Gen Hat (3)",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Char_Skill_C01_Gen_Hat__C09F062AE8.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C01_Gen_Hat"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C01_Gen_Jump__319182446D",
+      "name": "Char Skill C01 Gen Jump (1)",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Char_Skill_C01_Gen_Jump__319182446D.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C01_Gen_Jump"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C01_Gen_Jump__A3DC923DDC",
+      "name": "Char Skill C01 Gen Jump (2)",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Char_Skill_C01_Gen_Jump__A3DC923DDC.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C01_Gen_Jump"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C01_Gen_Jump__E2C8E72F00",
+      "name": "Char Skill C01 Gen Jump (3)",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Char_Skill_C01_Gen_Jump__E2C8E72F00.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C01_Gen_Jump"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C01_Gen_Recover__40885660BA",
+      "name": "Char Skill C01 Gen Recover (1)",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Char_Skill_C01_Gen_Recover__40885660BA.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C01_Gen_Recover"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C01_Gen_Recover__742CAA47BF",
+      "name": "Char Skill C01 Gen Recover (2)",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Char_Skill_C01_Gen_Recover__742CAA47BF.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C01_Gen_Recover"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C01_Gen_Recover__83E257BBD2",
+      "name": "Char Skill C01 Gen Recover (3)",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Char_Skill_C01_Gen_Recover__83E257BBD2.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C01_Gen_Recover"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C01_Gen_Recover__8597AB133E",
+      "name": "Char Skill C01 Gen Recover (4)",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Char_Skill_C01_Gen_Recover__8597AB133E.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C01_Gen_Recover"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C01_Gen_Recover__B672A248E5",
+      "name": "Char Skill C01 Gen Recover (5)",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Char_Skill_C01_Gen_Recover__B672A248E5.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C01_Gen_Recover"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C01_Gen_Recover__DB3E52EF61",
+      "name": "Char Skill C01 Gen Recover (6)",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Char_Skill_C01_Gen_Recover__DB3E52EF61.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C01_Gen_Recover"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C01_Gen_Recover1__2600FC57D4",
+      "name": "Char Skill C01 Gen Recover1 (1)",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Char_Skill_C01_Gen_Recover1__2600FC57D4.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C01_Gen_Recover1"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C01_Gen_Recover1__7D2ECBD769",
+      "name": "Char Skill C01 Gen Recover1 (2)",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Char_Skill_C01_Gen_Recover1__7D2ECBD769.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C01_Gen_Recover1"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C01_Gen_Recover1__AA7E88E9EC",
+      "name": "Char Skill C01 Gen Recover1 (3)",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Char_Skill_C01_Gen_Recover1__AA7E88E9EC.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C01_Gen_Recover1"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C01_Gen_Recover2__2A952BACD3",
+      "name": "Char Skill C01 Gen Recover2 (1)",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Char_Skill_C01_Gen_Recover2__2A952BACD3.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C01_Gen_Recover2"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C01_Gen_Recover2__D5E105ED2B",
+      "name": "Char Skill C01 Gen Recover2 (2)",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Char_Skill_C01_Gen_Recover2__D5E105ED2B.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C01_Gen_Recover2"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C01_Gen_Recover2__D987311469",
+      "name": "Char Skill C01 Gen Recover2 (3)",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Char_Skill_C01_Gen_Recover2__D987311469.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C01_Gen_Recover2"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C01_Gen_Recover3__2F563F28D6",
+      "name": "Char Skill C01 Gen Recover3 (1)",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Char_Skill_C01_Gen_Recover3__2F563F28D6.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C01_Gen_Recover3"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C01_Gen_Recover3__8AFA197256",
+      "name": "Char Skill C01 Gen Recover3 (2)",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Char_Skill_C01_Gen_Recover3__8AFA197256.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C01_Gen_Recover3"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C01_Gen_Recover3__BDC42ECBE2",
+      "name": "Char Skill C01 Gen Recover3 (3)",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Char_Skill_C01_Gen_Recover3__BDC42ECBE2.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C01_Gen_Recover3"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C01_Gen_Recover4__0F3D3BBB3E",
+      "name": "Char Skill C01 Gen Recover4 (1)",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Char_Skill_C01_Gen_Recover4__0F3D3BBB3E.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C01_Gen_Recover4"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C01_Gen_Recover4__1F6F820DB7",
+      "name": "Char Skill C01 Gen Recover4 (2)",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Char_Skill_C01_Gen_Recover4__1F6F820DB7.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C01_Gen_Recover4"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C01_Gen_Recover4__3C62274107",
+      "name": "Char Skill C01 Gen Recover4 (3)",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Char_Skill_C01_Gen_Recover4__3C62274107.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C01_Gen_Recover4"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C01_Gen_Recover5__01F1185C98",
+      "name": "Char Skill C01 Gen Recover5 (1)",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Char_Skill_C01_Gen_Recover5__01F1185C98.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C01_Gen_Recover5"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C01_Gen_Recover5__0C05736376",
+      "name": "Char Skill C01 Gen Recover5 (2)",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Char_Skill_C01_Gen_Recover5__0C05736376.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C01_Gen_Recover5"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C01_Gen_Recover5__8CDA8CB19F",
+      "name": "Char Skill C01 Gen Recover5 (3)",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Char_Skill_C01_Gen_Recover5__8CDA8CB19F.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C01_Gen_Recover5"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C01_Gen_Whirl__975BE4D17D",
+      "name": "Char Skill C01 Gen Whirl",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Char_Skill_C01_Gen_Whirl__975BE4D17D.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C01_Gen_Whirl"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C01_SP_ForStory1__88EBA08509",
+      "name": "Char Skill C01 SP ForStory1",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Char_Skill_C01_SP_ForStory1__88EBA08509.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C01_SP_ForStory1"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C01_SP_ForStory2__5FCDFCA3EF",
+      "name": "Char Skill C01 SP ForStory2",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Char_Skill_C01_SP_ForStory2__5FCDFCA3EF.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C01_SP_ForStory2"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C01_SP_ForStory3__8A4D636443",
+      "name": "Char Skill C01 SP ForStory3",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Char_Skill_C01_SP_ForStory3__8A4D636443.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C01_SP_ForStory3"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C01_SP_REX_ForStory1__DF88F01126",
+      "name": "Char Skill C01 SP REX ForStory1",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Char_Skill_C01_SP_REX_ForStory1__DF88F01126.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C01_SP_REX_ForStory1"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C01_SP_REX_ForStory2__551CF376FD",
+      "name": "Char Skill C01 SP REX ForStory2",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Char_Skill_C01_SP_REX_ForStory2__551CF376FD.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C01_SP_REX_ForStory2"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C01_SP_REX_ForStory3__F084DC3D12",
+      "name": "Char Skill C01 SP REX ForStory3",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Char_Skill_C01_SP_REX_ForStory3__F084DC3D12.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C01_SP_REX_ForStory3"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C01_SP_REX_ForStory4__A2B0BA6E6C",
+      "name": "Char Skill C01 SP REX ForStory4",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Char_Skill_C01_SP_REX_ForStory4__A2B0BA6E6C.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C01_SP_REX_ForStory4"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C01_SP_Rush__1C6954FA3E",
+      "name": "Char Skill C01 SP Rush",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Char_Skill_C01_SP_Rush__1C6954FA3E.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C01_SP_Rush"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C01_Strafe_Charge_Shoot__0B766E0597",
+      "name": "Char Skill C01 Strafe Charge Shoot",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Char_Skill_C01_Strafe_Charge_Shoot__0B766E0597.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C01_Strafe_Charge_Shoot",
+        "AKE_Play_Char_Skill_C01_Strafe_Charge_Shoot_2nd",
+        "AKE_Play_Char_Skill_C01_Strafe_Shoot"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C01_Strafe_Charge_Shoot_2nd__D9544D5122",
+      "name": "Char Skill C01 Strafe Charge Shoot 2nd",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Char_Skill_C01_Strafe_Charge_Shoot_2nd__D9544D5122.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C01_Strafe_Charge_Shoot_2nd",
+        "AKE_Play_Char_Skill_C01_Strafe_Charge_Shoot_3rd"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C01_Strafe_Charge_Shoot_3rd__863814DEB6",
+      "name": "Char Skill C01 Strafe Charge Shoot 3rd",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Char_Skill_C01_Strafe_Charge_Shoot_3rd__863814DEB6.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C01_Strafe_Charge_Shoot_3rd"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C01_Strafe_Charge_Shoot_4th__27B8EAF605",
+      "name": "Char Skill C01 Strafe Charge Shoot 4th (1)",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Char_Skill_C01_Strafe_Charge_Shoot_4th__27B8EAF605.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C01_Strafe_Charge_Shoot_4th"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C01_Strafe_Charge_Shoot_4th__8574149DD6",
+      "name": "Char Skill C01 Strafe Charge Shoot 4th (2)",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Char_Skill_C01_Strafe_Charge_Shoot_4th__8574149DD6.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C01_Strafe_Charge_Shoot_4th"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C01_Strafe_Charge_Shoot_4th__D0EB2AF60A",
+      "name": "Char Skill C01 Strafe Charge Shoot 4th (3)",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Char_Skill_C01_Strafe_Charge_Shoot_4th__D0EB2AF60A.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C01_Strafe_Charge_Shoot_4th"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C01_Strafe_Pull_Back__00C0E12084",
+      "name": "Char Skill C01 Strafe Pull Back (1)",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Char_Skill_C01_Strafe_Pull_Back__00C0E12084.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C01_Strafe_Pull_Back"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C01_Strafe_Pull_Back__486D430E73",
+      "name": "Char Skill C01 Strafe Pull Back (2)",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Char_Skill_C01_Strafe_Pull_Back__486D430E73.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C01_Strafe_Pull_Back"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C01_Strafe_Pull_Back__DB18CEECE8",
+      "name": "Char Skill C01 Strafe Pull Back (3)",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Char_Skill_C01_Strafe_Pull_Back__DB18CEECE8.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C01_Strafe_Pull_Back"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C01_Strafe_Pull_Out__1B32C53558",
+      "name": "Char Skill C01 Strafe Pull Out (1)",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Char_Skill_C01_Strafe_Pull_Out__1B32C53558.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C01_Strafe_Pull_Out",
+        "AKE_Play_Char_Skill_C01_Strafe_Shoot"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C01_Strafe_Pull_Out__50E3403009",
+      "name": "Char Skill C01 Strafe Pull Out (2)",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Char_Skill_C01_Strafe_Pull_Out__50E3403009.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C01_Strafe_Pull_Out",
+        "AKE_Play_Char_Skill_C01_Strafe_Shoot"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C01_Strafe_Pull_Out__9B4FE185B3",
+      "name": "Char Skill C01 Strafe Pull Out (3)",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Char_Skill_C01_Strafe_Pull_Out__9B4FE185B3.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C01_Strafe_Pull_Out",
+        "AKE_Play_Char_Skill_C01_Strafe_Shoot"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C01_Strafe_SPShoot__6E04D64F89",
+      "name": "Char Skill C01 Strafe SPShoot (1)",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Char_Skill_C01_Strafe_SPShoot__6E04D64F89.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C01_Strafe_SPShoot"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C01_Strafe_SPShoot__713E1047E4",
+      "name": "Char Skill C01 Strafe SPShoot (2)",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Char_Skill_C01_Strafe_SPShoot__713E1047E4.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C01_Strafe_SPShoot"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C01_Strafe_Shell_Eject__08195975B5",
+      "name": "Char Skill C01 Strafe Shell Eject (1)",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Char_Skill_C01_Strafe_Shell_Eject__08195975B5.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C01_Strafe_Shell_Eject"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C01_Strafe_Shell_Eject__4A89FBE39D",
+      "name": "Char Skill C01 Strafe Shell Eject (2)",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Char_Skill_C01_Strafe_Shell_Eject__4A89FBE39D.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C01_Strafe_Shell_Eject"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C01_Strafe_Shell_Eject__53C0FE656C",
+      "name": "Char Skill C01 Strafe Shell Eject (3)",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Char_Skill_C01_Strafe_Shell_Eject__53C0FE656C.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C01_Strafe_Shell_Eject"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C01_Strafe_Shell_Eject__7A4983D4BF",
+      "name": "Char Skill C01 Strafe Shell Eject (4)",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Char_Skill_C01_Strafe_Shell_Eject__7A4983D4BF.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C01_Strafe_Shell_Eject"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C01_Strafe_Shell_Eject__A2E3A9EEAD",
+      "name": "Char Skill C01 Strafe Shell Eject (5)",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Char_Skill_C01_Strafe_Shell_Eject__A2E3A9EEAD.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C01_Strafe_Shell_Eject"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C01_Strafe_Shell_Eject__B4B05E44A1",
+      "name": "Char Skill C01 Strafe Shell Eject (6)",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Char_Skill_C01_Strafe_Shell_Eject__B4B05E44A1.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C01_Strafe_Shell_Eject"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C01_Strafe_Shoot__3BDAF09D4F",
+      "name": "Char Skill C01 Strafe Shoot (1)",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Char_Skill_C01_Strafe_Shoot__3BDAF09D4F.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C01_Strafe_Shoot"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C01_Strafe_Shoot__F511B389CB",
+      "name": "Char Skill C01 Strafe Shoot (2)",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Char_Skill_C01_Strafe_Shoot__F511B389CB.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C01_Strafe_Shoot"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C01_Ult__FC7EE3C762",
+      "name": "Char Skill C01 Ult",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Char_Skill_C01_Ult__FC7EE3C762.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C01_Ult"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C01_Ult_Buff_LP__EDABA377F3",
+      "name": "Char Skill C01 Ult Buff LP",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Char_Skill_C01_Ult_Buff_LP__EDABA377F3.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C01_Ult_Buff_LP"
+      ]
+    },
+    {
+      "id": "SFX/Char_Skill_C01_Ult_Smash__DD81E283C9",
+      "name": "Char Skill C01 Ult Smash",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Char_Skill_C01_Ult_Smash__DD81E283C9.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C01_Ult_Smash"
+      ]
+    },
+    {
+      "id": "SFX/Mus_OneShot_Sys_Case_Stage_Cinderella_02__C561B7F7C4",
+      "name": "Mus OneShot Sys Case Stage Cinderella 02",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Mus_OneShot_Sys_Case_Stage_Cinderella_02__C561B7F7C4.wav",
+      "events": [
+        "AKE_Play_Mus_OneShot_Sys_Case_Stage_Cinderella_02"
+      ]
+    },
+    {
+      "id": "SFX/Sys_Expose_Role_C01_Battle_Enter__B143832C4A",
+      "name": "Sys Expose Role C01 Battle Enter",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Sys_Expose_Role_C01_Battle_Enter__B143832C4A.wav",
+      "events": [
+        "AKE_Play_Sys_Expose_Role_C01_Battle_Enter"
+      ]
+    },
+    {
+      "id": "SFX/Sys_Expose_Role_C01_Battle_Enter_Bigbattle__F2E4B749EE",
+      "name": "Sys Expose Role C01 Battle Enter Bigbattle",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Sys_Expose_Role_C01_Battle_Enter_Bigbattle__F2E4B749EE.wav",
+      "events": [
+        "AKE_Play_Sys_Expose_Role_C01_Battle_Enter_Bigbattle"
+      ]
+    },
+    {
+      "id": "SFX/Sys_Expose_Role_C01_Battle_Enter_Move__CF2F984C7D",
+      "name": "Sys Expose Role C01 Battle Enter Move",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Sys_Expose_Role_C01_Battle_Enter_Move__CF2F984C7D.wav",
+      "events": [
+        "AKE_Play_Sys_Expose_Role_C01_Battle_Enter_Move"
+      ]
+    },
+    {
+      "id": "SFX/Sys_Expose_Role_C01_Battle_Enter_Seq_Equip__C5A00D30A9",
+      "name": "Sys Expose Role C01 Battle Enter Seq Equip",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Sys_Expose_Role_C01_Battle_Enter_Seq_Equip__C5A00D30A9.wav",
+      "events": [
+        "AKE_Play_Sys_Expose_Role_C01_Battle_Enter_Seq_Equip"
+      ]
+    },
+    {
+      "id": "SFX/Sys_Expose_Role_C01_Battle_Enter_Seq_Weapon__56D957791B",
+      "name": "Sys Expose Role C01 Battle Enter Seq Weapon",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Sys_Expose_Role_C01_Battle_Enter_Seq_Weapon__56D957791B.wav",
+      "events": [
+        "AKE_Play_Sys_Expose_Role_C01_Battle_Enter_Seq_Weapon"
+      ]
+    },
+    {
+      "id": "SFX/Sys_Expose_Role_C01_Battle_Exit__51CD295A29",
+      "name": "Sys Expose Role C01 Battle Exit",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Sys_Expose_Role_C01_Battle_Exit__51CD295A29.wav",
+      "events": [
+        "AKE_Play_Sys_Expose_Role_C01_Battle_Exit"
+      ]
+    },
+    {
+      "id": "SFX/Sys_Expose_Role_C01_Battle_Exit_Move__8DEFFEAAB2",
+      "name": "Sys Expose Role C01 Battle Exit Move",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Sys_Expose_Role_C01_Battle_Exit_Move__8DEFFEAAB2.wav",
+      "events": [
+        "AKE_Play_Sys_Expose_Role_C01_Battle_Exit_Move"
+      ]
+    },
+    {
+      "id": "SFX/Sys_Expose_Role_C01_Battle_Exit_Seq_Weapon__E46A596F9E",
+      "name": "Sys Expose Role C01 Battle Exit Seq Weapon",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Sys_Expose_Role_C01_Battle_Exit_Seq_Weapon__E46A596F9E.wav",
+      "events": [
+        "AKE_Play_Sys_Expose_Role_C01_Battle_Exit_Seq_Weapon"
+      ]
+    },
+    {
+      "id": "SFX/Sys_Expose_Role_C01_Battle_Pre_Quick__37FC5981CC",
+      "name": "Sys Expose Role C01 Battle Pre Quick (1)",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Sys_Expose_Role_C01_Battle_Pre_Quick__37FC5981CC.wav",
+      "events": [
+        "AKE_Play_Sys_Expose_Role_C01_Battle_Pre_Quick"
+      ]
+    },
+    {
+      "id": "SFX/Sys_Expose_Role_C01_Battle_Pre_Quick__46596FBA94",
+      "name": "Sys Expose Role C01 Battle Pre Quick (2)",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Sys_Expose_Role_C01_Battle_Pre_Quick__46596FBA94.wav",
+      "events": [
+        "AKE_Play_Sys_Expose_Role_C01_Battle_Pre_Quick"
+      ]
+    },
+    {
+      "id": "SFX/Sys_Expose_Role_C01_Battle_Pre_Quick__E0C6ACA8A7",
+      "name": "Sys Expose Role C01 Battle Pre Quick (3)",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Sys_Expose_Role_C01_Battle_Pre_Quick__E0C6ACA8A7.wav",
+      "events": [
+        "AKE_Play_Sys_Expose_Role_C01_Battle_Pre_Quick"
+      ]
+    },
+    {
+      "id": "SFX/Sys_Expose_Role_C01_Horse_Foley__0C01707922",
+      "name": "Sys Expose Role C01 Horse Foley (1)",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Sys_Expose_Role_C01_Horse_Foley__0C01707922.wav",
+      "events": [
+        "AKE_Play_Sys_Expose_Role_C01_Horse_Foley"
+      ]
+    },
+    {
+      "id": "SFX/Sys_Expose_Role_C01_Horse_Foley__C54C9C1B11",
+      "name": "Sys Expose Role C01 Horse Foley (2)",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Sys_Expose_Role_C01_Horse_Foley__C54C9C1B11.wav",
+      "events": [
+        "AKE_Play_Sys_Expose_Role_C01_Horse_Foley"
+      ]
+    },
+    {
+      "id": "SFX/Sys_Expose_Role_C01_Horse_Foley__C82A3BC347",
+      "name": "Sys Expose Role C01 Horse Foley (3)",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Sys_Expose_Role_C01_Horse_Foley__C82A3BC347.wav",
+      "events": [
+        "AKE_Play_Sys_Expose_Role_C01_Horse_Foley"
+      ]
+    },
+    {
+      "id": "SFX/Sys_Expose_Role_C01_Horse_Weapon__804177E186",
+      "name": "Sys Expose Role C01 Horse Weapon",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Sys_Expose_Role_C01_Horse_Weapon__804177E186.wav",
+      "events": [
+        "AKE_Play_Sys_Expose_Role_C01_Horse_Weapon"
+      ]
+    },
+    {
+      "id": "SFX/Sys_Expose_Role_C01_Shoot_Weapon__B38F41ECF0",
+      "name": "Sys Expose Role C01 Shoot Weapon",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Sys_Expose_Role_C01_Shoot_Weapon__B38F41ECF0.wav",
+      "events": [
+        "AKE_Play_Sys_Expose_Role_C01_Shoot_Weapon"
+      ]
+    },
+    {
+      "id": "SFX/Sys_Show_Case_Stage_Cinderella_01__FD105DF79E",
+      "name": "Sys Show Case Stage Cinderella 01",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Sys_Show_Case_Stage_Cinderella_01__FD105DF79E.wav",
+      "events": [
+        "AKE_Play_Sys_Show_Case_Stage_Cinderella_01"
+      ]
+    },
+    {
+      "id": "SFX/Sys_Show_Case_Stage_Cinderella_02__334BBF1D71",
+      "name": "Sys Show Case Stage Cinderella 02",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Sys_Show_Case_Stage_Cinderella_02__334BBF1D71.wav",
+      "events": [
+        "AKE_Play_Sys_Show_Case_Stage_Cinderella_02"
+      ]
+    },
+    {
+      "id": "SFX/Sys_Show_Explore_Idle_C01_01__07A0534BEE",
+      "name": "Sys Show Explore Idle C01 01",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Sys_Show_Explore_Idle_C01_01__07A0534BEE.wav",
+      "events": [
+        "AKE_Play_Sys_Show_Explore_Idle_C01_01"
+      ]
+    },
+    {
+      "id": "SFX/Sys_Show_Role_C01_Attrs_Enter_Effect__9CC7485355",
+      "name": "Sys Show Role C01 Attrs Enter Effect",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Sys_Show_Role_C01_Attrs_Enter_Effect__9CC7485355.wav",
+      "events": [
+        "AKE_Play_Sys_Show_Role_C01_Attrs_Enter_Effect"
+      ]
+    },
+    {
+      "id": "SFX/Sys_Show_Role_C01_Attrsup_Enter_Effect__43D5BC5751",
+      "name": "Sys Show Role C01 Attrsup Enter Effect",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Sys_Show_Role_C01_Attrsup_Enter_Effect__43D5BC5751.wav",
+      "events": [
+        "AKE_Play_Sys_Show_Role_C01_Attrsup_Enter_Effect"
+      ]
+    },
+    {
+      "id": "SFX/Sys_Show_Role_C01_Attrsup_Exit_Effect__906BB9063E",
+      "name": "Sys Show Role C01 Attrsup Exit Effect",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Sys_Show_Role_C01_Attrsup_Exit_Effect__906BB9063E.wav",
+      "events": [
+        "AKE_Play_Sys_Show_Role_C01_Attrsup_Exit_Effect"
+      ]
+    },
+    {
+      "id": "SFX/Sys_Show_Role_C01_CtoA_Enter__5CC154C650",
+      "name": "Sys Show Role C01 CtoA Enter",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Sys_Show_Role_C01_CtoA_Enter__5CC154C650.wav",
+      "events": [
+        "AKE_Play_Sys_Show_Role_C01_CtoA_Enter"
+      ]
+    },
+    {
+      "id": "SFX/Sys_Show_Role_C01_CtoR_Enter__4ABC86AB6E",
+      "name": "Sys Show Role C01 CtoR Enter",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Sys_Show_Role_C01_CtoR_Enter__4ABC86AB6E.wav",
+      "events": [
+        "AKE_Play_Sys_Show_Role_C01_CtoR_Enter"
+      ]
+    },
+    {
+      "id": "SFX/Sys_Show_Role_C01_CtoS_Enter__7BD6A72B53",
+      "name": "Sys Show Role C01 CtoS Enter",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Sys_Show_Role_C01_CtoS_Enter__7BD6A72B53.wav",
+      "events": [
+        "AKE_Play_Sys_Show_Role_C01_CtoS_Enter"
+      ]
+    },
+    {
+      "id": "SFX/Sys_Show_Role_C01_CtoT_Enter__27782E9268",
+      "name": "Sys Show Role C01 CtoT Enter",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Sys_Show_Role_C01_CtoT_Enter__27782E9268.wav",
+      "events": [
+        "AKE_Play_Sys_Show_Role_C01_CtoT_Enter"
+      ]
+    },
+    {
+      "id": "SFX/Sys_Show_Role_C01_WoToAttrs_Effect__5B9DD0381E",
+      "name": "Sys Show Role C01 WoToAttrs Effect",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Sys_Show_Role_C01_WoToAttrs_Effect__5B9DD0381E.wav",
+      "events": [
+        "AKE_Play_Sys_Show_Role_C01_WoToAttrs_Effect"
+      ]
+    },
+    {
+      "id": "SFX/Sys_UI_Menu_Pop_Gacha_Connect_Ashley__C9E16F6D11",
+      "name": "Sys UI Menu Pop Gacha Connect Ashley",
+      "locale": "SFX",
+      "file": "Characters/Cinderella/Audio/SFX/Sys_UI_Menu_Pop_Gacha_Connect_Ashley__C9E16F6D11.wav",
+      "events": [
+        "AKE_Play_Sys_UI_Menu_Pop_Gacha_Connect_Ashley"
+      ]
+    },
+    {
+      "id": "Unspecified/Char_Skill_C01_Atk1__F64D295C4C",
+      "name": "Char Skill C01 Atk1",
+      "locale": "Unspecified",
+      "file": "Characters/Cinderella/Audio/Unspecified/Char_Skill_C01_Atk1__F64D295C4C.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C01_Atk1",
+        "AKE_Play_Char_Skill_C01_Atk_Rush_2nd"
+      ]
+    },
+    {
+      "id": "Unspecified/Char_Skill_C01_Focus1_Atk__1698786572",
+      "name": "Char Skill C01 Focus1 Atk",
+      "locale": "Unspecified",
+      "file": "Characters/Cinderella/Audio/Unspecified/Char_Skill_C01_Focus1_Atk__1698786572.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C01_Focus1_Atk",
+        "AKE_Play_Char_Skill_C01_Focus1_Pre"
+      ]
+    },
+    {
+      "id": "Unspecified/Char_Skill_C01_Focus1_Pre__A89A19C628",
+      "name": "Char Skill C01 Focus1 Pre",
+      "locale": "Unspecified",
+      "file": "Characters/Cinderella/Audio/Unspecified/Char_Skill_C01_Focus1_Pre__A89A19C628.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C01_Focus1_Pre",
+        "AKE_Play_Char_Skill_C01_Focus2",
+        "AKE_Play_Char_Skill_C01_Focus_LP"
+      ]
+    },
+    {
+      "id": "Unspecified/Char_Skill_C01_Focus2__649AFE0B87",
+      "name": "Char Skill C01 Focus2",
+      "locale": "Unspecified",
+      "file": "Characters/Cinderella/Audio/Unspecified/Char_Skill_C01_Focus2__649AFE0B87.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C01_Focus2",
+        "AKE_Play_Char_Skill_C01_Focus_Pre"
+      ]
+    },
+    {
+      "id": "Unspecified/Char_Skill_C01_Strafe_Shoot__7BDA99942B",
+      "name": "Char Skill C01 Strafe Shoot",
+      "locale": "Unspecified",
+      "file": "Characters/Cinderella/Audio/Unspecified/Char_Skill_C01_Strafe_Shoot__7BDA99942B.wav",
+      "events": [
+        "AKE_Play_Char_Skill_C01_Strafe_Shoot"
+      ]
+    },
+    {
+      "id": "Unspecified/VO_Game_Explore_C01_Smalltalk_Night__6702D744DD",
+      "name": "Smalltalk Night",
+      "locale": "Unspecified",
+      "file": "Characters/Cinderella/Audio/Unspecified/VO_Game_Explore_C01_Smalltalk_Night__6702D744DD.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C01_Smalltalk_Night"
+      ]
+    },
+    {
+      "id": "Unspecified/VO_Game_Explore_C01_Smalltalk_Rain__3C25769E78",
+      "name": "Smalltalk Rain",
+      "locale": "Unspecified",
+      "file": "Characters/Cinderella/Audio/Unspecified/VO_Game_Explore_C01_Smalltalk_Rain__3C25769E78.wav",
+      "events": [
+        "AKE_Play_VO_Game_Explore_C01_Smalltalk_Rain",
+        "AKE_Play_VO_Game_Explore_C01_Smalltalk_Rain_Night"
+      ]
+    },
+    {
+      "id": "Unspecified/Sys_Expose_Role_C01_Shoot__11708E8381",
+      "name": "Sys Expose Role C01 Shoot",
+      "locale": "Unspecified",
+      "file": "Characters/Cinderella/Audio/Unspecified/Sys_Expose_Role_C01_Shoot__11708E8381.wav",
+      "events": [
+        "AKE_Play_Sys_Expose_Role_C01_Shoot"
+      ]
+    },
+    {
+      "id": "Unspecified/Sys_Show_Explore_Idle_C01_02__73530AF786",
+      "name": "Sys Show Explore Idle C01 02",
+      "locale": "Unspecified",
+      "file": "Characters/Cinderella/Audio/Unspecified/Sys_Show_Explore_Idle_C01_02__73530AF786.wav",
+      "events": [
+        "AKE_Play_Sys_Show_Explore_Idle_C01_02"
+      ]
+    },
+    {
+      "id": "Unspecified/Sys_Show_Gacha_Weapon_Gold_Cinderella__FFB5396276",
+      "name": "Sys Show Gacha Weapon Gold Cinderella",
+      "locale": "Unspecified",
+      "file": "Characters/Cinderella/Audio/Unspecified/Sys_Show_Gacha_Weapon_Gold_Cinderella__FFB5396276.wav",
+      "events": [
+        "AKE_Play_Sys_Show_Gacha_Weapon_Gold_Cinderella"
+      ]
+    },
+    {
+      "id": "Unspecified/Sys_Show_Role_C01_AtoC_Enter__5C38756DBE",
+      "name": "Sys Show Role C01 AtoC Enter (1)",
+      "locale": "Unspecified",
+      "file": "Characters/Cinderella/Audio/Unspecified/Sys_Show_Role_C01_AtoC_Enter__5C38756DBE.wav",
+      "events": [
+        "AKE_Play_Sys_Show_Role_C01_AtoC_Enter",
+        "AKE_Play_Sys_Show_Role_C01_Const_GraVis",
+        "AKE_Play_Sys_Show_Role_C01_CtoA_Enter",
+        "AKE_Play_Sys_Show_Role_C01_CtoR_Enter",
+        "AKE_Play_Sys_Show_Role_C01_CtoS_Enter",
+        "AKE_Play_Sys_Show_Role_C01_CtoT_Enter",
+        "AKE_Play_Sys_Show_Role_C01_Reactor_GraVis",
+        "AKE_Play_Sys_Show_Role_C01_RtoC_Enter",
+        "AKE_Play_Sys_Show_Role_C01_RtoS_Enter",
+        "AKE_Play_Sys_Show_Role_C01_SC_GraVis",
+        "AKE_Play_Sys_Show_Role_C01_StoC_Enter",
+        "AKE_Play_Sys_Show_Role_C01_TtoC_Enter"
+      ]
+    },
+    {
+      "id": "Unspecified/Sys_Show_Role_C01_AtoC_Enter__6567554D11",
+      "name": "Sys Show Role C01 AtoC Enter (2)",
+      "locale": "Unspecified",
+      "file": "Characters/Cinderella/Audio/Unspecified/Sys_Show_Role_C01_AtoC_Enter__6567554D11.wav",
+      "events": [
+        "AKE_Play_Sys_Show_Role_C01_AtoC_Enter",
+        "AKE_Play_Sys_Show_Role_C01_AtoS_Enter",
+        "AKE_Play_Sys_Show_Role_C01_Attrs_Enter",
+        "AKE_Play_Sys_Show_Role_C01_Attrs_Exit",
+        "AKE_Play_Sys_Show_Role_C01_Attrs_GraVis",
+        "AKE_Play_Sys_Show_Role_C01_RtoS_Enter",
+        "AKE_Play_Sys_Show_Role_C01_StoA_Enter",
+        "AKE_Play_Sys_Show_Role_C01_StoC_Enter"
+      ]
+    },
+    {
+      "id": "Unspecified/Sys_Show_Role_C01_AtoC_Enter__D9D4D4F60F",
+      "name": "Sys Show Role C01 AtoC Enter (3)",
+      "locale": "Unspecified",
+      "file": "Characters/Cinderella/Audio/Unspecified/Sys_Show_Role_C01_AtoC_Enter__D9D4D4F60F.wav",
+      "events": [
+        "AKE_Play_Sys_Show_Role_C01_AtoC_Enter"
+      ]
+    },
+    {
+      "id": "Unspecified/Sys_Show_Role_C01_AtoR_Enter__34BD973A8C",
+      "name": "Sys Show Role C01 AtoR Enter (1)",
+      "locale": "Unspecified",
+      "file": "Characters/Cinderella/Audio/Unspecified/Sys_Show_Role_C01_AtoR_Enter__34BD973A8C.wav",
+      "events": [
+        "AKE_Play_Sys_Show_Role_C01_AtoR_Enter"
+      ]
+    },
+    {
+      "id": "Unspecified/Sys_Show_Role_C01_AtoR_Enter__CC9533ED6E",
+      "name": "Sys Show Role C01 AtoR Enter (2)",
+      "locale": "Unspecified",
+      "file": "Characters/Cinderella/Audio/Unspecified/Sys_Show_Role_C01_AtoR_Enter__CC9533ED6E.wav",
+      "events": [
+        "AKE_Play_Sys_Show_Role_C01_AtoR_Enter",
+        "AKE_Play_Sys_Show_Role_C01_Attrsup_Exit",
+        "AKE_Play_Sys_Show_Role_C01_RtoA_Enter",
+        "AKE_Play_Sys_Show_Role_C01_RtoC_Enter",
+        "AKE_Play_Sys_Show_Role_C01_StoR_Enter"
+      ]
+    },
+    {
+      "id": "Unspecified/Sys_Show_Role_C01_AtoS_Enter__FDA20E559D",
+      "name": "Sys Show Role C01 AtoS Enter",
+      "locale": "Unspecified",
+      "file": "Characters/Cinderella/Audio/Unspecified/Sys_Show_Role_C01_AtoS_Enter__FDA20E559D.wav",
+      "events": [
+        "AKE_Play_Sys_Show_Role_C01_AtoS_Enter",
+        "AKE_Play_Sys_Show_Role_C01_RtoS_Enter"
+      ]
+    },
+    {
+      "id": "Unspecified/Sys_Show_Role_C01_AtoT_Enter__72D6524ACD",
+      "name": "Sys Show Role C01 AtoT Enter (1)",
+      "locale": "Unspecified",
+      "file": "Characters/Cinderella/Audio/Unspecified/Sys_Show_Role_C01_AtoT_Enter__72D6524ACD.wav",
+      "events": [
+        "AKE_Play_Sys_Show_Role_C01_AtoT_Enter"
+      ]
+    },
+    {
+      "id": "Unspecified/Sys_Show_Role_C01_AtoT_Enter__98130A2C84",
+      "name": "Sys Show Role C01 AtoT Enter (2)",
+      "locale": "Unspecified",
+      "file": "Characters/Cinderella/Audio/Unspecified/Sys_Show_Role_C01_AtoT_Enter__98130A2C84.wav",
+      "events": [
+        "AKE_Play_Sys_Show_Role_C01_AtoT_Enter",
+        "AKE_Play_Sys_Show_Role_C01_RtoT_Enter",
+        "AKE_Play_Sys_Show_Role_C01_StoT_Enter",
+        "AKE_Play_Sys_Show_Role_C01_TtoA_Enter",
+        "AKE_Play_Sys_Show_Role_C01_TtoR_Enter"
+      ]
+    },
+    {
+      "id": "Unspecified/Sys_Show_Role_C01_Attrs_Enter__670AB1EB0F",
+      "name": "Sys Show Role C01 Attrs Enter",
+      "locale": "Unspecified",
+      "file": "Characters/Cinderella/Audio/Unspecified/Sys_Show_Role_C01_Attrs_Enter__670AB1EB0F.wav",
+      "events": [
+        "AKE_Play_Sys_Show_Role_C01_Attrs_Enter",
+        "AKE_Play_Sys_Show_Role_C01_Attrs_GraVis"
+      ]
+    },
+    {
+      "id": "Unspecified/Sys_Show_Role_C01_Attrs_Exit__1A19E433B1",
+      "name": "Sys Show Role C01 Attrs Exit",
+      "locale": "Unspecified",
+      "file": "Characters/Cinderella/Audio/Unspecified/Sys_Show_Role_C01_Attrs_Exit__1A19E433B1.wav",
+      "events": [
+        "AKE_Play_Sys_Show_Role_C01_Attrs_Exit"
+      ]
+    },
+    {
+      "id": "Unspecified/Sys_Show_Role_C01_Attrsup_Enter__B4A506E5BE",
+      "name": "Sys Show Role C01 Attrsup Enter (1)",
+      "locale": "Unspecified",
+      "file": "Characters/Cinderella/Audio/Unspecified/Sys_Show_Role_C01_Attrsup_Enter__B4A506E5BE.wav",
+      "events": [
+        "AKE_Play_Sys_Show_Role_C01_Attrsup_Enter"
+      ]
+    },
+    {
+      "id": "Unspecified/Sys_Show_Role_C01_Attrsup_Enter__FF7EF76E89",
+      "name": "Sys Show Role C01 Attrsup Enter (2)",
+      "locale": "Unspecified",
+      "file": "Characters/Cinderella/Audio/Unspecified/Sys_Show_Role_C01_Attrsup_Enter__FF7EF76E89.wav",
+      "events": [
+        "AKE_Play_Sys_Show_Role_C01_Attrsup_Enter",
+        "AKE_Play_Sys_Show_Role_C01_TtoC_Enter",
+        "AKE_Play_Sys_Show_Role_C01_WoEnter"
+      ]
+    },
+    {
+      "id": "Unspecified/Sys_Show_Role_C01_Attrsup_Exit__6D92ED082F",
+      "name": "Sys Show Role C01 Attrsup Exit",
+      "locale": "Unspecified",
+      "file": "Characters/Cinderella/Audio/Unspecified/Sys_Show_Role_C01_Attrsup_Exit__6D92ED082F.wav",
+      "events": [
+        "AKE_Play_Sys_Show_Role_C01_Attrsup_Exit"
+      ]
+    },
+    {
+      "id": "Unspecified/Sys_Show_Role_C01_RtoA_Enter__18C9ED29EF",
+      "name": "Sys Show Role C01 RtoA Enter",
+      "locale": "Unspecified",
+      "file": "Characters/Cinderella/Audio/Unspecified/Sys_Show_Role_C01_RtoA_Enter__18C9ED29EF.wav",
+      "events": [
+        "AKE_Play_Sys_Show_Role_C01_RtoA_Enter"
+      ]
+    },
+    {
+      "id": "Unspecified/Sys_Show_Role_C01_RtoC_Enter__BF2FB06D9A",
+      "name": "Sys Show Role C01 RtoC Enter",
+      "locale": "Unspecified",
+      "file": "Characters/Cinderella/Audio/Unspecified/Sys_Show_Role_C01_RtoC_Enter__BF2FB06D9A.wav",
+      "events": [
+        "AKE_Play_Sys_Show_Role_C01_RtoC_Enter"
+      ]
+    },
+    {
+      "id": "Unspecified/Sys_Show_Role_C01_RtoT_Enter__8146297ED5",
+      "name": "Sys Show Role C01 RtoT Enter",
+      "locale": "Unspecified",
+      "file": "Characters/Cinderella/Audio/Unspecified/Sys_Show_Role_C01_RtoT_Enter__8146297ED5.wav",
+      "events": [
+        "AKE_Play_Sys_Show_Role_C01_RtoT_Enter"
+      ]
+    },
+    {
+      "id": "Unspecified/Sys_Show_Role_C01_StoA_Enter__1432AA1F48",
+      "name": "Sys Show Role C01 StoA Enter",
+      "locale": "Unspecified",
+      "file": "Characters/Cinderella/Audio/Unspecified/Sys_Show_Role_C01_StoA_Enter__1432AA1F48.wav",
+      "events": [
+        "AKE_Play_Sys_Show_Role_C01_StoA_Enter"
+      ]
+    },
+    {
+      "id": "Unspecified/Sys_Show_Role_C01_StoC_Enter__B5E0A2343E",
+      "name": "Sys Show Role C01 StoC Enter",
+      "locale": "Unspecified",
+      "file": "Characters/Cinderella/Audio/Unspecified/Sys_Show_Role_C01_StoC_Enter__B5E0A2343E.wav",
+      "events": [
+        "AKE_Play_Sys_Show_Role_C01_StoC_Enter"
+      ]
+    },
+    {
+      "id": "Unspecified/Sys_Show_Role_C01_StoR_Enter__3C2B0F8C54",
+      "name": "Sys Show Role C01 StoR Enter",
+      "locale": "Unspecified",
+      "file": "Characters/Cinderella/Audio/Unspecified/Sys_Show_Role_C01_StoR_Enter__3C2B0F8C54.wav",
+      "events": [
+        "AKE_Play_Sys_Show_Role_C01_StoR_Enter"
+      ]
+    },
+    {
+      "id": "Unspecified/Sys_Show_Role_C01_StoT_Enter__6288F490BD",
+      "name": "Sys Show Role C01 StoT Enter",
+      "locale": "Unspecified",
+      "file": "Characters/Cinderella/Audio/Unspecified/Sys_Show_Role_C01_StoT_Enter__6288F490BD.wav",
+      "events": [
+        "AKE_Play_Sys_Show_Role_C01_StoT_Enter"
+      ]
+    },
+    {
+      "id": "Unspecified/Sys_Show_Role_C01_TtoA_Enter__EAAD9AF8B3",
+      "name": "Sys Show Role C01 TtoA Enter",
+      "locale": "Unspecified",
+      "file": "Characters/Cinderella/Audio/Unspecified/Sys_Show_Role_C01_TtoA_Enter__EAAD9AF8B3.wav",
+      "events": [
+        "AKE_Play_Sys_Show_Role_C01_TtoA_Enter"
+      ]
+    },
+    {
+      "id": "Unspecified/Sys_Show_Role_C01_TtoC_Enter__C9F5048A29",
+      "name": "Sys Show Role C01 TtoC Enter",
+      "locale": "Unspecified",
+      "file": "Characters/Cinderella/Audio/Unspecified/Sys_Show_Role_C01_TtoC_Enter__C9F5048A29.wav",
+      "events": [
+        "AKE_Play_Sys_Show_Role_C01_TtoC_Enter"
+      ]
+    },
+    {
+      "id": "Unspecified/Sys_Show_Role_C01_TtoR_Enter__3795B5A1F0",
+      "name": "Sys Show Role C01 TtoR Enter",
+      "locale": "Unspecified",
+      "file": "Characters/Cinderella/Audio/Unspecified/Sys_Show_Role_C01_TtoR_Enter__3795B5A1F0.wav",
+      "events": [
+        "AKE_Play_Sys_Show_Role_C01_TtoR_Enter"
+      ]
+    },
+    {
+      "id": "Unspecified/Sys_Show_Role_C01_WoEnter__BB79630076",
+      "name": "Sys Show Role C01 WoEnter",
+      "locale": "Unspecified",
+      "file": "Characters/Cinderella/Audio/Unspecified/Sys_Show_Role_C01_WoEnter__BB79630076.wav",
+      "events": [
+        "AKE_Play_Sys_Show_Role_C01_WoEnter"
+      ]
+    },
+    {
+      "id": "Unspecified/Sys_Show_Role_C01_WoToAttrs__0224A0C05A",
+      "name": "Sys Show Role C01 WoToAttrs",
+      "locale": "Unspecified",
+      "file": "Characters/Cinderella/Audio/Unspecified/Sys_Show_Role_C01_WoToAttrs__0224A0C05A.wav",
+      "events": [
+        "AKE_Play_Sys_Show_Role_C01_WoToAttrs"
+      ]
+    }
+  ]
+}

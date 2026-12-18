@@ -25,7 +25,7 @@ float ErosionWidth = 0.4; // @range(0.01, 1)
 float VerticalFade = 1; // @range(0, 1)
 float PhaseSeconds = 0;
 
-#include "../../../Shaders/Common/Surface/SurfaceView.hlsli"
+#include "Lighting/SurfaceView.hlsli"
 #include "../../../Shaders/Common/Surface/MaterialSampling.hlsli"
 
 float2 FrameUV(float2 UV, float Frame, float2 Grid)

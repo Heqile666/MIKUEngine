@@ -1,0 +1,102 @@
+{
+  "version": 1,
+  "shader": "Characters/Feisi/Shaders/Generated/HeaddressOutline.hlsl",
+  "alphaCutoff": 0.335,
+  "parameters": {
+    "BaseColorMap": "Characters/Feisi/Textures/Headdress_BaseColor.dds",
+    "SurfaceMasks": "Characters/Feisi/Textures/Headdress_SurfaceMasks.dds",
+    "StreakMasks": "Characters/Feisi/Textures/Surface_StreakMasks.dds",
+    "RegionMasks": "Characters/Feisi/Textures/Headdress_RegionMasks.dds",
+    "DetailMask": "Characters/Feisi/Textures/Headdress_DetailMask.dds",
+    "NormalMap": "Characters/Feisi/Textures/Headdress_Normal.dds",
+    "DitherNoise": "Characters/Feisi/Textures/Shared_DitherNoise.dds",
+    "LayerMasks": "Characters/Feisi/Textures/Headdress_LayerMasks.dds",
+    "HighlightMatCap": "Characters/Feisi/Textures/Surface_HighlightMatCap.dds",
+    "ProbeCenter": [
+      0.0010282,
+      1.572645,
+      0.1223849
+    ],
+    "SpotRadianceScale": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "SpotRimTint": [
+      0.6874766945838928,
+      0.5839906930923462,
+      0.9542828798294067
+    ],
+    "SpotRimBaseMix": 0.800000011920929,
+    "SpotRimLit": 7.350762367248535,
+    "SpotRimShade": 0.275653600692749,
+    "SpotRimWidth": 1.0,
+    "SpotRimFalloff": 0.5,
+    "SpotRimThreshold": 0.0,
+    "SpotRimSoftness": 0.5,
+    "OutlineSettings": [
+      10.0,
+      0.04,
+      0.5
+    ],
+    "ReflectionCenter": [
+      -0.13460189207168638,
+      0.02600182087156555,
+      0.32249878999999737
+    ],
+    "ReflectionRadius": 5.0,
+    "ReflectionOffset": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "ReflectionTint": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "ReflectionMip": 4.0,
+    "FogHeight": 0.00405123,
+    "ReflectionCube": "Environments/FeisiStage/Textures/FeisiProbe.dds",
+    "EnvironmentBRDF": "Environments/FeisiStage/Textures/Water_EnvironmentBRDF.dds",
+    "LocalRadianceScale": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "LocalRimTint": [
+      0.5205024480819702,
+      0.5941638350486755,
+      1.5652507543563843
+    ],
+    "LocalRimBaseMix": 0.5,
+    "LocalRimLit": 0.319762489686349,
+    "LocalRimShade": 0.0,
+    "LocalRimWidth": 1.0,
+    "LocalRimFalloff": 1.0,
+    "LocalRimThreshold": 0.0,
+    "LocalRimSoftness": 0.5,
+    "PhaseSeconds": 237.30055
+  },
+  "renderState": {
+    "depthCompare": "equal",
+    "depthWrite": false,
+    "depthPrepass": true,
+    "prepass": {
+      "depthCompare": "greaterOrEqual",
+      "depthWrite": true,
+      "normalWrite": true,
+      "stencil": {
+        "reference": 8,
+        "readMask": 255,
+        "writeMask": 255,
+        "compare": "always",
+        "pass": "replace"
+      }
+    },
+    "castsDirectionalShadow": false,
+    "castsLocalShadow": false,
+    "directionalShadowMask": 15,
+    "prepassPriority": 15
+  }
+}

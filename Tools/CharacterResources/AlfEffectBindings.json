@@ -1,0 +1,684 @@
+{
+  "MI_AlfDefault_C_Duct01_A": {
+    "entry": "Colloid.hlsl",
+    "program": "5CF810D295AEBFD0F6307FEFAA70AE1C14AC639F",
+    "shaderMap": "E7449106DEB1F28E758675284E0413A95CC98DF8",
+    "parameters": {
+      "VerticalRange": [
+        0.75,
+        0.8500000238418579
+      ],
+      "EdgeTint": [
+        2.5,
+        1.924226999282837,
+        1.4867149591445923
+      ],
+      "NoiseUV": [
+        0.5,
+        0.5,
+        0.0,
+        0.0
+      ],
+      "ParallaxStrength": 0.11999999731779099,
+      "NoiseSpeed": 0.00800000037997961,
+      "DistortionUV": [
+        0.699999988079071,
+        0.699999988079071,
+        0.0,
+        0.05000000074505806
+      ],
+      "DistortionMotion": [
+        1.2000000476837158,
+        0.009999999776482582
+      ],
+      "DistortionStrength": 0.24799999594688416,
+      "RefractionDepth": [
+        0.3499999940395355,
+        0.4000000059604645
+      ],
+      "DetailsRange": 0.30000001192092896,
+      "DetailsThickness": 0.20999999344348907,
+      "DepthDesaturation": [
+        -0.5,
+        -0.6000000238418579
+      ],
+      "EdgeOverride": 0.0,
+      "EdgeColor1": [
+        0.15104199945926666,
+        0.02121499925851822,
+        0.0
+      ],
+      "EdgeColor2": [
+        0.5520830154418945,
+        0.18274299800395966,
+        0.12651899456977844
+      ],
+      "TintRange": [
+        0.15000000596046448,
+        1.0
+      ],
+      "GlitterUV": [
+        30.0,
+        30.0,
+        0.0,
+        0.0
+      ],
+      "GlitterMotion": [
+        0.30000001192092896,
+        0.0
+      ],
+      "GlitterShape": [
+        0.10000000149011612,
+        0.20000000298023224,
+        0.07000000029802322
+      ],
+      "GlitterTint": [
+        1.0,
+        0.4030359983444214,
+        0.3632189929485321
+      ],
+      "GlitterHue": 0.30000001192092896,
+      "GlitterHighlight": 5.0,
+      "GlitterCameraSpeed": 1.0,
+      "GlitterStrength": 1.0,
+      "NormalMotion": [
+        10.0,
+        10.0,
+        0.029999999329447746,
+        0.05000000074505806
+      ],
+      "NormalStrength": 1.0,
+      "ShadeScaleSplit": [
+        0.6284090280532837,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "SpecularTint": [
+        1.0,
+        0.44176799058914185,
+        0.3217160105705261
+      ],
+      "Roughness": 0.430400013923645,
+      "FlareUV": [
+        30.0,
+        38.0,
+        0.0,
+        0.0
+      ],
+      "FlareSpeed": 0.6000000238418579,
+      "FlareSeed": 0.20000000298023224,
+      "FlareSize": 0.10000000149011612,
+      "FlareMask": 0.0,
+      "FlareSmooth": 0.4000000059604645,
+      "FlareStrength": 10.0,
+      "TubeMask": [
+        0.0,
+        1.0,
+        1.0
+      ],
+      "BloomScale": 2.0,
+      "FresnelRange": [
+        0.6000000238418579,
+        0.5
+      ],
+      "DitherNoise": "Textures/Lighting/Shared_DitherNoise.dds"
+    }
+  },
+  "MI_AlfDefault_C_Duct01_A01": {
+    "entry": "Colloid.hlsl",
+    "program": "5CF810D295AEBFD0F6307FEFAA70AE1C14AC639F",
+    "shaderMap": "E7449106DEB1F28E758675284E0413A95CC98DF8",
+    "parameters": {
+      "VerticalRange": [
+        0.75,
+        0.8500000238418579
+      ],
+      "EdgeTint": [
+        2.5,
+        1.924226999282837,
+        1.4867149591445923
+      ],
+      "NoiseUV": [
+        0.5,
+        0.5,
+        0.0,
+        0.0
+      ],
+      "ParallaxStrength": 0.11999999731779099,
+      "NoiseSpeed": 0.00800000037997961,
+      "DistortionUV": [
+        0.699999988079071,
+        0.699999988079071,
+        0.0,
+        0.05000000074505806
+      ],
+      "DistortionMotion": [
+        1.2000000476837158,
+        0.009999999776482582
+      ],
+      "DistortionStrength": 0.24799999594688416,
+      "RefractionDepth": [
+        0.3499999940395355,
+        0.4000000059604645
+      ],
+      "DetailsRange": 0.30000001192092896,
+      "DetailsThickness": 0.20999999344348907,
+      "DepthDesaturation": [
+        -0.5,
+        -0.6000000238418579
+      ],
+      "EdgeOverride": 0.0,
+      "EdgeColor1": [
+        0.15104199945926666,
+        0.02121499925851822,
+        0.0
+      ],
+      "EdgeColor2": [
+        0.5520830154418945,
+        0.18274299800395966,
+        0.12651899456977844
+      ],
+      "TintRange": [
+        0.15000000596046448,
+        1.0
+      ],
+      "GlitterUV": [
+        30.0,
+        30.0,
+        0.0,
+        0.0
+      ],
+      "GlitterMotion": [
+        0.30000001192092896,
+        0.0
+      ],
+      "GlitterShape": [
+        0.10000000149011612,
+        0.20000000298023224,
+        0.07000000029802322
+      ],
+      "GlitterTint": [
+        1.0,
+        0.4030359983444214,
+        0.3632189929485321
+      ],
+      "GlitterHue": 0.30000001192092896,
+      "GlitterHighlight": 5.0,
+      "GlitterCameraSpeed": 1.0,
+      "GlitterStrength": 1.0,
+      "NormalMotion": [
+        10.0,
+        10.0,
+        0.029999999329447746,
+        0.05000000074505806
+      ],
+      "NormalStrength": 1.0,
+      "ShadeScaleSplit": [
+        0.6284090280532837,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "SpecularTint": [
+        1.0,
+        0.44176799058914185,
+        0.3217160105705261
+      ],
+      "Roughness": 0.430400013923645,
+      "FlareUV": [
+        30.0,
+        38.0,
+        0.0,
+        0.0
+      ],
+      "FlareSpeed": 0.6000000238418579,
+      "FlareSeed": 0.20000000298023224,
+      "FlareSize": 0.10000000149011612,
+      "FlareMask": 0.0,
+      "FlareSmooth": 0.4000000059604645,
+      "FlareStrength": 10.0,
+      "TubeMask": [
+        0.0,
+        1.0,
+        1.0
+      ],
+      "BloomScale": 2.0,
+      "FresnelRange": [
+        0.6000000238418579,
+        0.5
+      ],
+      "DitherNoise": "Textures/Lighting/Shared_DitherNoise.dds"
+    }
+  },
+  "MI_AlfDefault_C_Duct01_A02": {
+    "entry": "Colloid.hlsl",
+    "program": "5CF810D295AEBFD0F6307FEFAA70AE1C14AC639F",
+    "shaderMap": "E7449106DEB1F28E758675284E0413A95CC98DF8",
+    "parameters": {
+      "VerticalRange": [
+        0.699999988079071,
+        1.100000023841858
+      ],
+      "EdgeTint": [
+        2.5,
+        1.924226999282837,
+        1.4867149591445923
+      ],
+      "NoiseUV": [
+        1.0,
+        0.8999999761581421,
+        0.0,
+        -0.0560000017285347
+      ],
+      "ParallaxStrength": 0.03999999910593033,
+      "NoiseSpeed": 0.004000000189989805,
+      "DistortionUV": [
+        1.0,
+        1.0,
+        0.0,
+        0.019999999552965164
+      ],
+      "DistortionMotion": [
+        1.0,
+        0.029999999329447746
+      ],
+      "DistortionStrength": 0.328000009059906,
+      "RefractionDepth": [
+        0.3499999940395355,
+        0.6000000238418579
+      ],
+      "DetailsRange": 0.47440001368522644,
+      "DetailsThickness": 0.15760000050067902,
+      "DepthDesaturation": [
+        0.0,
+        -0.6000000238418579
+      ],
+      "EdgeOverride": 1.0,
+      "EdgeColor1": [
+        0.33854201436042786,
+        0.047550998628139496,
+        0.0
+      ],
+      "EdgeColor2": [
+        0.5520830154418945,
+        0.18274299800395966,
+        0.12651899456977844
+      ],
+      "TintRange": [
+        0.11999999731779099,
+        2.0
+      ],
+      "GlitterUV": [
+        25.0,
+        25.0,
+        0.0,
+        0.0
+      ],
+      "GlitterMotion": [
+        0.30000001192092896,
+        0.0
+      ],
+      "GlitterShape": [
+        0.09120000153779984,
+        0.20800000429153442,
+        0.07000000029802322
+      ],
+      "GlitterTint": [
+        1.0,
+        0.1873610019683838,
+        0.08333300054073334
+      ],
+      "GlitterHue": 0.30000001192092896,
+      "GlitterHighlight": 5.0,
+      "GlitterCameraSpeed": 1.5,
+      "GlitterStrength": 4.0,
+      "NormalMotion": [
+        3.0,
+        3.0,
+        0.029999999329447746,
+        0.05000000074505806
+      ],
+      "NormalStrength": 1.0,
+      "ShadeScaleSplit": [
+        0.692924976348877,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "SpecularTint": [
+        1.0,
+        0.44176799058914185,
+        0.3217160105705261
+      ],
+      "Roughness": 0.20000000298023224,
+      "FlareUV": [
+        18.0,
+        15.0,
+        0.0,
+        0.0
+      ],
+      "FlareSpeed": 0.800000011920929,
+      "FlareSeed": 0.20000000298023224,
+      "FlareSize": 0.25,
+      "FlareMask": 0.0,
+      "FlareSmooth": 0.4000000059604645,
+      "FlareStrength": 10.0,
+      "TubeMask": [
+        1.0,
+        0.3445200026035309,
+        1.0
+      ],
+      "BloomScale": 2.0,
+      "FresnelRange": [
+        0.6008000075817108,
+        0.5000000298023224
+      ],
+      "DitherNoise": "Textures/Lighting/Shared_DitherNoise.dds"
+    }
+  },
+  "MI_AlfDefault_C_Glass01_A": {
+    "entry": "Glass.hlsl",
+    "program": "11BEE0AB2A8B92BDB3263F867EAE701A7D06B2F9",
+    "shaderMap": "91D3BABC4E9844796DF3CC738C24342178130D1A",
+    "parameters": {
+      "NormalStrength": 1.0,
+      "ThicknessRange": [
+        0.800000011920929,
+        1.0
+      ],
+      "EdgeShape": [
+        6.0,
+        -4.0,
+        -5.0,
+        1.0
+      ],
+      "EdgeOpacity": 1.0,
+      "Opacity": 0.30000001192092896,
+      "ReflectionRepair": [
+        -0.3400000035762787,
+        -1.5
+      ],
+      "MatcapMips": [
+        6.0,
+        0.0
+      ],
+      "RefractionLight": 1.0,
+      "ReflectionScale": 1.2999999523162842,
+      "SpecularTint": [
+        1.0,
+        0.6021360158920288,
+        0.5093749761581421
+      ],
+      "ReflectionStrength": 1.5,
+      "TransmissionTint": [
+        1.0,
+        0.570730984210968,
+        0.5135419964790344
+      ],
+      "RefractionStrength": 1.0,
+      "FresnelPower": 1.5,
+      "EdgeRadiance": [
+        30.0,
+        30.0,
+        30.0
+      ],
+      "DripScale": [
+        10.0,
+        8.0
+      ],
+      "WeaponGlass": 0,
+      "GlassBounds": [
+        0.0,
+        0.6732420944754267,
+        -0.2169502079486847,
+        0.9356588145755206
+      ],
+      "LocalWidth": [
+        -49.804845452308655,
+        49.804845452308655
+      ],
+      "WetMask": "Characters/Alf/Client/Textures/T_Rainy_Mask.png"
+    }
+  },
+  "MI_AlfDefault_C_Glass01_A01": {
+    "entry": "Glass.hlsl",
+    "program": "1CAF182EF99E390A2BF276552F852C0614B0F730",
+    "shaderMap": "B218F070A807FCBFF1B2EEB9488D7E27A8CD497E",
+    "parameters": {
+      "NormalStrength": 1.0,
+      "ThicknessRange": [
+        0.800000011920929,
+        1.0
+      ],
+      "EdgeShape": [
+        6.0,
+        -4.0,
+        -2.5,
+        1.0
+      ],
+      "EdgeOpacity": 1.0,
+      "Opacity": 0.15000000596046448,
+      "ReflectionRepair": [
+        -0.3400000035762787,
+        -1.5
+      ],
+      "MatcapMips": [
+        6.0,
+        0.0
+      ],
+      "RefractionLight": 1.0,
+      "ReflectionScale": 2.5,
+      "SpecularTint": [
+        1.0,
+        0.6021360158920288,
+        0.5093749761581421
+      ],
+      "ReflectionStrength": 1.0,
+      "TransmissionTint": [
+        1.0,
+        0.570730984210968,
+        0.5135419964790344
+      ],
+      "RefractionStrength": 1.0,
+      "FresnelPower": 2.0,
+      "EdgeRadiance": [
+        30.0,
+        30.0,
+        30.0
+      ],
+      "WeaponGlass": 1,
+      "GlassBounds": [
+        -0.0020852014422416687,
+        1.1002887189388275,
+        -0.24009381234645844,
+        0.5468539962075909
+      ],
+      "LocalWidth": [
+        -22.784215211868286,
+        22.367174923419952
+      ],
+      "WetMask": "Characters/Alf/Textures/T_RainyFur_Mask.png"
+    }
+  },
+  "MI_AlfDefault_C_Glass01_A02": {
+    "entry": "Glass.hlsl",
+    "program": "1CAF182EF99E390A2BF276552F852C0614B0F730",
+    "shaderMap": "B218F070A807FCBFF1B2EEB9488D7E27A8CD497E",
+    "parameters": {
+      "NormalStrength": 0.009999999776482582,
+      "ThicknessRange": [
+        0.800000011920929,
+        1.0
+      ],
+      "EdgeShape": [
+        6.0,
+        4.019999980926514,
+        -0.8942999839782715,
+        0.05000000074505806
+      ],
+      "EdgeOpacity": 0.800000011920929,
+      "Opacity": 0.10000000149011612,
+      "ReflectionRepair": [
+        0.7960000038146973,
+        1.9362399578094482
+      ],
+      "MatcapMips": [
+        0.0,
+        1.5
+      ],
+      "RefractionLight": 0.5,
+      "ReflectionScale": 1.0,
+      "SpecularTint": [
+        1.0,
+        0.9646859765052795,
+        0.9046609997749329
+      ],
+      "ReflectionStrength": 1.2000000476837158,
+      "TransmissionTint": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "RefractionStrength": 2.0,
+      "FresnelPower": 3.0,
+      "EdgeRadiance": [
+        12.0,
+        12.0,
+        12.0
+      ],
+      "WeaponGlass": 1,
+      "GlassBounds": [
+        -0.0020852014422416687,
+        1.1002887189388275,
+        -0.24009381234645844,
+        0.5468539962075909
+      ],
+      "LocalWidth": [
+        -22.784215211868286,
+        22.367174923419952
+      ],
+      "WetMask": "Characters/Alf/Textures/T_RainyFur_Mask.png"
+    }
+  },
+  "MI_AlfDefault_C_Glass01_A06": {
+    "entry": "Glass.hlsl",
+    "program": "1CAF182EF99E390A2BF276552F852C0614B0F730",
+    "shaderMap": "B218F070A807FCBFF1B2EEB9488D7E27A8CD497E",
+    "parameters": {
+      "NormalStrength": 0.009999999776482582,
+      "ThicknessRange": [
+        0.800000011920929,
+        1.0
+      ],
+      "EdgeShape": [
+        6.0,
+        4.019999980926514,
+        -0.8942999839782715,
+        0.08399999886751175
+      ],
+      "EdgeOpacity": 1.0,
+      "Opacity": 0.10000000149011612,
+      "ReflectionRepair": [
+        0.7960000038146973,
+        1.9362399578094482
+      ],
+      "MatcapMips": [
+        0.0,
+        1.5
+      ],
+      "RefractionLight": 0.5,
+      "ReflectionScale": 1.0,
+      "SpecularTint": [
+        1.0,
+        0.9646859765052795,
+        0.9046609997749329
+      ],
+      "ReflectionStrength": 1.2000000476837158,
+      "TransmissionTint": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "RefractionStrength": 2.0,
+      "FresnelPower": 3.0,
+      "EdgeRadiance": [
+        12.0,
+        12.0,
+        12.0
+      ],
+      "WeaponGlass": 1,
+      "GlassBounds": [
+        -0.0020852014422416687,
+        1.1002887189388275,
+        -0.24009381234645844,
+        0.5468539962075909
+      ],
+      "LocalWidth": [
+        -22.784215211868286,
+        22.367174923419952
+      ],
+      "WetMask": "Characters/Alf/Textures/T_RainyFur_Mask.png"
+    }
+  },
+  "MI_AlfDefault_C_Reactor01_B": {
+    "entry": "Glass.hlsl",
+    "program": "1CAF182EF99E390A2BF276552F852C0614B0F730",
+    "shaderMap": "B218F070A807FCBFF1B2EEB9488D7E27A8CD497E",
+    "parameters": {
+      "NormalStrength": 0.009999999776482582,
+      "ThicknessRange": [
+        0.800000011920929,
+        1.0
+      ],
+      "EdgeShape": [
+        6.0,
+        4.019999980926514,
+        -0.8942999839782715,
+        0.05000000074505806
+      ],
+      "EdgeOpacity": 0.800000011920929,
+      "Opacity": 0.10000000149011612,
+      "ReflectionRepair": [
+        0.7960000038146973,
+        1.9362399578094482
+      ],
+      "MatcapMips": [
+        0.0,
+        1.5
+      ],
+      "RefractionLight": 0.5,
+      "ReflectionScale": 1.0,
+      "SpecularTint": [
+        1.0,
+        0.9646859765052795,
+        0.9046609997749329
+      ],
+      "ReflectionStrength": 1.2000000476837158,
+      "TransmissionTint": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "RefractionStrength": 2.0,
+      "FresnelPower": 3.0,
+      "EdgeRadiance": [
+        50.0,
+        50.0,
+        50.0
+      ],
+      "WeaponGlass": 1,
+      "GlassBounds": [
+        -0.0020852014422416687,
+        1.1002887189388275,
+        -0.24009381234645844,
+        0.5468539962075909
+      ],
+      "LocalWidth": [
+        -22.784215211868286,
+        22.367174923419952
+      ],
+      "WetMask": "Characters/Alf/Textures/T_RainyFur_Mask.png"
+    }
+  }
+}

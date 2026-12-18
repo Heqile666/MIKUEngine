@@ -5,7 +5,7 @@ Texture2D GlowNoise;
 float4 ParticleTint = float4(1, 1, 1, 1); // @color
 float PhaseSeconds = 0;
 
-#include "../../../Shaders/Common/Surface/SurfaceView.hlsli"
+#include "Lighting/SurfaceView.hlsli"
 #include "../../../Shaders/Common/Surface/MaterialSampling.hlsli"
 
 float4 PSMain(VertexOutput Input) : SV_Target0

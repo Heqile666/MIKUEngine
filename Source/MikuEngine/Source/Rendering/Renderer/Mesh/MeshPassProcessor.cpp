@@ -110,12 +110,13 @@ namespace MIKU
              bool sky, bool mirrored, float distance, uint32 index) const
     {
         const bool translucent = batch.surface->renderState.alphaMode == SurfaceBlendMode::Blend;
-        const bool normals = pass == MeshPass::DepthNormals;
-        const bool receiver = pass == MeshPass::SurfaceField;
+        const bool normals = pass == MeshPass::PrePass;
+        const bool receiver = pass == MeshPass::TranslucencyDepth;
         const bool distortion = pass == MeshPass::Distortion;
         const bool caster = pass == MeshPass::ShadowDepth;
         const bool custom = pass == MeshPass::CustomDepth;
-        const bool color = !normals && !caster && !custom;
+        const bool selection = pass == MeshPass::SelectionDepth;
+        const bool color = !normals && !caster && !custom && !selection;
         const auto& state = batch.surface->renderState;
         const auto& program = batch.surface->parameters.shader;
         const bool lit = viewMode == SceneViewMode::Lit;
@@ -127,6 +128,7 @@ namespace MIKU
         if (caster && !CanCastShadow(batch, viewMode)) { return nullptr; }
 
         auto& draw = list.emplace_back();
+        if (program) { draw.surfacePass = program->layout.surfacePass; }
         draw.vertexCount = batch.vertexCount;
         draw.drawIndex = index;
         draw.sortPriority = state.translucencySortPriority;
@@ -134,7 +136,14 @@ namespace MIKU
         draw.independentTranslucency = translucent && !state.sampleSceneColor &&
             !state.screenSpaceReflections && !state.surfaceContact;
         draw.viewDepth = distance;
-        if (custom)
+        if (selection)
+        {
+            // Use the material coverage entry without applying its shadow bias or stencil rules.
+            const auto* coverage = program && program->layout.hasCoverage ? program->shadowDepth.get() : nullptr;
+            draw.pixelShader = coverage ? coverage->GetHandle() :
+                shaders.GetShader(translucent ? ShaderID::TranslucentSelectionPS : ShaderID::DepthOnlyPS);
+        }
+        else if (custom)
         {
             draw.sortPriority = state.customDepth->priority;
             draw.sampleSceneColor = false;
@@ -157,7 +166,7 @@ namespace MIKU
 
         auto& raster = draw.pipeline.rasterizationState;
         if (caster && shadow) { raster.depthBiasConstantFactor = static_cast<float>(shadow->casterDepthBias); }
-        raster.fillMode = viewMode == SceneViewMode::Wireframe ? RenderBackendRasterizationFillMode::Wireframe : RenderBackendRasterizationFillMode::Solid;
+        raster.fillMode = !selection && viewMode == SceneViewMode::Wireframe ? RenderBackendRasterizationFillMode::Wireframe : RenderBackendRasterizationFillMode::Solid;
         raster.frontFaceCounterClockwise = !mirrored;
         bool twoSided = custom ? state.customDepth->doubleSided : state.doubleSided || (caster && shadow && shadow->twoSidedCasters);
         if (caster && directionalShadow) { twoSided = state.directionalShadowDoubleSided.value_or(twoSided); }

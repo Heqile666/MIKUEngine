@@ -1,0 +1,186 @@
+{
+  "version": 1,
+  "shader": "Characters/Cinderella/Shaders/Generated/Bangs.hlsl",
+  "alphaMode": "BLEND",
+  "parameters": {
+    "NormalStrength": 1.5,
+    "FringeTint": [
+      0.73791,
+      0.50289,
+      0.43966
+    ],
+    "FacingRange": [
+      0.2,
+      1.2,
+      0.16,
+      0.4
+    ],
+    "HeadOrigin": [
+      0.06285244,
+      1.5432864,
+      0.01712387
+    ],
+    "HeadUp": [
+      0.20855056,
+      0.96448845,
+      0.1620761
+    ],
+    "HeadForward": [
+      0.01387422,
+      -0.16862096,
+      0.98558331
+    ],
+    "FringeStrength": 0.4,
+    "FringeSide": -2,
+    "ProbeCenter": [
+      0.0995562,
+      1.0538333,
+      -0.3259479
+    ],
+    "HeadRight": [
+      -0.9779131,
+      0.2032953,
+      0.0485475
+    ],
+    "SpotRadianceScale": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "SpotRimTint": [
+      1.0899229049682617,
+      0.9778783917427063,
+      0.9542828798294067
+    ],
+    "SpotRimBaseMix": 0.800000011920929,
+    "SpotRimLit": 2.756535768508911,
+    "SpotRimShade": 0.45942261815071106,
+    "SpotRimWidth": 1.0,
+    "SpotRimFalloff": 0.30000001192092896,
+    "SpotRimThreshold": 0.5,
+    "SpotRimSoftness": 1.0,
+    "ReflectionCenter": [
+      0.05469802014633107,
+      0.013368864626428278,
+      -1.8909111722998075
+    ],
+    "ReflectionRadius": 5.0,
+    "ReflectionOffset": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "ReflectionTint": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "ReflectionMip": 4.0,
+    "FogHeight": -0.008588595,
+    "ReflectionCube": "Environments/CinderellaStage/Textures/CinderellaProbe.dds",
+    "EnvironmentBRDF": "Environments/CinderellaStage/Textures/Water_EnvironmentBRDF.dds",
+    "BaseColorMap": "Characters/Cinderella/Textures/Hair_BaseColor.dds",
+    "NormalMap": "Characters/Cinderella/Textures/Hair_Normal.dds",
+    "DitherNoise": "Characters/Cinderella/Textures/Shared_DitherNoise.dds",
+    "ShadingMask": "Characters/Cinderella/Textures/Hair_ShadingMask.dds",
+    "LayerMasks": "Characters/Cinderella/Textures/Hair_LayerMasks.dds",
+    "CoverageMap": "Characters/Cinderella/Textures/Hair_CoverageMasks.dds",
+    "GradientMasks": "Characters/Cinderella/Textures/Hair_GradientMasks.dds",
+    "StreakGradient": "Characters/Cinderella/Textures/Hair_StreakGradient.dds",
+    "StripeMasks": "Characters/Cinderella/Textures/Hair_StripeMasks.dds",
+    "StripePattern": "Characters/Cinderella/Textures/Hair_StripePattern.dds",
+    "LocalRadianceScale": [
+      0.8235706390344322,
+      1.7219797179542935,
+      4.054275452845986
+    ],
+    "LocalRimTint": [
+      0.5205024480819702,
+      0.5941638350486755,
+      1.5652507543563843
+    ],
+    "LocalRimBaseMix": 0.5,
+    "LocalRimLit": 2.000168021011317,
+    "LocalRimShade": 0.0,
+    "LocalRimWidth": 1.0,
+    "LocalRimFalloff": 0.800000011920929,
+    "LocalRimThreshold": 0.0,
+    "LocalRimSoftness": 0.5,
+    "HairHeightRange": [
+      0.33293993604736327,
+      1.774726625805664
+    ],
+    "CastBias": [
+      0.003184844506904483,
+      0.009554533287882805
+    ],
+    "CustomTipDissolve": 1,
+    "PhaseSeconds": 55.53236,
+    "StrandProjection": [
+      0.001,
+      0.0018,
+      0.005,
+      0.002
+    ],
+    "StrandDepthMask": "Characters/Cinderella/Textures/Hair_DepthVertexMask.dds"
+  },
+  "renderState": {
+    "opaqueDirectionalShadow": true,
+    "translucencySortPriority": -2,
+    "depthCompare": "greaterOrEqual",
+    "depthWrite": true,
+    "depthPrepass": true,
+    "prepass": {
+      "depthCompare": "greaterOrEqual",
+      "depthWrite": true,
+      "normalWrite": true,
+      "stencil": {
+        "reference": 138,
+        "readMask": 255,
+        "writeMask": 254,
+        "compare": "always",
+        "pass": "replace"
+      }
+    },
+    "stencil": {
+      "reference": 1,
+      "readMask": 255,
+      "writeMask": 255,
+      "compare": "notEqual",
+      "pass": "keep"
+    },
+    "blend": {
+      "enabled": false,
+      "writeMask": 7,
+      "color": {
+        "source": "one",
+        "destination": "zero",
+        "operation": "add"
+      },
+      "alpha": {
+        "source": "one",
+        "destination": "zero",
+        "operation": "add"
+      }
+    },
+    "directionalShadowMask": 15,
+    "directionalShadowLayer": 1,
+    "customDepth": {
+      "priority": 4,
+      "depthWrite": true,
+      "doubleSided": false,
+      "depthCompare": "greaterOrEqual",
+      "stencil": {
+        "reference": 64,
+        "writeMask": 64,
+        "readMask": 0,
+        "compare": "always",
+        "pass": "replace"
+      }
+    },
+    "prepassPriority": 2,
+    "isolatedLayer": true,
+    "layerStencilMask": 8,
+    "layerPriority": 14
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "version": 1,
+  "shader": "Shaders/Surfaces/NightStage/Water.hlsl",
+  "baseColorFactor": [
+    0.023,
+    0.033,
+    0.085,
+    0.86
+  ],
+  "alphaMode": "BLEND",
+  "parameters": {
+    "WaveNormalMask": "Environments/CinderellaStage/Textures/Water_WaveNormalMask.dds",
+    "WaveVectorMask": "Environments/CinderellaStage/Textures/Water_WaveVectorMask.dds",
+    "RippleNoise": "Environments/CinderellaStage/Textures/Water_RippleNoise.dds",
+    "EnvironmentBRDF": "Environments/CinderellaStage/Textures/Water_EnvironmentBRDF.dds",
+    "FoamMask": "Environments/CinderellaStage/Textures/Water_SurfaceMasks.dds",
+    "VectorField": "Environments/CinderellaStage/Textures/Water_VectorField.dds",
+    "GradientField": "Environments/CinderellaStage/Textures/Water_GradientField.dds",
+    "ScalarField": "Environments/CinderellaStage/Textures/Water_ScalarField.dds",
+    "FineGrain": "Environments/CinderellaStage/Textures/Water_FineGrain.dds",
+    "FogHeight": -0.008588595,
+    "PhaseSeconds": 55.5323600769043,
+    "ReflectionCenter": [
+      0.05469802014633107,
+      0.013368864626428278,
+      -1.8909111722998075
+    ],
+    "ReflectionRadius": 5.0,
+    "ReflectionOffset": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "ReflectionTint": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "ReflectionMip": 4.0,
+    "ReflectionCube": "Environments/CinderellaStage/Textures/CinderellaProbe.dds",
+    "DitherNoise": "Environments/CinderellaStage/Textures/Shared_DitherNoise.dds",
+    "WaveOrigin": [
+      0.2836599349975586,
+      -2.312809944152832
+    ]
+  },
+  "renderState": {
+    "translucencySortPriority": -90,
+    "beforeFog": true,
+    "depthCompare": "greaterOrEqual",
+    "depthWrite": true,
+    "sampleSceneColor": true,
+    "screenSpaceReflections": "hierarchical",
+    "reflectTranslucency": true
+  }
+}

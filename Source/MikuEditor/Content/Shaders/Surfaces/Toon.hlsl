@@ -1,7 +1,8 @@
 // @domain Surface
-Texture2D ToonRamp; // @srgb @label("Toon ramp")
+Texture2D BaseColorMap; // @srgb
+Texture2D ToonRamp; // @srgb @group("Ramp texture") @label("Toon ramp")
 float UseRamp = 0; // @range(0, 1) @label("Use ramp")
-Texture2D SphereMap; // @srgb @label("Sphere map")
+Texture2D SphereMap; // @srgb @group("Reflection") @label("Sphere map")
 float SphereMode = 0; // @range(0, 2) @label("Sphere mode (off, multiply, add)")
 float3 ToonShade = float3(0.50, 0.54, 0.64); // @group("Procedural ramp") @color @label("Shade color")
 float ToonThreshold = 0.08; // @range(-1, 1) @label("Threshold")
@@ -28,14 +29,13 @@ float3 SampleToonRamp(float normalDotLight)
 
 float4 PSMain(VertexOutput input) : SV_Target0
 {
-    float4 color = SampleSurface(input);
+    float4 color = SampleSurface(input, BaseColorMap);
     float3 normal = normalize(input.normal);
     float3 shadow = SampleToonRamp(-1.0);
     float3 lighting = shadow;
     for (uint index = 0; index < scenePass.lightCount; ++index)
     {
-        StructuredBuffer<SceneLight> lights = ResourceDescriptorHeap[scenePass.lightsBufferIndex];
-        SceneLight light = lights[index];
+        SceneLight light = GetSceneLight(index);
         float3 towardLight;
         float attenuation;
         EvaluateLight(light, input.worldPosition, towardLight, attenuation);

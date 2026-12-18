@@ -1,4 +1,5 @@
 #pragma once
+#include "Rendering/Shader/ShaderParameters.h"
 #include <imgui_internal.h>
 #include <algorithm>
 #include <cstdint>
@@ -11,6 +12,17 @@
 
 namespace MIKU
 {
+    inline const char* TextureFallbackLabel(TextureFallback fallback)
+    {
+        switch (fallback)
+        {
+        case TextureFallback::Normal: return "Flat normal";
+        case TextureFallback::Gray: return "Gray";
+        case TextureFallback::Black: return "Black";
+        default: return "White";
+        }
+    }
+
     struct TextureThumbnailSource
     {
         std::filesystem::path file;
@@ -25,12 +37,25 @@ namespace MIKU
 
     struct TextureThumbnail
     {
-        enum class State { Loading, Image, White, Unavailable, Mixed, Empty };
+        enum class State { Loading, Image, Solid, Unavailable, Mixed };
         State state = State::Loading;
         ImTextureRef image;
         float aspect = 1.f;
 
-        static TextureThumbnail White() { return {State::White}; }
+        ImU32 color = IM_COL32_WHITE;
+
+        static TextureThumbnail Fallback(TextureFallback fallback)
+        {
+            TextureThumbnail result{State::Solid};
+            switch (fallback)
+            {
+            case TextureFallback::Normal: result.color = IM_COL32(128, 128, 255, 255); break;
+            case TextureFallback::Gray: result.color = IM_COL32(128, 128, 128, 255); break;
+            case TextureFallback::Black: result.color = IM_COL32_BLACK; break;
+            case TextureFallback::White: break;
+            }
+            return result;
+        }
     };
 
     using TextureThumbnailLookup = std::function<TextureThumbnail(const TextureThumbnailSource&)>;
@@ -51,7 +76,7 @@ namespace MIKU
         std::string name;
         std::string_view subtitle;
         bool mixed = false;
-        bool empty = false;
+        TextureFallback fallback = TextureFallback::White;
     };
 
     inline bool CanOpenTexture(const TextureReference& reference, const TextureBrowserActions& browser)
@@ -73,9 +98,9 @@ namespace MIKU
         const ImVec2 end{origin.x + size, origin.y + size};
         const ImVec2 center{origin.x + size * .5f, origin.y + size * .5f};
         draw.AddRectFilled(origin, end, ImGui::GetColorU32(ImGuiCol_FrameBg), 2.f);
-        if (thumbnail.state == TextureThumbnail::State::White)
+        if (thumbnail.state == TextureThumbnail::State::Solid)
         {
-            draw.AddRectFilled({origin.x + 1, origin.y + 1}, {end.x - 1, end.y - 1}, IM_COL32_WHITE, 2.f);
+            draw.AddRectFilled({origin.x + 1, origin.y + 1}, {end.x - 1, end.y - 1}, thumbnail.color, 2.f);
         }
         else if (thumbnail.state == TextureThumbnail::State::Image)
         {
@@ -89,7 +114,7 @@ namespace MIKU
         }
         else
         {
-            const char* symbol = thumbnail.state == TextureThumbnail::State::Mixed || thumbnail.state == TextureThumbnail::State::Empty ? "–" :
+            const char* symbol = thumbnail.state == TextureThumbnail::State::Mixed ? "–" :
                                  thumbnail.state == TextureThumbnail::State::Unavailable ? "?" : "…";
             const ImVec2 text = ImGui::CalcTextSize(symbol);
             draw.AddText({center.x - text.x * .5f, center.y - text.y * .5f},
@@ -100,7 +125,7 @@ namespace MIKU
 
     inline void DrawTextureTooltipPreview(const TextureThumbnail& thumbnail)
     {
-        if (thumbnail.state != TextureThumbnail::State::Image && thumbnail.state != TextureThumbnail::State::White) { return; }
+        if (thumbnail.state != TextureThumbnail::State::Image && thumbnail.state != TextureThumbnail::State::Solid) { return; }
         const ImVec2 viewport = ImGui::GetWindowViewport()->WorkSize;
         const float side = (std::min)({ImGui::GetFontSize() * 12.f, viewport.x * .6f, viewport.y * .45f});
         const ImVec2 origin = ImGui::GetCursorScreenPos();
@@ -134,8 +159,7 @@ namespace MIKU
         const ImVec2 start = ImGui::GetItemRectMin(), end = ImGui::GetItemRectMax();
         TextureThumbnail thumbnail;
         if (reference.mixed) { thumbnail.state = TextureThumbnail::State::Mixed; }
-        else if (reference.empty) { thumbnail.state = TextureThumbnail::State::Empty; }
-        else if (reference.source.file.empty() && !reference.source.embedded) { thumbnail = TextureThumbnail::White(); }
+        else if (reference.source.file.empty() && !reference.source.embedded) { thumbnail = TextureThumbnail::Fallback(reference.fallback); }
         else if (thumbnails) { thumbnail = thumbnails(reference.source); }
         PaintTextureThumbnail(thumbnail, start, side);
         const float x = start.x + side + ImGui::GetStyle().ItemInnerSpacing.x;
@@ -165,8 +189,7 @@ namespace MIKU
                 ImGui::TextDisabled("Click to locate%s", canOpen ? "  /  Double-click to open" : "");
             }
             else if (reference.mixed) { ImGui::TextDisabled("The selected meshes use different textures."); }
-            else if (!reference.empty && reference.source.file.empty() && !reference.source.embedded)
-            { ImGui::TextDisabled("Built-in white texture"); }
+            else if (reference.source.file.empty() && !reference.source.embedded) { ImGui::TextDisabled("Built-in texture"); }
             if (editHint) { ImGui::TextDisabled("%s", editHint); }
             ImGui::EndTooltip();
         }

@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "shader": "Shaders/Surfaces/Client/Embers.hlsl",
+  "parameters": {
+    "BaseColorMap": "Characters/Cinderella/Client/Textures/T_AshleyDefault_Hat01_A_D.png",
+    "LightingMask": "Characters/Cinderella/Client/Textures/T_AshleyDefault_Hat01_A_LBMaskSP.png",
+    "NormalMap": "Characters/Cinderella/Client/Textures/T_AshleyDefault_Hat01_A_N.png",
+    "NormalStrength": 1.0,
+    "WetMask": "Characters/Cinderella/Client/Textures/T_AshleyDefault_Hat01_A_WetMaskSP.png",
+    "MaterialMap": "Characters/Cinderella/Client/Textures/T_AshleyDefault_Hat01_A_MRA.png",
+    "UseMaterialMap": 1,
+    "BackColorMap": "Characters/Cinderella/Client/Textures/T_AshleyDefault_Body01_C_D.png",
+    "BackNormalMap": "Characters/Cinderella/Client/Textures/T_AshleyDefault_Body01_B_N.png",
+    "BackMaterialMap": "Characters/Cinderella/Client/Textures/T_AshleyDefault_Body01_B_MRA.png",
+    "UseBackMaterial": 1,
+    "Drips": "Characters/Cinderella/Client/Textures/T_Drip_05.png",
+    "DripScale": [
+      12.0,
+      12.0
+    ],
+    "FireMask": "Characters/Cinderella/Client/Textures/T_AshleyDefault_Hat01_A_EFMask.png",
+    "FireNoise": "Characters/Cinderella/Client/Textures/T_Lava_Noise.png",
+    "EmissiveFlow": "Characters/Cinderella/Client/Textures/T_AshleyDefault_Body01_B_Flowmap.png",
+    "FireStrength": 3.0,
+    "FireMotion": [
+      6.0,
+      4.0,
+      -0.1,
+      -0.02
+    ],
+    "FireColor1": [
+      0.191202,
+      0.038204,
+      0.004391
+    ],
+    "FireColor2": [
+      0.822786,
+      0.130136,
+      0.014444
+    ],
+    "FireColor3": [
+      3.0,
+      1.0,
+      0.0
+    ]
+  },
+  "doubleSided": true,
+  "alphaMode": "MASK",
+  "alphaCutoff": 0.3333
+}

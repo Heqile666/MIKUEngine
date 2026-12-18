@@ -72,8 +72,7 @@ namespace MIKU::Inspector
             ImGui::SetNextWindowSizeConstraints({width, 0.f}, {viewport.x, viewport.y * .85f});
         }
 
-        void DrawPicker(const TextureReference& reference, const InspectorAssets& assets, const char* clearLabel,
-                        TexturePropertyEdit& edit)
+        void DrawPicker(const TextureReference& reference, const InspectorAssets& assets, TexturePropertyEdit& edit)
         {
             if (ImGui::IsWindowAppearing()) { assets.picker = {}; }
             if (assets.textures.list)
@@ -98,7 +97,7 @@ namespace MIKU::Inspector
                 ImGui::Separator();
             }
             if (ImGui::Selectable("Choose texture...")) { edit.action = TextureEditAction::ChooseFile; }
-            if (ImGui::Selectable(clearLabel)) { edit.action = TextureEditAction::Clear; }
+            if (ImGui::Selectable("White texture")) { edit.action = TextureEditAction::Clear; }
             if (!assets.textures.list) { return; }
 
             ImGui::Separator();
@@ -125,26 +124,25 @@ namespace MIKU::Inspector
         }
     }
 
-    TexturePropertyEdit DrawTextureProperty(const char* channelName, const TextureReference& reference,
-                                            const InspectorAssets& assets, bool hasOverride, const char* clearLabel)
+    TexturePropertyEdit DrawTextureProperty(const TextureReference& reference, const InspectorAssets& assets, bool hasOverride)
     {
         TexturePropertyEdit edit;
         const float font = ImGui::GetFontSize();
         const float width = ImGui::GetContentRegionAvail().x;
-        const float preview = std::clamp(width * .36f, font * 4.25f, font * 6.f);
+        // Match the picker, source line and toolbar instead of growing with the dock width.
+        const float preview = 2.f * ImGui::GetFrameHeightWithSpacing() + font;
         const float side = (std::max)(1.f, (std::min)(width, preview));
-        DrawTextureReference(channelName ? channelName : "##Preview", reference, assets.thumbnails, assets.reveal,
+        DrawTextureReference("##Preview", reference, assets.thumbnails, assets.reveal,
                              side, &assets.textures, side, "Right-click to choose a replacement");
         AcceptTextureDrop(edit);
 
-        if (channelName) { ImGui::PushID(channelName); }
         ImGui::OpenPopupOnItemClick("Texture reference actions", ImGuiPopupFlags_MouseButtonRight);
         if (ImGui::IsPopupOpen("Texture reference actions"))
         {
             SetTexturePickerBounds();
             if (ImGui::BeginPopup("Texture reference actions"))
             {
-                DrawPicker(reference, assets, clearLabel, edit);
+                DrawPicker(reference, assets, edit);
                 ImGui::EndPopup();
             }
         }
@@ -156,7 +154,7 @@ namespace MIKU::Inspector
         SetTexturePickerBounds();
         if (ImGui::BeginCombo("##Value", reference.name.c_str()))
         {
-            DrawPicker(reference, assets, clearLabel, edit);
+            DrawPicker(reference, assets, edit);
             ImGui::EndCombo();
         }
         AcceptTextureDrop(edit);
@@ -195,7 +193,6 @@ namespace MIKU::Inspector
         ImGui::EndDisabled();
         ImGui::PopStyleVar(2);
         ImGui::EndGroup();
-        if (channelName) { ImGui::PopID(); }
         return edit;
     }
 }

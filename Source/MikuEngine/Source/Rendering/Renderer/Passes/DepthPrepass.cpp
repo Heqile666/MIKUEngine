@@ -30,7 +30,7 @@ namespace MIKU
         const uint32 width = view.renderWidth;
         const uint32 height = view.renderHeight;
         const std::shared_ptr<const MeshDrawList> meshes = meshDraws;
-        graph.AddPass("DepthPrepass", RenderGraphPassFlags::Graphics, [&](RenderGraphBuilder& builder) {
+        graph.AddPass("PrePass", RenderGraphPassFlags::Graphics, [&](RenderGraphBuilder& builder) {
             meshes->DeclareDepthReads(builder);
             builder.SetRenderArea(0, 0, width, height);
             builder.SetRenderTargetBinding(0, textures.normals,
@@ -59,7 +59,7 @@ namespace MIKU
         const uint32 width = view.renderWidth, height = view.renderHeight;
         const auto source = textures.depthStencil;
         const auto target = textures.depth;
-        graph.AddPass("SceneDepthResolve", RenderGraphPassFlags::Copy, [=](RenderGraphBuilder& builder) {
+        graph.AddPass("ResolveSceneDepth", RenderGraphPassFlags::Copy, [=](RenderGraphBuilder& builder) {
             builder.ReadTexture(source, RenderBackendResourceState::CopySrc);
             builder.WriteTexture(target, RenderBackendResourceState::CopyDst);
             return [source, target, width, height](RenderBackendCommandList& commands, const RenderGraphResourceRegistry& registry) {

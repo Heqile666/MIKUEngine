@@ -1,131 +1,101 @@
 #include "mikupch.h"
 #include "ScreenPass.h"
-#include "Shared/SceneDrawData.h"
+#include "Rendering/Shader/GBufferFormats.h"
+#include <algorithm>
 
 namespace MIKU
 {
+    using Load = RenderBackendRenderPassLoadOperation;
+    using Store = RenderBackendRenderPassStoreOperation;
+    using Access = RenderBackendDepthStencilAccessType;
+
     void SceneRenderer::RenderBasePass(RenderGraph& graph)
     {
-        const uint32 width = view.renderWidth;
-        const uint32 height = view.renderHeight;
-        const std::shared_ptr<const MeshDrawList> meshes = meshDraws;
-        const std::optional<ViewportEnvironment> environment = viewportEnvironment;
-        graph.AddPass("BasePass", RenderGraphPassFlags::Graphics, [&](RenderGraphBuilder& builder) {
-            meshes->DeclareReads(builder);
+        const auto meshes = meshDraws;
+        const uint32 width = view.renderWidth, height = view.renderHeight;
+        if (!meshes->gBuffer.empty())
+        {
+            deferredInputs = meshes->surfaceInputs;
+            const char* names[] = {"GBufferNormal", "GBufferMaterial", "GBufferBaseColor", "GBufferTangent", "GBufferDraw"};
+            static_assert(std::size(names) == GBufferFormats.size());
+            for (uint32 i = 0; i < GBufferFormats.size(); ++i)
+            {
+                deferredInputs.gBuffer[i] = graph.CreateTexture(RenderBackendTextureDesc::CreateTexture2D(
+                    width, height, 1, GBufferFormats[i], RenderBackendTextureClearValue(0.f, 0.f, 0.f, 0.f)), names[i]);
+            }
+            graph.AddPass("BasePass", RenderGraphPassFlags::Graphics, [&](RenderGraphBuilder& builder) {
+                meshes->gBufferArguments.Declare(builder);
+                meshes->DeclareInstances(builder);
+                builder.SetRenderArea(0, 0, width, height);
+                for (uint32 i = 0; i < GBufferFormats.size(); ++i)
+                { builder.SetRenderTargetBinding(i, deferredInputs.gBuffer[i], Load::Clear, Store::Store); }
+                builder.SetDepthStencilBinding(textures.depthStencil, Load::Load, Store::Store,
+                    textures.hasStencil ? Load::Load : Load::None, textures.hasStencil ? Store::Store : Store::None,
+                    textures.hasStencil ? Access::DepthReadOnly_StencilReadOnly : Access::DepthReadOnly_StencilNoAccess);
+                return [meshes, width, height](RenderBackendCommandList& commands, const RenderGraphResourceRegistry& registry) {
+                    SetSceneViewport(commands, width, height);
+                    SubmitMeshDrawCommands(commands, registry, meshes->gBuffer, meshes->gBufferArguments,
+                                           meshes->vertexShader, meshes->indirect);
+                };
+            });
+
+            deferredInputs.readOnlyDepthAttachment = false;
+        }
+        // Sky uses the same prepass depth but writes scene color only.
+        if (hasBackground) { RenderSkyPass(graph); }
+    }
+
+    void SceneRenderer::RenderSkyPass(RenderGraph& graph)
+    {
+        const auto meshes = meshDraws;
+        const auto environment = viewportEnvironment;
+        const uint32 width = view.renderWidth, height = view.renderHeight;
+        graph.AddPass("SkyPass", RenderGraphPassFlags::Graphics, [&](RenderGraphBuilder& builder) {
+            if (!meshes->sky.empty())
+            {
+                meshes->skyArguments.Declare(builder);
+                meshes->DeclareInstances(builder);
+            }
             builder.SetRenderArea(0, 0, width, height);
-            builder.SetRenderTargetBinding(0, textures.color,
-                RenderBackendRenderPassLoadOperation::Clear, RenderBackendRenderPassStoreOperation::Store);
-            builder.SetDepthStencilBinding(textures.depthStencil,
-                depthPrepass ? RenderBackendRenderPassLoadOperation::Load : RenderBackendRenderPassLoadOperation::Clear,
-                RenderBackendRenderPassStoreOperation::Store,
-                textures.hasStencil ? RenderBackendRenderPassLoadOperation::Load : RenderBackendRenderPassLoadOperation::None,
-                textures.hasStencil ? RenderBackendRenderPassStoreOperation::Store : RenderBackendRenderPassStoreOperation::None,
-                textures.hasStencil ? RenderBackendDepthStencilAccessType::DepthWrite_StencilWrite :
-                depthPrepass && !textures.separateDepth ? RenderBackendDepthStencilAccessType::DepthReadOnly_StencilNoAccess
-                                     : RenderBackendDepthStencilAccessType::DepthWrite_StencilNoAccess);
-            return [width, height, meshes, environment]
-                (RenderBackendCommandList& commands, const RenderGraphResourceRegistry& registry) {
+            builder.SetRenderTargetBinding(0, textures.color, Load::Clear, Store::Store);
+            builder.SetDepthStencilBinding(textures.depthStencil, depthPrepass ? Load::Load : Load::Clear, Store::Store,
+                textures.hasStencil ? Load::Load : Load::None, textures.hasStencil ? Store::Store : Store::None,
+                !depthPrepass ? Access::DepthWrite_StencilNoAccess :
+                    textures.hasStencil ? Access::DepthReadOnly_StencilReadOnly : Access::DepthReadOnly_StencilNoAccess);
+            return [meshes, width, height, environment](RenderBackendCommandList& commands, const RenderGraphResourceRegistry& registry) {
                 SetSceneViewport(commands, width, height);
                 if (environment) { environment->DrawBackground(commands); }
-                meshes->DrawOpaque(commands, registry);
-                meshes->DrawSky(commands, registry);
+                if (!meshes->sky.empty())
+                {
+                    SubmitMeshDrawCommands(commands, registry, meshes->sky, meshes->skyArguments,
+                                           meshes->vertexShader, meshes->indirect);
+                }
             };
         });
     }
 
-    void SceneRenderer::RenderSurfaceLayers(RenderGraph& graph)
+    void SceneRenderer::RenderForwardOpaque(RenderGraph& graph, ForwardPass pass)
     {
-        if (meshDraws->layers.empty()) { return; }
-        const auto vertex = shaders.GetOrLoadShader(ShaderID::ScreenVS);
-        const auto pixel = shaders.GetOrLoadShader(ShaderID::SurfaceLayerCompositePS);
-        if (!vertex || !pixel) { valid = false; return; }
-
-        using Load = RenderBackendRenderPassLoadOperation;
-        using Store = RenderBackendRenderPassStoreOperation;
-        using Access = RenderBackendDepthStencilAccessType;
+        const bool equalDepth = pass == ForwardPass::EqualDepth;
         const auto meshes = meshDraws;
+        const bool loadColor = hasBackground || !meshes->gBuffer.empty();
+        if (equalDepth ? meshes->equalDepthOpaque.empty() : loadColor && meshes->opaque.empty()) { return; }
         const uint32 width = view.renderWidth, height = view.renderHeight;
-        const auto readAccess = textures.hasStencil ? Access::DepthReadOnly_StencilReadOnly : Access::DepthReadOnly_StencilNoAccess;
-        const auto stencilLoad = textures.hasStencil ? Load::Load : Load::None;
-        const auto stencilStore = textures.hasStencil ? Store::Store : Store::None;
-
-        auto drawLayer = [&](const std::vector<MeshDrawCommand>& draws, RenderGraphTextureHandle color,
-                             RenderGraphTextureHandle depth, bool base) {
-            if (draws.empty()) { return; }
-            auto inputs = meshes->surfaceInputs;
-            inputs.surfaceLayerPass = base ? SceneShader::SurfaceLayerBase : SceneShader::SurfaceLayerColor;
-            auto arguments = meshes->surfaceArguments;
-            arguments.pass = inputs.Build(graph);
-            graph.AddPass(base ? "SurfaceLayerBase" : "SurfaceLayer", RenderGraphPassFlags::Graphics,
-                          [&](RenderGraphBuilder& builder) {
-                arguments.Declare(builder);
-                meshes->DeclareInstances(builder);
-                builder.SetRenderArea(0, 0, width, height);
-                builder.SetRenderTargetBinding(0, color, base ? Load::Load : Load::Clear, Store::Store);
-                builder.SetDepthStencilBinding(depth, base ? Load::Load : Load::Clear, Store::Store,
-                    base ? stencilLoad : Load::Clear, base ? stencilStore : Store::Store,
-                    base ? readAccess : Access::DepthWrite_StencilWrite);
-                return [meshes, arguments, width, height, &draws](RenderBackendCommandList& commands,
-                                                                 const RenderGraphResourceRegistry& registry) {
-                    SetSceneViewport(commands, width, height);
-                    SubmitMeshDrawCommands(commands, registry, draws, arguments, meshes->vertexShader, meshes->indirect);
-                };
-            });
-        };
-
-        for (const auto& [mask, layer] : meshes->layers)
-        {
-            if (layer.color.empty()) { continue; }
-            drawLayer(layer.base, textures.color, textures.depthStencil, true);
-            const auto color = graph.CreateTexture(RenderBackendTextureDesc::CreateTexture2D(width, height, 1,
-                RenderBackendTextureFormat::R16G16B16A16Float, RenderBackendTextureClearValue(0.f, 0.f, 0.f, 1.f)), "SurfaceLayerColor");
-            auto desc = graph.GetTextureDesc(textures.depthStencil);
-            desc.format = RenderBackendTextureFormat::D32FloatS8Uint;
-            const auto depth = graph.CreateTexture(desc, "SurfaceLayerDepthStencil");
-            drawLayer(layer.color, color, depth, false);
-            if (textures.surfaceMask)
-            {
-                // Keep the nearest layer in reverse Z, independently of stencil group order.
-                if (!textures.layerDepth) { textures.layerDepth = depth; }
-                else
-                {
-                    auto nearest = CreateScreenPassTarget(graph, "SurfaceLayerNearest", width, height, RenderBackendTextureFormat::R32Float);
-                    AddScreenPass(graph, "SurfaceLayerNearest", ShaderID::SurfaceLayerNearestPS,
-                        ScreenPassInputs{}.Depth(depth).Color(textures.layerDepth), nearest, width, height, {});
-                    textures.layerDepth = nearest;
-                }
-            }
-
-            using Data = SceneShader::ScreenPassConstants;
-            RenderGraphParameters block;
-            block.Append(Data{});
-            block.Bind(offsetof(Data, colorIndex), color);
-            block.Bind(offsetof(Data, depthIndex), depth);
-            ShaderArguments args;
-            args.pass = graph.CreateParameterBuffer(std::move(block), "SurfaceLayerComposite", sizeof(Data));
-            RenderBackendGraphicsPipelineStateDescription pipeline{};
-            auto& state = pipeline.depthStencilState;
-            state.depthTestEnable = true;
-            state.depthCompareFunction = RenderBackendCompareOp::Equal;
-            state.stencilTestEnable = mask != 0;
-            state.stencilReadMask = mask;
-            state.stencilWriteMask = 0;
-            state.frontFaceStencilCompareFunction = state.backFaceStencilCompareFunction = RenderBackendCompareOp::NotEqual;
-            auto& blend = pipeline.colorBlendState.targetBlends[0];
-            blend = RenderBackendColorBlendAttachmentState::AdditiveRGB;
-            blend.srcAlphaBlendFactor = RenderBackendBlendFactor::Zero;
-            blend.dstAlphaBlendFactor = RenderBackendBlendFactor::One;
-            graph.AddPass("SurfaceLayerComposite", RenderGraphPassFlags::Graphics, [&](RenderGraphBuilder& builder) {
-                args.Declare(builder);
-                builder.SetRenderArea(0, 0, width, height);
-                builder.SetRenderTargetBinding(0, textures.color, Load::Load, Store::Store);
-                builder.SetDepthStencilBinding(textures.depthStencil, Load::Load, Store::Store, stencilLoad, stencilStore, readAccess);
-                return [=](RenderBackendCommandList& commands, const RenderGraphResourceRegistry& registry) {
-                    SetSceneViewport(commands, width, height);
-                    commands.SetStencilReference(0);
-                    commands.Draw(vertex, pixel, pipeline, args.Resolve(registry), 3, 1, 0, 0, RenderBackendPrimitiveTopology::TriangleList);
-                };
-            });
-        }
+        const bool cartoonOutline = equalDepth && std::all_of(meshes->equalDepthOpaque.begin(), meshes->equalDepthOpaque.end(),
+            [](const auto& draw) { return draw.surfacePass == SurfacePass::CartoonOutline; });
+        graph.AddPass(cartoonOutline ? "CartoonOutline" : "ForwardOpaque", RenderGraphPassFlags::Graphics, [&](RenderGraphBuilder& builder) {
+            meshes->DeclareReads(builder);
+            builder.SetRenderArea(0, 0, width, height);
+            builder.SetRenderTargetBinding(0, textures.color, loadColor ? Load::Load : Load::Clear, Store::Store);
+            builder.SetDepthStencilBinding(textures.depthStencil, depthPrepass || hasBackground ? Load::Load : Load::Clear, Store::Store,
+                textures.hasStencil ? Load::Load : Load::None, textures.hasStencil ? Store::Store : Store::None,
+                textures.hasStencil ? Access::DepthWrite_StencilWrite :
+                depthPrepass && !textures.separateDepth ? Access::DepthReadOnly_StencilNoAccess : Access::DepthWrite_StencilNoAccess);
+            return [meshes, width, height, equalDepth](RenderBackendCommandList& commands, const RenderGraphResourceRegistry& registry) {
+                SetSceneViewport(commands, width, height);
+                SubmitMeshDrawCommands(commands, registry, equalDepth ? meshes->equalDepthOpaque : meshes->opaque,
+                                       meshes->surfaceArguments, meshes->vertexShader, meshes->indirect);
+            };
+        });
     }
 }

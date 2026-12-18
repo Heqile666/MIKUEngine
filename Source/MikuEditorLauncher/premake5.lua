@@ -48,8 +48,9 @@ for _, file in ipairs(os.matchfiles(shaderDirectory .. "/**")) do
     table.insert(bytecodeInputs, file)
     local extension = path.getextension(file)
     local relative = path.getrelative(shaderDirectory, file)
-    -- Only root headers and shared CPU/GPU layouts are needed by project shaders.
-    if (not relative:find("/") or relative:match("^Shared/")) and (extension == ".h" or extension == ".hlsli") then
+    -- Engine lighting programs use the same runtime compiler as project shaders.
+    if ((not relative:find("/") or relative:match("^Shared/")) and (extension == ".h" or extension == ".hlsli" or extension == ".inc"))
+        or (relative:match("^Lighting/") and (extension == ".hlsl" or extension == ".hlsli")) then
         stageFile(shaderDirectory, relative,
                   { compiledShaders .. "/Include", packagedShaders .. "/Include" })
     end
