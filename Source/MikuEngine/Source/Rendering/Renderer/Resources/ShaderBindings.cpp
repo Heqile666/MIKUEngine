@@ -14,8 +14,7 @@ namespace MIKU
     }
 
     void ShaderBindings::BindParameters(const ShaderRef& program, const ShaderParameterResources& resources,
-                                        const ShaderParameterValues& defaults, const ShaderParameterValues* overrides,
-                                        const TextureRef& baseColor)
+                                        const ShaderParameterValues& defaults, const ShaderParameterValues* overrides)
     {
         Initialize(program);
         if (!shader) { return; }
@@ -33,11 +32,9 @@ namespace MIKU
             }
             else if (IsShaderTextureParameter(type))
             {
-                // An explicit white override wins over the material's fallback.
+                // An explicit white override wins over the shader's fallback.
                 if (&value == &parameter.defaultValue && parameter.fallback != TextureFallback::White)
                 {
-                    if (parameter.fallback == TextureFallback::BaseColor && baseColor)
-                    { Set(parameter, baseColor); continue; }
                     const auto fallback = resources.fallbackTextures.find(parameter.fallback);
                     if (fallback != resources.fallbackTextures.end() && fallback->second)
                     { Set(parameter, fallback->second); continue; }

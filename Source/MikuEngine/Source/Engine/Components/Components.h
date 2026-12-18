@@ -5,14 +5,14 @@
 #include "LightComponents.h"
 #include "Engine/Components/WorldEnvironmentSettings.h"
 #include "Engine/Components/PostProcessSettings.h"
-#include "Engine/World/ParticleEmitter.h"
+#include "Engine/Components/ParticleEmitterComponent.h"
+#include "Engine/Components/AudioSourceComponent.h"
 #include "Rendering/Shader/ShaderParameters.h"
 #include <entt/entt.hpp>
 #include <glm/glm.hpp>
 #include <cstddef>
 #include <cstdint>
 #include <map>
-#include <optional>
 #include <string>
 #include <vector>
 
@@ -26,7 +26,7 @@ namespace MIKU
         std::string name;
         bool operator==(const NameComponent& other) const { return name == other.name; }
     };
-    // Root scene component. The level resolves attachment links to obtain the world transform.
+    // Local to the parent entity, or world space when no parent is set.
     struct TransformComponent
     {
         glm::vec3 position{0.0f};
@@ -85,7 +85,6 @@ namespace MIKU
         ShaderParameterValues primitiveData;
         // Empty draws one implicit identity instance. Explicit instances share the mesh, shader bindings and pose.
         std::vector<MeshInstance> instances;
-        std::optional<ParticleEmitter> particleEmitter;
         size_t InstanceCount() const { return instances.empty() ? 1 : instances.size(); }
 
         bool UsesSlot(const MeshAssetInfo& info, size_t index) const;
@@ -97,7 +96,8 @@ namespace MIKU
             return it == slotOverrides.end() ? nullptr : &it->second;
         }
 
-        // Resetting a slot shader preserves its independent parameter and texture edits.
+        bool SetSlotMaterial(const std::string& slot, const std::string& asset);
+        // Parameter names belong to the selected program. Keep only the independent color edits.
         bool SetSlotShader(const std::string& slot, const std::string& key)
         {
             if (slot.empty()) { return false; }
@@ -106,6 +106,7 @@ namespace MIKU
             auto& entry = slotOverrides[slot];
             if (entry.shaderAsset == key) { return false; }
             entry.shaderAsset = key;
+            entry.shaderParameters.clear();
             if (entry.IsDefault()) { slotOverrides.erase(slot); }
             return true;
         }
@@ -117,8 +118,7 @@ namespace MIKU
         {
             return sectionIndex == other.sectionIndex && asset == other.asset && meshTint == other.meshTint &&
                 slotOverrides == other.slotOverrides && primitiveData == other.primitiveData && instances == other.instances &&
-                particleEmitter == other.particleEmitter && castsShadow == other.castsShadow && isSky == other.isSky &&
-                shadowOnly == other.shadowOnly &&
+                castsShadow == other.castsShadow && isSky == other.isSky && shadowOnly == other.shadowOnly &&
                 occlusionCapsules == other.occlusionCapsules;
         }
 
@@ -134,14 +134,21 @@ namespace MIKU
     {
         // Sparse local Euler offsets in degrees, relative to the imported reference pose.
         std::map<std::string, glm::vec3> boneRotations;
+        // Float4 primitive input -> joint name. Rotations are bind-to-pose
+        // quaternions. Positions are model-space points with w = 1.
+        std::map<std::string, std::string> boneRotationInputs;
+        std::map<std::string, std::string> bonePositionInputs;
         std::string animationClip;
         bool animationLoop = true;
         bool animationAutoPlay = false;
+        // Attachments such as eye layers can share the parent rig's evaluated animation.
+        bool followParentPose = false;
         bool operator==(const SkeletalMeshComponent& other) const
         {
             return MeshComponent::operator==(other) && boneRotations == other.boneRotations &&
+                   boneRotationInputs == other.boneRotationInputs && bonePositionInputs == other.bonePositionInputs &&
                    animationClip == other.animationClip && animationLoop == other.animationLoop &&
-                   animationAutoPlay == other.animationAutoPlay;
+                   animationAutoPlay == other.animationAutoPlay && followParentPose == other.followParentPose;
         }
     };
 

@@ -18,7 +18,11 @@ namespace MIKU
         AssetLoadStage stage = AssetLoadStage::ReadScene;
         std::string asset;
         std::size_t completedModels = 0, totalModels = 0, shaders = 0, resources = 0;
+        std::size_t completedEntities = 0, totalEntities = 0;
+        bool sceneRead = false;
         double elapsedSeconds = 0, stageSeconds = 0;
+        // One unit for parsing, one per unique model and entity, and one for the final world commit.
+        double Fraction() const;
     };
 
     // Imports publish plain data; hosts can display it without accessing the world or RHI from another thread.
@@ -26,7 +30,9 @@ namespace MIKU
     {
     public:
         void Report(AssetLoadStage stage, const std::string& asset);
-        void SetModelCount(std::size_t completed, std::size_t total);
+        void BeginPreparation(std::size_t models, std::size_t entities);
+        void ModelPrepared();
+        void EntityPrepared();
         void ShaderLoaded();
         void ResourceLoaded();
         AssetLoadStatus Snapshot() const;

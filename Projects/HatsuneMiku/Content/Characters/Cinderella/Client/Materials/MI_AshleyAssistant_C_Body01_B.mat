@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "shader": "Shaders/Surfaces/Client/Character.hlsl",
+  "parameters": {
+    "BaseColorMap": "Characters/Cinderella/Client/Textures/T_AshleyNPC_Body01_B_D.png",
+    "LightingMask": "Characters/Cinderella/Client/Textures/T_AshleyNPC_Body01_B_LBMaskSP.png",
+    "NormalMap": "Characters/Cinderella/Client/Textures/T_AshleyNPC_Body01_B_N.png",
+    "NormalStrength": 1.0,
+    "WetMask": "Characters/Cinderella/Client/Textures/T_AshleyNPC_Body01_B_WetMaskSP.png",
+    "MaterialMap": "Characters/Cinderella/Client/Textures/T_AshleyNPC_Body01_B_MRA.png",
+    "UseMaterialMap": 1,
+    "BackColorMap": "Characters/Cinderella/Client/Textures/T_AshleyNPC_Body01_B_Twoside_D.png",
+    "BackNormalMap": "Characters/Cinderella/Client/Textures/T_AshleyNPC_Body01_B_Twoside_N.png",
+    "BackMaterialMap": "Characters/Cinderella/Client/Textures/T_AshleyNPC_Body01_B_Twoside_MRA.png",
+    "UseBackMaterial": 1,
+    "Drips": "Characters/Cinderella/Client/Textures/T_Drip_02.png",
+    "DripScale": [
+      10.0,
+      10.0
+    ]
+  },
+  "doubleSided": true,
+  "alphaMode": "MASK",
+  "alphaCutoff": 0.3333
+}

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "shader": "Shaders/Surfaces/Client/Character.hlsl",
+  "parameters": {
+    "BaseColorMap": "Characters/Feisi/Client/Textures/T_FaessyDefault_Body01_C_D.png",
+    "Roughness": 0.3
+  },
+  "doubleSided": true,
+  "alphaMode": "MASK",
+  "alphaCutoff": 0.3333
+}

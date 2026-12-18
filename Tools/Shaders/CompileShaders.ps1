@@ -24,9 +24,10 @@ if ($EditorBytecodeDirectory) {
     }
     $headers = @(Get-ChildItem -LiteralPath $shaderDirectory -File)
     $headers += Get-ChildItem -LiteralPath (Join-Path $shaderDirectory 'Shared') -Recurse -File
+    $headers += Get-ChildItem -LiteralPath (Join-Path $shaderDirectory 'Lighting') -Recurse -File
     foreach ($include in $headers) {
-        if ($include.Extension -notin @('.hlsli', '.h')) { continue }
         $relative = $include.FullName.Substring($shaderDirectory.Length + 1)
+        if ($include.Extension -notin @('.hlsli', '.h', '.inc') -and $relative -notlike 'Lighting\*.hlsl') { continue }
         $destination = Join-Path $includeDirectory $relative
         New-Item -ItemType Directory -Force -Path (Split-Path -Parent $destination) | Out-Null
         Copy-Item -LiteralPath $include.FullName -Destination $destination -Force

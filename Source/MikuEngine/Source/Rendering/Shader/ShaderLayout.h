@@ -95,16 +95,20 @@ namespace MIKU
     {
         // Unspecified options inherit the slot. Declaring a blend mode selects a complete
         // standard pipeline so custom stencil/depth rules cannot leak from the previous surface.
+        SurfacePass surfacePass = SurfacePass::Default;
         std::optional<SurfaceBlendMode> blendMode;
         std::optional<bool> twoSided;
         MeshInputLayout inputs;
         ShaderParameterLayout lightParameters;
         bool hasCoverage = false;
+        bool hasGBufferEntry = false;
+        bool gBufferRequiresLayer = false; // An isolated color layer supplies the remaining forward terms.
         bool hasDepthNormalsEntry = false;
         bool hasShadowDepthEntry = false;
         bool hasCustomDepthEntry = false;
         bool hasColorGradingEntry = false;
         bool hasLocalExposureEntry = false;
+        bool hasAmbientOcclusion = false;
         bool hasScreenFog = false;
         bool readsSurfaceMask = false;
         LightWrapMaskMode lightWrapMask = LightWrapMaskMode::Native;
@@ -114,6 +118,10 @@ namespace MIKU
         bool vertexModifier = false;
         bool localExposure = false;
         std::string convolutionBloom;
+
+        // These entries affect the scene before arbitrary post-process materials can run.
+        bool RequiresReplacingTonemapper() const
+        { return hasScreenFog || hasLightWrapSetup || !convolutionBloom.empty(); }
     };
 
     inline SurfaceRenderState ResolveSurfaceState(const SurfaceRenderState& imported, const ShaderLayout* shader)

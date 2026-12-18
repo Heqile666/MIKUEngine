@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "shader": "Characters/Cinderella/Shaders/Generated/SkinOutline.hlsl",
+  "parameters": {
+    "NormalMap": "Characters/Cinderella/Textures/Skin_Normal.dds",
+    "DetailMasks": "Characters/Cinderella/Textures/Skin_DetailMasks.dds",
+    "BaseColorMap": "Characters/Cinderella/Textures/Skin_BaseColor.dds",
+    "SurfaceMasks": "Characters/Cinderella/Textures/Skin_SurfaceMasks.dds",
+    "DetailNoise": "Characters/Cinderella/Textures/Surface_DetailNoise.dds",
+    "RegionMasks": "Characters/Cinderella/Textures/Skin_RegionMasks.dds",
+    "OutlineSettings": [
+      10.0,
+      0.0010000000474974513,
+      0.5
+    ],
+    "PhaseSeconds": 55.53236,
+    "DitherNoise": "Characters/Cinderella/Textures/Shared_DitherNoise.dds"
+  },
+  "renderState": {
+    "depthCompare": "equal",
+    "depthWrite": false,
+    "depthPrepass": true,
+    "prepass": {
+      "depthCompare": "greaterOrEqual",
+      "depthWrite": true,
+      "normalWrite": true,
+      "stencil": {
+        "reference": 8,
+        "readMask": 255,
+        "writeMask": 255,
+        "compare": "always",
+        "pass": "replace"
+      }
+    },
+    "castsDirectionalShadow": false,
+    "castsLocalShadow": false,
+    "directionalShadowMask": 15,
+    "prepassPriority": 25
+  }
+}

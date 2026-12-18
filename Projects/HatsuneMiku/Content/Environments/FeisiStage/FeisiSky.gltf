@@ -211,21 +211,7 @@
       "doubleSided": true,
       "alphaMode": "OPAQUE",
       "extras": {
-        "mikuShader": "../../Shaders/Surfaces/NightStage/Sky.hlsl",
-        "mikuSurface": {
-          "parameters": {
-            "StarNoise": "Textures/NightSky_StarNoise.dds",
-            "SpeckleMask": "Textures/SkyWater_SpeckleMask.dds",
-            "SkyPalette": "Textures/NightSky_ColorLUT.dds",
-            "PhaseSeconds": 237.30055,
-            "FogHeight": 0.00405123,
-            "WorldOffset": [
-              -0.0943600845,
-              -1000.00405,
-              0.0994000244
-            ]
-          }
-        }
+        "mikuMaterial": "Materials/NightSky.mat"
       }
     },
     {
@@ -246,36 +232,7 @@
       "doubleSided": true,
       "alphaMode": "BLEND",
       "extras": {
-        "mikuShader": "../../Shaders/Surfaces/NightStage/CloudRibbons.hlsl",
-        "mikuSurface": {
-          "parameters": {
-            "ColorMap": "Textures/Clouds_ColorNoise.dds",
-            "CellNoise": "Textures/Clouds_CellNoise.dds",
-            "SoftNoise": "Textures/Clouds_SoftNoise.dds",
-            "DensityNoise": "Textures/Clouds_DensityNoise.dds",
-            "GradientLUT": "Textures/Clouds_GradientLUT.dds",
-            "PhaseSeconds": 237.30055,
-            "FogHeight": 0.00405123
-          }
-        },
-        "mikuRenderState": {
-          "depthCompare": "greaterOrEqual",
-          "depthWrite": false,
-          "translucencySortPriority": -83,
-          "blend": {
-            "enabled": true,
-            "color": {
-              "source": "srcAlpha",
-              "destination": "oneMinusSrcAlpha",
-              "operation": "add"
-            },
-            "alpha": {
-              "source": "zero",
-              "destination": "oneMinusSrcAlpha",
-              "operation": "add"
-            }
-          }
-        }
+        "mikuMaterial": "Materials/HighClouds.mat"
       }
     },
     {
@@ -296,36 +253,7 @@
       "doubleSided": true,
       "alphaMode": "BLEND",
       "extras": {
-        "mikuShader": "../../Shaders/Surfaces/NightStage/CloudRibbons.hlsl",
-        "mikuSurface": {
-          "parameters": {
-            "ColorMap": "Textures/Clouds_ColorNoise.dds",
-            "CellNoise": "Textures/Clouds_CellNoise.dds",
-            "SoftNoise": "Textures/Clouds_SoftNoise.dds",
-            "DensityNoise": "Textures/Clouds_DensityNoise.dds",
-            "GradientLUT": "Textures/Clouds_GradientLUT.dds",
-            "PhaseSeconds": 237.30055,
-            "FogHeight": 0.00405123
-          }
-        },
-        "mikuRenderState": {
-          "depthCompare": "greaterOrEqual",
-          "depthWrite": false,
-          "translucencySortPriority": -82,
-          "blend": {
-            "enabled": true,
-            "color": {
-              "source": "srcAlpha",
-              "destination": "oneMinusSrcAlpha",
-              "operation": "add"
-            },
-            "alpha": {
-              "source": "zero",
-              "destination": "oneMinusSrcAlpha",
-              "operation": "add"
-            }
-          }
-        }
+        "mikuMaterial": "Materials/LowClouds.mat"
       }
     },
     {
@@ -346,32 +274,7 @@
       "doubleSided": true,
       "alphaMode": "BLEND",
       "extras": {
-        "mikuShader": "../../Shaders/Surfaces/NightStage/Clouds.hlsl",
-        "mikuSurface": {
-          "parameters": {
-            "CloudMap": "Textures/HorizonClouds_CloudMask.dds",
-            "DensityNoise": "Textures/HorizonClouds_GradientNoise.dds",
-            "FogHeight": 0.00405123,
-            "EdgeMask": "Textures/HorizonClouds_EdgeFade.dds",
-            "PhaseSeconds": 237.30055
-          }
-        },
-        "mikuRenderState": {
-          "blend": {
-            "enabled": true,
-            "color": {
-              "source": "one",
-              "destination": "one"
-            },
-            "alpha": {
-              "source": "zero",
-              "destination": "one"
-            }
-          },
-          "translucencySortPriority": -81,
-          "depthWrite": false,
-          "depthCompare": "greaterOrEqual"
-        }
+        "mikuMaterial": "Materials/HorizonClouds.mat"
       }
     },
     {
@@ -392,41 +295,7 @@
       "doubleSided": true,
       "alphaMode": "BLEND",
       "extras": {
-        "mikuShader": "../../Shaders/Surfaces/NightStage/CloudRibbons.hlsl",
-        "mikuSurface": {
-          "parameters": {
-            "ColorMap": "Textures/Clouds_ColorNoise.dds",
-            "CellNoise": "Textures/Clouds_CellNoise.dds",
-            "SoftNoise": "Textures/Clouds_SoftNoise.dds",
-            "DensityNoise": "Textures/Clouds_DensityNoise.dds",
-            "GradientLUT": "Textures/Clouds_GradientLUT.dds",
-            "PhaseSeconds": 237.30055,
-            "CloudPower": 1.3446,
-            "Frequency": 256,
-            "Warp": 0.033,
-            "Sharpness": 5,
-            "Emission": 30,
-            "FogHeight": 0.00405123
-          }
-        },
-        "mikuRenderState": {
-          "depthCompare": "greaterOrEqual",
-          "depthWrite": false,
-          "translucencySortPriority": -74,
-          "blend": {
-            "enabled": true,
-            "color": {
-              "source": "srcAlpha",
-              "destination": "oneMinusSrcAlpha",
-              "operation": "add"
-            },
-            "alpha": {
-              "source": "zero",
-              "destination": "oneMinusSrcAlpha",
-              "operation": "add"
-            }
-          }
-        }
+        "mikuMaterial": "Materials/Mist.mat"
       }
     },
     {
@@ -447,85 +316,7 @@
       "doubleSided": true,
       "alphaMode": "BLEND",
       "extras": {
-        "mikuShader": "../../Shaders/Surfaces/NightStage/SkyParticles.hlsl",
-        "mikuSurface": {
-          "parameters": {
-            "ShapeMask": "Textures/SkyParticlesA_BubbleAtlas.dds",
-            "WarpNormal": "Textures/SkyParticles_Normal.dds",
-            "Gradient": "Textures/SkyParticles_GradientMask.dds",
-            "Cells": "Textures/SkyParticles_CellNoise.dds",
-            "Detail": "Textures/SkyParticles_DetailNoise.dds",
-            "Warp": 0.10000000149011612,
-            "ShapeWarp": 0.20000000298023224,
-            "CellWarp": 0.20000000298023224,
-            "CellScale": [
-              1.0,
-              1.0
-            ],
-            "CellOffset": [
-              0.0,
-              0.0
-            ],
-            "CellGrayscale": 0.20000000298023224,
-            "CellColor": [
-              1.0,
-              0.7570319771766663,
-              0.296875
-            ],
-            "CellLift": 0.30000001192092896,
-            "CellCurve": [
-              1.0,
-              1.0,
-              1.2999999523162842
-            ],
-            "ShapeCurve": [
-              2.0,
-              1.0,
-              1.0
-            ],
-            "DetailScale": [
-              4.0,
-              4.0
-            ],
-            "GradientWeight": 0.5,
-            "Contrast": 8.0,
-            "FogHeight": 0.00405123,
-            "GradientScale": [
-              2.0,
-              2.0
-            ],
-            "GradientOffset": [
-              0.04800000041723251,
-              0.0
-            ],
-            "GradientOpacity": 0.0,
-            "AlphaScale": 1.0,
-            "ShapeChannels": [
-              1.0,
-              1.0,
-              1.0,
-              0.0
-            ]
-          }
-        },
-        "mikuRenderState": {
-          "blend": {
-            "enabled": true,
-            "color": {
-              "source": "srcAlpha",
-              "destination": "oneMinusSrcAlpha",
-              "operation": "add"
-            },
-            "alpha": {
-              "source": "zero",
-              "destination": "oneMinusSrcAlpha",
-              "operation": "add"
-            }
-          },
-          "depthCompare": "greaterOrEqual",
-          "depthWrite": false,
-          "translucencySortPriority": -80
-        }
+        "mikuMaterial": "Materials/SkyParticlesA.mat"
       }
     },
     {
@@ -546,85 +337,7 @@
       "doubleSided": true,
       "alphaMode": "BLEND",
       "extras": {
-        "mikuShader": "../../Shaders/Surfaces/NightStage/SkyParticles.hlsl",
-        "mikuSurface": {
-          "parameters": {
-            "ShapeMask": "Textures/SkyParticlesB_FrameMask.dds",
-            "WarpNormal": "Textures/SkyParticles_Normal.dds",
-            "Gradient": "Textures/SkyParticles_GradientMask.dds",
-            "Cells": "Textures/SkyParticles_CellNoise.dds",
-            "Detail": "Textures/SkyParticles_DetailNoise.dds",
-            "Warp": 0.20000000298023224,
-            "ShapeWarp": 0.20000000298023224,
-            "CellWarp": 0.20000000298023224,
-            "CellScale": [
-              0.6000000238418579,
-              0.6000000238418579
-            ],
-            "CellOffset": [
-              0.0,
-              0.0
-            ],
-            "CellGrayscale": 0.10000000149011612,
-            "CellColor": [
-              0.8468729853630066,
-              0.6798020005226135,
-              0.2867020070552826
-            ],
-            "CellLift": 0.10000000149011612,
-            "CellCurve": [
-              0.0,
-              0.0,
-              2.0
-            ],
-            "ShapeCurve": [
-              0.0,
-              1.0,
-              3.0
-            ],
-            "DetailScale": [
-              1.600000023841858,
-              1.600000023841858
-            ],
-            "GradientWeight": 0.4000000059604645,
-            "Contrast": 3.0,
-            "FogHeight": 0.00405123,
-            "GradientScale": [
-              1.0,
-              1.0
-            ],
-            "GradientOffset": [
-              0.0,
-              0.0
-            ],
-            "GradientOpacity": 0.0,
-            "AlphaScale": 1.0,
-            "ShapeChannels": [
-              1.0,
-              0.0,
-              0.0,
-              0.0
-            ]
-          }
-        },
-        "mikuRenderState": {
-          "blend": {
-            "enabled": true,
-            "color": {
-              "source": "srcAlpha",
-              "destination": "oneMinusSrcAlpha",
-              "operation": "add"
-            },
-            "alpha": {
-              "source": "zero",
-              "destination": "oneMinusSrcAlpha",
-              "operation": "add"
-            }
-          },
-          "depthCompare": "greaterOrEqual",
-          "depthWrite": false,
-          "translucencySortPriority": -79
-        }
+        "mikuMaterial": "Materials/SkyParticlesB.mat"
       }
     },
     {
@@ -645,85 +358,7 @@
       "doubleSided": true,
       "alphaMode": "BLEND",
       "extras": {
-        "mikuShader": "../../Shaders/Surfaces/NightStage/SkyParticles.hlsl",
-        "mikuSurface": {
-          "parameters": {
-            "ShapeMask": "Textures/SkyParticlesC_TriangleMask.dds",
-            "WarpNormal": "Textures/SkyParticles_TriangleNormal.dds",
-            "Gradient": "Textures/SkyParticles_GradientMask.dds",
-            "Cells": "Textures/SkyParticles_CellNoise.dds",
-            "Detail": "Textures/SkyParticles_DetailNoise.dds",
-            "Warp": 0.10000000149011612,
-            "ShapeWarp": 0.20000000298023224,
-            "CellWarp": 0.20000000298023224,
-            "CellScale": [
-              1.0,
-              1.0
-            ],
-            "CellOffset": [
-              0.0,
-              0.0
-            ],
-            "CellGrayscale": 0.0,
-            "CellColor": [
-              2.0,
-              1.4888659715652466,
-              0.5208340287208557
-            ],
-            "CellLift": 0.30000001192092896,
-            "CellCurve": [
-              1.0,
-              1.0,
-              1.0
-            ],
-            "ShapeCurve": [
-              0.6000000238418579,
-              1.0,
-              4.0
-            ],
-            "DetailScale": [
-              1.600000023841858,
-              1.600000023841858
-            ],
-            "GradientWeight": 0.6000000238418579,
-            "Contrast": 10.0,
-            "FogHeight": 0.00405123,
-            "GradientScale": [
-              1.0,
-              1.0
-            ],
-            "GradientOffset": [
-              0.0,
-              0.0
-            ],
-            "GradientOpacity": 1.0,
-            "AlphaScale": 2.0,
-            "ShapeChannels": [
-              1.0,
-              1.0,
-              0.0,
-              0.0
-            ]
-          }
-        },
-        "mikuRenderState": {
-          "blend": {
-            "enabled": true,
-            "color": {
-              "source": "srcAlpha",
-              "destination": "oneMinusSrcAlpha",
-              "operation": "add"
-            },
-            "alpha": {
-              "source": "zero",
-              "destination": "oneMinusSrcAlpha",
-              "operation": "add"
-            }
-          },
-          "depthCompare": "greaterOrEqual",
-          "depthWrite": false,
-          "translucencySortPriority": -78
-        }
+        "mikuMaterial": "Materials/SkyParticlesC.mat"
       }
     },
     {
@@ -744,85 +379,7 @@
       "doubleSided": true,
       "alphaMode": "BLEND",
       "extras": {
-        "mikuShader": "../../Shaders/Surfaces/NightStage/SkyParticles.hlsl",
-        "mikuSurface": {
-          "parameters": {
-            "ShapeMask": "Textures/SkyParticlesD_SquareMask.dds",
-            "WarpNormal": "Textures/SkyParticles_Normal.dds",
-            "Gradient": "Textures/SkyParticles_GradientMask.dds",
-            "Cells": "Textures/SkyParticles_CellNoise.dds",
-            "Detail": "Textures/SkyParticles_DetailNoise.dds",
-            "Warp": 0.10000000149011612,
-            "ShapeWarp": 0.20000000298023224,
-            "CellWarp": 0.20000000298023224,
-            "CellScale": [
-              0.5,
-              0.5
-            ],
-            "CellOffset": [
-              0.0,
-              -0.2240000069141388
-            ],
-            "CellGrayscale": 0.5,
-            "CellColor": [
-              0.8148469924926758,
-              0.6564610004425049,
-              0.35649600625038147
-            ],
-            "CellLift": 0.10000000149011612,
-            "CellCurve": [
-              1.0,
-              1.0,
-              0.20000000298023224
-            ],
-            "ShapeCurve": [
-              1.0,
-              1.0,
-              0.0
-            ],
-            "DetailScale": [
-              1.600000023841858,
-              1.600000023841858
-            ],
-            "GradientWeight": 0.699999988079071,
-            "Contrast": 4.0,
-            "FogHeight": 0.00405123,
-            "GradientScale": [
-              1.0,
-              1.0
-            ],
-            "GradientOffset": [
-              0.0,
-              0.0
-            ],
-            "GradientOpacity": 0.0,
-            "AlphaScale": 1.0,
-            "ShapeChannels": [
-              1.0,
-              0.0,
-              0.0,
-              0.0
-            ]
-          }
-        },
-        "mikuRenderState": {
-          "blend": {
-            "enabled": true,
-            "color": {
-              "source": "srcAlpha",
-              "destination": "oneMinusSrcAlpha",
-              "operation": "add"
-            },
-            "alpha": {
-              "source": "zero",
-              "destination": "oneMinusSrcAlpha",
-              "operation": "add"
-            }
-          },
-          "depthCompare": "greaterOrEqual",
-          "depthWrite": false,
-          "translucencySortPriority": -77
-        }
+        "mikuMaterial": "Materials/SkyParticlesD.mat"
       }
     },
     {
@@ -843,85 +400,7 @@
       "doubleSided": true,
       "alphaMode": "BLEND",
       "extras": {
-        "mikuShader": "../../Shaders/Surfaces/NightStage/SkyParticles.hlsl",
-        "mikuSurface": {
-          "parameters": {
-            "ShapeMask": "Textures/SkyParticlesE_DiscMask.dds",
-            "WarpNormal": "Textures/SkyParticles_Normal.dds",
-            "Gradient": "Textures/SkyParticles_GradientMask.dds",
-            "Cells": "Textures/SkyParticles_CellNoise.dds",
-            "Detail": "Textures/SkyParticles_DetailNoise.dds",
-            "Warp": 0.10000000149011612,
-            "ShapeWarp": 0.0,
-            "CellWarp": 0.20000000298023224,
-            "CellScale": [
-              0.30000001192092896,
-              0.30000001192092896
-            ],
-            "CellOffset": [
-              0.0,
-              -0.04196799919009209
-            ],
-            "CellGrayscale": 0.5,
-            "CellColor": [
-              0.8148469924926758,
-              0.6652609705924988,
-              0.3819600045681
-            ],
-            "CellLift": 0.10000000149011612,
-            "CellCurve": [
-              1.0,
-              1.0,
-              0.0
-            ],
-            "ShapeCurve": [
-              1.0,
-              1.0,
-              0.0
-            ],
-            "DetailScale": [
-              2.0,
-              2.0
-            ],
-            "GradientWeight": 0.5,
-            "Contrast": 20.0,
-            "FogHeight": 0.00405123,
-            "GradientScale": [
-              1.0,
-              1.0
-            ],
-            "GradientOffset": [
-              0.0,
-              0.0
-            ],
-            "GradientOpacity": 0.0,
-            "AlphaScale": 1.0,
-            "ShapeChannels": [
-              1.0,
-              0.0,
-              0.0,
-              0.0
-            ]
-          }
-        },
-        "mikuRenderState": {
-          "blend": {
-            "enabled": true,
-            "color": {
-              "source": "srcAlpha",
-              "destination": "oneMinusSrcAlpha",
-              "operation": "add"
-            },
-            "alpha": {
-              "source": "zero",
-              "destination": "oneMinusSrcAlpha",
-              "operation": "add"
-            }
-          },
-          "depthCompare": "greaterOrEqual",
-          "depthWrite": false,
-          "translucencySortPriority": -76
-        }
+        "mikuMaterial": "Materials/SkyParticlesE.mat"
       }
     },
     {
@@ -942,85 +421,7 @@
       "doubleSided": true,
       "alphaMode": "BLEND",
       "extras": {
-        "mikuShader": "../../Shaders/Surfaces/NightStage/SkyParticles.hlsl",
-        "mikuSurface": {
-          "parameters": {
-            "ShapeMask": "Textures/SkyParticlesF_TriangleMask.dds",
-            "WarpNormal": "Textures/SkyParticles_TriangleNormal.dds",
-            "Gradient": "Textures/SkyParticles_GradientMask.dds",
-            "Cells": "Textures/SkyParticles_CellNoise.dds",
-            "Detail": "Textures/SkyParticles_DetailNoise.dds",
-            "Warp": 0.10000000149011612,
-            "ShapeWarp": 0.20000000298023224,
-            "CellWarp": 0.20000000298023224,
-            "CellScale": [
-              0.6000000238418579,
-              0.6000000238418579
-            ],
-            "CellOffset": [
-              0.0,
-              -0.15199999511241913
-            ],
-            "CellGrayscale": 0.11999999731779099,
-            "CellColor": [
-              0.8148469924926758,
-              0.630062997341156,
-              0.28010401129722595
-            ],
-            "CellLift": 0.10000000149011612,
-            "CellCurve": [
-              1.0,
-              1.0,
-              1.0
-            ],
-            "ShapeCurve": [
-              1.0,
-              1.0,
-              0.0
-            ],
-            "DetailScale": [
-              1.7000000476837158,
-              1.7000000476837158
-            ],
-            "GradientWeight": 0.4000000059604645,
-            "Contrast": 6.0,
-            "FogHeight": 0.00405123,
-            "GradientScale": [
-              1.0,
-              1.0
-            ],
-            "GradientOffset": [
-              0.0,
-              0.0
-            ],
-            "GradientOpacity": 0.0,
-            "AlphaScale": 1.0,
-            "ShapeChannels": [
-              1.0,
-              0.0,
-              0.0,
-              0.0
-            ]
-          }
-        },
-        "mikuRenderState": {
-          "blend": {
-            "enabled": true,
-            "color": {
-              "source": "srcAlpha",
-              "destination": "oneMinusSrcAlpha",
-              "operation": "add"
-            },
-            "alpha": {
-              "source": "zero",
-              "destination": "oneMinusSrcAlpha",
-              "operation": "add"
-            }
-          },
-          "depthCompare": "greaterOrEqual",
-          "depthWrite": false,
-          "translucencySortPriority": -75
-        }
+        "mikuMaterial": "Materials/SkyParticlesF.mat"
       }
     },
     {
@@ -1041,47 +442,7 @@
       "doubleSided": true,
       "alphaMode": "BLEND",
       "extras": {
-        "mikuShader": "../../Shaders/Surfaces/NightStage/WaterHorizon.hlsl",
-        "mikuSurface": {
-          "parameters": {
-            "BasePattern": "Textures/WaterSurface_BasePattern.dds",
-            "NormalMap": "Textures/WaterSurface_Normal.dds",
-            "Caustics": "Textures/WaterSurface_Caustics.dds",
-            "Iridescence": "Textures/WaterSurface_Iridescence.dds",
-            "CloudNoise": "Textures/WaterSurface_CloudNoise.dds",
-            "FoamNoise": "Textures/WaterSurface_FoamNoise.dds",
-            "SoftNoise": "Textures/WaterSurface_SoftNoise.dds",
-            "CellNoise": "Textures/WaterSurface_CellNoise.dds",
-            "GrainNoise": "Textures/WaterSurface_GrainNoise.dds",
-            "ContrastNoise": "Textures/WaterSurface_ContrastNoise.dds",
-            "SpeckleMask": "Textures/SkyWater_SpeckleMask.dds",
-            "WorldOffset": [
-              -0.0943600845,
-              -1000.00405,
-              0.0994000244
-            ],
-            "FogHeight": 0.00405123,
-            "PhaseSeconds": 237.30055
-          }
-        },
-        "mikuRenderState": {
-          "translucencySortPriority": -100,
-          "depthCompare": "greaterOrEqual",
-          "depthWrite": false,
-          "blend": {
-            "enabled": true,
-            "color": {
-              "source": "srcAlpha",
-              "destination": "oneMinusSrcAlpha",
-              "operation": "add"
-            },
-            "alpha": {
-              "source": "zero",
-              "destination": "oneMinusSrcAlpha",
-              "operation": "add"
-            }
-          }
-        }
+        "mikuMaterial": "Materials/WaterSurface.mat"
       }
     }
   ],

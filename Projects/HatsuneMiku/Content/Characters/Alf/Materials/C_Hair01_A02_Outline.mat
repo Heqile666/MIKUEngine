@@ -1,0 +1,52 @@
+{
+  "version": 1,
+  "shader": "Shaders/Surfaces/Portrait/BangsOutline.hlsl",
+  "parameters": {
+    "DitherNoise": "Characters/Feisi/Textures/Shared_DitherNoise.dds",
+    "BaseColorMap": "Characters/Alf/Client/Textures/T_AlfDefault_Hair01_A_D.png",
+    "HeadOrigin": [
+      -4.234991379803432e-08,
+      1.2822269201278687,
+      0.002221528673544526
+    ],
+    "HeadUp": [
+      1.4603436682136817e-07,
+      0.9997434020042419,
+      -0.022651592269539833
+    ],
+    "HeadForward": [
+      2.7164235305576767e-08,
+      0.022651592269539833,
+      0.9997434616088867
+    ],
+    "HeadRight": [
+      -1.0,
+      1.4661222280665243e-07,
+      2.3849356267646726e-08
+    ],
+    "NormalMap": "Characters/Alf/Client/Textures/T_AlfDefault_Hair01_A_N.png",
+    "ShadingMask": "Characters/Alf/Client/Textures/T_AlfDefault_Hair01_A_LBMaskPS.png",
+    "LayerMasks": "Characters/Alf/Client/Textures/T_AlfDefault_Hair01_A_PromMask.png"
+  },
+  "renderState": {
+    "depthCompare": "equal",
+    "depthWrite": false,
+    "depthPrepass": true,
+    "prepass": {
+      "depthCompare": "greaterOrEqual",
+      "depthWrite": true,
+      "normalWrite": true,
+      "stencil": {
+        "reference": 8,
+        "readMask": 255,
+        "writeMask": 255,
+        "compare": "always",
+        "pass": "replace"
+      }
+    },
+    "castsDirectionalShadow": false,
+    "castsLocalShadow": false,
+    "directionalShadowMask": 15,
+    "prepassPriority": 18
+  }
+}

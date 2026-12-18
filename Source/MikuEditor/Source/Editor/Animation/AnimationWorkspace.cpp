@@ -5,7 +5,6 @@
 #include "Engine/World/World.h"
 #include <imgui.h>
 #include <algorithm>
-#include <cmath>
 
 namespace MIKU
 {
@@ -132,14 +131,8 @@ namespace MIKU
         ImGui::InputFloat("Duration (s)", &durationInput, 0.f, 0.f, "%.3f");
         if (ImGui::IsItemDeactivatedAfterEdit())
         {
-            float lastKey = 0.f;
-            for (const BoneTrack& track : clip.tracks)
-            {
-                if (!track.keys.empty()) { lastKey = std::max(lastKey, track.keys.back().time); }
-            }
-            if (std::isfinite(durationInput) && durationInput > 0.f && durationInput >= lastKey)
-            { clip.duration = durationInput; PreviewEdits(); }
-            else { durationInput = clip.duration; status = "Duration must be positive and include every key."; }
+            if (clip.TrySetDuration(durationInput, &status)) { PreviewEdits(); }
+            else { durationInput = clip.duration; }
         }
         ImGui::EndDisabled();
         ImGui::EndDisabled();

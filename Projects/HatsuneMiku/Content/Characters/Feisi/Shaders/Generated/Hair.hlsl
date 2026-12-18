@@ -1,4 +1,5 @@
 // @domain Surface
+// @gbuffer Layer
 // @vertexModifier ModifySurfaceVertex
 float2 CastBias = float2(0, 0); // @group("Directional shadow") @label("Constant and slope bias")
 #include "../../../../Shaders/Surfaces/Portrait/PortraitCasterBias.hlsli"
@@ -29,12 +30,13 @@ void ShadowDepthPSMain(VertexOutput Input)
 {
 }
 
+GBufferOutput GBufferPSMain(VertexOutput Input)
+{
+    return EncodeHairSurface(Input);
+}
+
 float4 PSMain(VertexOutput Input, bool FrontFace : SV_IsFrontFace) : SV_Target0
 {
-    if (scenePass.surfaceLayerPass == SurfaceLayerBase)
-    {
-        return SurfaceOutput(ApplySurfaceFog(Input, EvaluateHairSpots(Input, FrontFace)), 1);
-    }
     FPortraitInputs P = GetLitHairInputs(Input, FrontFace);
     float4 Result = 0;
     float AccessoryVisibility = HairAccessoryVisibility(Input, P);
@@ -865,7 +867,7 @@ float4 PSMain(VertexOutput Input, bool FrontFace : SV_IsFrontFace) : SV_Target0
     Result.y = min(max((((((_2020 * (-0.300000012f)) * _2044) + _2020) * _433) * _2076) + (((((_894 * ((_500 - _385) + ((_502 - _500) * 0.200000003f))) + _385) * _998) * _978) * (((min(max(2.0f - abs(_991 + (-2.0f)), 0.0f), 1.0f) + (-1.0f)) * _906) + 1.0f)), 0.0f), 32256.0f);
     Result.z = min(max((((((_2024 * (-0.300000012f)) * _2044) + _2024) * _433) * _2076) + (((((_894 * ((_501 - _387) + ((_502 - _501) * 0.200000003f))) + _387) * _998) * _978) * (((min(max(2.0f - abs(_991 + (-4.0f)), 0.0f), 1.0f) + (-1.0f)) * _906) + 1.0f)), 0.0f), 32256.0f);
     Result.w = 0.0f;
-    if (scenePass.surfaceLayerPass != SurfaceLayerColor) { Result.rgb += EvaluateHairSpots(Input, FrontFace); }
+    if (scenePass.cartoonPass != CartoonBasePass) { Result.rgb += EvaluateHairSpots(Input); }
     return SurfaceOutput(ApplySurfaceFog(Input, Result.rgb), Result.a);
 }
 

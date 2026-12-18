@@ -4,7 +4,7 @@
 
 namespace MIKU
 {
-    RenderGraphTextureHandle SceneRenderer::AddAntiAliasingPass(RenderGraph& graph, RenderGraphTextureHandle color)
+    RenderGraphTextureHandle SceneRenderer::AddFXAAPass(RenderGraph& graph, RenderGraphTextureHandle color)
     {
         if (!postProcess.antiAliasing || (postProcess.temporalAA && view.GetViewState())) { return color; }
         const uint32 width = view.displayWidth;
@@ -13,7 +13,7 @@ namespace MIKU
             RenderBackendTextureFormat::R8G8B8A8Unorm);
         SceneShader::ScreenPassConstants settings{};
         settings.inverseSize = {1.0f / width, 1.0f / height};
-        AddScreenPass(graph, "AntiAliasing", ShaderID::AntiAliasingPS, ScreenPassInputs{}.Color(color), output, width, height, settings);
+        AddScreenPass(graph, "FXAA", ShaderID::AntiAliasingPS, ScreenPassInputs{}.Color(color), output, width, height, settings);
         return output;
     }
 }

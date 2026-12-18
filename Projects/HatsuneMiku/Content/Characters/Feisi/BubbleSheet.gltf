@@ -38,32 +38,7 @@
       "alphaMode": "BLEND",
       "doubleSided": true,
       "extras": {
-        "mikuShader": "Shaders/BubbleSheet.hlsl",
-        "mikuRenderState": {
-          "translucencySortPriority": 60,
-          "depthCompare": "greaterOrEqual",
-          "depthWrite": false,
-          "blend": {
-            "enabled": true,
-            "color": {
-              "source": "srcAlpha",
-              "destination": "oneMinusSrcAlpha",
-              "operation": "add"
-            },
-            "alpha": {
-              "source": "zero",
-              "destination": "oneMinusSrcAlpha",
-              "operation": "add"
-            }
-          },
-          "afterDepthOfField": true
-        },
-        "mikuSurface": {
-          "parameters": {
-            "BubbleAtlas": "Textures/BubbleParticles_BubbleAtlas.dds",
-            "Emission": 15
-          }
-        }
+        "mikuMaterial": "Materials/BubbleSheet.mat"
       }
     }
   ],

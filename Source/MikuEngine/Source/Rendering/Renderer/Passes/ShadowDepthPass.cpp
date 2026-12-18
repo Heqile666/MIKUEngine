@@ -5,6 +5,7 @@
 #include <glm/ext/matrix_clip_space.hpp>
 #include <glm/ext/matrix_transform.hpp>
 #include <glm/gtx/quaternion.hpp>
+#include <algorithm>
 #include <limits>
 
 namespace MIKU
@@ -254,6 +255,9 @@ namespace MIKU
     void SceneRenderer::RenderShadowDepths(RenderGraph& graph)
     {
         if (!shadows.depth) { return; }
+        // Keep atlas coordinates and light indices fixed while drawing local
+        // shadow tiles before the directional cascades.
+        std::stable_partition(shadowDraws.begin(), shadowDraws.end(), [](const ShadowDraw& draw) { return !draw.directional; });
         const glm::uvec2 extent = shadows.atlasExtent;
         graph.AddPass("ShadowDepths", RenderGraphPassFlags::Graphics, [&](RenderGraphBuilder& builder) {
             for (const auto& draw : shadowDraws) { draw.meshes->DeclareDepthReads(builder); }

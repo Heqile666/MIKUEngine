@@ -66,19 +66,31 @@ namespace MIKU
     struct ShaderProgramCode
     {
         std::filesystem::path vertex;
-        PixelShaderCode primary, depthNormals, shadowDepth, customDepth, colorGrading, localExposure, screenFog, lightWrapSetup, lightWrapComposite;
+        PixelShaderCode primary, gBuffer, depthNormals, shadowDepth, customDepth;
+        PixelShaderCode ambientOcclusion;
+        PixelShaderCode colorGrading, localExposure, screenFog, lightWrapSetup, lightWrapComposite;
     };
 
     struct ShaderResource : ResourceVersion
     {
         ShaderTarget target = ShaderTarget::Surface;
         ShaderLayout layout;
-        std::shared_ptr<const CompiledShader> vertex, primary, depthNormals, shadowDepth, customDepth, colorGrading, localExposure, screenFog, lightWrapSetup, lightWrapComposite;
+        // Resolve the named lighting fields once when the program (re)loads.
+        struct DeferredField
+        {
+            uint32 source, destination, bytes; // Zero bytes denotes a texture descriptor.
+            bool primitive = false;
+        };
+        std::vector<DeferredField> deferredFields;
+        std::shared_ptr<const CompiledShader> vertex, primary, gBuffer, depthNormals, shadowDepth, customDepth;
+        std::shared_ptr<const CompiledShader> ambientOcclusion;
+        std::shared_ptr<const CompiledShader> colorGrading, localExposure, screenFog, lightWrapSetup, lightWrapComposite;
     };
+
+    const ShaderRef& DefaultSurfaceShader();
 
     struct SurfaceBinding : ResourceVersion
     {
-        TextureRef baseColor;
         glm::vec4 baseColorFactor{1.f};
         SurfaceRenderState renderState;
         ShaderBindings parameters;
@@ -108,7 +120,7 @@ namespace MIKU
         TextureRef Color(const char* name, const uint8* rgba, uint32 width, uint32 height, TextureColorSpace space);
         TextureRef Texture(const char* name, const TextureSource& source);
         BufferRef Buffer(const char* name, const void* data, uint32 size);
-        SurfaceRef CacheSurface(uint64 slotId, SurfaceBinding value);
+        SurfaceRef CacheSurface(uint64 meshId, SurfaceBinding value);
     private:
         TextureRef UploadTexture(const char* name, const RenderBackendTextureDesc& desc, const void* data, size_t size);
         void Prune();

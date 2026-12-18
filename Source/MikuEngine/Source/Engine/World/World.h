@@ -1,6 +1,7 @@
 #pragma once
 #include "Engine/AssetManagement/AssetManager.h"
-#include "Actor.h"
+#include "Engine/Audio/AudioDevice.h"
+#include "EntityRegistry.h"
 #include "Level.h"
 #include "Rendering/Renderer/Scene/Scene.h"
 #include <initializer_list>
@@ -51,8 +52,6 @@ namespace MIKU
         const WorldSettings& GetWorldSettings() const { return registry.GetWorldSettings(); }
         EntityRegistry& GetEntityRegistry() { return registry; }
         const EntityRegistry& GetEntityRegistry() const { return registry; }
-        Actor SpawnActor(std::string name = "Actor") { return GetLevel(registry.GetCurrentLevelId())->SpawnActor(std::move(name)); }
-        bool DestroyActor(const Actor& actor) { return actor.Registry() == &registry && registry.DestroyEntity(actor.id); }
         bool SetCurrentLevel(LevelId id) { return registry.SetCurrentLevel(id); }
         using PrepareLevelAssets = std::function<bool(EntityRegistry&)>;
         bool OpenMap(const std::filesystem::path& file, const std::filesystem::path& contentRoot,
@@ -68,8 +67,8 @@ namespace MIKU
         bool SetLevelVisible(LevelId id, bool visible, std::string* error = nullptr);
         bool SetLevelAlwaysLoaded(LevelId id, bool alwaysLoaded, std::string* error = nullptr);
         bool SetLevelVolumes(LevelId id, const std::vector<LevelStreamingVolume>& volumes, std::string* error = nullptr);
-        bool MoveActorsToLevel(const std::vector<SceneEntity>& actors, LevelId id, std::string* error = nullptr)
-        { return registry.MoveActorsToLevel(actors, id, error); }
+        bool MoveEntitiesToLevel(const std::vector<SceneEntity>& entities, LevelId id, std::string* error = nullptr)
+        { return registry.MoveEntitiesToLevel(entities, id, error); }
         bool UpdateLevelStreaming(const glm::vec3& viewpoint, const std::filesystem::path& contentRoot,
                                   std::string* error = nullptr, const PrepareLevelAssets& prepare = {});
         void PreviewLevelStreaming(const glm::vec3& viewpoint);
@@ -87,8 +86,17 @@ namespace MIKU
         // Populate a single model-space proxy using this entity's current pose and slot overrides.
         bool BuildMeshPreviewProxy(SceneEntity entity, PrimitiveSceneProxy& proxy) const;
         // Borrowed for immediate use, until the next change to the entity or its pose.
+        SceneEntity GetPoseSource(SceneEntity entity) const;
         SkeletonPoseView GetSkeletonPose(SceneEntity entity) const;
         void Tick(float deltaSeconds);
+        void SetAudioContentRoot(const std::filesystem::path& contentRoot);
+        std::vector<std::string> GetAudioAssetKeys() const;
+        const AudioLibrary* GetAudioLibrary(SceneEntity entity, std::string* error = nullptr);
+        bool PlayAudio(SceneEntity entity, std::string* error = nullptr);
+        void PauseAudio(SceneEntity entity);
+        void StopAudio(SceneEntity entity);
+        AudioPlayback GetAudioPlayback(SceneEntity entity) const;
+        void UpdateAudio();
         void AdvanceAnimations(float deltaSeconds);
         void SetAnimationTime(SceneEntity entity, float seconds);
         void SetAnimationPlaying(SceneEntity entity, bool playing);
@@ -122,15 +130,22 @@ namespace MIKU
         AssetManager& GetAssetManager() { return assetManager; }
         const AssetManager& GetAssetManager() const { return assetManager; }
         void DiscardUnusedShaderResource(const std::string& key);
-        void DiscardUnusedModelTexture(const std::string& key);
         void DiscardUnusedShaderAsset(const std::string& key);
         bool ReplaceMeshAsset(const std::string& key, const SceneAsset& asset, std::string* error = nullptr);
+        void DiscardUnusedMaterial(const std::string& key);
         void DiscardUnusedMeshAsset(const std::string& key, bool discardDependencies = true);
         // Build a standalone model view with a default directional light.
         bool LoadModel(const std::string& key, const SceneAsset& asset, std::string* error = nullptr,
                        AssetLoadProgress* progress = nullptr);
 
     private:
+        void BindAudioSources();
+        void RemoveAudioSource(entt::registry&, SceneEntity entity);
+        std::filesystem::path audioContentRoot;
+        std::map<std::string, AudioLibrary> audioLibraries;
+        std::map<SceneEntity, AudioSourceComponent> audioSources;
+        AudioDevice audioDevice;
+
         struct AnimationPlayer
         {
             std::string meshKey, clipKey;
@@ -153,7 +168,7 @@ namespace MIKU
         mutable std::map<SceneEntity, std::unique_ptr<SkeletalMeshPose>> poses;
         SkeletalMeshPose* GetPose(SceneEntity entity, const MeshAsset& asset) const;
         bool GetBounds(const MeshComponent& mesh, const MeshAsset& asset, const SkeletalMeshPose* pose,
-                       glm::vec3& minimum, glm::vec3& maximum) const;
+                       const ParticleEmitterComponent* emitter, glm::vec3& minimum, glm::vec3& maximum) const;
         void DiscardUnusedModelShaderResources(const MeshAssetInfo& info);
         bool ValidateMeshInstance(const EntityRegistry& registry, SceneEntity entity, const MeshAsset& asset,
                                   std::string* error) const;
@@ -163,9 +178,7 @@ namespace MIKU
         std::string name;
         std::filesystem::path animationCacheDirectory, mapPath;
         EntityRegistry registry;
-        std::shared_ptr<ActorContext> actorContext;
-        void BindActors();
-        void ReleaseLevelActors(LevelStreaming& entry);
+        void ReleaseLevelEntities(LevelStreaming& entry);
         AssetManager assetManager;
         Scene scene;
 
@@ -174,8 +187,9 @@ namespace MIKU
         {
             const MeshAsset* meshAsset = nullptr;
             MeshComponent mesh;
+            std::unique_ptr<ParticleEmitterComponent> emitter;
             glm::mat4 localToWorld{1.f};
-            std::uint64_t lastSeen = 0, poseRevision = 0;
+            std::uint64_t lastSeen = 0, poseRevision = 0, poseInputLayout = 0;
             bool visible = false;
             uint64 poseBuffer = 0;
             double sampledParticleTime = 0.0;
@@ -216,7 +230,8 @@ namespace MIKU
                                     const MeshAsset& asset, const MeshComponent& mesh, const glm::mat4& localToWorld,
                                     bool visible, SkeletalMeshPose* pose);
         void BuildMeshBatches(PrimitiveSceneProxy& proxy, const MeshAsset& asset, const MeshComponent& mesh,
-                              const SkeletalMeshPose* pose, bool allowGpuParticles = true) const;
+                              const SkeletalMeshPose* pose, const ParticleEmitterComponent* emitter,
+                              bool allowGpuParticles = true) const;
         bool UploadPose(SkeletalMeshPose& pose) const;
 
         double worldTimeSeconds = 0.0;

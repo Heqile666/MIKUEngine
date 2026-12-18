@@ -1,32 +1,29 @@
 #pragma once
-#include "Rendering/Shader/ShaderParameters.h"
+#include "Engine/AssetManagement/LightingSettings.h"
 #include "Rendering/Renderer/Scene/SceneEnvironment.h"
 
 namespace MIKU
 {
-    struct ScreenPassSettings
+    struct WorldEnvironmentSettings : SceneEnvironment, LightingSettings
     {
-        std::string shader;
-        ShaderParameterValues parameters;
-
-        bool operator==(const ScreenPassSettings& other) const
-        { return shader == other.shader && parameters == other.parameters; }
-    };
-
-    // The active WorldEnvironmentComponent supplies these authored screen-pass references.
-    struct WorldEnvironmentSettings : SceneEnvironment
-    {
-        ScreenPassSettings shadingMask;
-        ScreenPassSettings sceneLighting;
+        void SetLightingModel(LightingModel model)
+        {
+            if (model == lightingModel) { return; }
+            lightingModel = model;
+            shadowParameters.clear();
+            lightingParameters.clear();
+            lightingDownsample = model == LightingModel::ContactShadows || model == LightingModel::Silhouette ? 1 : 2;
+        }
 
         bool UsesHdr() const
-        { return sceneColor != SceneColorFormat::Automatic || !shadingMask.shader.empty() || !sceneLighting.shader.empty(); }
+        { return sceneColor != SceneColorFormat::Automatic || lightingModel != LightingModel::Default; }
         bool operator==(const WorldEnvironmentSettings& other) const
         {
             return worldToReference == other.worldToReference && sceneColor == other.sceneColor &&
                    separateTranslucency == other.separateTranslucency &&
                    additiveDistortion == other.additiveDistortion && clearColor == other.clearColor &&
-                   shadingMask == other.shadingMask && sceneLighting == other.sceneLighting &&
+                   lightingModel == other.lightingModel && shadowParameters == other.shadowParameters &&
+                   lightingParameters == other.lightingParameters &&
                    lightingDownsample == other.lightingDownsample;
         }
     };

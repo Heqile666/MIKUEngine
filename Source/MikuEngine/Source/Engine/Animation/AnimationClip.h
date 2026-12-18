@@ -17,6 +17,7 @@ namespace MIKU
     {
         glm::vec3 translation{0.f};
         glm::quat rotation{1.f, 0.f, 0.f, 0.f};
+        glm::vec3 scale{1.f};
     };
 
     struct BoneKeyframe
@@ -29,6 +30,18 @@ namespace MIKU
     {
         std::string bone;
         std::vector<BoneKeyframe> keys;
+    };
+
+    struct MorphKeyframe
+    {
+        float time = 0.f;
+        float weight = 0.f;
+    };
+
+    struct MorphTrack
+    {
+        std::string target;
+        std::vector<MorphKeyframe> keys;
     };
 
     struct AnimationImportSource
@@ -46,7 +59,9 @@ namespace MIKU
         std::uint32_t sourceFrameRate = 0;
         std::uint32_t sampleRate = 30;
         std::optional<AnimationImportSource> importSource;
+        std::vector<MorphTrack> morphTracks;
 
+        bool TrySetDuration(float seconds, std::string* error = nullptr);
         bool Validate(std::string* error = nullptr) const;
         bool Load(const std::filesystem::path& file, std::string* error = nullptr);
         bool Save(const std::filesystem::path& file, std::string* error = nullptr) const;
@@ -64,6 +79,8 @@ namespace MIKU
             const std::vector<std::string>& boneNames, const std::filesystem::path& cacheDirectory, std::string* error = nullptr);
         float Duration() const;
         bool HasBakedConstraints() const;
+        // Different parts sharing a skeleton may have different facial targets.
+        std::vector<float> SampleMorphs(const std::vector<std::string>& targets, float seconds) const;
         // Mesh joint indices in source track order, also used by the sampler.
         const std::vector<std::size_t>& TargetBoneIndices() const;
 

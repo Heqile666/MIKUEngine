@@ -1,10 +1,10 @@
 {
-  "version": 4,
+  "version": 6,
   "persistentLevel": {
     "worldSettings": {
-      "activeCamera": 3
+      "activeCamera": 4
     },
-    "actors": [
+    "entities": [
       {
         "name": "灰姑娘",
         "visible": true,
@@ -25,14 +25,11 @@
               1,
               1
             ]
-          },
-          "staticMesh": {
-            "asset": "Characters/Cinderella/Cinderella.gltf"
           }
         }
       },
       {
-        "name": "Eye layers and fire",
+        "name": "Body",
         "visible": true,
         "components": {
           "transform": {
@@ -52,8 +49,47 @@
               1
             ]
           },
-          "staticMesh": {
-            "asset": "Characters/Cinderella/CinderellaEffects.gltf",
+          "audioSource": {
+            "library": "Characters/Cinderella/Audio/Cinderella.voices",
+            "clip": "Chinese/VO_Game_Explore_C01_Greeting__AA558601B7",
+            "volume": 0.8,
+            "loop": false,
+            "autoplay": false
+          },
+          "skeletalMesh": {
+            "asset": "Characters/Cinderella/Cinderella-Skeletal.gltf",
+            "animation": {
+              "clip": "Characters/Cinderella/Animations/Showcase.anim",
+              "autoPlay": true,
+              "loop": true
+            }
+          }
+        },
+        "parent": 0
+      },
+      {
+        "name": "Eye and Glow",
+        "visible": true,
+        "components": {
+          "transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotationDegrees": [
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "skeletalMesh": {
+            "asset": "Characters/Cinderella/CinderellaEffects-Skeletal.gltf",
             "castsShadow": false,
             "includeInSceneBounds": false,
             "slotOverrides": {
@@ -69,10 +105,11 @@
               "Sparks": {
                 "visible": false
               }
-            }
+            },
+            "followParentPose": true
           }
         },
-        "parent": 0
+        "parent": 1
       },
       {
         "name": "Reserve chains",
@@ -245,7 +282,7 @@
             "castsShadow": false
           }
         },
-        "parent": 6
+        "parent": 7
       },
       {
         "name": "Night sky",
@@ -285,7 +322,7 @@
             }
           }
         },
-        "parent": 6
+        "parent": 7
       },
       {
         "name": "Character key",
@@ -627,17 +664,15 @@
               0.003,
               0.006
             ],
-            "shadingMask": {
-              "shader": "Shaders/Lighting/PortraitContours/PortraitContours.hlsl",
-              "parameters": {
-                "ContactRadius": 0.1875,
-                "ContactStrength": 0.5,
-                "NoiseOffset": [
-                  0.03875,
-                  0.1175
-                ],
-                "HorizonNoise": "Textures/Lighting/HorizonRotation.dds"
-              }
+            "lightingModel": "ContactShadows",
+            "shadowParameters": {
+              "ContactRadius": 0.1875,
+              "ContactStrength": 0.5,
+              "NoiseOffset": [
+                0.03875,
+                0.1175
+              ],
+              "HorizonNoise": "Textures/Lighting/HorizonRotation.dds"
             },
             "worldToReference": [
               1.0,
@@ -657,13 +692,10 @@
               0.0,
               1.0
             ],
-            "sceneLighting": {
-              "shader": "Shaders/Lighting/PortraitContours/ContactLighting.hlsl",
-              "downsample": 1,
-              "parameters": {
-                "ShadowWidth": 0.0095,
-                "ShadowOpacity": 0.213
-              }
+            "lightingDownsample": 1,
+            "lightingParameters": {
+              "ShadowWidth": 0.0095,
+              "ShadowOpacity": 0.213
             },
             "separateTranslucency": true,
             "additiveDistortion": true
@@ -719,27 +751,40 @@
                 "sampleCount": 41,
                 "renderScale": 0.4444444444444444
               },
-              "postProcessShader": "Shaders/PostProcess/PortraitFilm/PortraitFilm.hlsl",
-              "postProcessParameters": {
-                "WrapStrength": 0.20000000298023224,
-                "RimIntensity": 150.0,
-                "RimDistance": 0.23333334922790527,
-                "AtmosphereBaseHeight": -0.008588595,
-                "FilmLUT": "Textures/ColorGrading/Portrait_PQ.dds",
-                "SceneTint": [
-                  0.8497604131698608,
-                  0.8497604131698608,
-                  0.8497604131698608
-                ],
-                "BlurWeight": 0.6,
-                "ShadowContrast": 0.85,
-                "ExposureScale": 1.0,
-                "BloomSpectrum": "Textures/ColorGrading/Portrait_BloomSpectrum.dds",
-                "HighlightContrastOffset": 0.0
-              }
+              "postProcessMaterials": [
+                {
+                  "material": "Materials/PostProcess/CinderellaPortraitFilm.mat",
+                  "enabled": true,
+                  "blendWeight": 1.0
+                }
+              ]
             }
           }
         }
+      },
+      {
+        "name": "Fire Effects",
+        "visible": true,
+        "components": {
+          "transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotationDegrees": [
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          }
+        },
+        "parent": 0
       },
       {
         "name": "Flame plumes",
@@ -766,40 +811,6 @@
             "asset": "Characters/Cinderella/FlamePlume.gltf",
             "castsShadow": false,
             "includeInSceneBounds": false,
-            "particleEmitter": {
-              "seed": 7813,
-              "particlesPerSource": 1,
-              "faceCamera": false,
-              "lifetime": 2.782608695652174,
-              "playbackRate": 1,
-              "startTime": 0,
-              "spawnExtent": [
-                0,
-                0,
-                0
-              ],
-              "velocity": [
-                0,
-                0,
-                0
-              ],
-              "velocitySpread": [
-                0,
-                0,
-                0
-              ],
-              "acceleration": [
-                0,
-                0,
-                0
-              ],
-              "startScale": 1,
-              "endScale": 1,
-              "spinDegreesPerSecond": 0,
-              "fadeIn": 0,
-              "fadeOut": 0,
-              "preserveParticleOrder": true
-            },
             "instances": [
               {
                 "transform": {
@@ -1396,9 +1407,43 @@
                 }
               }
             ]
+          },
+          "particleEmitter": {
+            "seed": 7813,
+            "particlesPerSource": 1,
+            "faceCamera": false,
+            "lifetime": 2.782608695652174,
+            "playbackRate": 1,
+            "startTime": 0,
+            "spawnExtent": [
+              0,
+              0,
+              0
+            ],
+            "velocity": [
+              0,
+              0,
+              0
+            ],
+            "velocitySpread": [
+              0,
+              0,
+              0
+            ],
+            "acceleration": [
+              0,
+              0,
+              0
+            ],
+            "startScale": 1,
+            "endScale": 1,
+            "spinDegreesPerSecond": 0,
+            "fadeIn": 0,
+            "fadeOut": 0,
+            "preserveParticleOrder": true
           }
         },
-        "parent": 0
+        "parent": 17
       },
       {
         "name": "Flame wisps",
@@ -1425,40 +1470,6 @@
             "asset": "Characters/Cinderella/FlameWisp.gltf",
             "castsShadow": false,
             "includeInSceneBounds": false,
-            "particleEmitter": {
-              "seed": 920,
-              "particlesPerSource": 1,
-              "faceCamera": false,
-              "lifetime": 0.94,
-              "playbackRate": 1,
-              "startTime": 0,
-              "spawnExtent": [
-                0.013,
-                0.01,
-                0.016
-              ],
-              "velocity": [
-                0,
-                0.13,
-                0
-              ],
-              "velocitySpread": [
-                0.04,
-                0.035,
-                0.02
-              ],
-              "acceleration": [
-                0,
-                0,
-                0
-              ],
-              "startScale": 0.55,
-              "endScale": 1.23,
-              "spinDegreesPerSecond": 22,
-              "fadeIn": 0.2,
-              "fadeOut": 0.35,
-              "preserveParticleOrder": true
-            },
             "instances": [
               {
                 "transform": {
@@ -2187,9 +2198,43 @@
                 }
               }
             ]
+          },
+          "particleEmitter": {
+            "seed": 920,
+            "particlesPerSource": 1,
+            "faceCamera": false,
+            "lifetime": 0.94,
+            "playbackRate": 1,
+            "startTime": 0,
+            "spawnExtent": [
+              0.013,
+              0.01,
+              0.016
+            ],
+            "velocity": [
+              0,
+              0.13,
+              0
+            ],
+            "velocitySpread": [
+              0.04,
+              0.035,
+              0.02
+            ],
+            "acceleration": [
+              0,
+              0,
+              0
+            ],
+            "startScale": 0.55,
+            "endScale": 1.23,
+            "spinDegreesPerSecond": 22,
+            "fadeIn": 0.2,
+            "fadeOut": 0.35,
+            "preserveParticleOrder": true
           }
         },
-        "parent": 0
+        "parent": 17
       },
       {
         "name": "Ember halos",
@@ -2216,40 +2261,6 @@
             "asset": "Characters/Cinderella/EmberHalo.gltf",
             "castsShadow": false,
             "includeInSceneBounds": false,
-            "particleEmitter": {
-              "seed": 528,
-              "particlesPerSource": 1,
-              "faceCamera": false,
-              "lifetime": 2.3,
-              "playbackRate": 1,
-              "startTime": 0,
-              "spawnExtent": [
-                0,
-                0,
-                0
-              ],
-              "velocity": [
-                0,
-                0.022,
-                0
-              ],
-              "velocitySpread": [
-                0.014,
-                0.014,
-                0.01
-              ],
-              "acceleration": [
-                0,
-                0,
-                0
-              ],
-              "startScale": 0.91,
-              "endScale": 1.1,
-              "spinDegreesPerSecond": 9,
-              "fadeIn": 0.1,
-              "fadeOut": 0.13,
-              "preserveParticleOrder": true
-            },
             "instances": [
               {
                 "transform": {
@@ -2476,9 +2487,43 @@
                 }
               }
             ]
+          },
+          "particleEmitter": {
+            "seed": 528,
+            "particlesPerSource": 1,
+            "faceCamera": false,
+            "lifetime": 2.3,
+            "playbackRate": 1,
+            "startTime": 0,
+            "spawnExtent": [
+              0,
+              0,
+              0
+            ],
+            "velocity": [
+              0,
+              0.022,
+              0
+            ],
+            "velocitySpread": [
+              0.014,
+              0.014,
+              0.01
+            ],
+            "acceleration": [
+              0,
+              0,
+              0
+            ],
+            "startScale": 0.91,
+            "endScale": 1.1,
+            "spinDegreesPerSecond": 9,
+            "fadeIn": 0.1,
+            "fadeOut": 0.13,
+            "preserveParticleOrder": true
           }
         },
-        "parent": 0
+        "parent": 17
       },
       {
         "name": "Rising sparks",
@@ -2505,40 +2550,6 @@
             "asset": "Characters/Cinderella/RisingSpark.gltf",
             "castsShadow": false,
             "includeInSceneBounds": false,
-            "particleEmitter": {
-              "seed": 372,
-              "particlesPerSource": 1,
-              "faceCamera": false,
-              "lifetime": 1.45,
-              "playbackRate": 1,
-              "startTime": 0,
-              "spawnExtent": [
-                0.076,
-                0.096,
-                0.11
-              ],
-              "velocity": [
-                0,
-                0.335,
-                0
-              ],
-              "velocitySpread": [
-                0.084,
-                0.125,
-                0.06
-              ],
-              "acceleration": [
-                0,
-                -0.054,
-                0
-              ],
-              "startScale": 1.4,
-              "endScale": 0.48,
-              "spinDegreesPerSecond": 0,
-              "fadeIn": 0.073,
-              "fadeOut": 0.48,
-              "preserveParticleOrder": true
-            },
             "instances": [
               {
                 "transform": {
@@ -5484,9 +5495,43 @@
                 }
               }
             ]
+          },
+          "particleEmitter": {
+            "seed": 372,
+            "particlesPerSource": 1,
+            "faceCamera": false,
+            "lifetime": 1.45,
+            "playbackRate": 1,
+            "startTime": 0,
+            "spawnExtent": [
+              0.076,
+              0.096,
+              0.11
+            ],
+            "velocity": [
+              0,
+              0.335,
+              0
+            ],
+            "velocitySpread": [
+              0.084,
+              0.125,
+              0.06
+            ],
+            "acceleration": [
+              0,
+              -0.054,
+              0
+            ],
+            "startScale": 1.4,
+            "endScale": 0.48,
+            "spinDegreesPerSecond": 0,
+            "fadeIn": 0.073,
+            "fadeOut": 0.48,
+            "preserveParticleOrder": true
           }
         },
-        "parent": 0
+        "parent": 17
       },
       {
         "name": "Drifting frames",
@@ -5513,40 +5558,6 @@
             "asset": "Effects/SkyFrame.gltf",
             "castsShadow": false,
             "includeInSceneBounds": false,
-            "particleEmitter": {
-              "seed": 91,
-              "particlesPerSource": 1,
-              "faceCamera": false,
-              "lifetime": 11.4,
-              "playbackRate": 1,
-              "startTime": 0,
-              "spawnExtent": [
-                0,
-                0,
-                0
-              ],
-              "velocity": [
-                -0.046,
-                0.11,
-                0.022
-              ],
-              "velocitySpread": [
-                0.036,
-                0.038,
-                0.025
-              ],
-              "acceleration": [
-                0,
-                0,
-                0
-              ],
-              "startScale": 0.81,
-              "endScale": 1.07,
-              "spinDegreesPerSecond": -12,
-              "fadeIn": 0.14,
-              "fadeOut": 0.18,
-              "preserveParticleOrder": true
-            },
             "instances": [
               {
                 "transform": {
@@ -7693,9 +7704,43 @@
                 }
               }
             }
+          },
+          "particleEmitter": {
+            "seed": 91,
+            "particlesPerSource": 1,
+            "faceCamera": false,
+            "lifetime": 11.4,
+            "playbackRate": 1,
+            "startTime": 0,
+            "spawnExtent": [
+              0,
+              0,
+              0
+            ],
+            "velocity": [
+              -0.046,
+              0.11,
+              0.022
+            ],
+            "velocitySpread": [
+              0.036,
+              0.038,
+              0.025
+            ],
+            "acceleration": [
+              0,
+              0,
+              0
+            ],
+            "startScale": 0.81,
+            "endScale": 1.07,
+            "spinDegreesPerSecond": -12,
+            "fadeIn": 0.14,
+            "fadeOut": 0.18,
+            "preserveParticleOrder": true
           }
         },
-        "parent": 6
+        "parent": 7
       },
       {
         "name": "Firefly dust",
@@ -7722,40 +7767,6 @@
             "asset": "Effects/SkyDisc.gltf",
             "castsShadow": false,
             "includeInSceneBounds": false,
-            "particleEmitter": {
-              "seed": 118,
-              "particlesPerSource": 1,
-              "faceCamera": true,
-              "lifetime": 8.25,
-              "playbackRate": 1,
-              "startTime": 0,
-              "spawnExtent": [
-                0,
-                0,
-                0
-              ],
-              "velocity": [
-                0.06,
-                0.128,
-                -0.039
-              ],
-              "velocitySpread": [
-                0.036,
-                0.038,
-                0.025
-              ],
-              "acceleration": [
-                0,
-                0,
-                0
-              ],
-              "startScale": 0.81,
-              "endScale": 1.07,
-              "spinDegreesPerSecond": 0,
-              "fadeIn": 0.14,
-              "fadeOut": 0.18,
-              "preserveParticleOrder": true
-            },
             "instances": [
               {
                 "transform": {
@@ -12973,9 +12984,43 @@
                 }
               }
             }
+          },
+          "particleEmitter": {
+            "seed": 118,
+            "particlesPerSource": 1,
+            "faceCamera": true,
+            "lifetime": 8.25,
+            "playbackRate": 1,
+            "startTime": 0,
+            "spawnExtent": [
+              0,
+              0,
+              0
+            ],
+            "velocity": [
+              0.06,
+              0.128,
+              -0.039
+            ],
+            "velocitySpread": [
+              0.036,
+              0.038,
+              0.025
+            ],
+            "acceleration": [
+              0,
+              0,
+              0
+            ],
+            "startScale": 0.81,
+            "endScale": 1.07,
+            "spinDegreesPerSecond": 0,
+            "fadeIn": 0.14,
+            "fadeOut": 0.18,
+            "preserveParticleOrder": true
           }
         },
-        "parent": 6
+        "parent": 7
       },
       {
         "name": "Golden fragments",
@@ -13002,40 +13047,6 @@
             "asset": "Effects/SkyFragment.gltf",
             "castsShadow": false,
             "includeInSceneBounds": false,
-            "particleEmitter": {
-              "seed": 346,
-              "particlesPerSource": 1,
-              "faceCamera": false,
-              "lifetime": 13.9,
-              "playbackRate": 1,
-              "startTime": 0,
-              "spawnExtent": [
-                0,
-                0,
-                0
-              ],
-              "velocity": [
-                0.052,
-                -0.075,
-                0.025
-              ],
-              "velocitySpread": [
-                0.036,
-                0.038,
-                0.025
-              ],
-              "acceleration": [
-                0,
-                0,
-                0
-              ],
-              "startScale": 0.81,
-              "endScale": 1.07,
-              "spinDegreesPerSecond": 21,
-              "fadeIn": 0.14,
-              "fadeOut": 0.18,
-              "preserveParticleOrder": true
-            },
             "instances": [
               {
                 "transform": {
@@ -23273,9 +23284,43 @@
                 }
               }
             }
+          },
+          "particleEmitter": {
+            "seed": 346,
+            "particlesPerSource": 1,
+            "faceCamera": false,
+            "lifetime": 13.9,
+            "playbackRate": 1,
+            "startTime": 0,
+            "spawnExtent": [
+              0,
+              0,
+              0
+            ],
+            "velocity": [
+              0.052,
+              -0.075,
+              0.025
+            ],
+            "velocitySpread": [
+              0.036,
+              0.038,
+              0.025
+            ],
+            "acceleration": [
+              0,
+              0,
+              0
+            ],
+            "startScale": 0.81,
+            "endScale": 1.07,
+            "spinDegreesPerSecond": 21,
+            "fadeIn": 0.14,
+            "fadeOut": 0.18,
+            "preserveParticleOrder": true
           }
         },
-        "parent": 6
+        "parent": 7
       },
       {
         "name": "Portrait spotlight",
@@ -23386,6 +23431,66 @@
             ]
           }
         }
+      },
+      {
+        "name": "Hand sword",
+        "visible": true,
+        "components": {
+          "transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotationDegrees": [
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "skeletalMesh": {
+            "asset": "Characters/Cinderella/CinderellaHandSword-Skeletal.gltf",
+            "animation": {
+              "clip": "Characters/Cinderella/Animations/ShowcaseSword.anim",
+              "autoPlay": true,
+              "loop": true
+            }
+          }
+        },
+        "parent": 1
+      },
+      {
+        "name": "Floating swords and chains",
+        "visible": true,
+        "components": {
+          "transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotationDegrees": [
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "skeletalMesh": {
+            "asset": "Characters/Cinderella/CinderellaSwords-Skeletal.gltf",
+            "followParentPose": true
+          }
+        },
+        "parent": 1
       }
     ]
   }

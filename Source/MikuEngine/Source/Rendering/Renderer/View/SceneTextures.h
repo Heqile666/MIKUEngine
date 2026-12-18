@@ -17,7 +17,7 @@ namespace MIKU
         RenderGraphTextureHandle shadingMask;
         RenderGraphTextureHandle surfaceMask, layerDepth;
         RenderGraphTextureHandle lighting;
-        RenderGraphTextureHandle surfaceField, reflections, surfaceContact;
+        RenderGraphTextureHandle surfaceField, reflections, surfaceContact, separateTranslucency;
         RenderGraphTextureHandle display;
         bool hasStencil = false;
         bool separateDepth = false;

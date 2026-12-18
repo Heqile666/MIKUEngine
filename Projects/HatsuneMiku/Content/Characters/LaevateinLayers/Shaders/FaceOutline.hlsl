@@ -1,5 +1,5 @@
 // @domain Surface
-Texture2D OutlineAlbedo; // @default(baseColor) @group("Textures")
+Texture2D OutlineAlbedo; // @group("Textures")
 Texture2D DiffuseRamp;
 Texture2D ShadowColorLUT;
 Texture2D FaceControl;

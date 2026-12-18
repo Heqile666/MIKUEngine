@@ -1,0 +1,194 @@
+{
+  "version": 1,
+  "shader": "Characters/Alf/Shaders/Generated/Iris.hlsl",
+  "parameters": {
+    "DitherNoise": "Characters/Feisi/Textures/Shared_DitherNoise.dds",
+    "SkyTint": [
+      1.0,
+      0.925000012,
+      0.899999976,
+      0
+    ],
+    "SpotRadianceScale": [
+      1,
+      1,
+      1
+    ],
+    "SpotRimTint": [
+      0.6873670216517908,
+      0.584004249930784,
+      0.9545117
+    ],
+    "SpotRimBaseMix": 0.8,
+    "SpotRimLit": 4.588212093958142,
+    "SpotRimShade": 0.45882120939581417,
+    "SpotRimWidth": 1.5,
+    "SpotRimFalloff": 0.5,
+    "SpotRimThreshold": 0.0,
+    "SpotRimSoftness": 0.5,
+    "ReflectionCenter": [
+      -0.13460189207168638,
+      0.02600182087156555,
+      0.32249878999999737
+    ],
+    "ReflectionRadius": 5.0,
+    "ReflectionOffset": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "ReflectionTint": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "ReflectionMip": 4.0,
+    "FogHeight": 0.00405123,
+    "ReflectionCube": "Environments/FeisiStage/Textures/FeisiProbe.dds",
+    "EnvironmentBRDF": "Environments/FeisiStage/Textures/Water_EnvironmentBRDF.dds",
+    "FaceShadowTransition": 833.3331909179688,
+    "LocalRadianceScale": [
+      1,
+      1,
+      1
+    ],
+    "LocalRimTint": [
+      0.5204197996965335,
+      0.5941774987873104,
+      1.5656269
+    ],
+    "LocalRimBaseMix": 0.5,
+    "LocalRimLit": 3.193608898774031,
+    "LocalRimShade": 0.0,
+    "LocalRimWidth": 1.5,
+    "LocalRimFalloff": 1,
+    "LocalRimThreshold": 0.0,
+    "LocalRimSoftness": 0.5,
+    "CastBias": [
+      0.0024827541783452034,
+      0.00744826253503561
+    ],
+    "HeadOrigin": [
+      -4.234991379803432e-08,
+      1.2822269201278687,
+      0.002221528673544526
+    ],
+    "HeadUpLocal": [
+      1.4603436682136817e-07,
+      0.9997434020042419,
+      -0.022651592269539833
+    ],
+    "HeadForwardLocal": [
+      2.7164235305576767e-08,
+      0.022651592269539833,
+      0.9997434616088867
+    ],
+    "HeadSideLocal": [
+      -1.0,
+      1.4661222280665243e-07,
+      2.3849356267646726e-08
+    ],
+    "ModelCenter": [
+      0.0,
+      1.3370193000000001,
+      0.039072037000000004
+    ],
+    "SDFDirectionLocator": [
+      9,
+      10,
+      20
+    ],
+    "FaceShadowAnchors": "Characters/Alf/Textures/Face_ShadowAnchors.dds",
+    "BaseColorMap": "Characters/Alf/Client/Textures/T_AlfDefault_Pupil01_A_D.png",
+    "DirectionMask": "Characters/Alf/Client/Textures/T_AlfDefault_Face01_A_SDF.png",
+    "RadialMask": "Characters/Alf/Client/Textures/T_AlfDefault_Pupil01_A_E.png",
+    "Parallax": [
+      2.5,
+      1.6666666666666667,
+      0.1
+    ],
+    "IrisBase": [
+      2.0,
+      0.35,
+      0.45,
+      0
+    ],
+    "IrisTint": [
+      0.59375,
+      0.188862,
+      0.108235,
+      2.0
+    ],
+    "Caustic": [
+      1.0,
+      0.5,
+      1
+    ],
+    "EyeShape": [
+      1,
+      0,
+      0,
+      1
+    ]
+  },
+  "doubleSided": false,
+  "alphaMode": "MASK",
+  "alphaCutoff": 0.3333,
+  "renderState": {
+    "depthWrite": true,
+    "depthCompare": "greaterOrEqual",
+    "stencil": {
+      "reference": 1,
+      "readMask": 255,
+      "writeMask": 255,
+      "compare": "always",
+      "pass": "replace"
+    },
+    "directionalShadowMask": 5,
+    "directionalShadowLayer": 1,
+    "customDepth": {
+      "priority": 2,
+      "depthWrite": true,
+      "doubleSided": false,
+      "depthCompare": "greaterOrEqual",
+      "stencil": {
+        "reference": 128,
+        "writeMask": 128,
+        "readMask": 0,
+        "compare": "always",
+        "pass": "replace"
+      }
+    },
+    "depthPrepass": true,
+    "prepassPriority": 4,
+    "prepass": {
+      "depthCompare": "greaterOrEqual",
+      "depthWrite": true,
+      "normalWrite": true,
+      "stencil": {
+        "reference": 138,
+        "readMask": 255,
+        "writeMask": 254,
+        "compare": "always",
+        "pass": "replace"
+      }
+    },
+    "isolatedLayer": true,
+    "layerStencilMask": 8,
+    "layerPriority": 5,
+    "blend": {
+      "enabled": false,
+      "writeMask": 7,
+      "color": {
+        "source": "one",
+        "destination": "zero",
+        "operation": "add"
+      },
+      "alpha": {
+        "source": "one",
+        "destination": "zero",
+        "operation": "add"
+      }
+    }
+  }
+}

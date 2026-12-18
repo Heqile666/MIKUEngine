@@ -6,6 +6,8 @@ Texture2D BloomSpectrum; // @group("Bloom") @label("Normalized complex spectrum"
 Texture2D FilmLUT; // @group("Film response") @label("PQ grading LUT")
 float3 SceneTint = float3(1, 1, 1); // @color @label("Pre-bloom tint")
 float ExposureScale = 1; // @range(0, 4)
+float FilterRadius = 0; // @label("Film filter radius (px)") @range(0, 1)
+float3 ShadowLift = float3(0, 0, 0); // @label("Shadow lift (display RGB)") @color
 float BlurWeight = 0.6; // @group("Local exposure") @range(0, 1)
 float HighlightContrastOffset = 0; // @label("Surface highlight contrast offset") @range(-1, 0)
 float ShadowContrast = 0.85; // @range(0, 1)
@@ -16,9 +18,9 @@ float RimDistance = 0; // @group("Light wrap") @label("Directional offset")
 
 float AtmosphereBaseHeight = 0; // @group("Atmosphere") @label("Base height (m)")
 
-#include "../../Common/Surface/SurfaceView.hlsli"
-#include "../../Surfaces/NightStage/HeightFog.hlsli"
-#include "../../Surfaces/Portrait/PortraitDirectionalShadow.hlsli"
+#include "Lighting/SurfaceView.hlsli"
+#include "Lighting/HeightFog.hlsli"
+#include "Lighting/ContactShadows/DirectionalShadow.hlsli"
 
 // Integrate once over the resolved opaque, layered and water surfaces.
 // Zero reverse Z belongs to the sky dome, which uses its own finite ray.
@@ -190,7 +192,20 @@ float4 PSMain(VertexOutput Input) : SV_Target0
     ViewUniforms View = GetViewUniforms();
     float2 UV = Input.position.xy * View.viewportSize.zw;
     Texture2D<float4> Scene = ResourceDescriptorHeap[scenePass.sceneColorTextureIndex];
-    float3 Radiance = Scene.SampleLevel(linearClamp, UV, 0).rgb;
+    // Integrate fine strands and metallic highlights before the nonlinear LUT.
+    float3 Radiance;
+    if (FilterRadius > 0)
+    {
+        float2 D = FilterRadius * View.viewportSize.zw;
+        Radiance = (Scene.SampleLevel(linearClamp, UV + D, 0).rgb +
+                    Scene.SampleLevel(linearClamp, UV - D, 0).rgb +
+                    Scene.SampleLevel(linearClamp, UV + float2(D.x, -D.y), 0).rgb +
+                    Scene.SampleLevel(linearClamp, UV + float2(-D.x, D.y), 0).rgb) * 0.25;
+    }
+    else
+    {
+        Radiance = Scene.SampleLevel(linearClamp, UV, 0).rgb;
+    }
     float3 Color = Radiance * SceneTint * LocalExposure(UV, Radiance, View.viewportSize.xy);
     if (scenePass.sceneBloomTextureIndex != 0xffffffffu)
     {
@@ -199,5 +214,6 @@ float4 PSMain(VertexOutput Input) : SV_Target0
     }
     float3 Linear = max(0, GradePortrait(Color * ExposureScale));
     float3 Display = lerp(Linear * 12.92, 1.055 * pow(Linear, 1.0 / 2.4) - 0.055, step(0.0031308, Linear));
-    return float4(Display, 1);
+    float3 Shadow = 1 - smoothstep(0, 0.55, Display);
+    return float4(Display + ShadowLift * Shadow, 1);
 }

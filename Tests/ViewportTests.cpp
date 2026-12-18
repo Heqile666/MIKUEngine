@@ -463,7 +463,7 @@ static void CheckGizmoInput()
     io.AddMousePosEvent(cameraIcon.x + 30, cameraIcon.y);
     frame();
     CheckViewport(!navigating && registry.TryGet<TransformComponent>(b)->position == originalPosition,
-                  "MMB drag on the pivot moved the actor or camera");
+                  "MMB drag on the pivot moved the entity or camera");
     io.AddMouseButtonEvent(ImGuiMouseButton_Middle, false);
     frame();
     io.AddMouseButtonEvent(ImGuiMouseButton_Left, true);

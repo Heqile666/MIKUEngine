@@ -19,7 +19,7 @@ namespace MIKU
 
         glm::mat4 PosedLocal(const MeshBone& bone, const BonePose& pose)
         {
-            return glm::translate(bone.localBind, pose.translation) * glm::mat4_cast(pose.rotation);
+            return glm::scale(glm::translate(bone.localBind, pose.translation) * glm::mat4_cast(pose.rotation), pose.scale);
         }
 
         glm::mat4 JointToModel(const MeshSkeleton& skeleton, const std::vector<BonePose>& pose, std::int32_t joint)
@@ -80,12 +80,12 @@ namespace MIKU
             {
                 const MeshBone& bone = skin.skeleton.bones[index];
                 const BonePose& pose = next.empty() ? identity : next[index];
-                const bool edited = pose.translation != identity.translation || pose.rotation != identity.rotation;
+                const bool edited = pose.translation != identity.translation || pose.rotation != identity.rotation || pose.scale != identity.scale;
                 if (!previous || (bone.parent >= 0 && palette.changed[bone.parent])) { palette.changed[index] = 1; }
                 else
                 {
                     const BonePose& old = previous->empty() ? identity : (*previous)[index];
-                    palette.changed[index] = old.translation != pose.translation || old.rotation != pose.rotation;
+                    palette.changed[index] = old.translation != pose.translation || old.rotation != pose.rotation || old.scale != pose.scale;
                 }
                 // Unedited branches already have their component-space transform and normal matrix.
                 posed[index] = edited || (bone.parent >= 0 && posed[bone.parent]);
@@ -170,7 +170,8 @@ namespace MIKU
         }
 
         void DeformBlocks(const MeshSkinning& skin, const BonePalette& palette, const std::vector<std::uint32_t>& blocks,
-                          std::vector<SceneVertex>& vertices, std::vector<MeshSkinning::Bounds>& bounds)
+                          std::vector<SceneVertex>& vertices, std::vector<MeshSkinning::Bounds>& bounds,
+                          const std::vector<float>& weights = {})
         {
             const SceneVertex* source = skin.bindVertices.data();
             const SkinInfluences* influences = skin.influences.data();
@@ -181,12 +182,29 @@ namespace MIKU
                 const MeshSkinning::VertexBlock& block = skin.blocks[index];
                 const size_t end = size_t(block.first) + block.count;
                 MeshSkinning::Bounds box{};
+                // Accumulate sparse position deltas in bind space before skinning.
+                // Each parallel task owns only its block's scratch positions.
+                glm::vec3 offsets[MeshSkinning::VerticesPerBlock];
+                bool morphed = false;
+                if (!weights.empty())
+                {
+                    for (const auto& morph : skin.morphsByBlock[index])
+                    {
+                        const float weight = weights[morph.target];
+                        if (!weight) { continue; }
+                        if (!morphed) { std::fill_n(offsets, block.count, glm::vec3(0.f)); morphed = true; }
+                        for (const auto& delta : morph.deltas) { offsets[delta.vertex - block.first] += weight * delta.position; }
+                    }
+                }
                 for (size_t i = block.first; i < end; ++i)
                 {
                     SceneVertex& vertex = output[i];
                     const SkinInfluences& influence = influences[i];
-                    if (influence.sphericalDeform == UINT32_MAX) { SkinVertex(source[i], influence, transforms, vertex); }
-                    else { SkinSphericalVertex(source[i], influence, skin.sphericalDeforms[influence.sphericalDeform], transforms, vertex); }
+                    SceneVertex adjusted;
+                    if (morphed) { adjusted = source[i]; adjusted.position += offsets[i - block.first]; }
+                    const SceneVertex& bind = morphed ? adjusted : source[i];
+                    if (influence.sphericalDeform == UINT32_MAX) { SkinVertex(bind, influence, transforms, vertex); }
+                    else { SkinSphericalVertex(bind, influence, skin.sphericalDeforms[influence.sphericalDeform], transforms, vertex); }
                     if (i == block.first) { box = {vertex.position, vertex.position}; }
                     else { box.minimum = glm::min(box.minimum, vertex.position); box.maximum = glm::max(box.maximum, vertex.position); }
                 }
@@ -287,6 +305,25 @@ namespace MIKU
                 }
             }
         }
+        morphNames.clear();
+        morphsByBlock.assign(blocks.size(), {});
+        names.clear();
+        for (const MorphTarget& target : asset.morphTargets)
+        {
+            if (target.name.empty() || !names.insert(target.name).second)
+            { return Log::Error("Invalid morph target name", error); }
+            const size_t index = morphNames.size();
+            morphNames.push_back(target.name);
+            for (const MorphDelta& delta : target.deltas)
+            {
+                if (delta.vertex >= bindVertices.size() || !std::isfinite(delta.position.x) ||
+                    !std::isfinite(delta.position.y) || !std::isfinite(delta.position.z))
+                { return Log::Error("Invalid morph target position or vertex", error); }
+                auto& block = morphsByBlock[delta.vertex / VerticesPerBlock];
+                if (block.empty() || block.back().target != index) { block.push_back({index, {}}); }
+                block.back().deltas.push_back(delta);
+            }
+        }
         referenceVertices.resize(bindVertices.size());
         referenceBounds.resize(blocks.size());
         BonePalette reference = Evaluate(*this, nullptr, {}, referenceGlobals);
@@ -327,7 +364,8 @@ namespace MIKU
 
     void MeshSkinning::UpdateLocalPose(const std::vector<BonePose>& previous, const std::vector<BonePose>& next,
                                        std::vector<SceneVertex>& output, std::vector<Bounds>& bounds,
-                                       std::vector<std::uint32_t>& changedBlocks, std::vector<glm::mat4>* modelTransforms) const
+                                       std::vector<std::uint32_t>& changedBlocks, std::vector<glm::mat4>* modelTransforms,
+                                       const std::vector<float>& previousMorphs, const std::vector<float>& nextMorphs) const
     {
         changedBlocks.clear();
         const std::size_t count = skeleton.bones.size();
@@ -336,6 +374,9 @@ namespace MIKU
             Log::Error("Cannot deform a mesh with a pose for a different skeleton");
             return;
         }
+        if ((!previousMorphs.empty() && previousMorphs.size() != morphNames.size()) ||
+            (!nextMorphs.empty() && nextMorphs.size() != morphNames.size()))
+        { Log::Error("Morph weights do not match the mesh"); return; }
         if (output.empty()) { output = referenceVertices; bounds = referenceBounds; }
         std::vector<glm::mat4> globals;
         const BonePalette palette = Evaluate(*this, &previous, next, modelTransforms ? *modelTransforms : globals);
@@ -347,9 +388,18 @@ namespace MIKU
         }
         for (size_t i = 0; i < dirty.size(); ++i)
         {
+            if (!dirty[i] && (!previousMorphs.empty() || !nextMorphs.empty()))
+            {
+                for (const auto& morph : morphsByBlock[i])
+                {
+                    const float oldWeight = previousMorphs.empty() ? 0.f : previousMorphs[morph.target];
+                    const float weight = nextMorphs.empty() ? 0.f : nextMorphs[morph.target];
+                    if (weight != oldWeight) { dirty[i] = 1; break; }
+                }
+            }
             if (dirty[i]) { changedBlocks.push_back(static_cast<std::uint32_t>(i)); }
         }
-        DeformBlocks(*this, palette, changedBlocks, output, bounds);
+        DeformBlocks(*this, palette, changedBlocks, output, bounds, nextMorphs);
     }
 
     void MeshSkinning::Deform(const Rotations& rotations, std::vector<SceneVertex>& output) const

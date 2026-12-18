@@ -12,6 +12,7 @@ namespace MIKU
 {
     class RenderBackend;
     class Renderer;
+    struct TextureResource;
     enum class RenderBackendTextureFormat;
 
     class ImGuiRenderer final : public EditorImages
@@ -26,6 +27,7 @@ namespace MIKU
         void BeginFrame();
         ImTextureRef GetSceneImage(const RenderTarget& target) const override;
         ImTextureRef CreateImage(const unsigned char* rgba, int width, int height) override;
+        ImTextureRef CreateTextureThumbnail(const TextureSource& source) override;
         ImTextureRef CreateMeshThumbnail(const MeshThumbnailGeometry& geometry, std::uint32_t size) override;
         void ReleaseImage(ImTextureRef image) override;
         bool IsReady() const { return ready; }
@@ -38,6 +40,7 @@ namespace MIKU
             std::unique_ptr<ImTextureData> image;
             std::optional<uint64> completion;
             RenderBackendTextureHandle rendered;
+            std::shared_ptr<const TextureResource> texture;
         };
         void Shutdown();
         std::unique_ptr<ImTextureData> UploadImage(const unsigned char* rgba, int width, int height);
@@ -55,6 +58,8 @@ namespace MIKU
         uint64 reservedSrvGpu = 0;
         std::vector<std::unique_ptr<ImTextureData>> uploadedImages;
         std::unordered_map<uint64, RenderBackendTextureHandle> renderedThumbnails;
+        // Identical mip payloads can share a descriptor. Keep one reference per cache entry.
+        std::unordered_multimap<uint64, std::shared_ptr<const TextureResource>> textureThumbnails;
         std::vector<RetiredImage> retiredImages;
         ImGuiContext* previousContext = nullptr;
         ImGuiContext* context = nullptr;

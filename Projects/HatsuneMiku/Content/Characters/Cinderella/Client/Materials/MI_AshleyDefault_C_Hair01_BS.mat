@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "shader": "Characters/Cinderella/Shaders/HairGlow.hlsl",
+  "baseColorFactor": [
+    1,
+    1,
+    1,
+    0.83
+  ],
+  "alphaMode": "BLEND",
+  "doubleSided": true,
+  "parameters": {
+    "FlameAtlas": "Characters/Cinderella/Textures/HairGlow_FlameAtlas.dds",
+    "StrandMasks": "Characters/Cinderella/Textures/HairGlow_StrandMasks.dds",
+    "GlowNoise": "Characters/Cinderella/Textures/Glow_ColorNoise.dds",
+    "GlowOpacity": 1,
+    "GlowTint": [
+      1,
+      1,
+      1
+    ],
+    "ShortLock": 1,
+    "PhaseSeconds": 55.53236,
+    "IntersectionFade": 0.05,
+    "FogHeight": -0.008588595
+  },
+  "renderState": {
+    "translucencySortPriority": 20,
+    "depthCompare": "greaterOrEqual",
+    "depthWrite": false,
+    "afterDepthOfField": true,
+    "blend": {
+      "enabled": true,
+      "color": {
+        "source": "srcAlpha",
+        "destination": "oneMinusSrcAlpha",
+        "operation": "add"
+      },
+      "alpha": {
+        "source": "zero",
+        "destination": "oneMinusSrcAlpha",
+        "operation": "add"
+      }
+    }
+  }
+}

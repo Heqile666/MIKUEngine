@@ -113,12 +113,7 @@
         "roughnessFactor": 1.0
       },
       "extras": {
-        "mikuShader": "Shaders/StudioBackdrop.hlsl",
-        "mikuSurface": {
-          "parameters": {
-            "BackdropMap": "SourceData/texture_71359.dds"
-          }
-        }
+        "mikuMaterial": "Materials/StudioBackdrop.mat"
       }
     }
   ],

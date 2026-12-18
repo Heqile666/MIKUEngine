@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "shader": "Shaders/Surfaces/Portrait/SkinOutline.hlsl",
+  "parameters": {
+    "NormalMap": "Characters/Feisi/Textures/Skin_Normal.dds",
+    "RegionMasks": "Characters/Feisi/Textures/Skin_RegionMasks.dds",
+    "BaseColorMap": "Characters/Feisi/Textures/Skin_BaseColor.dds",
+    "SurfaceMasks": "Characters/Feisi/Textures/Skin_SurfaceMasks.dds",
+    "StreakMasks": "Characters/Feisi/Textures/Surface_StreakMasks.dds",
+    "DetailMasks": "Characters/Feisi/Textures/Skin_DetailMasks.dds",
+    "OutlineSettings": [
+      10.0,
+      0.0010000000474974513,
+      0.5
+    ],
+    "PhaseSeconds": 237.30055,
+    "DitherNoise": "Characters/Feisi/Textures/Shared_DitherNoise.dds"
+  },
+  "renderState": {
+    "depthCompare": "equal",
+    "depthWrite": false,
+    "depthPrepass": true,
+    "prepass": {
+      "depthCompare": "greaterOrEqual",
+      "depthWrite": true,
+      "normalWrite": true,
+      "stencil": {
+        "reference": 8,
+        "readMask": 255,
+        "writeMask": 255,
+        "compare": "always",
+        "pass": "replace"
+      }
+    },
+    "castsDirectionalShadow": false,
+    "castsLocalShadow": false,
+    "directionalShadowMask": 15,
+    "prepassPriority": 16
+  }
+}

@@ -163,7 +163,8 @@ namespace
         Require(draw() && !draw(), "non-realtime viewport must reuse an unchanged image");
         viewport.camera.position.x += 1.f;
         Require(draw() && !draw(), "camera navigation must redraw the paused viewport once");
-        auto* volume = world.SpawnActor("Exposure").AddComponent<PostProcessVolumeComponent>();
+        auto& registry = world.GetEntityRegistry();
+        auto* volume = registry.TryAdd<PostProcessVolumeComponent>(registry.CreateEntity("Exposure"));
         Require(volume != nullptr, "create unbound volume");
         volume->unbound = true;
         volume->settings.exposure = .8f;
@@ -472,7 +473,7 @@ namespace
             Require(world.IsAnimationPlaying(lastTarget) == lastLoop, "preview inherits each character's Loop until explicitly changed");
         }
         openAssetPreview(firstAsset);
-        Require(displayed == firstTarget && last.animationClip == previous, "opening a clip selects its character without reassigning the selected actor");
+        Require(displayed == firstTarget && last.animationClip == previous, "opening a clip selects its character without reassigning the selected entity");
         const CompiledAnimation* firstClip = world.GetBoundAnimation(firstTarget);
         Require(firstClip && world.IsAnimationPlaying(firstTarget), "opening an animation asset previews it automatically");
         const float duration = firstClip->Duration();

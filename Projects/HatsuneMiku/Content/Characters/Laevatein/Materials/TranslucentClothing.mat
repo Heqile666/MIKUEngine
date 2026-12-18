@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "shader": "Characters/Laevatein/Shaders/TranslucentClothing.hlsl",
+  "alphaMode": "BLEND",
+  "doubleSided": true,
+  "parameters": {
+    "SpecularRamp": "Characters/Laevatein/SourceData/texture_103069.dds",
+    "SurfaceProperties": "Characters/Laevatein/SourceData/texture_76747.dds",
+    "DiffuseRamp": "Characters/Laevatein/SourceData/texture_62422.dds",
+    "NormalMap": "Characters/Laevatein/SourceData/texture_75944.dds",
+    "BaseColorMap": "Characters/Laevatein/SourceData/texture_76738.dds",
+    "EnvironmentMap": "Characters/Laevatein/SourceData/texture_93459.dds",
+    "LightingPivot": [
+      -0.04891689866781235,
+      1.1476610898971558,
+      0.34733590483665466
+    ]
+  },
+  "renderState": {
+    "depthPrepass": false,
+    "depthCompare": "greaterOrEqual",
+    "depthWrite": true,
+    "blend": {
+      "enabled": true,
+      "writeMask": 15,
+      "color": {
+        "source": "srcAlpha",
+        "destination": "oneMinusSrcAlpha",
+        "operation": "add"
+      },
+      "alpha": {
+        "source": "one",
+        "destination": "oneMinusSrcAlpha",
+        "operation": "add"
+      }
+    },
+    "translucencySortPriority": 5
+  }
+}

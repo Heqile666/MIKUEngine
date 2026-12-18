@@ -1,0 +1,757 @@
+{
+  "asset": {
+    "version": "2.0",
+    "generator": "MIKUEngine CharacterResources"
+  },
+  "scene": 0,
+  "nodes": [
+    {
+      "name": "SK_AshleyDefault_C_MachineGun01.ao",
+      "children": [
+        1
+      ]
+    },
+    {
+      "name": "component_root",
+      "children": [
+        2
+      ],
+      "rotation": [
+        -3.061617e-17,
+        0,
+        0,
+        -1
+      ]
+    },
+    {
+      "name": "main",
+      "children": [
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16
+      ]
+    },
+    {
+      "name": "wp_barrel",
+      "rotation": [
+        0.70710677,
+        0,
+        0,
+        0.70710677
+      ],
+      "translation": [
+        0.58592,
+        0.073587805,
+        0
+      ]
+    },
+    {
+      "name": "wp_gripfront",
+      "rotation": [
+        0.70710677,
+        0,
+        0,
+        0.70710677
+      ],
+      "translation": [
+        0.24187684,
+        0.14598499,
+        -0.10444609
+      ]
+    },
+    {
+      "name": "barrel",
+      "rotation": [
+        0.70710677,
+        0,
+        0,
+        0.70710677
+      ],
+      "translation": [
+        0.18822731,
+        0.07318397,
+        0
+      ]
+    },
+    {
+      "name": "wp_muzzle",
+      "rotation": [
+        0.70710677,
+        0,
+        0,
+        0.70710677
+      ],
+      "translation": [
+        0.9198762,
+        0.073511295,
+        0
+      ]
+    },
+    {
+      "name": "wp_gripback"
+    },
+    {
+      "name": "stockFold",
+      "children": [
+        9,
+        10
+      ],
+      "rotation": [
+        0.70710677,
+        0,
+        0,
+        0.70710677
+      ],
+      "translation": [
+        -0.15840745,
+        0.072770596,
+        -0.022995329
+      ]
+    },
+    {
+      "name": "wp_stock",
+      "translation": [
+        -0.31794792,
+        0.022995329,
+        -0.010745999
+      ]
+    },
+    {
+      "name": "wp_triggerback",
+      "translation": [
+        -0.11284741,
+        0.022995329,
+        -0.0049463273
+      ]
+    },
+    {
+      "name": "bulletShell",
+      "rotation": [
+        0.70710677,
+        0,
+        0,
+        0.70710677
+      ]
+    },
+    {
+      "name": "wp_recoilspring",
+      "rotation": [
+        0.70710677,
+        0,
+        0,
+        0.70710677
+      ],
+      "translation": [
+        0.1054455,
+        0.073581606,
+        0
+      ]
+    },
+    {
+      "name": "wp_bolthandle",
+      "rotation": [
+        0.70710677,
+        0,
+        0,
+        0.70710677
+      ],
+      "translation": [
+        0.18634197,
+        0.057201862,
+        0.0028981327
+      ]
+    },
+    {
+      "name": "wp_ejection",
+      "rotation": [
+        0.70710677,
+        0,
+        0,
+        0.70710677
+      ],
+      "translation": [
+        -0.07951804,
+        0.0791697,
+        0.022849329
+      ]
+    },
+    {
+      "name": "wp_magazine",
+      "rotation": [
+        0.70710677,
+        0,
+        0,
+        0.70710677
+      ],
+      "translation": [
+        0.05947681,
+        0.073581606,
+        0
+      ]
+    },
+    {
+      "name": "wp_triggerfront",
+      "rotation": [
+        0.70710677,
+        0,
+        0,
+        0.70710677
+      ],
+      "translation": [
+        0.04592458,
+        0.030486355,
+        0
+      ]
+    },
+    {
+      "mesh": 0,
+      "skin": 0,
+      "name": "SK_AshleyDefault_C_MachineGun01"
+    }
+  ],
+  "scenes": [
+    {
+      "nodes": [
+        0,
+        17
+      ]
+    }
+  ],
+  "skins": [
+    {
+      "inverseBindMatrices": 0,
+      "joints": [
+        1,
+        2,
+        16,
+        15,
+        14,
+        13,
+        12,
+        11,
+        8,
+        10,
+        9,
+        7,
+        6,
+        5,
+        4,
+        3
+      ],
+      "extras": {
+        "mikuSkeleton": "SK_AshleyDefault_C_MachineGun01.skeleton"
+      }
+    }
+  ],
+  "buffers": [
+    {
+      "byteLength": 2700708,
+      "uri": "Geometry/SK_AshleyDefault_C_MachineGun01.bin"
+    }
+  ],
+  "bufferViews": [
+    {
+      "buffer": 0,
+      "byteLength": 1024,
+      "byteOffset": 0
+    },
+    {
+      "buffer": 0,
+      "byteLength": 119970,
+      "byteOffset": 1024,
+      "target": 34963
+    },
+    {
+      "buffer": 0,
+      "byteLength": 2579712,
+      "byteStride": 128,
+      "target": 34962,
+      "byteOffset": 120996
+    }
+  ],
+  "accessors": [
+    {
+      "name": "Bind Matrices",
+      "bufferView": 0,
+      "componentType": 5126,
+      "count": 16,
+      "type": "MAT4"
+    },
+    {
+      "bufferView": 1,
+      "componentType": 5123,
+      "count": 38706,
+      "type": "SCALAR"
+    },
+    {
+      "name": "POSITION",
+      "bufferView": 2,
+      "componentType": 5126,
+      "count": 13327,
+      "max": [
+        0.9281676411628723,
+        0.27511242032051086,
+        0.08253650367259979
+      ],
+      "min": [
+        -0.48549285531044006,
+        -0.06825684010982513,
+        -0.15782798826694489
+      ],
+      "type": "VEC3"
+    },
+    {
+      "name": "NORMAL",
+      "bufferView": 2,
+      "byteOffset": 12,
+      "componentType": 5126,
+      "count": 13327,
+      "max": [
+        0.9982925057411194,
+        0.9982925057411194,
+        0.9982925057411194
+      ],
+      "min": [
+        -0.9983086585998535,
+        -0.9983086585998535,
+        -0.9983086585998535
+      ],
+      "type": "VEC3"
+    },
+    {
+      "name": "TANGENT",
+      "bufferView": 2,
+      "byteOffset": 24,
+      "componentType": 5126,
+      "count": 13327,
+      "type": "VEC4"
+    },
+    {
+      "name": "_UE_COLOR_0",
+      "bufferView": 2,
+      "byteOffset": 40,
+      "componentType": 5121,
+      "count": 13327,
+      "normalized": true,
+      "type": "VEC4"
+    },
+    {
+      "name": "TEXCOORD_0",
+      "bufferView": 2,
+      "byteOffset": 44,
+      "componentType": 5126,
+      "count": 13327,
+      "max": [
+        0.99609375,
+        0.99755859375
+      ],
+      "min": [
+        0.0023326873779296875,
+        0.0028533935546875
+      ],
+      "type": "VEC2"
+    },
+    {
+      "name": "TEXCOORD_1",
+      "bufferView": 2,
+      "byteOffset": 52,
+      "componentType": 5126,
+      "count": 13327,
+      "max": [
+        0.336181640625,
+        0.99853515625
+      ],
+      "min": [
+        0.0012111663818359375,
+        0.6640625
+      ],
+      "type": "VEC2"
+    },
+    {
+      "name": "TEXCOORD_2",
+      "bufferView": 2,
+      "byteOffset": 60,
+      "componentType": 5126,
+      "count": 13327,
+      "max": [
+        0.99072265625,
+        0.619140625
+      ],
+      "min": [
+        0.00899505615234375,
+        0.380859375
+      ],
+      "type": "VEC2"
+    },
+    {
+      "name": "TEXCOORD_3",
+      "bufferView": 2,
+      "byteOffset": 68,
+      "componentType": 5126,
+      "count": 13327,
+      "max": [
+        0,
+        0
+      ],
+      "min": [
+        0,
+        0
+      ],
+      "type": "VEC2"
+    },
+    {
+      "name": "TEXCOORD_4",
+      "bufferView": 2,
+      "byteOffset": 76,
+      "componentType": 5126,
+      "count": 13327,
+      "max": [
+        0,
+        0
+      ],
+      "min": [
+        0,
+        0
+      ],
+      "type": "VEC2"
+    },
+    {
+      "name": "TEXCOORD_5",
+      "bufferView": 2,
+      "byteOffset": 84,
+      "componentType": 5126,
+      "count": 13327,
+      "max": [
+        0,
+        0
+      ],
+      "min": [
+        0,
+        0
+      ],
+      "type": "VEC2"
+    },
+    {
+      "name": "TEXCOORD_6",
+      "bufferView": 2,
+      "byteOffset": 92,
+      "componentType": 5126,
+      "count": 13327,
+      "max": [
+        0,
+        0
+      ],
+      "min": [
+        0,
+        0
+      ],
+      "type": "VEC2"
+    },
+    {
+      "name": "TEXCOORD_7",
+      "bufferView": 2,
+      "byteOffset": 100,
+      "componentType": 5126,
+      "count": 13327,
+      "max": [
+        0,
+        0
+      ],
+      "min": [
+        0,
+        0
+      ],
+      "type": "VEC2"
+    },
+    {
+      "name": "JOINTS_0",
+      "bufferView": 2,
+      "byteOffset": 108,
+      "componentType": 5121,
+      "count": 13327,
+      "type": "VEC4"
+    },
+    {
+      "name": "WEIGHTS_0",
+      "bufferView": 2,
+      "byteOffset": 112,
+      "componentType": 5126,
+      "count": 13327,
+      "type": "VEC4"
+    },
+    {
+      "bufferView": 1,
+      "byteOffset": 77412,
+      "componentType": 5123,
+      "count": 21279,
+      "type": "SCALAR"
+    },
+    {
+      "name": "POSITION",
+      "bufferView": 2,
+      "byteOffset": 1705856,
+      "componentType": 5126,
+      "count": 6827,
+      "max": [
+        0.3948806822299957,
+        0.21560710668563843,
+        0.03204258903861046
+      ],
+      "min": [
+        -0.16310922801494598,
+        0.010560388676822186,
+        -0.04689887538552284
+      ],
+      "type": "VEC3"
+    },
+    {
+      "name": "NORMAL",
+      "bufferView": 2,
+      "byteOffset": 1705868,
+      "componentType": 5126,
+      "count": 6827,
+      "max": [
+        0.9982925057411194,
+        0.9982925057411194,
+        0.9982925057411194
+      ],
+      "min": [
+        -0.9983086585998535,
+        -0.9983086585998535,
+        -0.9983086585998535
+      ],
+      "type": "VEC3"
+    },
+    {
+      "name": "TANGENT",
+      "bufferView": 2,
+      "byteOffset": 1705880,
+      "componentType": 5126,
+      "count": 6827,
+      "type": "VEC4"
+    },
+    {
+      "name": "_UE_COLOR_0",
+      "bufferView": 2,
+      "byteOffset": 1705896,
+      "componentType": 5121,
+      "count": 6827,
+      "normalized": true,
+      "type": "VEC4"
+    },
+    {
+      "name": "TEXCOORD_0",
+      "bufferView": 2,
+      "byteOffset": 1705900,
+      "componentType": 5126,
+      "count": 6827,
+      "max": [
+        0.9970703125,
+        0.99560546875
+      ],
+      "min": [
+        0.0028400421142578125,
+        0.00409698486328125
+      ],
+      "type": "VEC2"
+    },
+    {
+      "name": "TEXCOORD_1",
+      "bufferView": 2,
+      "byteOffset": 1705908,
+      "componentType": 5126,
+      "count": 6827,
+      "max": [
+        0.336181640625,
+        0.9990234375
+      ],
+      "min": [
+        0.001220703125,
+        0.66357421875
+      ],
+      "type": "VEC2"
+    },
+    {
+      "name": "TEXCOORD_2",
+      "bufferView": 2,
+      "byteOffset": 1705916,
+      "componentType": 5126,
+      "count": 6827,
+      "max": [
+        0.76708984375,
+        0.564453125
+      ],
+      "min": [
+        0.37939453125,
+        0.422119140625
+      ],
+      "type": "VEC2"
+    },
+    {
+      "name": "TEXCOORD_3",
+      "bufferView": 2,
+      "byteOffset": 1705924,
+      "componentType": 5126,
+      "count": 6827,
+      "max": [
+        0,
+        0
+      ],
+      "min": [
+        0,
+        0
+      ],
+      "type": "VEC2"
+    },
+    {
+      "name": "TEXCOORD_4",
+      "bufferView": 2,
+      "byteOffset": 1705932,
+      "componentType": 5126,
+      "count": 6827,
+      "max": [
+        0,
+        0
+      ],
+      "min": [
+        0,
+        0
+      ],
+      "type": "VEC2"
+    },
+    {
+      "name": "TEXCOORD_5",
+      "bufferView": 2,
+      "byteOffset": 1705940,
+      "componentType": 5126,
+      "count": 6827,
+      "max": [
+        0,
+        0
+      ],
+      "min": [
+        0,
+        0
+      ],
+      "type": "VEC2"
+    },
+    {
+      "name": "TEXCOORD_6",
+      "bufferView": 2,
+      "byteOffset": 1705948,
+      "componentType": 5126,
+      "count": 6827,
+      "max": [
+        0,
+        0
+      ],
+      "min": [
+        0,
+        0
+      ],
+      "type": "VEC2"
+    },
+    {
+      "name": "TEXCOORD_7",
+      "bufferView": 2,
+      "byteOffset": 1705956,
+      "componentType": 5126,
+      "count": 6827,
+      "max": [
+        0,
+        0
+      ],
+      "min": [
+        0,
+        0
+      ],
+      "type": "VEC2"
+    },
+    {
+      "name": "JOINTS_0",
+      "bufferView": 2,
+      "byteOffset": 1705964,
+      "componentType": 5121,
+      "count": 6827,
+      "type": "VEC4"
+    },
+    {
+      "name": "WEIGHTS_0",
+      "bufferView": 2,
+      "byteOffset": 1705968,
+      "componentType": 5126,
+      "count": 6827,
+      "type": "VEC4"
+    }
+  ],
+  "materials": [
+    {
+      "name": "MI_AshleyDefault_C_MachineGun01_A",
+      "extras": {
+        "mikuMaterial": "../../Materials/MI_AshleyDefault_C_MachineGun01_A.mat"
+      }
+    },
+    {
+      "name": "MI_AshleyDefault_C_MachineGun01_B",
+      "extras": {
+        "mikuMaterial": "../../Materials/MI_AshleyDefault_C_MachineGun01_B.mat"
+      }
+    }
+  ],
+  "meshes": [
+    {
+      "name": "SK_AshleyDefault_C_MachineGun01",
+      "primitives": [
+        {
+          "attributes": {
+            "POSITION": 2,
+            "NORMAL": 3,
+            "TANGENT": 4,
+            "_UE_COLOR_0": 5,
+            "TEXCOORD_0": 6,
+            "TEXCOORD_1": 7,
+            "TEXCOORD_2": 8,
+            "TEXCOORD_3": 9,
+            "TEXCOORD_4": 10,
+            "TEXCOORD_5": 11,
+            "TEXCOORD_6": 12,
+            "TEXCOORD_7": 13,
+            "JOINTS_0": 14,
+            "WEIGHTS_0": 15
+          },
+          "indices": 1,
+          "material": 0
+        },
+        {
+          "attributes": {
+            "POSITION": 17,
+            "NORMAL": 18,
+            "TANGENT": 19,
+            "_UE_COLOR_0": 20,
+            "TEXCOORD_0": 21,
+            "TEXCOORD_1": 22,
+            "TEXCOORD_2": 23,
+            "TEXCOORD_3": 24,
+            "TEXCOORD_4": 25,
+            "TEXCOORD_5": 26,
+            "TEXCOORD_6": 27,
+            "TEXCOORD_7": 28,
+            "JOINTS_0": 29,
+            "WEIGHTS_0": 30
+          },
+          "indices": 16,
+          "material": 1
+        }
+      ]
+    }
+  ]
+}

@@ -20,7 +20,12 @@ namespace MIKU
 
     void ViewportEnvironment::DrawBackground(RenderBackendCommandList& commands) const
     {
-        commands.Draw(vertexShader, studioShader, {}, constants, 3, 1, 0, 0, RenderBackendPrimitiveTopology::TriangleList);
+        // The fullscreen triangle sits at reverse-Z far depth. Keep the background
+        // out of prepass-covered pixels that will receive additive cartoon color.
+        RenderBackendGraphicsPipelineStateDescription pipeline{};
+        pipeline.depthStencilState.depthTestEnable = true;
+        pipeline.depthStencilState.depthCompareFunction = SceneDepth::TestOrEqual;
+        commands.Draw(vertexShader, studioShader, pipeline, constants, 3, 1, 0, 0, RenderBackendPrimitiveTopology::TriangleList);
     }
 
     void ViewportEnvironment::DrawGrid(RenderBackendCommandList& commands) const

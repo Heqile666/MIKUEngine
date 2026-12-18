@@ -2,7 +2,7 @@
 Texture2D ShadowColorLUT; // @group("Textures")
 Texture2D DiffuseRamp;
 Texture2D NormalMap; // @default(normal)
-Texture2D BaseColorMap; // @default(baseColor)
+Texture2D BaseColorMap;
 float NormalStrength = 1; // @group("Skin surface") @range(0, 2) @label("Normal strength")
 float Roughness = 0.742; // @range(0, 1)
 float EdgeTintStrength = 0.7; // @range(0, 1) @label("Grazing tint amount")
@@ -11,7 +11,7 @@ float EdgeTintStrength = 0.7; // @range(0, 1) @label("Grazing tint amount")
 
 #include "../../../Shaders/Common/Character/CharacterParameters.hlsli" // @parameters
 
-#include "../../../Shaders/Common/Studio/StudioScene.hlsli"
+#include "Lighting/Studio/StudioScene.hlsli"
 
 #include "SkinShading.hlsli"
 

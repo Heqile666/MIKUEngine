@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "shader": "Shaders/Surfaces/Client/Character.hlsl",
+  "parameters": {
+    "BaseColorMap": "Characters/Cinderella/Client/Textures/T_AshleyWorld_Body01_B_D.png",
+    "LightingMask": "Characters/Cinderella/Client/Textures/T_AshleyWorld_Body01_B_LBMaskSP.png",
+    "NormalMap": "Characters/Cinderella/Client/Textures/T_AshleyWorld_Body01_B_N.png",
+    "NormalStrength": 0.8,
+    "WetMask": "Characters/Cinderella/Client/Textures/T_AshleyWorld_Body01_B_WetMaskSP.png",
+    "MaterialMap": "Characters/Cinderella/Client/Textures/T_AshleyWorld_Body01_B_MRA.png",
+    "UseMaterialMap": 1,
+    "DetailNormal": "Characters/Cinderella/Client/Textures/T_Common_Detail_Stocks04_N.png",
+    "DetailScale": [
+      28.4,
+      28.4
+    ],
+    "DetailStrength": 0.3,
+    "SilkTint": [
+      0.02,
+      0.011379,
+      0.008
+    ],
+    "SilkStrength": 1.0,
+    "SilkWidth": 1.5,
+    "Drips": "Characters/Cinderella/Client/Textures/T_Drip_05.png",
+    "DripScale": [
+      12.0,
+      9.0
+    ],
+    "LightIntensity": 1.0,
+    "ShadowStrength": 0.5
+  },
+  "doubleSided": false,
+  "alphaMode": "MASK",
+  "alphaCutoff": 0.3333
+}

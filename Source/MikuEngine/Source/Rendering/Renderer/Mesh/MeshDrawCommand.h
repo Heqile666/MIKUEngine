@@ -2,6 +2,7 @@
 #include "Rendering/RenderBackend/RenderBackendTypes.h"
 #include "Rendering/RenderBackend/RenderBackendHandles.h"
 #include "Rendering/RenderGraph/RenderGraphHandles.h"
+#include "Rendering/SurfaceState.h"
 #include <vector>
 
 namespace MIKU
@@ -18,10 +19,12 @@ namespace MIKU
         RenderBackendShaderHandle vertexOverride{};
         uint32 instanceCount = 1;
         uint32 argumentIndex = UINT32_MAX;
-        uint32 vertexCount = 0, drawIndex = 0, parameterOffset = 0;
+        uint32 vertexCount = 0, drawIndex = 0;
+        uint32 parameterOffset = UINT32_MAX, vertexParameterOffset = 0;
         uint32 stencilReference = 0;
         int32 sortPriority = 0, prepassPriority = 0;
         float viewDepth = 0;
+        SurfacePass surfacePass = SurfacePass::Default;
         bool sampleSceneColor = false;
         bool independentTranslucency = false;
     };

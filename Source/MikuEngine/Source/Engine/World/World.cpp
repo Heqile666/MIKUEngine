@@ -8,23 +8,18 @@
 namespace MIKU
 {
     World::World(const std::string& name, std::filesystem::path cacheDirectory)
-        : name(name), animationCacheDirectory(std::move(cacheDirectory)) { BindActors(); }
+        : name(name), animationCacheDirectory(std::move(cacheDirectory)) { registry.liveWorld = true; BindAudioSources(); }
 
     World::World(const std::string& name, RenderResources& resources, std::filesystem::path cacheDirectory)
-        : name(name), animationCacheDirectory(std::move(cacheDirectory)), assetManager(resources) { BindActors(); }
+        : name(name), animationCacheDirectory(std::move(cacheDirectory)), assetManager(resources) { registry.liveWorld = true; BindAudioSources(); }
 
     World::~World() = default;
-
-    void World::BindActors()
-    {
-        actorContext = std::make_shared<ActorContext>(ActorContext{&registry});
-        registry.Bind(actorContext);
-    }
 
     void World::Tick(float deltaSeconds)
     {
         if (std::isfinite(deltaSeconds) && deltaSeconds > 0.f) { worldTimeSeconds += deltaSeconds; }
         AdvanceAnimations(deltaSeconds);
+        UpdateAudio();
     }
 
     void World::NewMap()
@@ -37,6 +32,9 @@ namespace MIKU
     {
         if (!ValidateLevelAssets(replacement, error)) { return false; }
         worldTimeSeconds = 0.0;
+        audioDevice.Reset();
+        audioSources.clear();
+        audioLibraries.clear();
         players.clear();
         poses.clear();
         scene.Reset();
@@ -46,7 +44,8 @@ namespace MIKU
         lastEnvironment = {};
         renderResourcesDirty = true;
         registry = std::move(replacement);
-        BindActors();
+        registry.liveWorld = true;
+        BindAudioSources();
         return true;
     }
 
@@ -54,18 +53,17 @@ namespace MIKU
     {
         if (assetManager.FindMeshAsset(key)) { return Log::Error("Model is already registered: " + key, error); }
         if (!assetManager.RegisterMeshAsset(key, asset, error, nullptr, nullptr, progress)) { return false; }
-        const Actor model = SpawnActor(asset.name.empty() ? name : asset.name);
-        const Actor light = model.IsValid() ? SpawnActor("Directional Light") : Actor{};
-        if (!light.IsValid())
+        const SceneEntity model = registry.CreateEntity(asset.name.empty() ? name : asset.name);
+        const SceneEntity light = model != NullSceneEntity ? registry.CreateEntity("Directional Light") : NullSceneEntity;
+        if (light == NullSceneEntity)
         {
-            if (model.IsValid()) { DestroyActor(model); }
+            if (model != NullSceneEntity) { registry.DestroyEntity(model); }
             DiscardUnusedMeshAsset(key);
             return Log::Error("Cannot create model scene for " + key, error);
         }
-        auto& registry = GetEntityRegistry();
-        registry.SetMeshType(model.GetId(), !assetManager.FindMeshAsset(key)->boneNames.empty());
-        registry.GetMesh(model.GetId())->SetModel(key);
-        light.AddComponent<DirectionalLightComponent>();
+        registry.SetMeshType(model, !assetManager.FindMeshAsset(key)->boneNames.empty());
+        registry.GetMesh(model)->SetModel(key);
+        registry.Add<DirectionalLightComponent>(light);
         SyncScene();
         return true;
     }
@@ -97,11 +95,23 @@ namespace MIKU
         {
             view.worldTimeSeconds = static_cast<float>(worldTimeSeconds);
             const auto settings = ResolvePostProcess(view.cameraPosition);
-            FinalPostProcessSettings finalSettings{settings, MaterialBindings::BindPostProcess(assetManager, settings)};
-            if (!settings.postProcessShader.empty() && !finalSettings.displayTransform.shader)
+            FinalPostProcessSettings finalSettings{settings, {}};
+            finalSettings.materials.reserve(settings.postProcessMaterials.size());
+            for (const auto& entry : settings.postProcessMaterials)
             {
-                MIKU_CORE_ERROR("Unregistered post-process shader: {}", settings.postProcessShader);
-                return SceneViewFamily(GetScene());
+                const auto* material = assetManager.FindMaterial(entry.material);
+                if (!material || material->domain != MaterialDomain::PostProcess)
+                {
+                    MIKU_CORE_ERROR("Unregistered post-process material: {}", entry.material);
+                    return SceneViewFamily(GetScene());
+                }
+                auto bindings = MaterialBindings::BindPostProcess(assetManager, *material);
+                if (!bindings.shader)
+                {
+                    MIKU_CORE_ERROR("Unregistered post-process shader: {}", material->shader);
+                    return SceneViewFamily(GetScene());
+                }
+                finalSettings.materials.push_back({std::move(bindings), material->stage, entry.blendWeight});
             }
             family.AddView(view, std::move(finalSettings));
         }

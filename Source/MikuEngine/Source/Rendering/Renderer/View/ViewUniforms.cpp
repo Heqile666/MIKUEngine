@@ -31,8 +31,8 @@ namespace MIKU
         viewData.additiveDistortion = view.GetScene()->GetEnvironment().additiveDistortion;
         viewData.worldTimeSeconds = view.worldTimeSeconds;
         viewData.sampleIndex = view.GetViewState() ? view.GetViewState()->GetSampleIndex() : 0;
-        const auto& post = view.GetPostProcessBindings();
-        viewData.hasScreenFog = post.shader && post.shader->screenFog;
+        const auto* tonemapper = view.GetReplacingTonemapper();
+        viewData.hasScreenFog = tonemapper && tonemapper->bindings.shader->screenFog;
         viewData.bloomIntensity = view.GetPostProcessSettings().bloomIntensity;
         const auto& reference = view.GetScene()->GetEnvironment().worldToReference;
         viewData.worldToReference = glm::mat4(reference);

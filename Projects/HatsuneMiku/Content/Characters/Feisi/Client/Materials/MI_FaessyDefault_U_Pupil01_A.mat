@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "shader": "Shaders/Surfaces/Client/Iris.hlsl",
+  "parameters": {
+    "BaseColorMap": "Characters/Feisi/Client/Textures/T_FaessyDefault_Pupil01_A_D.png",
+    "EyeHighlights": "Characters/Feisi/Client/Textures/T_FaessyDefault_Pupil01_A_E.png",
+    "FaceShadow": "Characters/Feisi/Client/Textures/T_FaessyDefault_Face01_A_SDF.png",
+    "ShadowSoftness": 0.1,
+    "CausticTint": [
+      0.453125,
+      0.248632,
+      0.312887
+    ],
+    "CausticStrength": 0.5,
+    "CausticLight": 1.5,
+    "CausticShade": 1.0,
+    "ParallaxStrength": 0.1,
+    "LightRoughness": 0.35,
+    "ShadeRoughness": 0.45,
+    "Cornea": 0,
+    "ParallaxRadius": 0.4,
+    "ParallaxHardness": 0.4,
+    "CausticNormal": 1.0
+  },
+  "doubleSided": false,
+  "alphaMode": "MASK",
+  "alphaCutoff": 0.3333
+}

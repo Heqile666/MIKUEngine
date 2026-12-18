@@ -10,7 +10,7 @@
 .\Build\Bin\Dist\MikuEditorLauncher.exe --project Projects/HatsuneMiku/HatsuneMiku.project --map Scenes/Laevatein.map
 ```
 
-`Capture view` 对应捕获时的观察角度，`Full body` 可以查看完整模型。人物主体是一个静态网格实体，包含 Skin、Eyes、Eyelashes、Clothing、Face、Weapon、Hair 等网格槽。描边、头发和衣料的附加绘制属于其子实体，会随主体移动。可以选择人物、切换视角、替换槽位 Shader 和贴图，再保存、重开场景。视图矩阵、主光和局部灯光由当前相机及灯光组件提供，捕获坐标系的转换保留在项目适配代码中。
+`Capture view` 对应捕获时的观察角度，`Full body` 可以查看完整模型。人物主体是一个静态网格实体，包含 Skin、Eyes、Eyelashes、Clothing、Face、Weapon、Hair 等网格槽。描边、头发和衣料的附加绘制属于其子实体，会随主体移动。可以选择人物、切换视角、替换材质、Shader 和贴图，再保存、重开场景。视图矩阵、主光和局部灯光由当前相机及灯光组件提供，捕获坐标系的转换保留在项目适配代码中。
 
 ## 灰姑娘和菲斯
 
@@ -30,14 +30,19 @@
 
 ### 调整材质和灯光
 
-- glTF 材质的 `extras.mikuShader` 指向 HLSL，`extras.mikuSurface.parameters` 按名称绑定 DDS 和可调参数，路径相对当前 glTF。需要自定义深度或透明排序的槽位使用 `extras.mikuRenderState`。标准 glTF 材质保留 PNG 预览。
+- glTF 的每个分段通过材质索引选择槽位。槽内的 `extras.mikuMaterial` 使用相对模型的 URI，例如 `Materials/Hair.mat`。未指定外部材质的标准 glTF 由导入器根据 PBR 数据创建内嵌材质。
+- [灰姑娘的头发材质](../Projects/HatsuneMiku/Content/Characters/Cinderella/Materials/Hair.mat) 用 `shader` 指定 HLSL，`parameters` 绑定 DDS 和可调参数，`renderState` 设置深度、模板和混合。`.mat` 中的资源路径均相对项目的 Content 目录。指定外部材质后，引擎读取该文件的贴图参数和渲染状态，glTF 保留原有 PBR 信息供其他工具预览。
 - [公共表面函数](../Projects/HatsuneMiku/Content/Shaders/Surfaces/Portrait/)处理灯光、反射和阴影。灰姑娘和菲斯各自的 `Shaders/Generated/` 保存按网格槽翻译的着色器。用 [材质程序索引](CharacterMaterialPrograms.md) 从槽名查原帧事件、程序和绑定。主光优先选当前视图的方向阴影灯。没有方向阴影时，按颜色亮度、强度和漫反射权重选择方向光。
 - [NightStage](../Projects/HatsuneMiku/Content/Shaders/Surfaces/NightStage/) 负责舞台。反射方向通过地图的 `worldEnvironment.worldToReference` 转到环境立方体贴图的坐标系。两张地图使用原始抓帧的 Z 向上基底。使用引擎坐标系制作的环境贴图可保留默认单位矩阵。
-- `Night environment` 中的 [PortraitContours](../Projects/HatsuneMiku/Content/Shaders/Lighting/PortraitContours/PortraitContours.hlsl) 在 `ShadingMask` 阶段按当前视图深度计算接触遮蔽，`ContactRadius` 控制采样半径。人物轮廓由 [几何描边](CharacterMaterialPrograms.md#人物几何描边) 绘制，线宽、视深和顶点方向由各槽的原始材质及网格提供。曝光、Bloom、远景景深和 TAA 在 `Post Process Volume` 调整。地图保留相机姿态和视场角，抖动由引擎的 TAA 生成。
+- `Night environment` 所用的 [ContactShadows.hlsl](../Source/MikuEngine/Shaders/Lighting/ContactShadows/ContactShadows.hlsl) 在 `ShadingMask` 阶段按当前视图深度计算接触遮蔽，`ContactRadius` 控制采样半径。人物轮廓由 [几何描边](CharacterMaterialPrograms.md#人物几何描边) 绘制，线宽、视深和顶点方向由各槽的原始材质及网格提供。曝光、Bloom、远景景深和 TAA 在 `Post Process Volume` 调整。地图保留相机姿态和视场角，抖动由引擎的 TAA 生成。
 
 ### 复用到其他模型与舞台
 
-在 **Details → Mesh** 中展开网格组件，打开 **Mesh Batches**。按槽名找到目标批次，把表面 Shader 拖到该行右侧，展开批次后在 **Shader parameters** 中配置参数。共用同一材质槽的批次共享这些设置。可先继承该槽底色和默认法线，再按模型的贴图与 UV 布局补充细节。以下参数随材质或场景保存。
+在 **Details → Mesh** 中展开网格组件，打开 **Mesh Sections**。按分段编号和槽名找到目标行。右侧显示当前材质。展开后可在 **Preview** 中查看该分段的绘制结果，在 **Shader** 中更换程序，在 **Shader parameters** 中编辑数值和缓冲区，在 **Textures** 中编辑当前 Shader 声明并使用的贴图参数。同一组件中引用同一槽的多个分段共用材质和可见性，预览仍按分段显示。
+
+- 拖入 `.mat` 会替换该槽的整套材质，清除该槽之前的 Shader、参数和染色覆盖，保留可见性。恢复默认材质可重新使用网格指定的材质。
+- 只拖入表面 `.hlsl` 时，切换程序会清空该槽的贴图和数值参数覆盖，保留染色与可见性。新程序与材质原程序不同时，使用新程序自己的参数默认值。
+- 这些编辑保存在当前组件的 `slotOverrides` 中。希望多个模型共用修改时，编辑它们引用的同一份 `.mat` 并重新导入。
 
 | 调整对象 | 数据来源与用法 |
 | --- | --- |
@@ -45,10 +50,12 @@
 | 头发与衣料 | `HairHeightRange` 以米为单位给出发束局部高度范围，`TipDissolve` 控制发梢消隐。材质通过 `@vertexAttribute` 读取附加顶点输入。描边由单独的槽执行顶点变形，沿用主体的投影。 |
 | 局部光与高光 | 在聚光灯的 `Light response` 中选择 `Portrait spot` 或 `Local`，材质分别使用 `SpotRadianceScale` 或 `LocalRadianceScale`。位置、朝向、能量、衰减和投影取自灯光组件。旋转方向光或移动聚光灯可以检查皮肤、衣料和发丝上的光照变化。 |
 | 皮肤与阴影 | `ScatteringMasks`、`IrradianceTint` 和 `RimTint` 分别控制分区、间接光与边缘色。面部和虹膜的阴影在头部局部坐标中使用 24 个锚点采样当前阴影图。 |
-| 浅水与火焰 | [SurfaceView.hlsli](../Projects/HatsuneMiku/Content/Shaders/Common/Surface/SurfaceView.hlsli) 从不透明深度计算视线上两表面的距离。水面按局部法线方向计算水深，`ShoreDepth` 控制起泡深度。粒子使用 `IntersectionFade` 软化与场景的交界。两者均以米为单位。 |
+| 浅水与火焰 | [SurfaceView.hlsli](../Source/MikuEngine/Shaders/Lighting/SurfaceView.hlsli) 从不透明深度计算视线上两表面的距离。水面按局部法线方向计算水深，`ShoreDepth` 控制起泡深度。粒子使用 `IntersectionFade` 软化与场景的交界。两者均以米为单位。 |
 | 火光散射 | [FireVolume.hlsl](../Projects/HatsuneMiku/Content/Characters/Cinderella/Shaders/FireVolume.hlsl) 在球体背面界定的范围内读取场景深度和法线，用发光粒子自身的位置、颜色、`Radius` 和 `FalloffExponent` 求衰减。场景点光源独立照亮物体。 |
 
-角色网格来自单帧的顶点输出，保留静态姿势，没有骨骼动画。项目 HLSL 近似重建原帧的光照与混合。水波和热扰动随 `GetViewUniforms().worldTimeSeconds` 推进，运动速度和相位由单帧估计。运行时资源均在项目 `Content/` 内，无需 RDC 或参考图。
+角色主体和眼部叠层使用带蒙皮的 `*-Skeletal.gltf`，保留原帧的 UV、材质和着色器输入。眼部叠层通过 **Follow parent pose** 同步。菲斯默认播放 `Idle.anim`。灰姑娘的 `Body` 通过 `Showcase.anim` 一同驱动身体、浮空刀和锁链，`Hand sword` 同步播放独立的 `ShowcaseSword.anim`。对照原帧时将主体切换为 `Capture.anim`，手持剑切换为 `CaptureSword.anim`。
+
+客户端模型与原舞台的区别见[角色资源接入](../Tools/CharacterResources/README.md)。项目 HLSL 近似重建原帧的光照与混合。水波和热扰动随 `GetViewUniforms().worldTimeSeconds` 推进，运动速度和相位由单帧估计。运行时资源均在项目 `Content/` 内，无需 RDC 或参考图。
 
 ### 对照抓帧中的像素着色器
 
@@ -62,7 +69,7 @@
 | 灰姑娘 10639、10641、10750，菲斯 9471、9473、9582 | [CloudRibbons.hlsl](../Projects/HatsuneMiku/Content/Shaders/Surfaces/NightStage/CloudRibbons.hlsl) 对云纹分层滚动采样，使用渐变图透明度和随距离衰减的雾透射率。`PhaseSeconds` 控制相位，播放时间来自当前世界。 |
 | 灰姑娘 4610、菲斯 4174 | [Shore.hlsl](../Projects/HatsuneMiku/Content/Shaders/Surfaces/NightStage/Shore.hlsl) 在平铺后绕纹理中心旋转 UV，按视角、表面法线与两层动态噪声计算细砂闪点。 |
 
-在 `Night environment` 的 `sceneLighting` 中绑定 [ContactLighting.hlsl](../Projects/HatsuneMiku/Content/Shaders/Lighting/PortraitContours/ContactLighting.hlsl)。它声明灯光组件的附加参数，读取当前视图的深度与方向光，Alpha 输出短距离接触阴影的可见度，RGB 保持为零。局部灯从 `GetSceneLight` 读取，按组件的响应模式进入 [PortraitLocal](../Projects/HatsuneMiku/Content/Shaders/Surfaces/Portrait/PortraitLocal.hlsli) 或 [PortraitSpot](../Projects/HatsuneMiku/Content/Shaders/Surfaces/Portrait/PortraitSpot.hlsli)。两张地图各有两盏方向光和两盏聚光灯，灰姑娘另有三盏点光源。
+在 `Night environment` 中选择 **Contact shadows**，引擎会启用 [ContactLighting.hlsl](../Source/MikuEngine/Shaders/Lighting/ContactShadows/ContactLighting.hlsl)。它声明灯光组件的附加参数，读取当前视图的深度与方向光，Alpha 输出短距离接触阴影的可见度，RGB 保持为零。局部灯从 `GetSceneLight` 读取，按组件的响应模式进入 [PortraitLocal](../Source/MikuEngine/Shaders/Lighting/Portrait/PortraitLocal.hlsli) 或 [PortraitSpot](../Source/MikuEngine/Shaders/Lighting/Portrait/PortraitSpot.hlsli)。两张地图各有两盏方向光和两盏聚光灯，灰姑娘另有三盏点光源。
 
 点光源和聚光灯的 `softSourceRadius` 以米为单位。`sourceTangent` 是组件空间的发光轴，随实体旋转。聚光灯把它投影到垂直于照射方向的平面上，再归一化。传入零向量或平行向量时沿用默认投影方向。阴影深度和材质受光使用同一根轴。光源长度通过 `sourceLength` 编辑，材质不需要另存投影朝向、光源长度和软半径。角色专用的距离压缩在灯光的附加参数中配置。
 
@@ -72,7 +79,7 @@
 
 - 纹理槽分别核对过滤、寻址和 mip 偏移。原帧的部分各向异性采样器使用 4 倍过滤和 −1.469643 的 mip 偏移。[MaterialSampling.hlsli](../Projects/HatsuneMiku/Content/Shaders/Common/Surface/MaterialSampling.hlsli) 按当前渲染与输出宽度计算 `log2(renderWidth / displayWidth) - 0.3`。保留未偏移、显式 LOD 和显式梯度采样各自的语义。
 - 两张地图在 `Post Process Volume` 中设置 `temporalAA.renderScale = 4/9`。4K 输出时有效渲染区为 1707 × 960。引擎使用 41 个抖动相位、五点重建和独立的 R8 历史权重。切换视图清空历史，未启用降分辨率时沿用原有的 TAA 路径。
-- 降分辨率渲染时，有运动的网格先经 [速度扩张和遮挡校正](CharacterMaterialPrograms.md#运动时的描边) 重投影。`TemporalRejection` 检查邻域颜色与历史是否一致，`TemporalSpatialAA` 计算边缘方向及亚像素偏移，`TemporalUpscale` 在显示网格做五点重建。原帧中的运动与导入网格的差别见[描边在 4K 重建中的变化](CharacterMaterialPrograms.md#描边在-4k-重建中的变化)。
+- 降分辨率渲染时，有运动的网格先经 [速度扩张和遮挡校正](CharacterMaterialPrograms.md#运动时的描边) 重投影。`TemporalAA::RejectShading` 检查邻域颜色与历史是否一致，`TemporalAA::SpatialAA` 计算边缘方向及亚像素偏移，`TemporalAA::Upscale` 在显示网格做五点重建。原帧中的运动与导入网格的差别见[描边在 4K 重建中的变化](CharacterMaterialPrograms.md#描边在-4k-重建中的变化)。
 - [PortraitFilm](../Projects/HatsuneMiku/Content/Shaders/PostProcess/PortraitFilm/PortraitFilm.hlsl) 通过 `@convolutionBloom` 和 `@localExposure` 请求引擎的卷积泛光及局部曝光 Pass，最后用 PQ 编码和调色 LUT 合成。频谱、调色表和舞台立方体由项目加载，历史颜色和深度由当前视图产生。
 
 启用 `@localExposure true` 的后处理材质可提供 `float2 LocalExposurePSMain(VertexOutput Input) : SV_Target0`。第一通道输出 log₂ 亮度，第二通道由材质定义，两个通道共用后续模糊。入口收到降采样后的场景色，可取当前视图的法线缓冲。未提供入口时引擎使用默认单通道亮度。PortraitFilm 用第二通道记录特定表面的覆盖率，影响高光对比度。
@@ -88,7 +95,7 @@ glTF 的 `TEXCOORD_2` 及后续 UV 集作为命名顶点属性导入。通过 `/
 
 方向光投影可按材质单独设置覆盖和剔除。`opaqueDirectionalShadow: true` 保留顶点变换与深度偏移，只用光栅化深度，跳过颜色材质的透明度和溶解裁剪。未设置时沿用阴影入口。`directionalShadowDoubleSided` 默认继承材质及灯光的双面选项，显式指定时优先于两者。这些选项只影响已有投影资格的方向光绘制，不改变局部光、相机和自定义深度的覆盖。
 
-在 glTF 的 `extras.mikuRenderState` 下，`castsDirectionalShadow` 和 `castsLocalShadow` 分别控制方向光和局部光投影。两项默认开启，仍受网格组件的 `castsShadow` 与透明材质深度入口限制。描边和刘海透射层关闭两项，避免在同一位置再次写入未经偏移的深度。灰姑娘头冠只参与局部光投影。链条、漂浮道具和手持物的 `DirectionalReception` 控制它们接收主角阴影的程度。
+在 `.mat` 的 `renderState` 下，`castsDirectionalShadow` 和 `castsLocalShadow` 分别控制方向光和局部光投影。两项默认开启，仍受网格组件的 `castsShadow` 与透明材质深度入口限制。描边和刘海透射层关闭两项，避免在同一位置再次写入未经偏移的深度。灰姑娘头冠只参与局部光投影。链条、漂浮道具和手持物的 `DirectionalReception` 控制它们接收主角阴影的程度。
 
 网格的 `shadowOnly`（编辑器 **Shadow only**）让可见实体保留投影，跳过相机绘制与视口拾取。静态和骨骼网格均可用，仍需开启投影。菲斯地图中的配件箱使用该选项，两个材质槽都关闭方向光投射。
 
@@ -98,13 +105,13 @@ glTF 的 `TEXCOORD_2` 及后续 UV 集作为命名顶点属性导入。通过 `/
 
 ### 自定义深度与模板
 
-材质槽可在 `extras.mikuRenderState.customDepth` 中指定 `priority`、`doubleSided`、`depthCompare`、`depthWrite` 和 `stencil`。引擎按优先级从小到大绘制，使用独立的 D32S8 附件。可选的 `void CustomDepthPSMain(VertexOutput Input)` 负责该阶段的裁剪。未提供入口时，有覆盖函数的材质复用深度裁剪，其余只写几何深度与模板。
+在 `.mat` 的 `renderState.customDepth` 中可指定 `priority`、`doubleSided`、`depthCompare`、`depthWrite` 和 `stencil`。引擎按优先级从小到大绘制，使用独立的 D32S8 附件。可选的 `void CustomDepthPSMain(VertexOutput Input)` 负责该阶段的裁剪。未提供入口时，有覆盖函数的材质复用深度裁剪，其余只写几何深度与模板。
 
 两张地图依次绘制面部、头发和头饰，分别以 128、64、32 为模板参考值和写掩码。材质从 `scenePass.customDepthTextureIndex` 和 `scenePass.customStencilTextureIndex` 读取深度与模板。模板使用 `Texture2D<uint2>` 的绿色通道。未分配资源时两个索引均为 `0xffffffffu`。普通场景深度仍单独用于脸部边界和深度丢弃测试。
 
 ### 透明表面渲染
 
-在 glTF 透明材质上设置 `alphaMode: "BLEND"`，在 `extras.mikuRenderState` 中按需开启以下布尔选项。它们默认关闭。渲染器按当前视图的可见网格调度 [RenderGraph Pass](Architecture.md#透明表面效果)。
+将 `.mat` 的 `alphaMode` 设为 `"BLEND"`，在 `renderState` 中按需开启以下布尔选项。它们默认关闭。渲染器按当前视图的可见网格调度 [RenderGraph Pass](Architecture.md#透明表面效果)。
 
 | 开关 | 材质接口与示例 |
 | --- | --- |
@@ -115,7 +122,7 @@ glTF 的 `TEXCOORD_2` 及后续 UV 集作为命名顶点属性导入。通过 `/
 | `distortion` | 独立的扰动槽输出 `DistortionVector(Input, UVOffset, Coverage)`。普通透明层合成后，[HeatHaze.hlsl](../Projects/HatsuneMiku/Content/Characters/Cinderella/Shaders/HeatHaze.hlsl) 对背景做深度受限的热扰动。 |
 | `prepassPriority` | 深度预通道按升序稳定排序。同优先级保留原有的绘制顺序。 |
 | `isolatedLayer`、`layerPriority` | 在光照视图按优先级绘制到独立颜色和深度模板。该组不与扭曲、景深后透明、SSR、表面接触和场景色快照混用。 |
-| `layerBase`、`layerStencilMask` | 前者允许同一材质通过 `scenePass.surfaceLayerPass` 分开计算主场景底色和独立层颜色。后者按掩码分组，非零值要求主模板至少命中一位，零值只做等深合成。 |
+| `isolatedLayer`、`layerStencilMask` | 颜色层按模板掩码分组，非零时要求主模板至少命中一位。含 `@gbuffer Layer` 和 `GBufferPSMain` 且参加深度预处理的材质另写 GBuffer。刘海透射层与刘海使用同一个 Shader，透射层关闭 `depthPrepass`，只参与颜色合成。 |
 | `beforeFog` | 混合材质可在高度雾前读取较早的场景色、反射与深度，并用 `depthWrite` 提交表面深度。与 `distortion`、`isolatedLayer`、`afterDepthOfField` 互斥。 |
 | `afterDepthOfField` | 在远景景深之后、泛光和调色之前绘制发光发束、火焰与气泡。仅适用于混合材质，与 `distortion` 互斥。排序优先级在各自阶段内生效。显式使用 `@blend` 会重置导入的透明状态。 |
 
@@ -126,13 +133,13 @@ glTF 的 `TEXCOORD_2` 及后续 UV 集作为命名顶点属性导入。通过 `/
 
 使用可选纹理前先检查索引是否为 `0xffffffffu`。反射和接触距离都依赖当前视图的不透明深度，无法还原画外或被遮挡的细节。可在近景和全身机位间切换检查轮廓。
 
-两张地图在 `Post Process Volume` 中使用 [PortraitFilm](../Projects/HatsuneMiku/Content/Shaders/PostProcess/PortraitFilm/PortraitFilm.hlsl) 显示变换。通过 `ExposureScale` 设置曝光，用 `SoftFocus` 和 `FocusRadius` 调整柔焦，用 `BloomCutoff` 抑制暗部泛光。阴影、中间调和高光可独立调色。
+两张地图都使用 `ContactShadows` 光照模型。后处理体积分别引用 [CinderellaPortraitFilm.mat](../Projects/HatsuneMiku/Content/Materials/PostProcess/CinderellaPortraitFilm.mat) 和 [FeisiPortraitFilm.mat](../Projects/HatsuneMiku/Content/Materials/PostProcess/FeisiPortraitFilm.mat)，共用 [PortraitFilm.hlsl](../Projects/HatsuneMiku/Content/Shaders/PostProcess/PortraitFilm/PortraitFilm.hlsl) 显示变换。通过 `ExposureScale` 设置曝光，用 `SoftFocus` 和 `FocusRadius` 调整柔焦，用 `BloomCutoff` 抑制暗部泛光。阴影、中间调和高光可独立调色。
 
 ### 粒子发射器
 
 两张地图共用[引擎的 GPU 粒子路径](Architecture.md#gpu-粒子)。灰姑娘有 7 个发射器、755 个粒子，菲斯有 4 个发射器、519 个粒子，均为裁剪前容量。启用 **Preserve particle order** 后，发射器以单个透明层排序，层内保持源实例顺序。需要逐粒穿插排序时保持默认关闭。
 
-从 Outliner 选中下表中的实体，打开 **Details → Instances**。在 **Emission and motion** 中调节数量、运动和生命周期，在 **Local transform** 中移动单个发射点。切换到 **Mesh**，在网格组件的 **Mesh Batches** 中展开使用 **Sprite** 槽的批次，在 **Shader parameters** 中调节图集、亮度和柔边。粒子不拦截视口拾取。
+从 Outliner 选中下表中的实体，打开 **Details → Instances**。在 **Emission and motion** 中调节数量、运动和生命周期，在 **Local transform** 中移动单个发射点。切换到 **Mesh**，在网格组件的 **Mesh Sections** 中展开使用 **Sprite** 槽的分段，在 **Textures → SpriteAtlas** 中选择图集，在 **Shader parameters** 中调节图集行列数、亮度和柔边。粒子不拦截视口拾取。
 
 | 实体 | 使用的数据和行为 |
 | --- | --- |
@@ -145,11 +152,11 @@ glTF 的 `TEXCOORD_2` 及后续 UV 集作为命名顶点属性导入。通过 `/
 
 #### 复用方式
 
-将 [ParticleSprite.gltf](../Projects/HatsuneMiku/Content/Effects/ParticleSprite.gltf) 加入场景，开启 **Instances → Particle emitter**。该网格为中心对齐的 1 米 XY 面片，使用加法混合。给 [AtlasSprite.hlsl](../Projects/HatsuneMiku/Content/Shaders/Surfaces/Particles/AtlasSprite.hlsl) 的 `SpriteAtlas` 选择贴图。`AtlasGrid` 按列、行填写，单图保留 `[1, 1]`。将 `FramesPerSecond` 设为 0 可停在各实例的 `FirstFrame`。灰度形状贴图可将 `RedChannelMask` 设为 1。
+将 [ParticleSprite.gltf](../Projects/HatsuneMiku/Content/Effects/ParticleSprite.gltf) 加入场景，选择 **Add → Particle Emitter**。该网格为中心对齐的 1 米 XY 面片，[ParticleSprite.mat](../Projects/HatsuneMiku/Content/Effects/Materials/ParticleSprite.mat) 使用加法混合。给 [AtlasSprite.hlsl](../Projects/HatsuneMiku/Content/Shaders/Surfaces/Particles/AtlasSprite.hlsl) 的 `SpriteAtlas` 选择贴图。`AtlasGrid` 按列、行填写，单图保留 `[1, 1]`。将 `FramesPerSecond` 设为 0 可停在各实例的 `FirstFrame`。灰度形状贴图可将 `RedChannelMask` 设为 1。
 
 - 每个显式网格实例对应一个发射点。没有实例时使用局部原点。每处粒子数除以寿命就是平均每秒生成量。单组件总量上限为 16,384。发射范围、初速度和加速度在组件局部空间计算，位置单位为米。淡入和淡出使用寿命比例。
 - 开启 `faceCamera` 时，各视图分别计算朝向，保留发射点的局部 Z 轴旋转和缩放，关闭投影。关闭此选项可直接使用三维网格。多个粒子共用同一份网格与材质。只有同一透明排序优先级全为可交换的加法混合时，才会合并连续可见的透明实例。
-- 地图的 `particleEmitter` 只保存配置。运行时按世界时间、种子与代次计算循环粒子，世代交替时更新随机值。**Playback rate** 设为 0 时固定采样 **Start time (s)**。保存和重开会从配置的时间重新播放。
+- 地图的 `components.particleEmitter` 只保存配置。运行时按世界时间、种子与代次计算循环粒子，世代交替时更新随机值。**Playback rate** 设为 0 时固定采样 **Start time (s)**。保存和重开会从配置的时间重新播放。
 - 自定义表面 Shader 可声明 `// @instanceData` 后接 `float4 ParticleState = float4(0, 0, 1, 0);`。四个分量依次为存活秒数、归一化年龄、淡入淡出系数和本次生命周期的随机值。运动由引擎更新，颜色与透明度由材质决定。其他自定义实例参数会从发射点继承。
 
 ### 复查原机位
@@ -211,33 +218,36 @@ flowchart LR
 
 需要半分辨率对齐的背景光程序可在头部声明 `// @alignLightWrapMask true`。只在视图宽或高为奇数时绘制到向上取偶数的遮罩纹理，复制末列或末行的像素填满边界。着色器以该纹理的实际宽高归一化坐标，同时将采样限制在有效视图的像素中心内。未声明该选项时，遮罩尺寸仍等于视图尺寸。
 
-需要同时读取未补齐深度的程序可以改用 `// @alignLightWrapMask pixelOffsets`。只在补齐时，`LightWrapCoverage` 输出 RGBA8，RG 保留原遮罩的前两个通道，BA 保存被复制像素在对应 2×2 区域内的横、纵偏移。半分辨率程序对遮罩做一次点采样，再用 `2 * uint2(SV_Position.xy) + uint2(sample.ba)` 读取同一像素的深度。偶数尺寸直接按相同 UV 点采样，不解码偏移。`true` 仍完整复制原通道。
+需要同时读取未补齐深度的程序可以改用 `// @alignLightWrapMask pixelOffsets`。只在补齐时，`LightWrap::PadCoverage` 输出 RGBA8，RG 保留原遮罩的前两个通道，BA 保存被复制像素在对应 2×2 区域内的横、纵偏移。半分辨率程序对遮罩做一次点采样，再用 `2 * uint2(SV_Position.xy) + uint2(sample.ba)` 读取同一像素的深度。偶数尺寸直接按相同 UV 点采样，不解码偏移。`true` 仍完整复制原通道。
 
-一帧入口是 `Source/MikuEngine/Source/Rendering/Renderer/SceneRenderer.cpp`。场景绘制阶段在 `Passes/`，后处理链在 `PostProcess/`，通用网格批次在 `Mesh/`，光栅绘制列表与命令在 `Raster/`。
+一帧入口是 `Source/MikuEngine/Source/Rendering/Renderer/SceneRenderer.cpp`。场景绘制阶段在 `Passes/`，后处理链在 `Passes/PostProcess/`，网格批次、绘制列表与命令在 `Mesh/`。
 
-| 阶段 | 实现与职责 |
-| --- | --- |
-| `InitView` | `SceneRenderer.cpp` 检查视图，准备场景纹理、绘制列表、灯光与阴影视图 |
-| `RenderShadowDepths` | `ShadowDepthPass.cpp`：按光源生成方向光、点光和聚光的反向 Z 阴影深度图集 |
-| `RenderPrePass` | `DepthPrepass.cpp`：准备深度和材质法线，供主体和描边使用；没有材质法线入口时回退到网格法线 |
-| `RenderSurfaceLayers` | `BasePass.cpp` 按材质选择独立颜色层和模板分组，合成时保留主场景深度 |
-| `ScreenFog` | 后处理程序提供 `float4 ScreenFogPSMain(VertexOutput Input) : SV_Target0` 时启用。雾前透明组完成后刷新采样深度，再以 RGB 散射量加 Alpha 透射率乘场景色，保留场景 Alpha。常规透明组随后绘制。 |
-| `AddLightWrapPasses` | 后处理着色器同时声明 `LightWrapSetupPSMain` 和 `LightWrapCompositePSMain` 时启用。材质可通过 `DepthNormalsPSMain` 的第二个目标输出覆盖和边缘抑制量，渲染器在晚期透明前过滤与合成背景光 |
-| `RenderVelocity` | `MeshVelocity.cpp` 在透视视图降分辨率时读取前一帧的实例变换和变形位置，以相同的外扩几何重绘可见表面，供时序重建使用 |
-| `RenderCustomDepth` | `DepthPrepass.cpp` 按材质需要绘制独立深度与模板，供后续表面 Shader 采样 |
-| `RenderScreenSpaceLighting` | `ScreenSpaceLighting.cpp`：可选的实时光照累积，读取当前帧深度和法线，供表面及特效采样 |
-| `RenderScreenSpaceShadows` | `ScreenSpaceShadows.cpp`：可选的屏幕空间阴影遮罩，读取当前深度、法线和实时阴影图 |
-| `RenderBasePass` | `BasePass.cpp`：绘制不透明/遮罩网格，最后绘制标记为 `isSky` 的场景网格；背景资产沿实体、代理和批次路径提交 |
-| `RenderEditorPrimitives` | `EditorPrimitivePass.cpp`：按视图请求绘制编辑辅助网格 |
-| `RenderSurfaceField`、`RenderScreenSpaceReflections`、`RenderSurfaceContact` | `SurfaceEffects.cpp` 输出透明表面法线和深度，计算反射和接触距离 |
-| `RenderTranslucency` | `TranslucencyPass.cpp` 按优先级分组，按需复制场景颜色，再进行透明混合 |
-| `RenderDistortion` | `SurfaceEffects.cpp` 累积网格位移并对已合成的场景颜色做重采样 |
-| `RenderPostProcessing` | `PostProcessing.cpp`：组织景深、描边、Bloom、色调映射和抗锯齿；各效果分别实现于 `DepthOfField.cpp`、`OutlinePass.cpp`、`Bloom.cpp`、`Tonemap.cpp` 和 `AntiAliasing.cpp` |
-| `ResolveSceneColor` | `SceneResolvePass.cpp`：将最终颜色写入调用方的显示纹理，输出 Alpha 固定为 1，避免时域历史中的深度被当作视口透明度 |
+下表将角色视图中常见的 GPU 事件对应到 C++ 入口。完整顺序、可选分支和后处理子步骤见[混合渲染管线](Architecture.md#混合渲染管线)。
 
-主视口先调用 `World::SyncScene` 同步图元、灯光和环境，再用 `World::BuildViewFamily` 按相机位置计算后处理，并把结果和显示变换绑定保存到每个视图中。`Renderer::ExecuteViewFamily` 为每个视图创建一份 `SceneRenderer` 和 `RenderGraph`。渲染器持有该视图的场景纹理、绘制列表和阴影投影，各阶段显式接收图引用。延后执行的绘制回调按值持有所需数据。提交结束后，`OnFrameSubmitted` 将结果交给 `SceneViewState`，跨帧历史由视图状态保存。
+| GPU 事件 | C++ 入口 | 职责 |
+| --- | --- | --- |
+| `PrePass`、`Velocity` | `RenderPrePass`、`RenderVelocity` | 写深度、法线与表面标记，按需计算运动矢量。 |
+| `SingleLayerWaterDepthPrepass` | `RenderTranslucencyDepth` | 单独写入水面法线和深度。 |
+| `BasePass`、`SkyPass` | `RenderBasePass`、`RenderSkyPass` | 不透明和遮罩几何写五张 GBuffer，天空写场景色。 |
+| `AmbientOcclusion`、`ScreenSpaceLighting` | `RenderScreenSpaceLighting` | 计算环境遮蔽和接触光照。 |
+| `ShadowDepths`、`CustomDepth` | `RenderShadowDepths`、`RenderCustomDepth` | 生成反向 Z 阴影图集和独立深度模板。 |
+| `LocalLights`、`ShadowProjection`、`DirectLighting` | `RenderDeferredLighting`、`RenderShadowProjection` | 按需计算角色点光，投影方向光阴影，再计算舞台光照和角色聚光。 |
+| `CartoonOutline` | `RenderForwardOpaque` | 先将角色描边画入主场景。 |
+| `CartoonBasePass`、`CartoonComposite` | `RenderCartoonBasePass` | 在独立深度模板上处理主光与刘海透射，再等深合成到主场景。 |
+| `DeferredReflectionsAndSkyLighting`、`ForwardOpaque` | `RenderDeferredReflectionsAndSkyLighting`、`RenderForwardOpaque` | 先叠加探针反射和珍珠材质的天空漫反射，再画剩余前向几何。纯前向路径在角色层之前画不透明物体。 |
+| `EditorPrimitives` | `RenderEditorPrimitives` | 按视图请求绘制编辑辅助网格。 |
+| `SingleLayerWater::ScreenSpaceReflections`、`Translucency::ContactDistance` | `RenderScreenSpaceReflections`、`RenderSurfaceContact` | 从已着色场景和接收面计算反射及接触距离。 |
+| `SingleLayerWater::Composite`、`Fog`、`Translucency(Standard)` | `RenderTranslucency`、`RenderFog` | 绘制水面并刷新采样深度，再合成雾和常规透明物体。 |
+| `Distortion::Apply`、`DepthOfField::Recombine`、`LightWrap::Composite` | `RenderDistortion`、`AddFarDepthOfFieldPasses`、`AddLightWrapPasses` | 先对背景应用热扰动和可选景深，再计算发缘背景光。 |
+| `ComposeSeparateTranslucency` | `ComposeSeparateTranslucency` | 将独立前景合入处理好的背景。 |
+| `ScreenSpaceOutline`、`TemporalAA`、`Tonemap`、`FXAA` 等 | `RenderPostProcessing` | 组织描边、抗锯齿、泛光、色调映射与后处理材质。 |
+| `ResolveSceneColor` 或 `SelectionOutline` | `ResolveSceneColor` | 将最终颜色写入显示纹理。选中轮廓不参与曝光和时域历史。 |
 
-选中 **Studio environment** 编辑场景颜色格式、清屏颜色、阴影遮罩和屏幕空间光照。设置保存在该 Actor 的 `components.worldEnvironment`。莱万汀的 `Post Process Volume` 对全图生效，`components.postProcessVolume.settings` 保存曝光、景深、描边、Bloom、FXAA、显示变换 HLSL 和参数。自定义显示变换接管内建色调映射，调色 LUT 仍由 GPU 生成。网格和后处理复用 `ShaderBindings`。各入口只登记 DXC 反射中用到的材质资源。`StudioLighting.hlsl` 通过 `@lightParameters` 引用 `Shaders/Common/Studio/LightParameters.hlsli`，逐灯参数随灯光组件存入地图。资源索引由 Renderer 填入，World 不访问描述符堆。
+主视口先调用 `World::SyncScene` 同步图元、灯光和环境，再用 `World::BuildViewFamily` 按相机位置计算后处理，并把结果和后处理材质绑定保存到每个视图中。`Renderer::ExecuteViewFamily` 为每个视图创建一份 `SceneRenderer` 和 `RenderGraph`。渲染器持有该视图的场景纹理、绘制列表和阴影投影，各阶段显式接收图引用。延后执行的绘制回调按值持有所需数据。提交结束后，`OnFrameSubmitted` 将结果交给 `SceneViewState`，跨帧历史由视图状态保存。
+
+选中 **Studio environment**，在 **Lighting model** 中选择 `Studio`。`components.worldEnvironment` 保存模型名、光照分辨率、场景颜色格式、清屏颜色和参数覆盖。`StudioLighting.hlsl` 通过 `@lightParameters` 引用 [LightParameters.hlsli](../Source/MikuEngine/Shaders/Lighting/Studio/LightParameters.hlsli)，逐灯参数随灯光组件存入地图。
+
+莱万汀的 **Post Process Volume** 对全图生效。`components.postProcessVolume.settings` 保存曝光、景深、描边、Bloom 和 FXAA。`postProcessMaterials` 引用 [DisplayTransform.mat](../Projects/HatsuneMiku/Content/Materials/PostProcess/DisplayTransform.mat)，由它指定显示变换程序及参数。该材质在 `ReplacingTonemapper` 阶段接管内置色调映射，调色 LUT 由 GPU 生成。网格和后处理复用 `ShaderBindings`，各入口只登记 DXC 反射中用到的材质资源。
 
 `Character key` 的方向光组件持有 `castsShadow`、`shadowProjection`、偏移与强度。角色的主光遮罩沿用单个主方向光的 PCSS 采样，按 `shadowPriority` 选择有效的投影方向光，相同优先级按场景顺序选择。`Character key` 的优先级为 1，主光辐照度由颜色和灯光强度共同决定。原遮罩始终按全强度输出，故迁移后的 `shadowStrength` 为 1。其它方向光仍可参与标准 Lit 和 Toon 材质的阴影。每盏点光或聚光可独立开启投影，角色材质通过 `GetCharacterLight` 采样当前阴影图并衰减局部光。
 
@@ -255,12 +265,19 @@ flowchart LR
 | 虹膜视差、眼球高光和睫毛 | [Eyes.hlsl](../Projects/HatsuneMiku/Content/Characters/Laevatein/Shaders/Eyes.hlsl)、[Eyelashes.hlsl](../Projects/HatsuneMiku/Content/Characters/Laevatein/Shaders/Eyelashes.hlsl) | [EyeShading.hlsli](../Projects/HatsuneMiku/Content/Characters/Laevatein/Shaders/EyeShading.hlsli) 负责头部方向与光照 |
 | 布料发光、金属、环境反射 | [Clothing.hlsl](../Projects/HatsuneMiku/Content/Characters/Laevatein/Shaders/Clothing.hlsl)、[MetalFittings.hlsl](../Projects/HatsuneMiku/Content/Characters/Laevatein/Shaders/MetalFittings.hlsl) | [SurfaceShading.hlsli](../Projects/HatsuneMiku/Content/Characters/Laevatein/Shaders/SurfaceShading.hlsli) 的 `ShadeSurface` 和 `GetEnvironmentLighting` |
 | 点光、聚光、线光、边缘光 | [CharacterLighting.hlsli](../Projects/HatsuneMiku/Content/Shaders/Common/Character/CharacterLighting.hlsli) | [CharacterDiffuse.hlsli](../Projects/HatsuneMiku/Content/Shaders/Common/Character/CharacterDiffuse.hlsli) 的 `EvaluateLocalLighting` |
-| 主光遮罩和半分辨率遮挡 | [CharacterShadows.hlsl](../Projects/HatsuneMiku/Content/Shaders/Lighting/CharacterShadows/CharacterShadows.hlsl)、[StudioLighting.hlsl](../Projects/HatsuneMiku/Content/Shaders/Lighting/StudioLighting/StudioLighting.hlsl) | [CharacterShadow.hlsli](../Projects/HatsuneMiku/Content/Shaders/Common/Character/CharacterShadow.hlsli) 和 [StudioSceneTextures.hlsli](../Projects/HatsuneMiku/Content/Shaders/Common/Studio/StudioSceneTextures.hlsli) |
+| 主光遮罩和半分辨率遮挡 | [CharacterShadows.hlsl](../Source/MikuEngine/Shaders/Lighting/Studio/CharacterShadows.hlsl)、[StudioLighting.hlsl](../Source/MikuEngine/Shaders/Lighting/Studio/StudioLighting.hlsl) | [CharacterShadow.hlsli](../Source/MikuEngine/Shaders/Lighting/Studio/CharacterShadow.hlsli) 和 [StudioSceneTextures.hlsli](../Source/MikuEngine/Shaders/Lighting/Studio/StudioSceneTextures.hlsli) |
 | 泛光、暗角、调色和显示编码 | [DisplayTransform.hlsl](../Projects/HatsuneMiku/Content/Shaders/PostProcess/DisplayTransform/DisplayTransform.hlsl) | [StudioGrade.hlsli](../Projects/HatsuneMiku/Content/Shaders/PostProcess/DisplayTransform/StudioGrade.hlsli) 负责 LUT 的生成和采样 |
 
-## 跨模型使用表面 Shader
+## 跨模型使用表面材质
 
-例如把 [Hair.hlsl](../Projects/HatsuneMiku/Content/Characters/Laevatein/Shaders/Hair.hlsl) 拖到 BreathYou 的 **Mesh Batches** 中使用 **Hair** 槽的批次右侧。也可以拖到视口中的头发，编辑器通过射线命中网格槽。展开该批次的 **Shader parameters**，在 **Hair highlights** 调整主高光偏移、锐度、强度或次高光颜色。在 **Strands** 调整发丝缩放和偏移。保存地图后，覆盖值写入该 Mesh 的 `slotOverrides`。切换 Shader 时，匹配的同名同类型值可以复用。这个 Shader 沿用目标槽的深度、模板、混合和单双面设置。其他 Shader 可在文件顶部用 `@blend` 选择标准绘制方式，或用 `@twoSided` 指定单双面。
+打开 `Scenes/BreathYou.map`，选中初音，在 **Mesh Sections** 中找到 **Hair** 槽。静态和骨骼版本都引用 [初音的 Hair.mat](../Projects/HatsuneMiku/Content/Characters/BreathYou/Materials/Hair.mat)，它通过 [Toon.hlsl](../Projects/HatsuneMiku/Content/Characters/BreathYou/Shaders/Toon.hlsl) 读取头发的色阶图与球面贴图。要试用莱万汀的着色方式，可把资源拖到该行或视口中命中的头发上。
+
+| 拖入资源 | 生效范围 | 地图记录 |
+| --- | --- | --- |
+| [莱万汀的 Hair.mat](../Projects/HatsuneMiku/Content/Characters/Laevatein/Materials/Hair.mat) | 同时使用该材质的 Shader、贴图、数值和深度模板状态。跨模型复用前需核对 UV 和顶点输入。 | `slotOverrides.Hair.materialAsset` |
+| [莱万汀的 Hair.hlsl](../Projects/HatsuneMiku/Content/Characters/Laevatein/Shaders/Hair.hlsl) | 只切换表面程序，保留当前材质的深度、模板、混合与单双面设置。需要为新程序指定头发底色图、控制图及高光贴图。 | `slotOverrides.Hair.shaderAsset` |
+
+展开 **Shader parameters** 后，可在 **Hair highlights** 调整主高光偏移、锐度和强度，在 **Strands** 调整发丝缩放和偏移。这些覆盖写入 `slotOverrides.Hair.shaderParameters`。在 Shader 文件顶部可用 `@blend` 选择标准绘制方式，或用 `@twoSided` 指定单双面。实际结果见 **Pass state**。
 
 材质入口接收 [VertexOutput](../Source/MikuEngine/Shaders/MeshSurface.hlsli)。[网格顶点阶段](../Source/MikuEngine/Shaders/LocalVertexFactory.hlsli) 将导入和蒙皮后的数据变换到世界空间。约定如下。
 
@@ -273,7 +290,7 @@ flowchart LR
 | `Input.color` | `COLOR_0` | 白色，RGB 颜色的透明度补 1 |
 | `Input.instanceID` | 组件内实例的下标 | 普通网格为 0。用 `GetDrawTransform(Input)` 取得当前实例的变换 |
 
-普通 Mesh 可以绘制同一批 Surface 程序。要做出对应外观，还要给目标网格匹配 UV、法线贴图、渐变图或脸部距离场。拖入描边程序不会创建外扩网格，也不会自动生成刘海的模板遮挡层。在 **World Environment** 组件里选择 `ScreenPass`，在后处理体积里选择 `PostProcess`。两处都能编辑数值、颜色和资源。
+普通 Mesh 可以绘制同一批 Surface 程序。要做出对应外观，还要给目标网格匹配 UV、法线贴图、渐变图或脸部距离场。拖入描边程序不会创建外扩网格，也不会自动生成刘海的模板遮挡层。在 **World Environment** 组件中选择内置光照模型并调整其参数。在后处理体积的 **Post Process Materials** 中按顺序添加后处理材质。
 
 [HairParameters.hlsli](../Projects/HatsuneMiku/Content/Shaders/Common/Character/HairParameters.hlsli) 与 [CharacterParameters.hlsli](../Projects/HatsuneMiku/Content/Shaders/Common/Character/CharacterParameters.hlsli) 是手写属性声明。普通 `.hlsli` 复用函数和结构体。编辑器按着色器各入口反射结果显示有效控件。修改槽位时只更新参数和资源绑定。改变声明或算法后，在对应入口上执行 **Reimport**。
 
@@ -305,23 +322,23 @@ float4 PSMain(VertexOutput Input) : SV_Target0
 | `@vertexAttribute("WindWeight")` | glTF primitive 的 `_WindWeight`，按顶点插值 | 模型源文件。在资产查看器点 **Mesh info → Vertex attributes** 查看每种属性的类型和覆盖分段数 |
 | `@primitiveData` | 整个 Mesh 组件，所有实例共用 | **Primitive data**，存入地图中的 `primitiveData` |
 | `@instanceData` | 单个实例 | **Instances**，存入 `instances[i].customData` |
-| 无来源标记 | 现有材质参数 | 在网格组件的 **Mesh Batches** 中展开目标批次，编辑 **Shader parameters** |
+| 无来源标记 | 现有材质参数 | 在网格组件的 **Mesh Sections** 中展开目标分段，编辑 **Shader parameters** |
 
 名称区分大小写。`@vertexAttribute` 省略括号时使用声明名。支持 `float` 到 `float4`，分别对应 glTF 的 `SCALAR` 到 `VEC4`。读取属性时去掉 glTF 自定义名称的第一个下划线。某个分段缺少属性或分量数不匹配时使用声明初值，未指定初值时为零。自定义流按原始数值传递，不自动推断坐标系或蒙皮语义。纹理和缓冲仍由材质绑定。
 
 [莱万汀外扩层](../Projects/HatsuneMiku/Content/Characters/LaevateinLayers/Shaders/ShellAttributes.hlsli) 使用 `@vertexAttribute("ReferenceOffset", positionFromOffset)`。此模式把网格空间的 `float3` 偏移变换到世界空间，在顶点阶段加到当前顶点位置，再插值得到 `Input.ReferencePosition`。普通网格缺少该流时偏移为零。标准顶点固定为 72 字节。
 
-离线导入时，[转换规则](../Captures/Endfield/20261207/Conversion/CharacterLayersPort.json) 用 `"operation": "positionDelta"` 把参考位置转换到网格空间，再减去对应顶点的 `POSITION`。转换由规则指定，普通自定义属性保留局部原值。外扩层 glTF 通过 `../Laevatein/SourceData/` 引用与本体共用的贴图，独有贴图位于本层的 `SourceData/`。模型中的 URI 相对模型文件，地图中的资源键相对项目内容目录。
+离线导入时，[转换规则](../Captures/Endfield/20261207/Conversion/CharacterLayersPort.json) 用 `"operation": "positionDelta"` 把参考位置转换到网格空间，再减去对应顶点的 `POSITION`。转换由规则指定，普通自定义属性保留局部原值。外扩层的 [Materials](../Projects/HatsuneMiku/Content/Characters/LaevateinLayers/Materials/) 通过 `Characters/Laevatein/SourceData/` 引用与本体共用的贴图，独有贴图位于 `Characters/LaevateinLayers/SourceData/`。模型中的 URI 相对模型文件，材质与地图中的资源键相对项目内容目录。
 
 莱万汀的后发层（EID 741）直接使用捕获中的 `_output1`，与发丝主体共用参考空间变换。这样两层在近景中也能保持相同深度，避免反投影误差引起闪烁。轮廓和前层仍使用各自的外扩位置。对应事件见[第 6532 帧的说明](../Captures/Endfield/20261207/README.md)。
 
-单选模型后在 **Details → Instances** 中增加、复制或移除实例。下拉框每次选中一份，**Local transform** 和 **Instance data** 只修改这一份。实例变换相对组件，空列表默认绘制一个原点实例。实例共享 Shader 绑定和骨骼姿势。相同绕序的连续不透明实例按分段合并绘制，镜像绕序变化时拆分，透明实例按深度单独排序。可用 **Reset** 移除某项覆盖。切换 Shader 后只有同名同类型的值参与绑定。
+单选模型后在 **Details → Instances** 中增加、复制或移除实例。下拉框每次选中一份，**Local transform** 和 **Instance data** 只修改这一份。实例变换相对组件，空列表默认绘制一个原点实例。实例共享 Shader 绑定和骨骼姿势。相同绕序的连续不透明实例按分段合并绘制，镜像绕序变化时拆分，透明实例按深度单独排序。可用 **Reset** 移除某项覆盖。组件数据和实例数据独立于材质槽的参数。切换 Shader 后，只有与新输入同名同类型的组件和实例字段参与绑定。
 
 只有顶点属性会分配插值语义，通过 `Input` 读取。物体和实例字段按声明名读取。像素阶段通过绘制记录和 `Input.instanceID` 寻址，只有这两类数据的材质可复用标准顶点程序。顶点插值容量由目标平台的编译器检查。跨槽位共享字段时应保持同名字段的类型、默认值、范围与颜色标记一致，检查器会标出冲突。修改组件数值无需重编 Shader。可参考 [Dissolve.hlsl](../Projects/HatsuneMiku/Content/Shaders/Surfaces/Dissolve.hlsl)。
 
 ## 资产和实时输入
 
-- glTF 的 `mikuShader` 指向入口。`mikuSurface.parameters` 通过名称绑定静态贴图、光照中心和头部基向量。`mikuRenderState` 指定深度、模板、透明排序与混合。DDS 保留原压缩格式与 mip，附加数据在离线转换时映射为命名属性。打光中心、接触阴影中心和头部基向量使用网格局部坐标，随组件变换。各入口只登记实际读取的资源。
+- 模型的 `extras.mikuMaterial` 指向独立材质。材质的 `parameters` 通过名称绑定静态贴图、光照中心和头部基向量，`renderState` 指定深度、模板、透明排序与混合。DDS 保留原压缩格式与 mip，附加数据在离线转换时映射为命名属性。打光中心、接触阴影中心和头部基向量使用网格局部坐标，随组件变换。各入口只登记实际读取的资源。
 - `components.worldEnvironment.worldToReference` 用列主序存储世界到棚景的仿射变换。CPU 用双精度求逆，在视图中发布正反两套单精度矩阵。未指定时采用单位矩阵。`StudioView.hlsli` 用当前视图计算相机、投影和主光阴影变换。`StudioSceneTextures.hlsli` 读取当前帧深度、法线、光照、遮罩、场景色、Bloom 和调色表。写深度时读取预通道快照，避免读写同一附件。
 - `StudioLights.hlsli` 按方向光组件的 `Directional role` 选择角色主光和环境光。没有指定用途时，首个方向光同时提供方向和强度。局部光使用 `SceneLight` 和同索引的 `LightParameters`。灯光参数与投影开关保存在灯光组件。网格的 `occlusionCapsules` 保存局部端点、半径、范围和强度。渲染器按可见网格及其实例变换端点，按最大轴缩放半径。光照程序累加各胶囊的对数可见性。`OcclusionVisibility.dds` 是 256×1 的可见性系数表，和后处理的调色表用途不同。
 - 灯光的 `shadowProjection.localToClip` 在灯光局部空间定义。角色主光挂在莱万汀下，移动父级会同时更新灯光和投影。PCSS 用图集的宽高分别计算采样步长，并把采样点限制在当前灯的区域内。方向光的 `shadowFilterRadius` 以纹素为单位，默认 `filterScale` 为 `[1, 1]`，莱万汀在地图里指定 `[1, 0.5]` 以保持原先横向 4、纵向 2 个纹素的搜索半径。
@@ -333,23 +350,25 @@ float4 PSMain(VertexOutput Input) : SV_Target0
 
 ```hlsl
 // @domain Surface
+Texture2D BaseColorMap; // @srgb
 float Cutoff = 0.5; // @range(0, 1)
 
 float GetMaterialCoverage(VertexOutput input)
 {
-    return input.uv.x - Cutoff;
+    float alpha = BaseColorMap.Sample(linearWrap, input.uv).a * draw.baseColorFactor.a;
+    return min(input.uv.x - Cutoff, alpha - draw.alphaThreshold);
 }
 
 float4 PSMain(VertexOutput input) : SV_Target0
 {
-    float4 color = SampleSurface(input);
+    float4 color = SampleSurface(input, BaseColorMap);
     return SurfaceOutput(color.rgb, color.a);
 }
 ```
 
 像素入口会先初始化网格数据，再执行 `clip(GetMaterialCoverage(input))`。零保留，负数丢弃。可使用 UV、插值属性、材质贴图、物体和实例数据。投影使用灯光视图，避免依赖相机屏幕坐标、当前帧颜色或尚未写完的深度图。
 
-未提供专用深度或阴影入口时，引擎在编译时补上对应入口，继续执行基础色 Alpha 测试。已有的 `DepthNormalsPSMain`、`ShadowDepthPSMain` 可以保留各自的额外处理。单独写在 `PSMain` 里的 `clip` 只影响颜色阶段。透明材质要主动参与投影仍须提供专用阴影入口。
+声明 `GetMaterialCoverage` 后，需在其中写明各阶段共享的裁剪条件，包含需要的 Alpha 测试。未声明该函数且缺少专用深度或阴影入口时，默认入口可使用 `BaseColorMap` 的 Alpha。已有的 `DepthNormalsPSMain`、`ShadowDepthPSMain` 可以保留各自的额外处理。单独写在 `PSMain` 里的 `clip` 只影响颜色阶段。透明材质要主动参与投影仍须提供专用阴影入口。
 
 ## 材质法线预通道
 
@@ -357,7 +376,7 @@ float4 PSMain(VertexOutput input) : SV_Target0
 
 独立表面 HLSL 可在同一个文件顶层提供可选入口 `float4 DepthNormalsPSMain(VertexOutput input, bool frontFace : SV_IsFrontFace) : SV_Target0`，通常返回 `float4(worldNormal * 0.5 + 0.5, 1)`。入口复用 `PSMain` 的参数布局、槽位参数和 Bindless 纹理，不需要新增描述文件或为每个 Shader 修改 C++。没有该入口的旧 Shader 继续使用默认的网格法线。此入口应只读取材质资源、顶点和视图数据，不能采样正在写入的 `SceneNormals` 或深度附件。Alpha 的 0 表示未覆盖，正常表面返回 1；项目适配代码可在大于等于 1 的范围保存附加数据，内置描边只按覆盖标记判断轮廓。
 
-法线贴图和切线基的计算见 [CharacterNormals.hlsli](../Projects/HatsuneMiku/Content/Shaders/Common/Character/CharacterNormals.hlsli)。主头发与刘海前层分别使用自己的覆盖贴图裁剪。`mikuRenderState.prepass` 可单独指定 `normalWrite`、`depthCompare`、`depthWrite` 和模板状态。预通道、主颜色和阴影共用同一份材质声明。
+法线贴图和切线基的计算见 [CharacterNormals.hlsli](../Projects/HatsuneMiku/Content/Shaders/Common/Character/CharacterNormals.hlsli)。主头发与刘海前层分别使用自己的覆盖贴图裁剪。材质的 `renderState.prepass` 可单独指定 `normalWrite`、`depthCompare`、`depthWrite` 和模板状态。预通道、主颜色和阴影共用同一份材质声明。
 
 项目的源适配将原法线缓冲的两位分类标记存成 Alpha 的 1～4，读取时恢复到原来的 0、1/3、2/3、1；衣料附加效果会读取这个标记。对于光照累积使用的线性采样，先分别编码四个 texel，再进行插值，与原来的量化八面体法线图一致。原截帧中供描边读取的另一个法线资源只是完整复制，逐字节核对相同，因此这里直接复用当前法线数据。
 
@@ -367,7 +386,7 @@ float4 PSMain(VertexOutput input) : SV_Target0
 
 - `Eye shadows` 挂在角色下，使用独立资产 `LaevateinLayers/EyeShadows.gltf`。EID 727 和 730 各有 36 个顶点、32 个三角形。顶点由该帧的着色器输出经 `ClipToWorld.json` 还原。两层使用模板参考值 4、20 和读取掩码 20，分别以纹理 86545、86563 乘色。可用材质的 `Strength` 和 `ShadowTint` 调整强度与颜色。
 - 表面 HLSL 可定义 `void ShadowDepthPSMain(VertexOutput input)`，复用表面材质参数绘制阴影。没有这个入口的透明材质仍跳过投影。EID 768 的衣料按 EID 342 的透明度抖动规则投影，颜色通道保留透明混合。该入口在 [TranslucentClothing.hlsl](../Projects/HatsuneMiku/Content/Characters/Laevatein/Shaders/TranslucentClothing.hlsl)。`shadowProjection` 中的 `twoSidedCasters` 和 `casterDepthBias` 只控制阴影图光栅化，本场景按 D16 阴影图设置为双面和 −8。
-- 原机位在 `.map` 中使用零投影偏移，未启用 `temporalAA`，保留单帧 FXAA。显示变换的五点采样权重取自 `postProcessVolume.settings.postProcessParameters.DisplayNeighborWeight`。当前值为 0.125，归一化后中心权重为 2/3，上下左右各为 1/12。光照累积直接使用全屏 UV，分辨率由场景的 `lightingDownsample` 控制。
+- 原机位在 `.map` 中使用零投影偏移，未启用 `temporalAA`，保留单帧 FXAA。显示变换的五点采样权重取自 [DisplayTransform.mat](../Projects/HatsuneMiku/Content/Materials/PostProcess/DisplayTransform.mat) 中的 `parameters.DisplayNeighborWeight`。当前值为 0.125，归一化后中心权重为 2/3，上下左右各为 1/12。光照累积直接使用全屏 UV，分辨率由场景的 `lightingDownsample` 控制。
 - `farDepthOfField.stabilizePackedHistory` 只影响远景景深。在 R11G11B10F 历史尚未建立时，从邻域约束范围的偏暗侧初始化，减少平坦区域因低精度量化而持续偏亮的现象。景深只使用本视口生成的历史。
 - 显示变换读取的资源 63981 具有 `ColorTarget | ShaderRead` 标记。该帧只记录了 EID 921 和 937 对它的读取，缺少生成过程。项目在 `ColorGradingPSMain` 中用 `StudioGrade.hlsli` 的曲线和 `StudioGradeWeights.hlsli` 的拟合系数近似原变换。GPU 在 32³ 个 LogC 色点上求值，写入 1024×32 的 RGBA16F 纹理。入口显式声明 `// @colorGrading static`，每个视口首次生成后复用，重新编译或重置视图时重建。显示变换通过 `scenePass.colorGradingTextureIndex` 采样。
 - 显示变换使用 `GetViewUniforms().bloomIntensity`。地图把原来的独立混合权重 0.36604023 迁入体积的 `bloomIntensity`，设为 0 时关闭 Bloom。
@@ -387,13 +406,13 @@ float4 PSMain(VertexOutput input) : SV_Target0
 
 原始捕获、导出步骤及资源意义见[截帧资源说明](GraphicsCapture.md)。来源与权利说明见 [MODEL-NOTICE.md](../Projects/HatsuneMiku/Content/Characters/Laevatein/MODEL-NOTICE.md)。
 
-- [Laevatein.map](../Projects/HatsuneMiku/Content/Scenes/Laevatein.map) 保存 Actor、相机、灯光、后处理体积、槽位覆盖和世界设置。编辑器保存此文件即可。项目中没有第二份场景设置。
-- 模型使用 glTF 的 `mikuShader`、`mikuSurface`、`mikuRenderState` 保存材质默认值。实时纹理通过渲染器绑定。构建、打开和渲染场景无需 Python、RenderDoc 或截帧归档。
+- [Laevatein.map](../Projects/HatsuneMiku/Content/Scenes/Laevatein.map) 保存实体、相机、灯光、后处理体积、槽位覆盖和世界设置。编辑器保存此文件即可。项目中没有第二份场景设置。
+- 模型的 `extras.mikuMaterial` 引用 `Materials/` 下的 `.mat`，材质文件保存默认值。实时纹理通过渲染器绑定。构建、打开和渲染场景无需 Python、RenderDoc 或截帧归档。
 - [Conversion](../Captures/Endfield/20261207/Conversion/) 和同级 `Selections` 只供命令行工具读取，记录截帧事件与通道对应关系、坐标变换和源资源语义。相对引用从转换规则所在目录解析。导出包和绑定报告写到项目外。反射临时文件随分析结束而清理。
 
 ### 更新角色几何
 
-使用 Python 3.12 和 NumPy。先按截帧说明导出并打包网格。在仓库根目录执行下列命令，沿用现有 glTF 的材质及法线绑定。该命令只更新角色网格和对应的基础颜色纹理，不会生成或改写场景。
+使用 Python 3.12 和 NumPy。先按截帧说明导出并打包网格。在仓库根目录执行下列命令，沿用现有 glTF 的材质引用。该命令只更新角色网格和 glTF 用于预览的基础颜色纹理，保持已有 `.mat` 与场景文件不变。
 
 ```powershell
 $project = 'Projects/HatsuneMiku/HatsuneMiku.project'
@@ -404,7 +423,7 @@ $work = 'Build/Evidence/Endfield/Conversion'
 py -3.12 Tools/GraphicsCapture/InstallCapturedMesh.py $mesh $project --recipe "$rules/CharacterPort.json"
 ```
 
-外扩层使用同一工具。将 `$mesh` 指向与 [CharacterLayersPort.json](../Captures/Endfield/20261207/Conversion/CharacterLayersPort.json) 同一来源的 CharacterLayers 导出目录，改用 `--recipe "$rules/CharacterLayersPort.json"`。规则直接记录 UV 和其他属性对应的输出名，几何更新复用现有 glTF 的材质。源捕获哈希不匹配时工具会停止写入。
+外扩层使用同一工具。将 `$mesh` 指向与 [CharacterLayersPort.json](../Captures/Endfield/20261207/Conversion/CharacterLayersPort.json) 同一来源的 CharacterLayers 导出目录，改用 `--recipe "$rules/CharacterLayersPort.json"`。规则直接记录 UV 和其他属性对应的输出名，几何更新复用现有 glTF 的材质引用。源捕获哈希不匹配时工具会停止写入。
 
 ### 离线查看绑定和法线
 
@@ -415,7 +434,9 @@ py -3.12 Tools/GraphicsCapture/PortSurfaceShader.py $mesh 602 $project Skin `
   --tools $tools --output "$work/Skin" --recipe "$rules/CharacterPort.json"
 ```
 
-手工维护材质时，先在模型旁的 `Shaders/` 编写有名字的输入与计算，再把参数值写入 glTF，场景覆盖写入地图。首次使用 `InstallCapturedMesh.py --reports` 时提供已编写的表面材质映射。反射报告、旧编号绑定和标记为渲染附件的输入会被拒绝。
+手工维护材质时，在 `Shaders/` 声明输入并编写着色程序，在 `Materials/` 下的 `.mat` 中填写程序路径和默认值。场景中的局部调整随地图保存。
+
+首次运行 `InstallCapturedMesh.py --reports` 时提供已编写的表面材质映射。报告的贴图路径使用相对模型的 URI。工具将其转换成相对 Content 的资源键，写入 `.mat`，再把材质引用写入 glTF。反射报告、旧编号绑定和标记为渲染附件的输入会被拒绝。
 
 ## 加载和性能
 

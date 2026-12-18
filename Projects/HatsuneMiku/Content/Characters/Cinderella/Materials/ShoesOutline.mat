@@ -1,0 +1,44 @@
+{
+  "version": 1,
+  "shader": "Characters/Cinderella/Shaders/Generated/ShoesOutline.hlsl",
+  "parameters": {
+    "NormalMap": "Characters/Cinderella/Textures/Dress_Normal.dds",
+    "BaseColorMap": "Characters/Cinderella/Textures/Dress_BaseColor.dds",
+    "FacetMasks": "Characters/Cinderella/Textures/Shoes_FacetMasks.dds",
+    "RegionMasks": "Characters/Cinderella/Textures/Shoes_RegionMasks.dds",
+    "CausticPattern": "Characters/Cinderella/Textures/Shoes_CausticPattern.dds",
+    "FacetPattern": "Characters/Cinderella/Textures/Shoes_FacetPattern.dds",
+    "FacetColor": "Characters/Cinderella/Textures/Shoes_FacetColor.dds",
+    "SurfaceMasks": "Characters/Cinderella/Textures/Dress_SurfaceMasks.dds",
+    "DetailNoise": "Characters/Cinderella/Textures/Surface_DetailNoise.dds",
+    "DressRegionMasks": "Characters/Cinderella/Textures/Dress_RegionMasks.dds",
+    "OutlineSettings": [
+      10.0,
+      0.0010000000474974513,
+      0.30000001192092896
+    ],
+    "PhaseSeconds": 55.53236,
+    "DitherNoise": "Characters/Cinderella/Textures/Shared_DitherNoise.dds"
+  },
+  "renderState": {
+    "depthCompare": "equal",
+    "depthWrite": false,
+    "depthPrepass": true,
+    "prepass": {
+      "depthCompare": "greaterOrEqual",
+      "depthWrite": true,
+      "normalWrite": true,
+      "stencil": {
+        "reference": 8,
+        "readMask": 255,
+        "writeMask": 255,
+        "compare": "always",
+        "pass": "replace"
+      }
+    },
+    "castsDirectionalShadow": false,
+    "castsLocalShadow": false,
+    "directionalShadowMask": 15,
+    "prepassPriority": 20
+  }
+}

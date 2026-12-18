@@ -5,14 +5,21 @@
 
 namespace MIKU
 {
+    void SceneRenderer::RenderTranslucencyDepth(RenderGraph& graph)
+    {
+        const char* pass = meshDraws->HasWaterDepthPrepass() ? "SingleLayerWaterDepthPrepass" : "Translucency::DepthPrepass";
+        textures.surfaceField = RenderMeshPassToTexture(graph, pass, "TranslucencyDepthNormals",
+                                                        meshDraws->receivers, meshDraws->depthArguments);
+    }
+
     // These fields use the same geometry, view and instance streams as the surface,
     // but must never change the opaque depth or feed back from the active color target.
-    RenderGraphTextureHandle SceneRenderer::RenderSurfaceField(RenderGraph& graph, const char* name,
+    RenderGraphTextureHandle SceneRenderer::RenderMeshPassToTexture(RenderGraph& graph, const char* name, const char* textureName,
         const std::vector<MeshDrawCommand>& draws, const ShaderArguments& arguments, RenderBackendTextureFormat format)
     {
         const uint32 width = view.renderWidth, height = view.renderHeight;
         const auto field = graph.CreateTexture(RenderBackendTextureDesc::CreateTexture2D(width, height, 1,
-            format, RenderBackendTextureClearValue(0.f, 0.f, 0.f, 0.f)), name);
+            format, RenderBackendTextureClearValue(0.f, 0.f, 0.f, 0.f)), textureName);
         const auto meshes = meshDraws;
         graph.AddPass(name, RenderGraphPassFlags::Graphics, [&](RenderGraphBuilder& builder) {
             arguments.Declare(builder);
@@ -41,7 +48,7 @@ namespace MIKU
         if (!meshDraws->needsReflections) { return; }
         ScreenPassInputs inputs{};
         inputs.normal = textures.surfaceField;
-        inputs.color = meshDraws->reflectTranslucency ? RenderReflectionColor(graph) : textures.color;
+        inputs.color = meshDraws->reflectTranslucency ? RenderReflectionSceneColor(graph) : textures.color;
         if (!inputs.color) { valid = false; return; }
         inputs.depth = textures.depth;
         inputs.view = meshDraws->GetViewUniforms();
@@ -57,10 +64,11 @@ namespace MIKU
             RenderGraphTextureHandle skyDepth;
             if (!meshDraws->reflectionSky.empty())
             {
-                skyDepth = RenderSurfaceField(graph, "ReflectionSkyDepth", meshDraws->reflectionSky,
+                skyDepth = RenderMeshPassToTexture(graph, "ScreenSpaceReflections::SkyDepth", "ReflectionSkyDepth", meshDraws->reflectionSky,
                     meshDraws->surfaceArguments, RenderBackendTextureFormat::R32Float);
             }
             auto source = textures.depth;
+            const char* events[] = {"ScreenSpaceReflections::HZB[0]", "ScreenSpaceReflections::HZB[1]", "ScreenSpaceReflections::HZB[2]"};
             const char* levels[] = {"ReflectionHalfDepth", "ReflectionQuarterDepth", "ReflectionEighthDepth"};
             for (uint32 level = 0; level < 3; ++level)
             {
@@ -73,7 +81,7 @@ namespace MIKU
                 reduction.view = inputs.view;
                 SceneShader::ScreenPassConstants settings{};
                 settings.parameters.x = level == 0 ? 1.f : 0.f;
-                AddScreenPass(graph, levels[level], ShaderID::ReflectionDepthPS, reduction, target, width, height, settings);
+                AddScreenPass(graph, events[level], ShaderID::ReflectionDepthPS, reduction, target, width, height, settings);
                 source = target;
                 if (level == 0)
                 {
@@ -87,7 +95,7 @@ namespace MIKU
         }
         textures.reflections = CreateScreenPassTarget(graph, "SceneReflections", view.renderWidth, view.renderHeight,
                                                        RenderBackendTextureFormat::R16G16B16A16Float);
-        AddScreenPass(graph, "ScreenSpaceReflections", ShaderID::ScreenSpaceReflectionsPS, inputs, textures.reflections,
+        AddScreenPass(graph, meshDraws->HasWaterDepthPrepass() ? "SingleLayerWater::ScreenSpaceReflections" : "ScreenSpaceReflections", ShaderID::ScreenSpaceReflectionsPS, inputs, textures.reflections,
                       view.renderWidth, view.renderHeight, trace);
     }
 
@@ -103,19 +111,19 @@ namespace MIKU
         settings.inverseSize = {1.f / width, 1.f / height};
         textures.surfaceContact = CreateScreenPassTarget(graph, "SurfaceContactDistance", width, height,
                                                         RenderBackendTextureFormat::R16Float);
-        AddScreenPass(graph, "SurfaceContact", ShaderID::SurfaceContactPS, inputs, textures.surfaceContact, width, height, settings);
+        AddScreenPass(graph, "Translucency::ContactDistance", ShaderID::SurfaceContactPS, inputs, textures.surfaceContact, width, height, settings);
     }
 
     void SceneRenderer::RenderDistortion(RenderGraph& graph)
     {
         if (meshDraws->distortion.empty()) { return; }
         ScreenPassInputs inputs{};
-        inputs.normal = RenderSurfaceField(graph, "DistortionVectors", meshDraws->distortion, meshDraws->surfaceArguments);
+        inputs.normal = RenderMeshPassToTexture(graph, "Distortion::Accumulate", "DistortionVectors", meshDraws->distortion, meshDraws->surfaceArguments);
         inputs.color = textures.color;
         inputs.depth = textures.depth;
         inputs.view = meshDraws->GetViewUniforms();
         textures.color = graph.CreateTexture(graph.GetTextureDesc(inputs.color), "DistortedSceneColor");
-        AddScreenPass(graph, "DistortionApply", ShaderID::DistortionApplyPS, inputs, textures.color,
+        AddScreenPass(graph, "Distortion::Apply", ShaderID::DistortionApplyPS, inputs, textures.color,
                       view.renderWidth, view.renderHeight, SceneShader::ScreenPassConstants{});
     }
 }

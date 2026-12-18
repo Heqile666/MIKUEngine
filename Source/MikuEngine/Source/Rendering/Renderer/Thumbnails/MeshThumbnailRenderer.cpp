@@ -97,7 +97,7 @@ namespace MIKU
         const RenderGraphTextureHandle depth = graph.CreateTexture(depthDesc, "Mesh thumbnail depth");
         if (!graph.IsValid()) { return false; }
 
-        graph.AddPass("Mesh thumbnail", RenderGraphPassFlags::Graphics, [&](RenderGraphBuilder& builder) {
+        graph.AddPass("MeshThumbnail", RenderGraphPassFlags::Graphics, [&](RenderGraphBuilder& builder) {
             builder.ReadBuffer(vertices, RenderBackendResourceState::ShaderResource);
             builder.SetRenderArea(0, 0, size, size);
             builder.SetRenderTargetBinding(0, color, RenderBackendRenderPassLoadOperation::Clear, RenderBackendRenderPassStoreOperation::Store);

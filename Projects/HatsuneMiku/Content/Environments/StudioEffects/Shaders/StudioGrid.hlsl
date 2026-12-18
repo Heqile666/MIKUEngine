@@ -6,7 +6,7 @@ float GridFar = 120; // @range(0, 500) @label("Far fade")
 float GridFadeWidth = 20; // @range(0.01, 200) @label("Fade width")
 float CoverageCutoff = 0.049; // @range(0, 1) @label("Alpha cutoff")
 
-#include "../../../Shaders/Common/Studio/StudioScene.hlsli"
+#include "Lighting/Studio/StudioScene.hlsli"
 
 float4 PSMain(VertexOutput Input) : SV_Target0
 {

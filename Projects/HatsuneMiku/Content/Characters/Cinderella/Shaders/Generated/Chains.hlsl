@@ -1,10 +1,11 @@
 // @domain Surface
+// @gbuffer Layer
 // @vertexModifier ModifySurfaceVertex
 float2 CastBias = float2(0, 0); // @group("Directional shadow") @label("Constant and slope bias")
 #include "../../../../Shaders/Surfaces/Portrait/PortraitCaster.hlsli"
 float DirectionalReception = 1; // @group("Directional shadow") @label("Receiver strength") @range(0, 1)
 // Generated from DXIL. See the material program manifest for stage and resource bindings.
-Texture2D BaseColorMap; // @default(baseColor)
+Texture2D BaseColorMap;
 Texture2D SurfaceMasks; // @default(black)
 Texture2D NormalMap; // @default(normal)
 Texture2D DitherNoise; // @default(black)
@@ -16,9 +17,9 @@ float4 MaterialWeights = float4(1, 1, 1, 1);
 float4 ModelData = float4(0, 0, 0, 0);
 #include "../../../../Shaders/Surfaces/Portrait/PortraitSpotParameters.hlsli" // @parameters
 #include "../../../../Shaders/Surfaces/Portrait/PortraitProbeParameters.hlsli" // @parameters
-#include "../../../../Shaders/Common/Surface/SurfaceView.hlsli"
-#include "../../../../Shaders/Surfaces/Portrait/PortraitSpot.hlsli"
-#include "../../../../Shaders/Surfaces/Portrait/PortraitProbe.hlsli"
+#include "Lighting/SurfaceView.hlsli"
+#include "Lighting/Portrait/PortraitSpot.hlsli"
+#include "Lighting/Portrait/PortraitProbe.hlsli"
 #include "../../../../Shaders/Surfaces/Portrait/PortraitSurfaceInputs.hlsli"
 
 float GetMaterialCoverage(VertexOutput Input)
@@ -200,7 +201,6 @@ float3 EvaluateBody(FPortraitInputs P)
     float _281 = _279.x;
     float _282 = _279.y;
     float _283 = _279.z;
-    float _284 = _279.w;
     float4 _292 = SurfaceMasks.SampleBias(anisotropicWrap, float2(P.UVPair.xy), MaterialMipBias());
     float _297 = max(_292.y, 0.00700000022f);
     float _300 = min(max(_292.x, 0.0f), 1.0f);
@@ -796,11 +796,6 @@ float3 EvaluateBody(FPortraitInputs P)
         _1639 = 0.0f;
         _1640 = 0.0f;
     }
-    float _1769 = _665 + _284;
-    if (((_1769 + (-0.833299994f)) + ((1.5f - _1769) * ((_284 < 0.99000001f) ? 0.0f : 1.0f))) < 0.0f)
-    {
-        discard;
-    }
     float _1786 = min(max(((((((((_845 * _282) * _843) + ((_367 * _309) * _402)) + (((_305 * 0.305577576f) * ((_894 * (_461 - _883)) + _883)) * _912)) + _1192) + ((((((_1094 - _1344) * _844) + _1344) * _1292) - _1192) * _960)) + _1636) + _1639) + ((((_834 * 0.533334017f) * ((_740 * ((_467 - _367) + ((_469 - _467) * 0.200000003f))) + _367)) * _815) * (((min(max(2.0f - abs(_828 + (-2.0f)), 0.0f), 1.0f) + (-1.0f)) * _752) + 1.0f)), 0.0f), 32256.0f);
     float _1788 = min(max(((((((((_845 * _283) * _843) + ((_368 * _310) * _402)) + (((_306 * 0.305577576f) * ((_894 * (_464 - _885)) + _885)) * _912)) + _1206) + ((((((_1095 - _1350) * _844) + _1350) * _1292) - _1206) * _960)) + _1635) + _1640) + ((((_834 * 0.199999988f) * ((_740 * ((_468 - _368) + ((_469 - _468) * 0.200000003f))) + _368)) * _815) * (((min(max(2.0f - abs(_828 + (-4.0f)), 0.0f), 1.0f) + (-1.0f)) * _752) + 1.0f)), 0.0f), 32256.0f);
     Result.x = min(max(((((((((_845 * _281) * _843) + ((_366 * _307) * _402)) + (((_304 * 0.305577576f) * ((_894 * (_458 - _881)) + _881)) * _912)) + _1181) + ((((((_1093 - _1338) * _844) + _1338) * _1292) - _1181) * _960)) + _1637) + _1638) + (((((_740 * ((_465 - _366) + ((_469 - _465) * 0.200000003f))) + _366) * _834) * _815) * (((min(max(abs(_828 + (-3.0f)) + (-1.0f), 0.0f), 1.0f) + (-1.0f)) * _752) + 1.0f)), 0.0f), 32256.0f);
@@ -812,18 +807,23 @@ float3 EvaluateBody(FPortraitInputs P)
 
 float4 DepthNormalsPSMain(VertexOutput Input, bool FrontFace : SV_IsFrontFace, out float4 SurfaceMask : SV_Target1) : SV_Target0
 {
-    FPortraitInputs P = GetPortraitInputs(Input, FrontFace, DirectionalReception);
-    FSurfaceChannels Channels = EvaluateChannels(P);
+    FSurfaceChannels Channels = EvaluateChannels(GetSurfaceGeometry(Input, FrontFace));
     SurfaceMask = PortraitSurfaceMask(Channels.Material.r);
     return EncodeSurfaceProfile(Channels);
+}
+
+GBufferOutput GBufferPSMain(VertexOutput Input, bool FrontFace : SV_IsFrontFace)
+{
+    FPortraitInputs P = GetSurfaceGeometry(Input, FrontFace);
+    return EncodePortraitSurface(Input, EvaluateChannels(P), EvaluateAnisotropy(P));
 }
 
 float4 PSMain(VertexOutput Input, bool FrontFace : SV_IsFrontFace) : SV_Target0
 {
     FPortraitInputs P = GetPortraitInputs(Input, FrontFace, 0);
     P.Visibility.z = lerp(1, SamplePortraitVisibility(Input, false), DirectionalReception);
-    float3 Color = scenePass.surfaceLayerPass == SurfaceLayerBase ? 0 : EvaluateBody(P);
-    if (scenePass.surfaceLayerPass != SurfaceLayerColor)
+    float3 Color = EvaluateBody(P);
+    if (scenePass.cartoonPass != CartoonBasePass)
     {
         Color += EvaluateSurfaceLighting(Input, EvaluateChannels(P), EvaluateAnisotropy(P));
     }

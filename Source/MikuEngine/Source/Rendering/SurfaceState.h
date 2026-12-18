@@ -5,6 +5,10 @@
 
 namespace MIKU
 {
+    // The shader supplies a surface's purpose. Depth, blending and sort order
+    // are still defined by the material, independently of the profiling label.
+    enum class SurfacePass : uint8 { Default, CartoonOutline, SingleLayerWater };
+
     enum class SurfaceBlendMode : std::uint32_t { Opaque, Mask, Blend };
 
     enum class SurfaceBlendFactor : uint8
@@ -34,6 +38,14 @@ namespace MIKU
         SurfaceStencilOp stencilPass = SurfaceStencilOp::Keep;
         SurfaceStencilOp stencilFail = SurfaceStencilOp::Keep;
         SurfaceStencilOp stencilDepthFail = SurfaceStencilOp::Keep;
+
+        bool operator==(const SurfaceDepthStencil& other) const
+        {
+            return depthWriteEnable == other.depthWriteEnable && depthCompareFunction == other.depthCompareFunction &&
+                stencilTestEnable == other.stencilTestEnable && stencilReadMask == other.stencilReadMask &&
+                stencilWriteMask == other.stencilWriteMask && stencilCompare == other.stencilCompare &&
+                stencilPass == other.stencilPass && stencilFail == other.stencilFail && stencilDepthFail == other.stencilDepthFail;
+        }
     };
 
     struct SurfaceCustomDepth
@@ -42,6 +54,12 @@ namespace MIKU
         uint8 stencilReference = 0;
         uint8 priority = 0;
         bool doubleSided = false;
+
+        bool operator==(const SurfaceCustomDepth& other) const
+        {
+            return depthStencil == other.depthStencil && stencilReference == other.stencilReference &&
+                priority == other.priority && doubleSided == other.doubleSided;
+        }
     };
 
     struct SurfaceBlend
@@ -51,6 +69,14 @@ namespace MIKU
         SurfaceBlendFactor srcAlphaBlendFactor = SurfaceBlendFactor::One, dstAlphaBlendFactor = SurfaceBlendFactor::Zero;
         SurfaceBlendOp colorBlendOp = SurfaceBlendOp::Add, alphaBlendOp = SurfaceBlendOp::Add;
         uint8 writeMask = 15;
+
+        bool operator==(const SurfaceBlend& other) const
+        {
+            return blendEnable == other.blendEnable && srcColorBlendFactor == other.srcColorBlendFactor &&
+                dstColorBlendFactor == other.dstColorBlendFactor && srcAlphaBlendFactor == other.srcAlphaBlendFactor &&
+                dstAlphaBlendFactor == other.dstAlphaBlendFactor && colorBlendOp == other.colorBlendOp &&
+                alphaBlendOp == other.alphaBlendOp && writeMask == other.writeMask;
+        }
     };
 
     // Optional surface state. The ordinary opaque/translucent defaults need no override.
@@ -67,7 +93,6 @@ namespace MIKU
         // Render into a separate color/depth layer, then add at matching scene depth.
         // A nonzero mask also requires at least one of those scene stencil bits.
         bool isolatedLayer = false;
-        bool layerBase = false;
         uint8 layerStencilMask = 0;
         int32 layerPriority = 0;
         std::optional<SurfaceCustomDepth> customDepth;
@@ -97,6 +122,25 @@ namespace MIKU
         bool beforeFog = false;
         // Blend sharp foreground effects over the distorted, focused scene.
         bool afterDepthOfField = false;
+
+        bool operator==(const SurfaceRenderState& other) const
+        {
+            return alphaMode == other.alphaMode && alphaCutoff == other.alphaCutoff && doubleSided == other.doubleSided &&
+                depthPrepass == other.depthPrepass && prepassNormalWrite == other.prepassNormalWrite &&
+                prepassPriority == other.prepassPriority && isolatedLayer == other.isolatedLayer &&
+                layerStencilMask == other.layerStencilMask &&
+                layerPriority == other.layerPriority && customDepth == other.customDepth &&
+                castsDirectionalShadow == other.castsDirectionalShadow && opaqueDirectionalShadow == other.opaqueDirectionalShadow &&
+                directionalShadowDoubleSided == other.directionalShadowDoubleSided && castsLocalShadow == other.castsLocalShadow &&
+                directionalShadowLayer == other.directionalShadowLayer && directionalShadowMask == other.directionalShadowMask &&
+                prepassDepthStencil == other.prepassDepthStencil && depthStencil == other.depthStencil &&
+                colorBlend == other.colorBlend && stencilReference == other.stencilReference &&
+                prepassStencilReference == other.prepassStencilReference && translucencySortPriority == other.translucencySortPriority &&
+                sampleSceneColor == other.sampleSceneColor && screenSpaceReflections == other.screenSpaceReflections &&
+                hierarchicalReflections == other.hierarchicalReflections && reflectTranslucency == other.reflectTranslucency &&
+                surfaceContact == other.surfaceContact && distortion == other.distortion &&
+                beforeFog == other.beforeFog && afterDepthOfField == other.afterDepthOfField;
+        }
 
         // Only draws in the same color pass and at the same priority can interleave.
         // Keep all priority bits, including the sign, separate from the pass.

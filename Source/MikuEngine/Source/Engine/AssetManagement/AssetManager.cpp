@@ -1,5 +1,6 @@
 #include "mikupch.h"
 #include "AssetManager.h"
+#include "AssetKey.h"
 
 namespace MIKU
 {
@@ -19,6 +20,13 @@ namespace MIKU
 
     MeshAssetInfo AssetManager::PublishMesh(const std::string& key, MeshAsset&& prepared)
     {
+        // Import publishes named materials only after the full mesh and all dependencies succeeded.
+        for (const auto& slot : prepared.info.slots)
+        {
+            const auto& material = slot.material;
+            if (material.asset.empty() || materials.count(material.asset)) { continue; }
+            materials.emplace(material.asset, material);
+        }
         const auto [entry, inserted] = meshes.try_emplace(key, std::move(prepared));
         if (inserted) { return {}; }
 
@@ -44,6 +52,7 @@ namespace MIKU
 
     ShaderRef AssetManager::FindShader(const std::string& key, ShaderTarget target) const
     {
+        if (key.empty() && target == ShaderTarget::Surface) { return DefaultSurfaceShader(); }
         const auto found = shaderAssets.find(key);
         return found != shaderAssets.end() && found->second->target == target ? found->second : ShaderRef{};
     }
@@ -67,16 +76,13 @@ namespace MIKU
     void AssetManager::ReleaseResource(const std::string& key)
     {
         if (BuiltinShaderResourceType(key)) { return; }
+        alphaMasks.erase(key);
         if (shaderResources.textures.erase(key) || shaderResources.buffers.erase(key)) { MarkChanged(key); }
-    }
-
-    void AssetManager::ReleaseModelTexture(const std::string& key)
-    {
-        if (modelTextures.erase(key)) { MarkChanged(key); }
     }
 
     const ShaderLayout* AssetManager::GetShaderLayout(const std::string& key) const
     {
+        if (key.empty()) { return &DefaultSurfaceShader()->layout; }
         const std::map<std::string, ShaderRef>::const_iterator found = shaderAssets.find(key);
         return found != shaderAssets.end() ? &found->second->layout : nullptr;
     }
@@ -85,30 +91,26 @@ namespace MIKU
     {
         std::vector<std::string> keys;
         keys.reserve(shaderAssets.size());
-        for (const std::map<std::string, ShaderRef>::value_type& entry : shaderAssets) { keys.push_back(entry.first); }
+        // Engine lighting programs cannot be edited, renamed or removed as project assets.
+        for (const auto& entry : shaderAssets) { if (IsValidShaderAssetKey(entry.first)) { keys.push_back(entry.first); } }
         return keys;
     }
 
-    const TextureAsset* AssetManager::FindModelTexture(const std::string& key) const
+    const AlphaMask* AssetManager::FindAlphaMask(const std::string& key) const
     {
-        const auto found = modelTextures.find(key);
-        return found == modelTextures.end() ? nullptr : &found->second;
-    }
-
-    std::vector<std::string> AssetManager::GetModelTextureKeys() const
-    {
-        std::vector<std::string> keys;
-        keys.reserve(modelTextures.size());
-        for (const auto& texture : modelTextures)
-        { if (!texture.first.empty()) { keys.push_back(texture.first); } }
-        return keys;
+        const auto found = alphaMasks.find(key);
+        return found == alphaMasks.end() ? nullptr : found->second.get();
     }
 
     std::vector<std::string> AssetManager::GetShaderResourceKeys() const
     {
         std::vector<std::string> result;
         result.reserve(shaderResources.textures.size() + shaderResources.buffers.size());
-        for (const auto& entry : shaderResources.textures) { if (!BuiltinShaderResourceType(entry.first)) { result.push_back(entry.first); } }
+        // File operations must not treat built-ins or embedded image hashes as project paths.
+        for (const auto& entry : shaderResources.textures)
+        {
+            if (!BuiltinShaderResourceType(entry.first) && IsValidAssetKey(entry.first)) { result.push_back(entry.first); }
+        }
         for (const auto& entry : shaderResources.buffers) { if (!BuiltinShaderResourceType(entry.first)) { result.push_back(entry.first); } }
         return result;
     }

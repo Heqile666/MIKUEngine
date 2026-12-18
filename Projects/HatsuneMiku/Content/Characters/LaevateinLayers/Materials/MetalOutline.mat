@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "shader": "Characters/LaevateinLayers/Shaders/MetalOutline.hlsl",
+  "parameters": {
+    "OutlineAlbedo": "Characters/Laevatein/SourceData/texture_76998.dds",
+    "DiffuseRamp": "Characters/Laevatein/SourceData/texture_103071.dds",
+    "LightingPivot": [
+      -0.092262864112854,
+      1.1997745037078857,
+      0.24995294213294983
+    ]
+  },
+  "renderState": {
+    "depthPrepass": false,
+    "depthCompare": "greater",
+    "depthWrite": true,
+    "blend": {
+      "enabled": false,
+      "writeMask": 15,
+      "color": {
+        "source": "zero",
+        "destination": "zero",
+        "operation": "add"
+      },
+      "alpha": {
+        "source": "zero",
+        "destination": "zero",
+        "operation": "add"
+      }
+    },
+    "stencil": {
+      "reference": 36,
+      "compare": "always",
+      "readMask": 255,
+      "writeMask": 255,
+      "pass": "replace",
+      "fail": "keep",
+      "depthFail": "keep"
+    }
+  }
+}

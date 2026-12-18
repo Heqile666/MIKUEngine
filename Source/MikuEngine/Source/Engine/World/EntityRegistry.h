@@ -28,11 +28,11 @@ namespace MIKU
         bool IsLevelVisible(LevelId id) const;
         bool IsVisible(SceneEntity entity) const;
         void SetMapMetadata(std::string data) { persistentLevel.userData = std::move(data); }
-        bool IsWorldRegistry() const { return !persistentLevel.context.expired(); }
+        bool IsWorldRegistry() const { return liveWorld; }
         // Import into a single world-wide EnTT namespace. File-local IDs never escape the source.
         bool AddLevelReference(LevelStreaming entry, const EntityRegistry* source, std::string* error);
-        bool LoadLevelActors(LevelId id, const EntityRegistry& source, std::string* error);
-        bool MoveActorsToLevel(const std::vector<SceneEntity>& actors, LevelId target, std::string* error);
+        bool LoadLevelEntities(LevelId id, const EntityRegistry& source, std::string* error);
+        bool MoveEntitiesToLevel(const std::vector<SceneEntity>& selection, LevelId target, std::string* error);
         bool DestroyEntity(SceneEntity entity);
         MeshComponent* GetMesh(SceneEntity entity);
         const MeshComponent* GetMesh(SceneEntity entity) const;
@@ -57,6 +57,8 @@ namespace MIKU
             visit(static_cast<VisibilityComponent*>(nullptr));
             visit(static_cast<StaticMeshComponent*>(nullptr));
             visit(static_cast<SkeletalMeshComponent*>(nullptr));
+            visit(static_cast<ParticleEmitterComponent*>(nullptr));
+            visit(static_cast<AudioSourceComponent*>(nullptr));
             visit(static_cast<WorldEnvironmentComponent*>(nullptr));
             visit(static_cast<PostProcessVolumeComponent*>(nullptr));
             visit(static_cast<CameraComponent*>(nullptr));
@@ -115,6 +117,10 @@ namespace MIKU
                 return false;
             }
             if (!IsValid(entity) || !registry.remove<T>(entity)) { return false; }
+            if constexpr (std::is_same_v<T, StaticMeshComponent> || std::is_same_v<T, SkeletalMeshComponent>)
+            {
+                registry.remove<ParticleEmitterComponent>(entity);
+            }
             if constexpr (std::is_same_v<T, CameraComponent>)
             {
                 ClearCamera(entity);
@@ -138,16 +144,18 @@ namespace MIKU
         }
         void CopyComponents(SceneEntity source, EntityRegistry& destination, SceneEntity target) const;
         entt::registry registry;
+        entt::entt_traits<SceneEntity>::version_type initialVersion = 0;
+        void ReleaseEntity(SceneEntity entity);
         // Registration and display order remain stable when EnTT recycles an entity index.
         std::vector<SceneEntity> entities;
         friend class World;
         struct Membership { LevelId level; };
-        void Bind(const std::shared_ptr<ActorContext>& context);
+        bool liveWorld = false;
         void ClearCamera(SceneEntity entity);
         void UnloadLevel(LevelStreaming& entry);
         LevelStreaming* StreamingLevel(LevelId id);
         Level* LoadedLevel(LevelId id);
-        void RebuildActorOrder();
+        void RebuildEntityOrder();
         std::optional<glm::vec3> previewViewpoint;
         Level persistentLevel;
         std::vector<LevelStreaming> streamingLevels;

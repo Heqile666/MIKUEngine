@@ -1,11 +1,13 @@
 #include "mikupch.h"
 #include "SceneView.h"
 #include "Rendering/Renderer/Resources/RenderTarget.h"
+#include "Rendering/Renderer/Resources/RenderResources.h"
 #include "SceneViewState.h"
 #include "Rendering/Renderer/Scene/Scene.h"
 #include "Rendering/RenderGraph/RenderGraphResourcePool.h"
 #include <glm/ext/matrix_clip_space.hpp>
 #include <glm/ext/matrix_transform.hpp>
+#include <algorithm>
 #include <cmath>
 
 namespace MIKU
@@ -21,11 +23,29 @@ namespace MIKU
     SceneView::SceneView(const Scene& inScene, const SceneViewDescription& desc, FinalPostProcessSettings settings)
         : scene(&inScene), displayWidth(desc.displayWidth), displayHeight(desc.displayHeight),
           displayTexture(desc.displayTexture), environment(desc.environment), worldTimeSeconds(desc.worldTimeSeconds),
-          cameraCut(desc.cameraCut), postProcess(std::move(settings)), viewMode(desc.viewMode), viewState(desc.viewState)
+          cameraCut(desc.cameraCut), selectedPrimitives(desc.selectedPrimitives),
+          postProcess(std::move(settings)), viewMode(desc.viewMode), viewState(desc.viewState)
     {
         if (!scene || !displayTexture || !displayWidth || !displayHeight ||
             displayTexture->GetDesc().width != displayWidth || displayTexture->GetDesc().height != displayHeight)
         { MIKU_CORE_ERROR("SceneView requires a scene and a matching display texture"); return; }
+        auto& materials = postProcess.materials;
+        materials.erase(std::remove_if(materials.begin(), materials.end(), [](const auto& pass) {
+            return pass.weight == 0.f;
+        }), materials.end());
+        for (size_t i = 0; i < materials.size(); ++i)
+        {
+            const auto& pass = materials[i];
+            const auto& shader = pass.bindings.shader;
+            if (!shader || shader->target != ShaderTarget::PostProcess || !(pass.weight > 0.f && pass.weight <= 1.f) ||
+                pass.stage < PostProcessStage::BeforeBloom || pass.stage > PostProcessStage::AfterTonemapping)
+            { MIKU_CORE_ERROR("Invalid post-process material pass"); return; }
+            // Only one HDR-to-display transform can own the view-wide fog, wrap and bloom passes.
+            // The last active replacement wins, following volume priority and authored list order.
+            if (pass.stage == PostProcessStage::ReplacingTonemapper) { tonemapper = i; }
+            else if (shader->layout.RequiresReplacingTonemapper())
+            { MIKU_CORE_ERROR("Screen fog, light wrap and convolution bloom require ReplacingTonemapper"); return; }
+        }
         if (!(desc.verticalFOV > 0.0f && desc.verticalFOV < glm::radians(180.0f)) ||
             !(desc.aspectRatio > 0.0f) || !std::isfinite(desc.aspectRatio) ||
             !(desc.nearClippingPlane > 0.0f && desc.farClippingPlane > desc.nearClippingPlane) ||

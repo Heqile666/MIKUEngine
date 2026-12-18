@@ -1,0 +1,397 @@
+{
+  "asset": {
+    "version": "2.0",
+    "generator": "MIKUEngine"
+  },
+  "scene": 0,
+  "scenes": [
+    {
+      "nodes": [
+        0,
+        10
+      ]
+    }
+  ],
+  "nodes": [
+    {
+      "name": "SK_AshleyDefault_C_Sword02.ao",
+      "children": [
+        1
+      ]
+    },
+    {
+      "name": "component_root",
+      "children": [
+        2
+      ],
+      "rotation": [
+        -3.061617e-17,
+        0,
+        0,
+        -1
+      ]
+    },
+    {
+      "name": "Sword_01",
+      "children": [
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ]
+    },
+    {
+      "name": "wp_end",
+      "translation": [
+        0.013282908,
+        -0.1828633,
+        0
+      ]
+    },
+    {
+      "name": "wp_middle",
+      "translation": [
+        0,
+        0.754997,
+        0
+      ]
+    },
+    {
+      "name": "wp_grip"
+    },
+    {
+      "name": "wp_blade",
+      "translation": [
+        -0.0052057975,
+        1.2398314,
+        0
+      ]
+    },
+    {
+      "name": "chainup_03",
+      "translation": [
+        -0.052179985,
+        0.23348743,
+        -0.0008487932
+      ]
+    },
+    {
+      "name": "chainup_02",
+      "translation": [
+        -0.051189627,
+        0.29129538,
+        -0.0008200304
+      ]
+    },
+    {
+      "name": "chainup_01",
+      "translation": [
+        -0.03590038,
+        0.34412754,
+        -0.0008200304
+      ]
+    },
+    {
+      "name": "CinderellaHandSword",
+      "mesh": 0,
+      "skin": 0
+    }
+  ],
+  "meshes": [
+    {
+      "name": "CinderellaHandSword",
+      "primitives": [
+        {
+          "attributes": {
+            "POSITION": 1,
+            "NORMAL": 2,
+            "TEXCOORD_0": 3,
+            "TEXCOORD_1": 4,
+            "TEXCOORD_2": 5,
+            "_CAPTURE_COLOR": 6,
+            "TANGENT": 7,
+            "_MATERIAL_DATA": 8,
+            "JOINTS_0": 9,
+            "WEIGHTS_0": 10
+          },
+          "indices": 0,
+          "material": 0,
+          "mode": 4
+        },
+        {
+          "attributes": {
+            "POSITION": 1,
+            "NORMAL": 2,
+            "TEXCOORD_0": 3,
+            "TEXCOORD_1": 4,
+            "TEXCOORD_2": 5,
+            "_CAPTURE_COLOR": 6,
+            "TANGENT": 7,
+            "_MATERIAL_DATA": 8,
+            "JOINTS_0": 9,
+            "WEIGHTS_0": 10
+          },
+          "indices": 11,
+          "material": 1,
+          "mode": 4
+        }
+      ]
+    }
+  ],
+  "materials": [
+    {
+      "name": "HandProps",
+      "pbrMetallicRoughness": {
+        "baseColorFactor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "metallicFactor": 0.0,
+        "roughnessFactor": 0.75,
+        "baseColorTexture": {
+          "index": 0
+        }
+      },
+      "doubleSided": false,
+      "alphaMode": "OPAQUE",
+      "extras": {
+        "mikuMaterial": "Materials/HandProps.mat"
+      }
+    },
+    {
+      "name": "HandPropsOutline",
+      "pbrMetallicRoughness": {
+        "baseColorFactor": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "metallicFactor": 0.0,
+        "roughnessFactor": 0.75,
+        "baseColorTexture": {
+          "index": 0
+        }
+      },
+      "doubleSided": false,
+      "alphaMode": "OPAQUE",
+      "extras": {
+        "mikuMaterial": "Materials/HandPropsOutline.mat"
+      }
+    }
+  ],
+  "accessors": [
+    {
+      "bufferView": 0,
+      "componentType": 5123,
+      "type": "SCALAR",
+      "count": 10902
+    },
+    {
+      "bufferView": 1,
+      "componentType": 5126,
+      "type": "VEC3",
+      "count": 2383,
+      "min": [
+        -0.20477767288684845,
+        -0.18334385752677917,
+        -0.02247670665383339
+      ],
+      "max": [
+        0.2660451829433441,
+        1.2399613857269287,
+        0.024074940010905266
+      ]
+    },
+    {
+      "bufferView": 2,
+      "componentType": 5126,
+      "type": "VEC3",
+      "count": 2383
+    },
+    {
+      "bufferView": 3,
+      "componentType": 5126,
+      "type": "VEC2",
+      "count": 2383
+    },
+    {
+      "bufferView": 4,
+      "componentType": 5126,
+      "type": "VEC2",
+      "count": 2383
+    },
+    {
+      "bufferView": 5,
+      "componentType": 5126,
+      "type": "VEC2",
+      "count": 2383
+    },
+    {
+      "bufferView": 6,
+      "componentType": 5126,
+      "type": "VEC4",
+      "count": 2383
+    },
+    {
+      "bufferView": 7,
+      "componentType": 5126,
+      "type": "VEC4",
+      "count": 2383
+    },
+    {
+      "bufferView": 8,
+      "componentType": 5126,
+      "type": "VEC4",
+      "count": 2383
+    },
+    {
+      "bufferView": 9,
+      "componentType": 5123,
+      "type": "VEC4",
+      "count": 2383
+    },
+    {
+      "bufferView": 10,
+      "componentType": 5126,
+      "type": "VEC4",
+      "count": 2383
+    },
+    {
+      "bufferView": 11,
+      "componentType": 5123,
+      "type": "SCALAR",
+      "count": 10902,
+      "byteOffset": 0
+    },
+    {
+      "bufferView": 12,
+      "componentType": 5126,
+      "type": "MAT4",
+      "count": 9
+    }
+  ],
+  "bufferViews": [
+    {
+      "buffer": 0,
+      "byteOffset": 0,
+      "byteLength": 21804,
+      "target": 34963
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 21804,
+      "byteLength": 28596
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 50400,
+      "byteLength": 28596
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 78996,
+      "byteLength": 19064,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 98060,
+      "byteLength": 19064,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 117124,
+      "byteLength": 19064,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 136188,
+      "byteLength": 38128,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 174316,
+      "byteLength": 38128
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 212444,
+      "byteLength": 38128,
+      "target": 34962
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 250572,
+      "byteLength": 19064
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 269636,
+      "byteLength": 38128
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 307764,
+      "byteLength": 21804,
+      "target": 34963
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 329568,
+      "byteLength": 576
+    }
+  ],
+  "buffers": [
+    {
+      "uri": "CinderellaHandSword-Skeletal.bin",
+      "byteLength": 330144
+    }
+  ],
+  "samplers": [
+    {
+      "magFilter": 9729,
+      "minFilter": 9987,
+      "wrapS": 10497,
+      "wrapT": 10497
+    }
+  ],
+  "images": [
+    {
+      "uri": "Textures/Props_BaseColor.png"
+    }
+  ],
+  "textures": [
+    {
+      "sampler": 0,
+      "source": 0
+    }
+  ],
+  "skins": [
+    {
+      "inverseBindMatrices": 12,
+      "joints": [
+        1,
+        2,
+        9,
+        8,
+        7,
+        6,
+        5,
+        4,
+        3
+      ],
+      "extras": {
+        "mikuSkeleton": "Client/Default/Weapons/SK_AshleyDefault_C_Sword02.skeleton"
+      }
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "shader": "Characters/BreathYou/Shaders/Toon.hlsl",
+  "baseColorFactor": [
+    0.800000011920929,
+    0.800000011920929,
+    0.800000011920929,
+    1.0
+  ],
+  "alphaCutoff": 0.35,
+  "parameters": {
+    "BaseColorMap": "Characters/BreathYou/Textures/B.png",
+    "ToonRamp": "Characters/BreathYou/Shaders/Ramps/B.png",
+    "UseRamp": 1
+  }
+}

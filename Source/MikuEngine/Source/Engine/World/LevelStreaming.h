@@ -22,7 +22,7 @@ namespace MIKU
         { return center == rhs.center && halfExtent == rhs.halfExtent; }
     };
 
-    // The reference survives unload. A loaded Level owns its actor list and local world settings.
+    // The reference survives unload. A loaded Level owns its entity list and local world settings.
     struct LevelStreaming
     {
         LevelStreaming() = default;

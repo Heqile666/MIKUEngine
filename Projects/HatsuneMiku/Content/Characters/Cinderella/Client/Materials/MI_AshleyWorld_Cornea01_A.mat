@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "shader": "Shaders/Surfaces/Client/Iris.hlsl",
+  "parameters": {
+    "BaseColorMap": "Characters/Cinderella/Client/Textures/T_AshleyWorld_Pupil01_A_D.png",
+    "EyeHighlights": "Characters/Cinderella/Client/Textures/T_AshleyWorld_Pupil01_A_E.png",
+    "FaceShadow": "Characters/Cinderella/Client/Textures/T_AshleyWorld_Face01_A_SDF.png",
+    "ShadowSoftness": 0.1,
+    "CorneaMap": "Characters/Cinderella/Client/Textures/T_AshleyWorld_Pupil01_A_MC.png",
+    "ReflectionStrength": 10.0,
+    "ReflectionTint": [
+      0.359375,
+      0.127279,
+      0.271157
+    ],
+    "Opacity": 0.8,
+    "CausticTint": [
+      1,
+      1,
+      1
+    ],
+    "CausticStrength": 0.3,
+    "CausticLight": 1,
+    "CausticShade": 0,
+    "ParallaxStrength": 0.3,
+    "LightRoughness": 0.35,
+    "ShadeRoughness": 0.45,
+    "Cornea": 1,
+    "ReflectionShade": 15.0
+  },
+  "doubleSided": false,
+  "alphaMode": "BLEND",
+  "renderState": {
+    "depthWrite": false,
+    "depthCompare": "greaterOrEqual"
+  }
+}

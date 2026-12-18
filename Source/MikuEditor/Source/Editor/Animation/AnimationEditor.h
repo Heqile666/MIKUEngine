@@ -56,9 +56,10 @@ namespace MIKU
         struct ClipChoice
         {
             std::filesystem::path file;
-            std::string reason;
+            std::string key, label, reason;
             bool compatible = false, hasSkeleton = false;
         };
+        void InspectClip(ClipChoice& choice);
         void DrawKeys(const MeshAssetInfo& info);
         void DrawPreviewWorkspace(const MeshAssetInfo& info, const PreviewDrawer& drawPreview, bool sideBySide);
         void DrawTrackBindings(const MeshAssetInfo& info, float height);
@@ -94,6 +95,8 @@ namespace MIKU
         std::string meshKey, clipKey, bone, boneFilter, status;
         AnimationClip clip;
         std::vector<ClipChoice> clipChoices;
+        std::size_t inspectedChoices = 0;
+        std::map<std::string, std::string> skeletonCompatibility;
         std::vector<std::string> skeletonBones;
         std::string inspectedSkeleton;
         std::string clipFilter;
@@ -109,7 +112,7 @@ namespace MIKU
             bool restore = false;
         };
         std::optional<WindowPlacement> maximized;
-        glm::vec3 position{}, eulerDegrees{};
+        glm::vec3 position{}, eulerDegrees{}, localScale{1.f};
         float fieldTime = -1.f, moveTime = 0.f, durationInput = 1.f;
         bool open = false, focus = false, loaded = false, dirty = false, preview = false, resumePreview = false;
         std::atomic_bool cancelImport{false};

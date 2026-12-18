@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "shader": "Shaders/Surfaces/NightStage/Rocks.hlsl",
+  "parameters": {
+    "BaseColorMap": "Environments/FeisiStage/Textures/Rocks_BaseColor.dds",
+    "NormalMap": "Environments/FeisiStage/Textures/Rocks_Normal.dds",
+    "ReflectionCube": "Environments/FeisiStage/Textures/Rocks_ReflectionCube.dds",
+    "ReflectionAmount": 0.20000000298023224,
+    "CloudNoise": "Environments/FeisiStage/Textures/Rocks_CloudNoise.dds",
+    "StoneTint": [
+      0.7576500177383423,
+      0.7752010226249695,
+      0.9895830154418945
+    ],
+    "CloudTint": [
+      0.11999999731779099,
+      0.14100299775600433,
+      0.30000001192092896
+    ],
+    "EdgeTint": [
+      0.7250000238418579,
+      0.7975000143051147,
+      1.4500000476837158
+    ],
+    "ReflectionAnchor": [
+      55.09436008453369,
+      1003.511059282084,
+      -9.890299072265625
+    ],
+    "ReflectionRotation": 6.812656879425049,
+    "FogHeight": 0.00405123,
+    "ShoreHeight": -0.01594877,
+    "DitherNoise": "Environments/FeisiStage/Textures/Shared_DitherNoise.dds",
+    "HeightScale": 0.2561286324635148,
+    "FadeRange": [
+      -0.03279900178313255,
+      0.10000000149011612
+    ],
+    "Coverage": 0.800000011920929,
+    "CloudTiling": 0.4880000054836273,
+    "CloudOffset": [
+      -0.03680000081658363,
+      0.7328000068664551
+    ],
+    "CloudFadeHeight": 1.2
+  }
+}

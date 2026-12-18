@@ -10,9 +10,9 @@ float4 SkyTint = float4(1.0, 1.0, 1.0, 1.0);
 float4 HighlightTint = float4(1.0, 1.0, 1.0, 1.0);
 float4 LayerBlend = float4(0.0, 1.0, 0.0, 0.0);
 float FogHeight = 0; // @group("Atmosphere") @label("Base height (m)")
-#include "../NightStage/HeightFog.hlsli"
+#include "Lighting/HeightFog.hlsli"
 #include "PortraitLighting.hlsli"
-#include "PortraitFaceCoverage.hlsli"
+#include "Lighting/Portrait/PortraitFaceCoverage.hlsli"
 
 // The source vertex shader computes height fog before interpolation.
 void ModifySurfaceVertex(inout VertexOutput Input)

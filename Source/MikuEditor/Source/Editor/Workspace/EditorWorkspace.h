@@ -29,6 +29,7 @@ namespace MIKU
         EditorShortcuts shortcuts;
         const std::vector<std::filesystem::path>* recentScenes = nullptr;
         ImTextureRef renderDocIcon;
+        bool shaderSourceVisible = false;
     };
     struct WorkspaceActions
     {

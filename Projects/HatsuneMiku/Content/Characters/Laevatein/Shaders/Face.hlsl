@@ -4,7 +4,7 @@ Texture2D FaceMask;
 Texture2D FaceShadowMap;
 Texture2D HighlightMap; // @default(black)
 Texture2D DiffuseRamp;
-Texture2D BaseColorMap; // @default(baseColor)
+Texture2D BaseColorMap;
 float Roughness = 1; // @group("Face") @range(0, 1)
 float FaceShadowBias = 0; // @range(-0.5, 0.5) @label("Shadow threshold bias")
 float EdgeTintStrength = 0.7; // @range(0, 1) @label("Grazing tint amount")
@@ -17,7 +17,7 @@ float HighlightIntensity = 1; // @range(0, 8) @label("Highlight intensity")
 #include "../../../Shaders/Common/Character/CharacterParameters.hlsli" // @parameters
 #include "../../../Shaders/Common/Character/HeadParameters.hlsli" // @parameters
 
-#include "../../../Shaders/Common/Studio/StudioScene.hlsli"
+#include "Lighting/Studio/StudioScene.hlsli"
 
 #include "SkinShading.hlsli"
 

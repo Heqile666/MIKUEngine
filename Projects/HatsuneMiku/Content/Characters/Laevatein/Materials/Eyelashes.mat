@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "shader": "Characters/Laevatein/Shaders/Eyelashes.hlsl",
+  "parameters": {
+    "ShadowColorLUT": "Characters/Laevatein/SourceData/texture_62125.dds",
+    "DiffuseRamp": "Characters/Laevatein/SourceData/texture_102719.dds",
+    "BaseColorMap": "Characters/Laevatein/SourceData/texture_77958.dds",
+    "LightingPivot": [
+      -0.06386405974626541,
+      1.5173195600509644,
+      0.20914973318576813
+    ],
+    "HeadBasisX": [
+      -0.9956323504447937,
+      -0.09016779065132141,
+      -0.024217259138822556
+    ],
+    "HeadBasisY": [
+      -0.08795130252838135,
+      0.9928464889526367,
+      -0.08074793219566345
+    ],
+    "HeadBasisZ": [
+      -0.03132493421435356,
+      0.07826537638902664,
+      0.9964405298233032
+    ]
+  },
+  "renderState": {
+    "depthPrepass": true,
+    "depthCompare": "equal",
+    "depthWrite": true,
+    "blend": {
+      "enabled": false,
+      "writeMask": 15,
+      "color": {
+        "source": "zero",
+        "destination": "zero",
+        "operation": "add"
+      },
+      "alpha": {
+        "source": "zero",
+        "destination": "zero",
+        "operation": "add"
+      }
+    },
+    "prepassStencilReference": 52,
+    "prepass": {
+      "depthCompare": "greaterOrEqual",
+      "depthWrite": true,
+      "stencil": {
+        "reference": 52,
+        "compare": "always",
+        "readMask": 255,
+        "writeMask": 255,
+        "pass": "replace",
+        "fail": "keep",
+        "depthFail": "keep"
+      },
+      "normalWrite": true
+    }
+  }
+}

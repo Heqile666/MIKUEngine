@@ -1,4 +1,6 @@
+#include "AudioTestClip.h"
 #include "Editor/Scene/ScenePanels.h"
+#include "Editor/Scene/ScenePanelWidgets.h"
 #include "Editor/ContentBrowser/AssetBrowser.h"
 #include "Editor/Document/EditorDocumentCommands.h"
 #include "Editor/Document/EditorSceneDocument.h"
@@ -9,6 +11,7 @@
 #include "Framework/UI/AssetDragDrop.h"
 #include "Framework/UI/AssetFileKind.h"
 #include "Framework/UI/EditorImages.h"
+#include "Engine/AssetManagement/AssetLoadProgress.h"
 #include "Engine/AssetManagement/RuntimeAssetDatabase.h"
 #include "Engine/Serialization/MapFile.h"
 #include "Engine/World/World.h"
@@ -37,7 +40,7 @@ namespace
         static constexpr ImTextureID importedImage = 0x4322;
         static constexpr ImTextureID modelImage = 0x4323;
         static constexpr ImTextureID renderDocIcon = 0x4324;
-        explicit PanelInput(World* world = nullptr) : registry(world ? world->GetEntityRegistry() : standalone)
+        explicit PanelInput(World* world = nullptr) : registry(world ? world->GetEntityRegistry() : standalone), owner(world)
         {
             documentState.panels.contentDocked = true;
             documentState.panels.outputLogOpen = true;
@@ -46,6 +49,8 @@ namespace
             ImGuiIO& io = ImGui::GetIO();
             io.IniFilename = nullptr;
             io.DisplaySize = {1280, 720};
+            io.Fonts->AddFontDefault();
+            EditorIcons::LoadSceneFont(*io.Fonts, 13.f);
             io.ConfigFlags |= ImGuiConfigFlags_DockingEnable | ImGuiConfigFlags_NavEnableKeyboard;
             unsigned char* pixels = nullptr;
             int width = 0, height = 0;
@@ -72,9 +77,10 @@ namespace
             character.sectionSlots = {0, 1};
             character.sectionAttributes.resize(2);
             if (supplyOffsets) { character.sectionAttributes[1]["ShellOffset"] = 3; }
-            studio.sectionNames = {"Desk", "Lamp", "Lamp trim", "Outline shell"};
+            studio.sectionNames = {"Desk [1]", "Lamp [2]", "Lamp trim [3]", "Outline shell [4]"};
             studio.slots = {{"Wood"}, {"Metal"}, {"Unused"}, {"Outline"}};
-            studio.slots[1].defaultShader = "Shaders/Steel.shader";
+            studio.slots[1].material.asset = "Materials/M_Brushed.mat";
+            studio.slots[1].material.shader = "Shaders/Steel.hlsl";
             studio.slots[3].outlineOnly = true;
             studio.sectionSlots = {0, 1, 1, 3};
             rigged = character;
@@ -85,22 +91,40 @@ namespace
             mask.defaultValue.resourceKey = ShaderDefaultWhiteTexture;
             ShaderParameterValue importedMask = mask.defaultValue;
             importedMask.resourceKey = "Textures/Imported.png";
-            studio.slots[1].shaderParameters["Mask"] = importedMask;
-            auto& metalTextures = studio.slots[1];
-            static const std::shared_ptr<const std::vector<std::uint8_t>> embeddedImage = std::make_shared<const std::vector<std::uint8_t>>();
-            metalTextures.embeddedBaseColor = embeddedImage;
+            studio.slots[1].material.parameters["Mask"] = importedMask;
+            ShaderParameter baseColor = mask;
+            baseColor.name = "BaseColorMap";
+            static const auto embeddedImage = std::make_shared<const std::vector<std::uint8_t>>();
+            auto& image = studio.slots[1].material.parameters[baseColor.name];
+            image = baseColor.defaultValue;
+            image.resourceKey = "embedded:fixture";
+            image.embeddedImage = embeddedImage;
             ShaderParameter progress;
             progress.name = "Progress";
             progress.group = "Coverage";
             progress.range = std::array<float, 2>{0.f, 1.f};
-            ShaderLayout surface, named;
-            surface.Append(mask);
+            ShaderLayout surface, named, builtin;
+            builtin.Append(baseColor);
+            surface.Append(baseColor);
             ShaderParameter buffer;
             buffer.name = "Weights";
             buffer.defaultValue.type = ShaderParameterType::ByteAddressBuffer;
             buffer.defaultValue.resourceKey = DefaultShaderResource(buffer.defaultValue.type);
             surface.Append(buffer);
             surface.Append(progress);
+            // A texture after @group("Coverage") must stay visible when Coverage is collapsed.
+            surface.Append(mask);
+            ShaderParameter probe;
+            probe.name = "ReflectionCube";
+            probe.group = "Reflection maps";
+            probe.defaultValue.type = ShaderParameterType::TextureCube;
+            probe.defaultValue.resourceKey = DefaultShaderResource(probe.defaultValue.type);
+            surface.Append(probe);
+            probe.name = "Volume";
+            probe.group.clear();
+            probe.defaultValue.type = ShaderParameterType::Texture3D;
+            probe.defaultValue.resourceKey = DefaultShaderResource(probe.defaultValue.type);
+            surface.Append(probe);
             progress.name = "HitStrength";
             named.inputs.Append(MeshInputKind::PrimitiveData, progress, {});
             progress.name = "Phase";
@@ -111,7 +135,8 @@ namespace
             named.inputs.Append(MeshInputKind::VertexAttribute, offset, "ShellOffset", true);
             if (panelText) { ImGui::LogToBuffer(0); }
             edited = panels.Draw(registry, {{"Characters/Character.glb", character}, {"Props/Studio.glb", studio}, {"Characters/Rig.glb", rigged}},
-                [&](const std::string& key) { return key == "Shaders/EditSurface.shader" ? &surface :
+                [&](const std::string& key) { return key.empty() ? &builtin :
+                    key == "Shaders/EditSurface.hlsl" || key == "Shaders/Steel.hlsl" ? &surface :
                     key == "Shaders/NamedData.hlsl" ? &named : nullptr; },
                 [](const TextureThumbnailSource& source) -> TextureThumbnail {
                     if (source.file == "Textures/Mask.png") { return {TextureThumbnail::State::Image, ImTextureRef(maskImage), 2.f}; }
@@ -124,7 +149,7 @@ namespace
                  [this](const std::filesystem::path& asset) { opened = asset; },
                  [this](const TextureThumbnailSource& image, const std::filesystem::path& asset) {
                      if (image.embedded) { openedEmbedded = asset; }
-                 }}, assetSelection, nullptr, levels, findPrimitive);
+                 }}, assetSelection, nullptr, levels, findPrimitive, owner);
             if (panelText)
             {
                 *panelText = ImGui::GetCurrentContext()->LogBuffer.c_str();
@@ -135,10 +160,21 @@ namespace
             ImGui::End();
             ImGui::Begin("Content Browser");
             if (showSearch) { ImGui::InputText("##ShortcutSearch", searchText.data(), searchText.size()); }
+            if (assetSelection.listVoiceLibraries)
+            {
+                ImGui::Button("Actor.voices");
+                DrawAssetDragSource(AudioAssetPayloadType, "Actor.voices", "Actor.voices");
+                ImGui::SameLine();
+                ImGui::Button("Line.wav");
+                DrawAssetDragSource(AudioAssetPayloadType, "Line.wav", "Line.wav");
+            }
             ImGui::Button("Unregistered model");
             DrawAssetDragSource(MeshAssetPayloadType, "Characters/New.glb", "Unregistered model");
             ImGui::Button("Toon.hlsl");
             DrawAssetDragSource(ShaderAssetPayloadType, "Shaders/Surfaces/Toon.hlsl", "Toon.hlsl");
+            ImGui::SameLine();
+            ImGui::Button("Glass.mat");
+            DrawAssetDragSource(MaterialAssetPayloadType, "Materials/Glass.mat", "Glass.mat");
             ImGui::Button("Mask.png");
             DrawAssetDragSource(TextureAssetPayloadType, "Textures/Mask.png", "Mask.png");
             ImGui::Button("Rig.buffer");
@@ -289,6 +325,7 @@ namespace
 
         EntityRegistry standalone;
         EntityRegistry& registry;
+        World* owner;
         LevelEditor levels;
         bool edited = false;
         ScenePanels panels;
@@ -308,13 +345,22 @@ namespace
         std::array<char, 32> searchText{};
         OutputLog outputLog;
     };
+
+    struct BrowserImages final : EditorImages
+    {
+        ImTextureRef GetSceneImage(const RenderTarget&) const override { return {}; }
+        ImTextureRef CreateImage(const unsigned char*, int, int) override { return {}; }
+        ImTextureRef CreateTextureThumbnail(const TextureSource&) override { return {}; }
+        ImTextureRef CreateMeshThumbnail(const MeshThumbnailGeometry&, std::uint32_t) override { return {}; }
+        void ReleaseImage(ImTextureRef) override {}
+    };
 }
 
 void CheckViewportTools();
 void CheckAnimationPanel(const std::filesystem::path& scene, const std::filesystem::path& shaders);
 void CheckEditorHistory();
 bool CheckNativeEditorWindows(std::string projectFile);
-bool CaptureEditorDetails(std::string projectFile, std::string output, bool previewBatch);
+bool CaptureEditorPanel(std::string projectFile, std::string output, std::wstring_view mode);
 void CheckRecoveryDialog(const std::filesystem::path& output, const std::filesystem::path& sourceProject);
 
 static void CheckContentPanelLayout()
@@ -349,20 +395,18 @@ static void CheckContentPanelLayout()
     ImGui::DestroyContext();
 }
 
-static void CheckMapActivation()
+static void CheckAssetBrowserActivation()
 {
     namespace fs = std::filesystem;
-    struct MapImages final : EditorImages
-    {
-        ImTextureRef GetSceneImage(const RenderTarget&) const override { return {}; }
-        ImTextureRef CreateImage(const unsigned char*, int, int) override { return {}; }
-        ImTextureRef CreateMeshThumbnail(const MeshThumbnailGeometry&, std::uint32_t) override { return {}; }
-        void ReleaseImage(ImTextureRef) override {}
-    } images;
+    BrowserImages images;
     const fs::path content = fs::canonical(fs::temp_directory_path()) / ("MikuMapTests-" + std::to_string(std::random_device{}()));
     const fs::path key = L"Maps/测试 场景.map";
     const fs::path map = content / key;
-    Check(fs::create_directory(content) && fs::create_directory(map.parent_path()), "Create the map browser fixture");
+    const fs::path shader = "Shaders/Generated/Bangs.hlsl";
+    Check(fs::create_directory(content) && fs::create_directory(map.parent_path()) &&
+          fs::create_directories((content / shader).parent_path()), "Create the asset browser fixture");
+    const std::string original = "// @domain Surface\nfloat4 PSMain(VertexOutput input) : SV_Target0 { return 1; }\n";
+    std::ofstream(content / shader, std::ios::binary) << original;
     EntityRegistry entities;
     entities.CreateEntity("Destination");
     std::string error;
@@ -408,7 +452,12 @@ static void CheckMapActivation()
     Check(request == map && browser.ConsumeSceneToOpen().empty() && !ImGui::FindWindowByName("Asset Viewer"),
           "Double-click should request the selected map exactly once without opening the viewer");
     Check(document.GetPath().empty(), "The browser bypassed the unsaved-scene decision");
-    Check(document.OpenWorld(request), document.GetLastError());
+    AssetLoadProgress progress;
+    Check(progress.Snapshot().Fraction() == 0.0, "A new map load already reports completed work");
+    Check(document.OpenWorld(request, &progress), document.GetLastError());
+    const auto loaded = progress.Snapshot();
+    Check(loaded.Fraction() == 1.0 && loaded.stage == AssetLoadStage::Complete && loaded.totalEntities == 1 &&
+          loaded.completedEntities == 1 && !loaded.totalModels, "Map load did not publish actual preparation counts");
     Check(document.GetPath() == map && world.GetEntityRegistry().GetEntities().size() == 1,
           "The queued scene path did not load the map into the active world");
     for (ImGuiKey enter : {ImGuiKey_Enter, ImGuiKey_KeypadEnter})
@@ -426,11 +475,438 @@ static void CheckMapActivation()
           "An explicit map preview should leave the current scene alone");
     const fs::path broken = content / "Broken.map";
     std::ofstream(broken) << "{";
-    Check(browser.OpenAsset("Broken.map") && !document.OpenWorld(browser.ConsumeSceneToOpen()) &&
+    AssetLoadProgress failed;
+    Check(browser.OpenAsset("Broken.map") && !document.OpenWorld(browser.ConsumeSceneToOpen(), &failed) &&
+          failed.Snapshot().Fraction() < 1.0 &&
           !document.GetLastError().empty() && document.GetPath() == map && world.GetEntityRegistry().GetEntities().size() == 1,
           "A malformed map replaced the open document or did not report an error");
-    Check(fs::remove(broken) && fs::remove(map) && fs::remove(map.parent_path()) && fs::remove(content),
-          "Clean up the map browser fixture");
+    AssetLoadProgress cancelled;
+    cancelled.Cancel();
+    Check(!document.OpenWorld(request, &cancelled) && cancelled.Snapshot().Fraction() == 0.0 &&
+          document.GetPath() == map && world.GetEntityRegistry().GetEntities().size() == 1,
+          "Cancelling a map load changed the open document");
+    AssetLoadProgress steps;
+    steps.BeginPreparation(1, 1);
+    Check(steps.Snapshot().Fraction() == .25, "The parse step was not counted");
+    steps.ModelPrepared();
+    Check(steps.Snapshot().Fraction() == .5, "The model step was not counted");
+    steps.EntityPrepared();
+    Check(steps.Snapshot().Fraction() == .75, "The bar reached completion before committing the world");
+    ImGuiWindow* viewer = ImGui::FindWindowByName("Asset Viewer");
+    io.DisplaySize = {1600.f, 720.f};
+    ImGui::SetWindowPos(viewer, {1010.f, 0.f});
+    browser.Reveal(shader);
+    draw();
+    Check(browser.GetSelectedAsset(AssetFileKind::Shader) == shader &&
+          browser.GetAssets(AssetFileKind::Shader) == std::vector<fs::path>{shader},
+          "A surface shader in a Generated folder could not be located or selected");
+    // The only tile in the new folder occupies the same position as the earlier map.
+    const float step = io.DeltaTime;
+    io.DeltaTime = io.MouseDoubleClickTime + step;
+    io.AddMousePosEvent(assets->InnerRect.Min.x + 30.f, assets->InnerRect.Min.y + 30.f);
+    draw();
+    io.DeltaTime = step;
+    click();
+    const auto diskText = [&]() {
+        std::ifstream input(content / shader, std::ios::binary);
+        std::string text;
+        std::getline(input, text, '\0');
+        return text;
+    };
+    const auto focusSource = [&](const std::string& expected, ImGuiWindow* expanded = nullptr) {
+        draw();
+        ImGuiWindow* editor = nullptr;
+        for (ImGuiWindow* child : (expanded ? expanded : viewer)->DC.ChildWindows)
+        {
+            if (child->Active && std::string_view(child->Name).find("##ShaderSource") != std::string_view::npos) { editor = child; }
+        }
+        Check(editor != nullptr, "The Asset Viewer did not open the HLSL source editor");
+        const auto center = editor->InnerRect.GetCenter();
+        io.AddMousePosEvent(center.x, center.y);
+        draw();
+        click();
+        const auto* input = ImGui::GetInputTextState(editor->ChildId);
+        Check(ImGui::GetActiveID() == editor->ChildId && input && input->TextA.Data && expected == input->TextA.Data,
+              "The editable shader did not contain the expected source or draft");
+    };
+    const auto chord = [&](ImGuiKey letter) {
+        io.AddKeyEvent(ImGuiMod_Ctrl, true);
+        io.AddKeyEvent(letter, true);
+        draw();
+        io.AddKeyEvent(letter, false);
+        io.AddKeyEvent(ImGuiMod_Ctrl, false);
+        draw();
+    };
+    const auto replace = [&](const char* text) {
+        chord(ImGuiKey_A);
+        io.AddInputCharactersUTF8(text);
+        draw();
+    };
+    focusSource(original);
+    const char* invalid = "float Brightness = 1;";
+    replace(invalid);
+    Check(browser.ModifiedShader() == content / shader && browser.ModifiedShader(content / shader).empty(),
+          "The pending shader was not visible to the exit dialog");
+    Check(browser.Select(key), "Switch from an edited shader to a map preview");
+    draw();
+    Check(diskText() == original && browser.OpenAsset(shader), "Switching assets overwrote the shader or prevented reopening it");
+    focusSource(invalid);
+    chord(ImGuiKey_S);
+    Check(diskText() == invalid && browser.ModifiedShader().empty() && document.GetLastError().find("PSMain") != std::string::npos,
+          "Ctrl+S did not save the source and report the missing shader entry");
+    Check(browser.Select(key), "Switch away from the failed shader");
+    draw();
+    Check(browser.OpenAsset(shader), "Reopen an invalid HLSL file for repair");
+    focusSource(invalid);
+    const char* repaired = "float4 PSMain(VertexOutput input) : SV_Target0 { return 0; }";
+    replace(repaired);
+    ImGui::ClearActiveID();
+    ImGui::ActivateItemByID(viewer->GetID("Save & Compile"));
+    draw();
+    // This input fixture has no GPU. A repaired source reaches resource creation after parsing.
+    Check(diskText() == repaired && document.GetLastError().find("render resources") != std::string::npos,
+          "Save & Compile did not resubmit the corrected HLSL through the document");
+    Check(browser.Select(key), "Leave the source editor to update the file externally");
+    std::ofstream(content / shader, std::ios::binary) << "\xef\xbb\xbf// shader\r\n" << repaired;
+    Check(browser.OpenAsset(shader), "Open a UTF-8 BOM and CRLF source");
+    draw();
+    ImGui::ActivateItemByID(viewer->GetID("Expand"));
+    draw();
+    draw();
+    ImGuiWindow* expanded = ImGui::GetTopMostPopupModal();
+    Check(expanded && expanded->Size.x > viewer->Size.x, "Expand did not open a wider HLSL editor");
+    focusSource(std::string("// shader\n") + repaired, expanded);
+    replace("// edited\nfloat Brightness = 2;");
+    chord(ImGuiKey_S);
+    Check(diskText() == "\xef\xbb\xbf// edited\r\nfloat Brightness = 2;" && browser.ModifiedShader().empty(),
+          "The expanded editor did not save or preserve the original UTF-8 BOM and CRLF");
+    ImGui::ClosePopupsOverWindow(viewer, true);
+    draw();
+    Check(fs::remove(broken) && fs::remove(map) && fs::remove(map.parent_path()) && fs::remove(content / shader) &&
+          fs::remove((content / shader).parent_path()) && fs::remove(content / "Shaders") && fs::remove(content),
+          "Clean up the asset browser fixture");
+}
+
+static void CheckViewportSelectionReveal()
+{
+    PanelInput ui;
+    for (int i = 0; i < 40; ++i) { ui.registry.CreateEntity("Foreground"); }
+    const auto parent = ui.registry.CreateEntity("Shore");
+    const auto group = ui.registry.CreateEntity("Sky");
+    const auto child = ui.registry.CreateEntity("Clouds");
+    ui.registry.Add<StaticMeshComponent>(child).asset = "Props/Studio.glb";
+    Check(ui.registry.SetParent(group, parent) && ui.registry.SetParent(child, group), "Cannot build viewport selection fixture");
+    ui.Frame();
+    ui.Frame();
+    auto* outliner = ImGui::FindWindowByName("Outliner");
+    auto* tree = outliner->DC.ChildWindows.front();
+    auto* details = ImGui::FindWindowByName("Details");
+    const auto root = tree->GetID("Scene root");
+    const auto scope = [](ImGuiID base, SceneEntity entity) {
+        const int value = static_cast<int>(entity);
+        return ImHashData(&value, sizeof(value), base);
+    };
+    const auto parentRow = ImHashStr("##Entity", 0, scope(root, parent));
+    const auto groupRow = ImHashStr("##Entity", 0, scope(scope(root, parent), group));
+    for (const auto row : {root, parentRow, groupRow}) { tree->StateStorage.SetInt(row, 0); }
+    ImGui::DockBuilderDockWindow(OutputLog::Title, details->DockId);
+    ui.Frame();
+    ImGui::SetWindowFocus(OutputLog::Title);
+    ui.Frame();
+    ui.Frame();
+    Check(!details->DockTabIsVisible && tree->ScrollMax.y == 0.f, "Expected a hidden inspector and a folded level");
+    ui.panels.SelectFromViewport(child);
+    ui.Frame();
+    ui.Frame();
+    ui.Frame();
+    Check(ui.panels.GetSelectedEntity() == child && details->DockTabIsVisible &&
+          tree->StateStorage.GetInt(root) && tree->StateStorage.GetInt(parentRow) && tree->StateStorage.GetInt(groupRow) &&
+          tree->Scroll.y > 0.f && tree->Scroll.y + 1.f >= tree->ScrollMax.y,
+          "Picking an off-screen mesh failed to reveal its level, parents, row and Details");
+
+    tree->StateStorage.SetInt(parentRow, 0);
+    ImGui::SetScrollY(tree, 0.f);
+    ImGui::SetWindowFocus(OutputLog::Title);
+    ui.Frame();
+    ui.Frame();
+    ui.panels.SelectFromViewport(child);
+    ui.Frame();
+    ui.Frame();
+    Check(!tree->StateStorage.GetInt(parentRow) && tree->Scroll.y == 0.f && !details->DockTabIsVisible,
+          "An unchanged selection overrode a manual collapse, scroll or tab change");
+
+    ui.Click(outliner, "##EntityFilter");
+    ui.ReplaceText("Clouds");
+    ui.panels.SelectFromViewport(parent);
+    ui.Frame();
+    ui.Frame();
+    Check(ui.panels.GetSelectedEntity() == parent && tree->ScrollMax.y == 0.f && !tree->StateStorage.GetInt(parentRow),
+          "Viewport selection cleared the search or changed the unfiltered tree");
+}
+
+static void CheckOutlinerIconColumns()
+{
+    PanelInput ui;
+    const auto parent = ui.registry.CreateEntity("Parent");
+    const auto child = ui.registry.CreateEntity("Child");
+    const auto sibling = ui.registry.CreateEntity("Sibling");
+    for (const auto entity : {parent, child, sibling})
+    { ui.registry.Add<StaticMeshComponent>(entity).asset = "Props/Studio.glb"; }
+    Check(ui.registry.SetParent(child, parent), "Cannot attach Outliner fixture");
+    ui.Frame();
+    ui.Frame();
+    auto* tree = ImGui::FindWindowByName("Outliner")->DC.ChildWindows.front();
+    const ImGuiID root = tree->GetID("Scene root");
+    const int parentId = static_cast<int>(parent);
+    const ImGuiID parentScope = ImHashData(&parentId, sizeof(parentId), root);
+    ui.ControlCenter(tree, "##Entity", parent, root);
+    const auto row = ImGui::WindowRectRelToAbs(tree, tree->NavRectRel[ImGuiNavLayer_Main]);
+    const float iconX = row.Min.x + ImGui::GetTreeNodeToLabelSpacing() + ImGui::GetFontSize() * .5f;
+    const auto clickIcon = [&](SceneEntity entity, ImGuiID scope, float x) {
+        const auto center = ui.ControlCenter(tree, "##Entity", entity, scope);
+        ui.revealed.clear();
+        ImGuiIO& io = ImGui::GetIO();
+        io.AddMousePosEvent(x, center.y);
+        ui.Frame();
+        io.AddMouseButtonEvent(ImGuiMouseButton_Left, true);
+        ui.Frame();
+        io.AddMouseButtonEvent(ImGuiMouseButton_Left, false);
+        ui.Frame();
+        Check(ui.revealed == "Props/Studio.glb" && ui.panels.GetSelectedEntity() == entity,
+              "The Outliner model icon must select and reveal the mesh at the expected tree depth");
+    };
+    clickIcon(parent, root, iconX);
+    clickIcon(child, parentScope, iconX + ImGui::GetStyle().IndentSpacing);
+    clickIcon(sibling, root, iconX);
+    ui.Click(tree, "##RowVisibility", parent, root);
+    Check(!ui.registry.IsVisible(child) && ui.registry.TryGet<VisibilityComponent>(child)->visible &&
+          ui.registry.IsVisible(sibling), "Hiding a parent modified its child's local visibility or hid a sibling");
+    ui.Click(tree, "##RowVisibility", parent, root);
+    Check(ui.registry.IsVisible(child), "Showing a parent did not restore its children");
+}
+
+static void CheckSceneIcons()
+{
+    using EditorIcons::Icon;
+    for (const float size : {14.f, 21.f, 28.f})
+    {
+        ImGui::CreateContext();
+        ImGuiIO& io = ImGui::GetIO();
+        io.IniFilename = nullptr;
+        io.DisplaySize = {320.f, 200.f};
+        io.Fonts->AddFontDefault();
+        EditorIcons::LoadSceneFont(*io.Fonts, size);
+        unsigned char* pixels = nullptr;
+        int width = 0, height = 0;
+        io.Fonts->GetTexDataAsRGBA32(&pixels, &width, &height);
+        ImGui::NewFrame();
+        auto& draw = *ImGui::GetForegroundDrawList();
+        std::vector<ImVec2> origins;
+        for (auto icon : {Icon::Entity, Icon::Transform, Icon::Mesh, Icon::SkeletalMesh, Icon::Camera,
+                          Icon::PointLight, Icon::SpotLight, Icon::DirectionalLight, Icon::PostProcessVolume})
+        {
+            const int start = draw.VtxBuffer.Size;
+            EditorIcons::Draw(draw, icon, {80.f, 80.f}, size, IM_COL32_WHITE);
+            Check(draw.VtxBuffer.Size == start + 4, "Missing scene icon");
+            const auto& first = draw.VtxBuffer[start];
+            const auto& last = draw.VtxBuffer[start + 2];
+            Check(std::abs((first.pos.x + last.pos.x) * .5f - 80.f) <= 2.f &&
+                  std::abs((first.pos.y + last.pos.y) * .5f - 80.f) <= 2.f, "Off-center scene icon");
+            for (const auto& uv : origins)
+            { Check(uv.x != first.uv.x || uv.y != first.uv.y, "Scene icons share a glyph"); }
+            origins.push_back(first.uv);
+        }
+        ImGui::EndFrame();
+        ImGui::DestroyContext();
+    }
+}
+
+static void CheckHierarchyEdits()
+{
+    EntityRegistry registry;
+    ScenePanels panels;
+    // Import order need not be the same as hierarchy order.
+    const auto spark = registry.CreateEntity("Spark");
+    const auto group = registry.CreateEntity("Effects");
+    const auto root = registry.CreateEntity("Rig");
+    const auto hidden = registry.CreateEntity("Reserve");
+    const auto other = registry.CreateEntity("Unrelated");
+    Check(registry.SetParent(spark, group) && registry.SetParent(group, root) && registry.SetParent(hidden, root),
+          "Cannot create a hierarchy");
+    registry.Add<StaticMeshComponent>(spark).asset = "Props/Studio.glb";
+    registry.Add<ParticleEmitterComponent>(spark).seed = 123;
+    registry.TryGet<VisibilityComponent>(hidden)->visible = false;
+    Check(ScenePanelWidgets::GetEntityType(registry, group).icon == EditorIcons::Icon::Entity &&
+          ScenePanelWidgets::GetEntityType(registry, spark).icon == EditorIcons::Icon::ParticleEmitter &&
+          ScenePanelWidgets::MatchesEntityFilter(registry, spark, "SPARK") &&
+          ScenePanelWidgets::MatchesEntityFilter(registry, spark, "emitter") &&
+          ScenePanelWidgets::MatchesEntityFilter(registry, spark, "static mesh") &&
+          !ScenePanelWidgets::MatchesEntityFilter(registry, group, "emitter"),
+          "The Outliner should prioritize the emitter icon but allow searches for every component");
+    panels.SelectEntity(group);
+    Check(panels.HideUnselected(registry) && registry.IsVisible(spark) && registry.IsVisible(root) &&
+          !registry.IsVisible(hidden) && !registry.IsVisible(other),
+          "Isolating a branch hid the parent path or failed to preserve visible descendants");
+    panels.SetSelection({root, spark});
+    Check(panels.GetSelectedHierarchy(registry) == std::vector<SceneEntity>{spark, group, root, hidden} &&
+          panels.GetSelection().size() == 2, "Overlapping selections duplicated a child or changed the explicit selection");
+    Check(panels.DuplicateSelection(registry) && registry.GetEntities().size() == 9 &&
+          panels.GetSelection().size() == 1, "Duplicate did not copy the whole hierarchy exactly once");
+    const auto copy = panels.GetSelectedEntity();
+    const auto children = panels.GetSelectedHierarchy(registry);
+    Check(children.size() == 4 && registry.GetParent(children[0]) == children[1] &&
+          registry.GetParent(children[1]) == copy && registry.GetParent(children[3]) == copy &&
+          registry.TryGet<NameComponent>(copy)->name == "Rig Copy" &&
+          registry.TryGet<NameComponent>(children[0])->name == "Spark" &&
+          registry.TryGet<ParticleEmitterComponent>(children[0]) &&
+          registry.TryGet<ParticleEmitterComponent>(children[0])->seed == 123 &&
+          !registry.IsVisible(children[3]), "Duplicate lost a component, local visibility, name or attachment");
+    Check(panels.CutSelection(registry) && registry.GetEntities().size() == 5 && !registry.IsValid(copy) &&
+          !registry.IsValid(children[0]) && registry.GetParent(spark) == group, "Cut left orphaned descendants");
+    Check(panels.PasteSelection(registry) && panels.GetSelection().size() == 1 &&
+          panels.GetSelectedHierarchy(registry).size() == 4 && registry.GetEntities().size() == 9,
+          "Pasting a hierarchy did not remap internal links or select its root");
+    Check(panels.DeleteSelection(registry) && registry.GetEntities().size() == 5 && registry.IsValid(root),
+          "Deleting a pasted hierarchy affected the original");
+}
+
+static void CheckOutlineSelection()
+{
+    World world("Selection mask");
+    auto& registry = world.GetEntityRegistry();
+    ScenePanels panels;
+    const auto sky = registry.CreateEntity("Sky dome");
+    const auto stage = registry.CreateEntity("Shore and water");
+    const auto group = registry.CreateEntity("Stage group");
+    const auto hidden = registry.CreateEntity("Hidden panels");
+    for (auto mesh : {sky, stage, hidden}) { registry.Add<StaticMeshComponent>(mesh); }
+    Check(registry.SetParent(sky, stage) && registry.SetParent(stage, group) && registry.SetParent(hidden, group),
+          "Cannot attach the outline fixture");
+    registry.TryGet<VisibilityComponent>(hidden)->visible = false;
+    panels.SelectEntity(stage);
+    Check(panels.GetOutlineMeshes(world) == std::vector<SceneEntity>{stage} &&
+          panels.GetSelectedHierarchy(registry) == std::vector<SceneEntity>{sky, stage},
+          "The sky dome must not fill the stage outline mask or lose its hierarchy attachment");
+    panels.SetSelection({stage, sky});
+    Check(panels.GetOutlineMeshes(world) == std::vector<SceneEntity>{sky, stage},
+          "Explicitly selected mesh attachments must remain selectable");
+    panels.SetSelection({group, stage});
+    Check(panels.GetOutlineMeshes(world) == std::vector<SceneEntity>{sky, stage},
+          "Group outlines must include visible descendants exactly once");
+
+    const auto body = registry.CreateEntity("Body");
+    const auto eyes = registry.CreateEntity("Eye layers");
+    registry.Add<SkeletalMeshComponent>(body).asset = "Character.glb";
+    auto& overlay = registry.Add<SkeletalMeshComponent>(eyes);
+    overlay.asset = "Character.glb";
+    overlay.followParentPose = true;
+    Check(registry.SetParent(eyes, body), "Cannot attach a pose follower");
+    panels.SelectEntity(body);
+    Check(panels.GetOutlineMeshes(world) == std::vector<SceneEntity>{body, eyes},
+          "Pose followers must contribute to their leader's silhouette");
+    panels.SelectEntity(eyes);
+    Check(panels.GetOutlineMeshes(world) == std::vector<SceneEntity>{eyes},
+          "Selecting an overlay must not outline its leader");
+}
+
+static void CheckAudioSourcePanel()
+{
+    namespace fs = std::filesystem;
+    const auto root = fs::canonical(fs::temp_directory_path()) / ("MikuAudio-" + std::to_string(std::random_device{}()));
+    Check(fs::create_directory(root), "Create audio UI fixture");
+    // A broken clip exercises the real Play action and its diagnostic before a device is opened.
+    std::ofstream(root / "Line.wav", std::ios::binary) << "RIFF";
+    std::ofstream(root / "Actor.voices") << R"({"clips":[
+        {"id":"cn-greet","name":"Greeting","locale":"Chinese","file":"Hello.wav"},
+        {"id":"cn-bye","name":"Farewell","locale":"Chinese","file":"Bye.wav"},
+        {"id":"jp-greet","name":"Greeting","locale":"Japanese","file":"Konnichiwa.wav"},
+        {"id":"jp-bye","name":"Farewell","locale":"Japanese","file":"Line.wav"}]})";
+    World world("Audio UI");
+    PanelInput ui(&world);
+    Renderer renderer;
+    RuntimeAssetDatabase database;
+    EditorSceneDocument document(world, database, root);
+    EditorSession session;
+    BrowserImages images;
+    AssetBrowser browser(root, images, renderer, document, session, nullptr);
+    ui.assetSelection.listVoiceLibraries = [&]() -> const auto& { return browser.GetAssets(AssetFileKind::AudioLibrary); };
+    Check(ui.assetSelection.listVoiceLibraries() == std::vector<fs::path>{"Actor.voices"} &&
+          browser.GetAssets(AssetFileKind::Wave) == std::vector<fs::path>{"Line.wav"}, "Browser misclassified audio files");
+    const auto actor = ui.registry.CreateEntity("Character");
+    ui.panels.SelectEntity(actor);
+    ui.Frame();
+    ui.Frame();
+    auto* details = ImGui::FindWindowByName("Details");
+    ui.Click(details, "Add component", actor);
+    ui.Click(ui.OpenPopup(), "Audio Source");
+    auto* audio = ui.registry.TryGet<AudioSourceComponent>(actor);
+    Check(ui.edited && audio && audio->library.empty(), "Failed to add a blank Audio Source");
+    const int id = static_cast<int>(actor);
+    const auto scope = ImHashData(&id, sizeof(id), details->ID);
+    ui.Click(details, "Audio", NullSceneEntity, ImHashStr("Details categories", 0, scope));
+    const auto click = [&](const char* name) { ui.Click(details, name, actor, 0, "Audio properties"); };
+    const auto panelText = [&]() {
+        std::string text;
+        ui.Frame(nullptr, 0, ImGuiNavLayer_Main, &text);
+        return text;
+    };
+    click("##AudioAsset");
+    ui.Click(ui.OpenPopup(), "Actor.voices");
+    Check(ui.edited && audio->library == "Actor.voices" && audio->clip.empty(), "Library assignment failed");
+    click("##Voice");
+    auto* voices = ui.OpenPopup();
+    ui.Click(voices, "##VoiceFilter");
+    ui.ReplaceText("cn-bye");
+    const auto filtered = panelText();
+    Check(filtered.find("Farewell") != std::string::npos, "Clip search did not match the stable ID");
+    const auto hidden = ImHashStr("Greeting", 0, voices->GetID("cn-greet"));
+    ui.Frame(voices, hidden);
+    Check(!ImGui::GetCurrentContext()->NavIdIsAlive || ImGui::GetCurrentContext()->NavId != hidden,
+          "Clip search still offered a nonmatching line");
+    ui.Click(voices, "Farewell", NullSceneEntity, voices->GetID("cn-bye"));
+    Check(ui.edited && audio->clip == "cn-bye", "Filtered voice selection failed");
+    click("##Locale");
+    ui.Click(ui.OpenPopup(), "Japanese");
+    Check(ui.edited && audio->clip == "jp-bye", "Switching language lost the selected line");
+    click("RevealClip");
+    Check(ui.revealed == "Line.wav", "The reveal action did not target the selected WAV");
+    click("Play");
+    Check(!ui.edited && !world.GetAudioPlayback(actor).playing &&
+          panelText().find("Malformed WAV file: Line.wav") != std::string::npos,
+          "Preview did not report the selected clip's decode error");
+    const auto properties = ImHashStr("Audio properties", 0, scope);
+    ui.Click(details, "##Value", NullSceneEntity, ImHashStr("Loop", 0, properties));
+    Check(ui.edited && audio->loop && !audio->autoplay, "Loop changed the wrong field");
+    ui.DragAsset("Line.wav", details, "##AudioAsset", actor, "Audio properties");
+    Check(audio->library == "Line.wav" && audio->clip.empty() &&
+          panelText().find("Malformed WAV") == std::string::npos, "Direct WAV drop retained the old clip or error");
+    Check(WriteAudioTestClip(root / "Line.wav"), "Cannot repair audio UI fixture");
+    audio->volume = 0.f;
+    ui.Click(details, "##PropertyFilter", actor);
+    ui.ReplaceText("Playback");
+    click("Play");
+    if (world.GetAudioPlayback(actor).playing)
+    {
+        click("Pause");
+        Check(world.GetAudioPlayback(actor).paused, "The preview did not pause");
+        click("Resume");
+        Check(world.GetAudioPlayback(actor).playing, "The preview did not resume");
+        click("Stop");
+        Check(!world.GetAudioPlayback(actor).playing && !world.GetAudioPlayback(actor).paused, "The preview did not stop");
+    }
+    else
+    {
+        Check(panelText().find("Opening the default audio device") != std::string::npos,
+              "Valid WAV failed for a reason other than an unavailable device");
+    }
+    ui.Click(details, "##PropertyFilter", actor);
+    ui.ReplaceText("");
+    ui.DragAsset("Actor.voices", details, "##AudioAsset", actor, "Audio properties");
+    Check(audio->library == "Actor.voices" && audio->clip.empty(), "Voice library drop failed");
+    ui.Click(details, "##ComponentActions", actor, 0, "Audio Source");
+    ui.Click(ui.OpenPopup(), "Remove component");
+    Check(ui.edited && !ui.registry.TryGet<AudioSourceComponent>(actor), "Removing the audio source failed");
+    Check(fs::remove(root / "Line.wav") && fs::remove(root / "Actor.voices") && fs::remove(root), "Clean up audio UI fixture");
 }
 
 static void CheckOutlinerLevels()
@@ -440,7 +916,7 @@ static void CheckOutlinerLevels()
     Check(fs::create_directory(content), "Create level UI fixture");
     const std::vector<fs::path> maps{"Main.map", "Studio.map", "Broken.map"};
     EntityRegistry studio;
-    studio.CreateEntity("Studio actor");
+    studio.CreateEntity("Studio entity");
     Check(SaveMap(content / maps[0], EntityRegistry{}) && SaveMap(content / maps[1], studio), "Save level UI fixtures");
     std::ofstream(content / maps[2]) << "{";
     RuntimeAssetDatabase database;
@@ -475,36 +951,39 @@ static void CheckOutlinerLevels()
     Check(ui.edited && registry.GetStreamingLevels().size() == 1 && registry.GetEntities().size() == 1,
           "Adding a sublevel did not publish a scene edit");
     const auto id = registry.GetStreamingLevels().front().id;
-    const auto actor = registry.GetEntities().front();
-    ui.Click(tree, "##Entity", actor, tree->GetID("Studio.map"));
-    Check(ui.panels.GetSelectedEntity() == actor, "Sublevel actor did not appear under the right root");
+    const auto entity = registry.GetEntities().front();
+    ui.Click(tree, "##Entity", entity, tree->GetID("Studio.map"));
+    Check(ui.panels.GetSelectedEntity() == entity, "Sublevel entity did not appear under the right root");
     io.AddKeyEvent(ImGuiKey_F, true);
     ui.Frame();
-    Check(ui.actions.frame == FrameTarget::Selection, "F in the Outliner ignored a sublevel actor");
+    Check(ui.actions.frame == FrameTarget::Selection, "F in the Outliner ignored a sublevel entity");
     io.AddKeyEvent(ImGuiKey_F, false);
     ui.Frame();
     levelMenu("Studio.map", "Make Current");
     Check(!ui.edited && registry.GetCurrentLevelId() == id, "Changing the current level should not dirty the document");
     levelMenu("Studio.map", "Hide Level");
-    Check(ui.edited && !registry.IsVisible(actor) && registry.IsValid(actor) && registry.GetCurrentLevelId() == PersistentLevelId &&
+    Check(ui.edited && !registry.IsVisible(entity) && registry.IsValid(entity) && registry.GetCurrentLevelId() == PersistentLevelId &&
           ui.panels.GetSelection().empty(), "Hiding a level left stale selection or current level state");
     levelMenu("Studio.map", "Show Level");
-    Check(ui.edited && registry.IsVisible(actor), "Visible level did not restore its actors");
+    Check(ui.edited && registry.IsVisible(entity), "Visible level did not restore its entities");
     levelMenu("Studio.map", "Always Loaded");
     Check(ui.edited && registry.FindStreamingLevel(id)->alwaysLoaded, "Always Loaded did not reach the document");
     levelMenu("Studio.map", "Dynamic");
     Check(ui.edited && !registry.FindStreamingLevel(id)->alwaysLoaded, "Dynamic did not reach the document");
     levelMenu("Studio.map", "Unload Level");
-    Check(ui.edited && !registry.IsValid(actor) && !registry.FindStreamingLevel(id)->loaded, "Unload failed to release the actor");
+    Check(ui.edited && !registry.IsValid(entity) && !registry.FindStreamingLevel(id)->loaded, "Unload failed to release the entity");
     levelMenu("Studio.map", "Load Level");
     Check(ui.edited && registry.GetEntities().size() == 1, "Load did not restore a previously unloaded level");
     ui.DoubleClick(ui.ControlCenter(tree, "Studio.map"));
     Check(registry.GetCurrentLevelId() == id, "Double-click did not set the current level");
-    const auto added = registry.CreateEntity("New actor");
-    Check(registry.GetLevelId(added) == id, "New actors were not assigned to the current level");
+    const auto added = registry.CreateEntity("New entity");
+    const auto child = registry.CreateEntity("Child");
+    Check(registry.GetLevelId(added) == id && registry.SetParent(child, added), "Cannot build a tree in the current level");
     ui.panels.SelectEntity(added);
-    levelMenu("Scene root", "Move Selected Actors to Level");
-    Check(ui.edited && registry.GetLevelId(added) == PersistentLevelId, "Move Selected Actors did not change ownership");
+    levelMenu("Scene root", "Move Selected Entities to Level");
+    Check(ui.edited && registry.GetLevelId(added) == PersistentLevelId &&
+          registry.GetLevelId(child) == PersistentLevelId && registry.GetParent(child) == added,
+          "Move Selected Entities did not move the whole branch");
     ui.panels.UpdateLevelStreamingPreview(world, glm::vec3(2.f));
     levelMenu("Studio.map", "Streaming Volumes");
     ui.Click(ui.OpenPopup(), "Add Volume");
@@ -529,18 +1008,20 @@ static void CheckOutlinerLevels()
     Check(!ui.edited && registry.IsLevelVisible(id), "Leaving preview did not restore level visibility");
     levelMenu("Studio.map", "Remove Level");
     Check(ui.edited && registry.GetStreamingLevels().empty() && registry.IsValid(added) && fs::is_regular_file(content / maps[1]),
-          "Removing a level changed actors in other levels or deleted the source map");
+          "Removing a level changed entities in other levels or deleted the source map");
     for (const auto& key : maps) { Check(fs::remove(content / key), "Remove level UI fixture"); }
     Check(fs::remove(content), "Remove level UI directory");
 }
 
 int wmain(int argc, wchar_t** argv)
 {
-    if (argc == 4 && (std::wstring_view(argv[1]) == L"--capture-details" || std::wstring_view(argv[1]) == L"--capture-batch"))
+    const std::wstring_view mode = argc > 1 ? argv[1] : L"";
+    if (argc == 4 && (mode == L"--capture-details" || mode == L"--capture-mesh-groups" || mode == L"--capture-section" || mode == L"--capture-textures" ||
+                      mode == L"--capture-selection" || mode == L"--capture-static-selection" || mode == L"--capture-stage-selection" ||
+                      mode == L"--capture-camera" || mode == L"--map-switch"))
     {
-        Check(CaptureEditorDetails(std::filesystem::path(argv[2]).u8string(), std::filesystem::path(argv[3]).u8string(),
-                                   std::wstring_view(argv[1]) == L"--capture-batch"),
-              "Editor Details capture failed");
+        Check(CaptureEditorPanel(std::filesystem::path(argv[2]).u8string(), std::filesystem::path(argv[3]).u8string(), mode),
+              "Editor panel capture failed");
         return EXIT_SUCCESS;
     }
     if (argc == 4 && std::wstring_view(argv[1]) == L"--animation-panel")
@@ -558,14 +1039,20 @@ int wmain(int argc, wchar_t** argv)
         CheckRecoveryDialog(argv[2], argv[3]);
         return EXIT_SUCCESS;
     }
-    Check(argc == 1, "Usage: EditorScenePanelsTests [--capture-details <project.project> <output.png> | --capture-batch <project.project> <output.png> | --native-viewports <project.project> | --recovery-dialog <new-evidence-dir> <reference.project> | --animation-panel <animated.map> <shader-dir>]");
+    Check(argc == 1, "Usage: EditorScenePanelsTests [--capture-details <project.project> <output.png> | --capture-mesh-groups <project.project> <output.png> | --capture-section <project.project> <output.png> | --capture-textures <project.project> <output.png> | --capture-selection <project.project> <output.png> | --capture-static-selection <project.project> <output.png> | --capture-stage-selection <project.project> <output.png> | --capture-camera <project.project> <output.png> | --map-switch <project.project> <output.png> | --native-viewports <project.project> | --recovery-dialog <new-evidence-dir> <reference.project> | --animation-panel <animated.map> <shader-dir>]");
     CheckContentPanelLayout();
-    CheckMapActivation();
+    CheckAssetBrowserActivation();
+    CheckAudioSourcePanel();
     CheckOutlinerLevels();
+    CheckOutlinerIconColumns();
+    CheckViewportSelectionReveal();
+    CheckSceneIcons();
+    CheckHierarchyEdits();
+    CheckOutlineSelection();
     CheckViewportTools();
     CheckEditorHistory();
     PanelInput ui;
-    const SceneEntity original = ui.registry.CreateEntity("Original actor");
+    const SceneEntity original = ui.registry.CreateEntity("Original entity");
     ui.Frame();
     ui.Frame();
     ImGuiWindow* hierarchy = ImGui::FindWindowByName("Outliner");
@@ -604,8 +1091,8 @@ int wmain(int argc, wchar_t** argv)
         Check(ui.actions.frame == FrameTarget::None, "Releasing the focus key framed a second time");
     };
     Check(ImGui::GetCurrentContext()->NavWindow == entityList, "A visible Details panel took focus from the Outliner");
-    checkFocus(FrameTarget::Selection, "F after clicking an Outliner actor did not focus the selection");
-    Check(ui.panels.GetSelectedEntity() == original, "F changed the selected actor");
+    checkFocus(FrameTarget::Selection, "F after clicking an Outliner entity did not focus the selection");
+    Check(ui.panels.GetSelectedEntity() == original, "F changed the selected entity");
     Check(ui.documentState.shortcuts.Assign(EditorShortcut::FrameSelection, ImGuiKey_F8), "Cannot rebind frame selection");
     checkFocus(FrameTarget::None, "An old focus binding was still active");
     checkFocus(FrameTarget::Selection, "The Outliner ignored the focus binding", ImGuiKey_F8);
@@ -666,7 +1153,7 @@ int wmain(int argc, wchar_t** argv)
     const SceneEntity created = ui.panels.GetSelectedEntity();
     Check(created != original && ui.registry.IsValid(created) && ui.registry.GetEntities().size() == 2, "Create failed");
     ui.Click(inspector, "##Name", created);
-    checkFocus(FrameTarget::None, "Typing in the actor name field moved the scene camera");
+    checkFocus(FrameTarget::None, "Typing in the entity name field moved the scene camera");
     ui.ReplaceText("Shot camera");
     Check(ui.registry.TryGet<NameComponent>(created)->name == "Shot camera", "Inspector rename failed");
 
@@ -676,7 +1163,7 @@ int wmain(int argc, wchar_t** argv)
     ImGui::GetIO().AddKeyEvent(ImGuiMod_Ctrl, false);
     ui.Frame();
     Check(ui.panels.GetSelection() == std::vector<SceneEntity>{original, created}, "Ctrl-click did not extend the selection");
-    checkFocus(FrameTarget::Selection, "F ignored multiple actors selected in the Outliner");
+    checkFocus(FrameTarget::Selection, "F ignored multiple entities selected in the Outliner");
     TransformComponent& firstTransform = *ui.registry.TryGet<TransformComponent>(original);
     TransformComponent& secondTransform = *ui.registry.TryGet<TransformComponent>(created);
     firstTransform.position = {1.f, 2.f, 3.f};
@@ -731,56 +1218,56 @@ int wmain(int argc, wchar_t** argv)
     mesh->sectionIndex = 1; // Simulate an older scene bound to just Hair strands.
     const int meshOwner = static_cast<int>(created);
     const ImGuiID meshScope = ImHashData(&meshOwner, sizeof(meshOwner), inspector->ID);
-    const auto batchScope = [](ImGuiID owner, const std::string& model, int section) {
+    const auto sectionScope = [](ImGuiID owner, const std::string& model, int section) {
         return ImHashData(&section, sizeof(section), ImHashStr(model.c_str(), 0, owner));
     };
-    const auto batchControl = [](ImGuiID scope, const char* id) {
-        return ImHashStr(id, 0, ImHashStr("Batch properties", 0, scope));
+    const auto sectionControl = [](ImGuiID scope, const char* id) {
+        return ImHashStr(id, 0, ImHashStr("Section properties", 0, scope));
     };
-    const ImGuiID hairScope = batchScope(meshScope, mesh->asset, 1);
+    const ImGuiID hairScope = sectionScope(meshScope, mesh->asset, 1);
     const ImGuiID categories = ImHashStr("Details categories", 0, meshScope);
     const auto checkHidden = [&](ImGuiID id, const char* message) {
         ui.Frame(inspector, id);
         Check(!ImGui::GetCurrentContext()->NavIdIsAlive || ImGui::GetCurrentContext()->NavId != id, message);
     };
-    const ImGuiID hairRow = batchControl(hairScope, "##MeshBatch");
-    ui.ControlCenter(inspector, "##MeshBatch", NullSceneEntity, hairScope, "Batch properties");
-    checkHidden(batchControl(batchScope(meshScope, mesh->asset, 0), "##MeshBatch"),
-                "A section-only mesh exposed another section's batch");
+    const ImGuiID hairRow = sectionControl(hairScope, "##MeshSection");
+    ui.ControlCenter(inspector, "##MeshSection", NullSceneEntity, hairScope, "Section properties");
+    checkHidden(sectionControl(sectionScope(meshScope, mesh->asset, 0), "##MeshSection"),
+                "A section-only mesh exposed another section");
     checkHidden(ImHashStr("Shaders", 0, categories), "Surface shaders still have a separate component category");
     ui.Click(inspector, "Static Mesh", created);
-    checkHidden(hairRow, "Collapsing Static Mesh left its batches visible");
-    checkHidden(ImHashStr("Mesh Batches", 0, ImHashStr("Batch headings", 0, meshScope)),
-                "Collapsing Static Mesh left a top-level Mesh Batches section");
+    checkHidden(hairRow, "Collapsing Static Mesh left its sections visible");
+    checkHidden(ImHashStr("Mesh Sections", 0, ImHashStr("Section headings", 0, meshScope)),
+                "Collapsing Static Mesh left a top-level Mesh Sections section");
     const auto searchDetails = [&](const char* text) {
         ui.Click(inspector, "##PropertyFilter", created);
         ui.ReplaceText(text);
     };
     searchDetails("Hair");
-    ui.ControlCenter(inspector, "##MeshBatch", NullSceneEntity, hairScope, "Batch properties");
-    searchDetails("Mesh Batches");
-    ui.ControlCenter(inspector, "##MeshBatch", NullSceneEntity, hairScope, "Batch properties");
+    ui.ControlCenter(inspector, "##MeshSection", NullSceneEntity, hairScope, "Section properties");
+    searchDetails("Mesh Sections");
+    ui.ControlCenter(inspector, "##MeshSection", NullSceneEntity, hairScope, "Section properties");
     searchDetails("");
-    checkHidden(hairRow, "Searching for batches changed the component's saved expansion state");
+    checkHidden(hairRow, "Searching for sections changed the component's saved expansion state");
     ui.Click(inspector, "Mesh", NullSceneEntity, categories);
     ui.Click(inspector, "Static Mesh", created);
     ui.ControlCenter(inspector, "##Model", created, 0, "Mesh properties");
-    ui.ControlCenter(inspector, "##MeshBatch", NullSceneEntity, hairScope, "Batch properties");
-    ui.Click(inspector, "Mesh Batches", created, 0, "Batch headings");
-    checkHidden(hairRow, "Collapsing Mesh Batches left a batch active");
+    ui.ControlCenter(inspector, "##MeshSection", NullSceneEntity, hairScope, "Section properties");
+    ui.Click(inspector, "Mesh Sections", created, 0, "Section headings");
+    checkHidden(hairRow, "Collapsing Mesh Sections left a section active");
     ui.ControlCenter(inspector, "##Model", created, 0, "Mesh properties");
-    ui.Click(inspector, "Mesh Batches", created, 0, "Batch headings");
+    ui.Click(inspector, "Mesh Sections", created, 0, "Section headings");
     ui.Click(inspector, "Transform", NullSceneEntity, categories);
-    checkHidden(hairRow, "Transform category included mesh batches");
+    checkHidden(hairRow, "Transform category included mesh sections");
     ui.Click(inspector, "All", NullSceneEntity, categories);
-    ui.Click(inspector, "##OcclusionCapsules", created);
+    ui.Click(inspector, "##OcclusionCapsules", created, 0, "Occlusion headings");
     ui.Click(inspector, "Add capsule", NullSceneEntity, ImHashStr("##OcclusionCapsules", 0, meshScope));
     Check(mesh->occlusionCapsules.size() == 1, "Inspector did not add an occlusion shape to the mesh");
     const int capsuleIndex = 0;
     const auto shapeScope = ImHashStr("##OcclusionCapsules", 0, meshScope);
     ui.Click(inspector, "Remove", NullSceneEntity, ImHashData(&capsuleIndex, sizeof(capsuleIndex), shapeScope));
     Check(mesh->occlusionCapsules.empty(), "Inspector did not remove the occlusion shape");
-    ui.Click(inspector, "##OcclusionCapsules", created);
+    ui.Click(inspector, "##OcclusionCapsules", created, 0, "Occlusion headings");
     mesh->SetSlotShader("Hair", "Shaders/NamedData.hlsl");
     mesh->primitiveData["HitStrength"] = {ShaderParameterType::Float, {.5f}};
     const ImGuiID primitiveScope = ImHashStr("Primitive data", 0, meshScope);
@@ -802,14 +1289,17 @@ int wmain(int argc, wchar_t** argv)
     ui.Click(inspector, "Instances", NullSceneEntity, categories);
     const ImGuiID instancesScope = ImHashStr("Instances", 0, meshScope);
     Check(mesh->instances.empty(), "Opening the instance editor changed an implicit mesh");
-    ui.Click(inspector, "Particle emitter", NullSceneEntity, instancesScope);
-    Check(mesh->particleEmitter && mesh->particleEmitter->faceCamera && mesh->instances.empty(),
-          "Enabling an emitter modified the source mesh");
-    const auto emitterScope = ImHashStr("Emission and motion", 0, instancesScope);
+    ui.Click(inspector, "Add component", created);
+    ui.Click(ui.OpenPopup(), "Particle Emitter");
+    auto* emitter = ui.registry.TryGet<ParticleEmitterComponent>(created);
+    Check(emitter && emitter->faceCamera && mesh->instances.empty(), "Adding an emitter modified the source mesh");
+    const auto emitterScope = ImHashStr("Emission and motion", 0, meshScope);
     ui.Click(inspector, "##FaceCamera", NullSceneEntity, emitterScope, "Emitter properties");
-    Check(!mesh->particleEmitter->faceCamera, "Could not switch from billboard to mesh particles");
-    ui.Click(inspector, "Particle emitter", NullSceneEntity, instancesScope);
-    Check(!mesh->particleEmitter && mesh->instances.empty(), "Disabling an emitter left transient instances behind");
+    Check(!emitter->faceCamera, "Could not switch from billboard to mesh particles");
+    ui.Click(inspector, "##ComponentActions", created, 0, "Particle Emitter");
+    ui.Click(ui.OpenPopup(), "Remove component");
+    Check(!ui.registry.TryGet<ParticleEmitterComponent>(created) && mesh->instances.empty(),
+          "Removing the emitter modified the source mesh");
     ui.Click(inspector, "Add instance", NullSceneEntity, instancesScope);
     Check(mesh->instances.size() == 2, "Adding an instance lost the implicit mesh");
     const int instanceIndex = 1;
@@ -831,12 +1321,12 @@ int wmain(int argc, wchar_t** argv)
     ui.Click(ui.OpenPopup(), "Instance 2");
     const auto instanceLocation = ImHashStr("Location", 0, ImHashStr("Transform axes", 0, instanceScope));
     const auto instanceX = ImHashData(&locationAxis, sizeof(locationAxis), instanceLocation);
-    const auto actorBefore = *ui.registry.TryGet<TransformComponent>(created);
+    const auto entityBefore = *ui.registry.TryGet<TransformComponent>(created);
     ui.DoubleClick(ui.ControlCenter(inspector, "##value", NullSceneEntity, instanceX));
     ui.ReplaceText("2.5");
     Check(mesh->instances[1].transform.position.x == 2.5f && mesh->instances[0].transform == TransformComponent{} &&
-          mesh->instances[2].transform == TransformComponent{} && *ui.registry.TryGet<TransformComponent>(created) == actorBefore,
-          "An instance axis edit changed the actor or a different copy");
+          mesh->instances[2].transform == TransformComponent{} && *ui.registry.TryGet<TransformComponent>(created) == entityBefore,
+          "An instance axis edit changed the entity or a different copy");
     ui.Click(inspector, "Remove", NullSceneEntity, instancesScope);
     ui.Click(inspector, "Remove", NullSceneEntity, instancesScope);
     Check(mesh->instances.size() == 1, "Removing an instance failed");
@@ -844,8 +1334,15 @@ int wmain(int argc, wchar_t** argv)
     Check(mesh->instances.empty(), "Reset failed to restore the implicit mesh");
     mesh->SetSlotShader("Hair", {});
     ui.Click(inspector, "All", NullSceneEntity, categories);
-    ui.Click(inspector, "##MeshBatch", NullSceneEntity, hairScope, "Batch properties");
-    ui.Click(inspector, "##Visible", NullSceneEntity, hairScope, "Batch properties");
+    checkHidden(sectionControl(hairScope, "##SaveMaterialAs"), "A collapsed section exposed Save material as");
+    ui.Click(inspector, "##MeshSection", NullSceneEntity, hairScope, "Section properties");
+    ui.Click(inspector, "##SaveMaterialAs", NullSceneEntity, hairScope, "Section properties");
+    const auto saveMaterial = ui.panels.TakeShaderAssignment();
+    Check(saveMaterial.material && saveMaterial.saveMaterialAs && !saveMaterial.chooseFile && saveMaterial.asset.empty() &&
+          saveMaterial.slotName == "Hair" && saveMaterial.targets == std::vector<SceneEntity>{created} &&
+          saveMaterial.MatchesTargets(ui.registry) && mesh->slotOverrides.empty(),
+          "Save material as must request the current slot without modifying it before a file is chosen");
+    ui.Click(inspector, "##Visible", NullSceneEntity, hairScope, "Section properties");
     Check(!mesh->slotOverrides.at("Hair").visible && mesh->sectionIndex == 1,
           "Editing a material slot changed the selected mesh section");
     ui.Click(inspector, "##Model", created, 0, "Mesh properties");
@@ -855,6 +1352,7 @@ int wmain(int argc, wchar_t** argv)
           "Choosing a different model did not request a document assignment");
     mesh->SetModel(switchModel.asset);
     Check(mesh->sectionIndex == MeshComponent::AllSections && mesh->slotOverrides.empty(), "Model switch retained old part overrides");
+    Check(!saveMaterial.MatchesTargets(ui.registry), "A Save material as request survived a model switch");
     ui.assetSelection.model = "Props/Unregistered.glb";
     ui.Click(inspector, "##UseSelectedModel", created, 0, "Mesh properties");
     const MeshAssignment selectedModel = ui.panels.TakeMeshAssignment();
@@ -878,18 +1376,6 @@ int wmain(int argc, wchar_t** argv)
     ui.Click(inspector, "##Model", created, 0, "Mesh properties");
     ui.Click(ui.OpenPopup(), "Props/Unregistered.glb");
     Check(ui.panels.TakeMeshAssignment().asset == "Props/Unregistered.glb", "Model picker hid an unregistered project mesh");
-    ui.ControlCenter(entityList, "##Entity", created, sceneRoot);
-    const ImRect row = ImGui::WindowRectRelToAbs(entityList, entityList->NavRectRel[ImGuiNavLayer_Main]);
-    ImGuiIO& input = ImGui::GetIO();
-    input.AddMousePosEvent(row.Min.x + ImGui::GetFontSize() * .7f, row.GetCenter().y);
-    ui.Frame();
-    input.AddMouseButtonEvent(ImGuiMouseButton_Left, true);
-    ui.Frame();
-    input.AddMouseButtonEvent(ImGuiMouseButton_Left, false);
-    ui.Frame();
-    Check(ui.revealed == mesh->asset && ui.panels.GetSelectedEntity() == created,
-          "Clicking the Outliner model icon did not select the actor and locate its source mesh");
-    ui.revealed.clear();
     ui.registry.Add<StaticMeshComponent>(original).asset = "Characters/Character.glb";
     ui.panels.SetSelection({original, created});
     ui.Click(inspector, "##ModelPreview", created, 0, "Mesh properties");
@@ -901,73 +1387,122 @@ int wmain(int argc, wchar_t** argv)
     const glm::vec4 editedTint = ui.registry.TryGet<StaticMeshComponent>(created)->meshTint;
     Check(std::abs(editedTint.r - 64.f / 255.f) < .001f && editedTint == ui.registry.TryGet<StaticMeshComponent>(original)->meshTint,
           "Material tint edit did not change both meshes");
-    Check(!IsBrowserPathVisible("Shaders/Generated/A.hlsl") && !IsBrowserPathVisible("GENERATED") &&
-          IsBrowserPathVisible("Shaders/GeneratedByHand/Visible.hlsl"), "Generated folder filter leaked or matched an unrelated folder");
     Check(GetAssetFileKind("Source.FBX") == AssetFileKind::FbxSource && HasMeshPreview(AssetFileKind::FbxSource) &&
           GetAssetFileKind("Mesh.GlB") == AssetFileKind::Mesh && GetAssetFileKind("Texture.DDS") == AssetFileKind::Texture &&
           GetAssetFileKind("Motion.VMD") == AssetFileKind::MmdMotion && GetAssetFileKind("Data.BuFfEr") == AssetFileKind::Buffer, "Preview-only FBX and project assets were conflated");
-    Check(GetAssetFileKind("Shaders/TOON.SHADER") == AssetFileKind::Shader && GetAssetFileKind("Old.MIKUSHADER") != AssetFileKind::Shader &&
+    Check(ShaderFileKind(ShaderTarget::SceneLighting) == AssetFileKind::Text &&
+          ShaderFileKind(ShaderTarget::ShadingMask) == AssetFileKind::Text &&
+          ShaderFileKind(ShaderTarget::PostProcess) == AssetFileKind::PostProcessShader,
+          "Internal passes were exposed as assignable project assets");
+    Check(GetAssetFileKind("Materials/Glass.MAT") == AssetFileKind::Material && GetAssetFileKind("Old.SHADER") != AssetFileKind::Shader &&
+          GetAssetFileKind("Old.MIKUSHADER") != AssetFileKind::Shader &&
           GetAssetFileKind("Shaders/Lighting.HLSLI") == AssetFileKind::Text && GetAssetFileKind("Shaders/LitPS.DXIL") == AssetFileKind::File &&
           GetAssetFileKind("Level.map") == AssetFileKind::Map && GetAssetFileKind("LEVEL.MAP") == AssetFileKind::Map &&
           GetAssetFileKind("Old.MIKUSCENE") != AssetFileKind::Map && GetAssetFileKind("Old.scene") != AssetFileKind::Map &&
           std::string(GetAssetAppearance(AssetFileKind::Shader).label) == "Shader", "Content Browser did not recognize shader assets");
-    Check(GetShaderDisplayName("Shaders/Fabric.v2.SHADER") == "Fabric.v2" &&
-          GetShaderDisplayName("Shaders/Legacy.MIKUSHADER") == "Legacy.MIKUSHADER" &&
-          GetShaderDisplayName(std::filesystem::u8path(u8"Shaders/髪.HLSL")) == u8"髪",
-          "Shader labels must omit only the asset suffix and preserve the UTF-8 name");
-    const ImGuiID deskScope = batchScope(meshScope, mesh->asset, 0);
-    const ImGuiID lampScope = batchScope(meshScope, mesh->asset, 1);
-    const ImGuiID trimScope = batchScope(meshScope, mesh->asset, 2);
-    checkHidden(batchControl(batchScope(meshScope, mesh->asset, 3), "##MeshBatch"),
-                "Details created an extra batch for an excluded outline shell");
-    for (const char* filter : {"Metal", "Steel"})
+    const ImGuiID deskScope = sectionScope(meshScope, mesh->asset, 0);
+    const ImGuiID lampScope = sectionScope(meshScope, mesh->asset, 1);
+    const ImGuiID trimScope = sectionScope(meshScope, mesh->asset, 2);
+    checkHidden(sectionControl(sectionScope(meshScope, mesh->asset, 3), "##MeshSection"),
+                "Details created an extra section for an excluded outline shell");
+    for (const char* filter : {"Metal", "Steel", "Steel.hlsl", "M_Brushed", "M_Brushed.mat"})
     {
         searchDetails(filter);
-        ui.ControlCenter(inspector, "##Shader", NullSceneEntity, lampScope, "Batch properties");
-        ui.ControlCenter(inspector, "##Shader", NullSceneEntity, trimScope, "Batch properties");
-        checkHidden(batchControl(deskScope, "##Shader"), "Slot or shader search kept an unrelated batch visible");
+        ui.ControlCenter(inspector, "##Material", NullSceneEntity, lampScope, "Section properties");
+        ui.ControlCenter(inspector, "##Material", NullSceneEntity, trimScope, "Section properties");
+        checkHidden(sectionControl(deskScope, "##Material"), "Slot, material or shader search kept an unrelated section visible");
     }
     searchDetails("");
-    ui.DragAsset("Unregistered model", inspector, "##Shader", NullSceneEntity, "Batch properties", deskScope);
+    checkHidden(sectionControl(lampScope, "##Shader"), "A collapsed section showed its shader settings");
+    ui.Click(inspector, "##BrowseMaterial", NullSceneEntity, lampScope, "Section properties");
+    Check(ui.revealed == "Materials/M_Brushed.mat", "Locating the section material lost its project path");
+    ui.DragAsset("Glass.mat", inspector, "##MeshSection", NullSceneEntity, "Section properties", lampScope);
+    const auto materialDrop = ui.panels.TakeShaderAssignment();
+    Check(materialDrop.material && !materialDrop.saveMaterialAs && materialDrop.asset == "Materials/Glass.mat" && materialDrop.slotName == "Metal" &&
+          materialDrop.targets == std::vector<SceneEntity>{created} && materialDrop.MatchesTargets(ui.registry),
+          "Dropping a material on a section lost the slot or targeted another model");
+    ui.assetSelection.material = "Materials/Cloth.mat";
+    ui.Click(inspector, "##UseSelectedMaterial", NullSceneEntity, trimScope, "Section properties");
+    const auto selectedMaterial = ui.panels.TakeShaderAssignment();
+    Check(selectedMaterial.material && selectedMaterial.asset == "Materials/Cloth.mat" &&
+          selectedMaterial.slotName == "Metal" && selectedMaterial.targets == materialDrop.targets,
+          "The section did not apply the selected material to its shared slot");
+    const std::vector<std::filesystem::path> projectMaterials{"Props/Glass.mat", "Materials/Glass.mat"};
+    ui.assetSelection.listMaterials = [&projectMaterials]() -> const std::vector<std::filesystem::path>& { return projectMaterials; };
+    ui.Click(inspector, "##Material", NullSceneEntity, lampScope, "Section properties");
+    auto* materialChoices = ui.OpenPopup();
+    Check(!materialChoices->DC.ChildWindows.empty(), "The section picker did not offer project materials");
+    auto* materialList = materialChoices->DC.ChildWindows.front();
+    ui.Click(materialList, "##MaterialChoice", NullSceneEntity, materialList->GetID("Props/Glass.mat"));
+    const auto pickedMaterial = ui.panels.TakeShaderAssignment();
+    Check(pickedMaterial.material && pickedMaterial.asset == "Props/Glass.mat" && pickedMaterial.targets == materialDrop.targets,
+          "Picking a material with a duplicate name lost its directory");
+    mesh->SetSlotMaterial("Metal", materialDrop.asset);
+    ui.Click(inspector, "##ResetMaterial", NullSceneEntity, trimScope, "Section properties");
+    const auto resetMaterial = ui.panels.TakeShaderAssignment();
+    Check(resetMaterial.material && resetMaterial.asset.empty() && resetMaterial.slotName == "Metal" &&
+          resetMaterial.targets == materialDrop.targets, "Reset did not target the edited material");
+    mesh->SetSlotMaterial("Metal", {});
+    ui.Click(inspector, "##MeshSection", NullSceneEntity, deskScope, "Section properties");
+    ui.DragAsset("Unregistered model", inspector, "##Shader", NullSceneEntity, "Section properties", deskScope);
     Check(ui.panels.TakeShaderAssignment().targets.empty(), "Shader slot accepted a mesh payload");
     const std::string idleProperties = ui.ReadHoveredProperties({-1.f, -1.f});
     Check(idleProperties.find("Built into the engine") == std::string::npos &&
-          idleProperties.find("Assigned on the mesh asset") == std::string::npos &&
-          idleProperties.find("Shaders/Steel.shader") == std::string::npos,
+          idleProperties.find("Assigned on the material") == std::string::npos &&
+          idleProperties.find("Shaders/Steel.hlsl") == std::string::npos,
           "The idle inspector displayed shader origin or path outside the tooltip");
-    checkHidden(batchControl(deskScope, "##ResetShader"), "A default batch exposed a reset control without an override");
-    const std::string defaultProperties = ui.ReadHoveredProperties(ui.ControlCenter(inspector, "##Shader", NullSceneEntity, deskScope, "Batch properties"));
-    Check(defaultProperties.find("{ Lit }") != std::string::npos && defaultProperties.find("Built into the engine") != std::string::npos,
+    checkHidden(sectionControl(deskScope, "##ResetShader"), "A default section exposed a reset control without an override");
+    const std::string defaultProperties = ui.ReadHoveredProperties(ui.ControlCenter(inspector, "##Shader", NullSceneEntity, deskScope, "Section properties"));
+    Check(defaultProperties.find("{ Built-in Lit }") != std::string::npos && defaultProperties.find("Built into the engine") != std::string::npos,
           "A slot without a shader reference did not identify the engine's Lit fallback");
     ui.opened.clear();
-    ui.DoubleClick(ui.ControlCenter(inspector, "##ShaderPreview", NullSceneEntity, deskScope, "Batch properties"));
+    ui.DoubleClick(ui.ControlCenter(inspector, "##ShaderPreview", NullSceneEntity, deskScope, "Section properties"));
     Check(ui.opened.empty(), "The engine default opened a project shader file");
+    const ImGuiID builtinTexture = ImHashStr("BaseColorMap", 0, ImHashStr("Textures", 0, deskScope));
+    ui.DragAsset("Mask.png", inspector, "##Preview", NullSceneEntity, nullptr, builtinTexture);
+    const auto builtinEdit = ui.panels.TakeShaderParameterEdit();
+    Check(builtinEdit.shader.empty() && builtinEdit.slot == "Wood" && builtinEdit.name == "BaseColorMap" &&
+          builtinEdit.value && builtinEdit.value->resourceKey == "Textures/Mask.png",
+          "The built-in shader did not expose its reflected texture through the normal parameter editor");
+    mesh->slotOverrides["Wood"].shaderAsset = "Shaders/NamedData.hlsl";
+    checkHidden(ImHashStr("##TexturesGroup", 0, deskScope), "A texture-free shader exposed a texture group");
+    mesh->slotOverrides["Wood"].shaderAsset = "Shaders/Generated/Bangs.hlsl";
+    ui.Click(inspector, "##ShaderPreview", NullSceneEntity, deskScope, "Section properties");
+    Check(ui.revealed == "Shaders/Generated/Bangs.hlsl" && ui.opened.empty() && ui.panels.TakeShaderAssignment().targets.empty(),
+          "Clicking a shader thumbnail did not locate the shader independently of opening or assigning it");
+    mesh->slotOverrides["Wood"].shaderAsset = u8"Shaders/髪.v2.HLSL";
+    Check(ui.ReadHoveredProperties({-1.f, -1.f}).find(u8"{ 髪.v2.HLSL }") != std::string::npos,
+          "The shader field must preserve the UTF-8 filename, dots and original extension");
     mesh->slotOverrides["Wood"].shaderAsset = "Shaders/Surfaces/Lit.hlsl";
-    ui.Click(inspector, "##BrowseShader", NullSceneEntity, deskScope, "Batch properties");
+    ui.Click(inspector, "##BrowseShader", NullSceneEntity, deskScope, "Section properties");
     Check(ui.revealed == "Shaders/Surfaces/Lit.hlsl", "A project shader named Lit was confused with the engine fallback");
     mesh->slotOverrides.erase("Wood");
-    const std::string importedProperties = ui.ReadHoveredProperties(ui.ControlCenter(inspector, "##Shader", NullSceneEntity, lampScope, "Batch properties"));
-    Check(importedProperties.find("{ Steel }") != std::string::npos && importedProperties.find("Shaders/Steel.shader") != std::string::npos &&
-          importedProperties.find("Assigned on the mesh asset") != std::string::npos, "The imported shader reference lost its asset name, path or origin");
-    ui.DragAsset("Toon.hlsl", inspector, "##MeshBatch", NullSceneEntity, "Batch properties", lampScope);
+    ui.Click(inspector, "##MeshSection", NullSceneEntity, deskScope, "Section properties");
+    ui.DragAsset("Toon.hlsl", inspector, "##MeshSection", NullSceneEntity, "Section properties", lampScope);
     const ShaderAssignment collapsedDrop = ui.panels.TakeShaderAssignment();
-    Check(collapsedDrop.slotName == "Metal" && collapsedDrop.targets == std::vector<SceneEntity>{created},
-          "Dropping a shader on a collapsed material row missed the named slot");
-    ui.Click(inspector, "##BrowseShader", NullSceneEntity, lampScope, "Batch properties");
-    Check(ui.revealed == "Shaders/Steel.shader", "Locating a collapsed slot lost its imported shader reference");
+    Check(!collapsedDrop.material && collapsedDrop.slotName == "Metal" && collapsedDrop.targets == std::vector<SceneEntity>{created},
+          "Dropping a shader on a collapsed section missed the named slot");
+    ui.Click(inspector, "##MeshSection", NullSceneEntity, lampScope, "Section properties");
+    const std::string importedProperties = ui.ReadHoveredProperties(ui.ControlCenter(inspector, "##Shader", NullSceneEntity, lampScope, "Section properties"));
+    Check(importedProperties.find("{ Steel.hlsl }") != std::string::npos && importedProperties.find("Shaders/Steel.hlsl") != std::string::npos &&
+          importedProperties.find("Assigned on the material") != std::string::npos, "The imported shader reference lost its asset name, path or origin");
+    ui.DragAsset("Glass.mat", inspector, "##Shader", NullSceneEntity, "Section properties", lampScope);
+    Check(ui.panels.TakeShaderAssignment().targets.empty(), "The shader field accepted a material payload");
+    ui.Click(inspector, "##BrowseShader", NullSceneEntity, lampScope, "Section properties");
+    Check(ui.revealed == "Shaders/Steel.hlsl", "Locating a slot lost its imported shader reference");
     ui.assetSelection.open = [&ui](const std::filesystem::path& key) { ui.opened = key; };
-    ui.DoubleClick(ui.ControlCenter(inspector, "##ShaderPreview", NullSceneEntity, lampScope, "Batch properties"));
-    Check(ui.opened == "Shaders/Steel.shader", "Double-clicking the shader thumbnail did not open the effective asset");
+    ui.DoubleClick(ui.ControlCenter(inspector, "##ShaderPreview", NullSceneEntity, lampScope, "Section properties"));
+    Check(ui.opened == "Shaders/Steel.hlsl", "Double-clicking the shader thumbnail did not open the effective asset");
     ui.opened.clear();
     ui.assetSelection.shader = "Shaders/Project.hlsl";
-    ui.Click(inspector, "##UseSelectedShader", NullSceneEntity, lampScope, "Batch properties");
+    ui.Click(inspector, "##UseSelectedShader", NullSceneEntity, lampScope, "Section properties");
     const ShaderAssignment selectedShader = ui.panels.TakeShaderAssignment();
     Check(selectedShader.asset == "Shaders/Project.hlsl" && selectedShader.slotName == "Metal" &&
           selectedShader.targets == collapsedDrop.targets && selectedShader.MatchesTargets(ui.registry),
-          "Using the Content Browser shader from a collapsed slot targeted the wrong meshes");
+          "Using the Content Browser shader targeted the wrong meshes");
     const std::vector<std::filesystem::path> projectShaders{"Effects/Project.hlsl", "Shaders/Project.hlsl"};
     ui.assetSelection.listShaders = [&projectShaders]() -> const std::vector<std::filesystem::path>& { return projectShaders; };
-    ui.Click(inspector, "##Shader", NullSceneEntity, lampScope, "Batch properties");
+    ui.Click(inspector, "##Shader", NullSceneEntity, lampScope, "Section properties");
     ImGuiWindow* shaderChoices = ui.OpenPopup();
     Check(!shaderChoices->DC.ChildWindows.empty(), "The slot picker did not offer project shaders");
     ImGuiWindow* shaderList = shaderChoices->DC.ChildWindows.front();
@@ -985,13 +1520,13 @@ int wmain(int argc, wchar_t** argv)
     studioProxy.meshBatches[1].firstVertex = 126;
     studioProxy.meshBatches[1].vertexCount = 21;
     studioProxy.instances.resize(2, glm::mat4(1.f));
-    ui.findPrimitive = [&](SceneEntity actor) { return actor == created ? &studioProxy : nullptr; };
+    ui.findPrimitive = [&](SceneEntity entity) { return entity == created ? &studioProxy : nullptr; };
     ui.assetSelection.batchThumbnail = [](const PrimitiveSceneProxy&, size_t index) {
         return TextureThumbnail{TextureThumbnail::State::Image, ImTextureRef(index ? PanelInput::maskImage : PanelInput::modelImage)};
     };
-    searchDetails("Batch #1");
-    ui.ControlCenter(inspector, "##MeshBatch", NullSceneEntity, trimScope, "Batch properties");
-    checkHidden(batchControl(lampScope, "##MeshBatch"), "Batch search used the source section number");
+    searchDetails("Section #2");
+    ui.ControlCenter(inspector, "##MeshSection", NullSceneEntity, trimScope, "Section properties");
+    checkHidden(sectionControl(lampScope, "##MeshSection"), "Section search used the compacted draw number");
     searchDetails("");
     std::vector<std::string> viewedBatches;
     ui.assetSelection.openBatch = [&](const std::filesystem::path& path, const PrimitiveSceneProxy& proxy, size_t index,
@@ -1000,59 +1535,72 @@ int wmain(int argc, wchar_t** argv)
               "Preview used the wrong model or render batch");
         viewedBatches.push_back(section);
     };
-    ui.Click(inspector, "##MeshBatch", NullSceneEntity, lampScope, "Batch properties");
-    checkHidden(batchControl(trimScope, "##ViewBatch"), "Expanding Lamp also expanded Lamp trim");
-    ui.Click(inspector, "##ViewBatch", NullSceneEntity, lampScope, "Batch properties");
-    ui.Click(inspector, "##MeshBatch", NullSceneEntity, trimScope, "Batch properties");
-    ui.ControlCenter(inspector, "##ViewBatch", NullSceneEntity, trimScope, "Batch properties");
+    checkHidden(sectionControl(trimScope, "##ViewSection"), "Expanding Lamp also expanded Lamp trim");
+    ui.Click(inspector, "##ViewSection", NullSceneEntity, lampScope, "Section properties");
+    ui.Click(inspector, "##MeshSection", NullSceneEntity, trimScope, "Section properties");
+    ui.ControlCenter(inspector, "##ViewSection", NullSceneEntity, trimScope, "Section properties");
     const auto batchText = ui.ReadHoveredProperties({-1.f, -1.f});
     Check(batchText.find("Shared") != std::string::npos && batchText.find("7 triangles") != std::string::npos &&
           batchText.find("2 instances") != std::string::npos && ui.DrewImage(PanelInput::maskImage),
           "Details lost the shared slot hint or Lamp trim's batch data");
-    ui.Click(inspector, "##ViewBatch", NullSceneEntity, trimScope, "Batch properties");
+    ui.Click(inspector, "##ViewSection", NullSceneEntity, trimScope, "Section properties");
     Check(viewedBatches == std::vector<std::string>{"Lamp", "Lamp trim"} &&
           ui.panels.GetSelectedEntity() == created && ui.panels.TakeMeshAssignment().targets.empty(),
-          "Opening a mesh batch did not isolate the requested section or changed the scene selection");
-    ui.Click(inspector, "##Visible", NullSceneEntity, trimScope, "Batch properties");
+          "Opening a mesh section did not isolate the requested section or changed the scene selection");
+    ui.Click(inspector, "##Visible", NullSceneEntity, trimScope, "Section properties");
     Check(!mesh->slotOverrides.at("Metal").visible, "Hiding Lamp trim did not update the shared Metal slot");
     // Simulate scene synchronization removing both hidden draws. Either source row can restore the slot.
     const auto visibleBatches = studioProxy.meshBatches;
     studioProxy.meshBatches.clear();
-    checkHidden(batchControl(trimScope, "##ViewBatch"), "A hidden section kept an invalid preview button");
-    ui.ControlCenter(inspector, "##Visible", NullSceneEntity, trimScope, "Batch properties");
-    ui.Click(inspector, "##Visible", NullSceneEntity, lampScope, "Batch properties");
-    Check(!mesh->FindSlotOverride("Metal"), "Restoring a hidden batch left an override on the shared slot");
+    searchDetails("Section #2");
+    ui.ControlCenter(inspector, "##MeshSection", NullSceneEntity, trimScope, "Section properties");
+    checkHidden(sectionControl(lampScope, "##MeshSection"), "Hidden section numbers changed during scene sync");
+    searchDetails("");
+    checkHidden(sectionControl(trimScope, "##ViewSection"), "A hidden section kept an invalid preview button");
+    ui.ControlCenter(inspector, "##Visible", NullSceneEntity, trimScope, "Section properties");
+    ui.Click(inspector, "##Visible", NullSceneEntity, lampScope, "Section properties");
+    Check(!mesh->FindSlotOverride("Metal"), "Restoring a hidden section left an override on the shared slot");
     // Publishing the trim first changes its draw index to zero, but its controls must stay on section 2.
     studioProxy.meshBatches = {visibleBatches.back()};
     viewedBatches.clear();
-    ui.Click(inspector, "##ViewBatch", NullSceneEntity, trimScope, "Batch properties");
+    ui.Click(inspector, "##ViewSection", NullSceneEntity, trimScope, "Section properties");
     Check(viewedBatches == std::vector<std::string>{"Lamp trim"}, "A renumbered batch preview switched sections");
-    checkHidden(batchControl(lampScope, "##ViewBatch"), "The pending section borrowed another batch's preview");
+    checkHidden(sectionControl(lampScope, "##ViewSection"), "The pending section borrowed another batch's preview");
     studioProxy.meshBatches = visibleBatches;
-    ui.ControlCenter(inspector, "##ViewBatch", NullSceneEntity, trimScope, "Batch properties");
-    ui.Click(inspector, "##MeshBatch", NullSceneEntity, trimScope, "Batch properties");
-    checkHidden(batchControl(trimScope, "##ViewBatch"), "Collapsing Lamp trim left its preview active");
-    ui.ControlCenter(inspector, "##ViewBatch", NullSceneEntity, lampScope, "Batch properties");
+    ui.ControlCenter(inspector, "##ViewSection", NullSceneEntity, trimScope, "Section properties");
+    ui.Click(inspector, "##MeshSection", NullSceneEntity, trimScope, "Section properties");
+    checkHidden(sectionControl(trimScope, "##ViewSection"), "Collapsing Lamp trim left its preview active");
+    ui.ControlCenter(inspector, "##ViewSection", NullSceneEntity, lampScope, "Section properties");
     ui.findPrimitive = {};
     ui.assetSelection.batchThumbnail = {};
     ui.assetSelection.openBatch = {};
-    const ImGuiID baseImage = ImHashStr("Base color", 0, ImHashStr("Textures", 0, lampScope));
+    const ImGuiID textures = ImHashStr("Textures", 0, lampScope);
+    const ImGuiID baseProperty = ImHashStr("BaseColorMap", 0, textures);
+    const ImGuiID maskScope = ImHashStr("Mask", 0, textures);
+    const ImGuiID probeScope = ImHashStr("ReflectionCube", 0, textures);
+    const ImGuiID volumeScope = ImHashStr("Volume", 0, textures);
+    ui.ControlCenter(inspector, "##Value", NullSceneEntity, maskScope);
+    ui.ControlCenter(inspector, "##Value", NullSceneEntity, probeScope);
+    ui.ControlCenter(inspector, "##Value", NullSceneEntity, volumeScope);
+    Check(ui.ReadHoveredProperties({-1.f, -1.f}).find("Reflection maps") == std::string::npos,
+          "A texture-only shader group created an empty heading");
     ui.Click(inspector, "##TexturesGroup", NullSceneEntity, lampScope);
-    ui.Frame(inspector, baseImage);
-    Check(ImGui::GetCurrentContext()->NavId != baseImage || !ImGui::GetCurrentContext()->NavIdIsAlive,
-          "Closing the model texture section left hidden references active");
+    checkHidden(ImHashStr("##Value", 0, baseProperty), "Collapsing Textures left BaseColorMap active");
+    checkHidden(ImHashStr("##Value", 0, maskScope), "Collapsing Textures left a shader texture active");
+    checkHidden(ImHashStr("##Value", 0, probeScope), "Collapsing Textures left a cube texture active");
+    checkHidden(ImHashStr("##Value", 0, volumeScope), "Collapsing Textures left a volume texture active");
     ui.Click(inspector, "##TexturesGroup", NullSceneEntity, lampScope);
-    ui.DragAsset("Toon.hlsl", inspector, "##Shader", NullSceneEntity, "Batch properties", lampScope);
+    ui.DragAsset("Toon.hlsl", inspector, "##Shader", NullSceneEntity, "Section properties", lampScope);
     const ShaderAssignment partDrop = ui.panels.TakeShaderAssignment();
     Check(partDrop.asset == "Shaders/Surfaces/Toon.hlsl" && partDrop.slotName == "Metal" &&
           partDrop.targets == std::vector<SceneEntity>{created} && partDrop.MatchesTargets(ui.registry),
           "Slot assignment spread to a selected entity bound to another model");
     mesh->slotOverrides["Metal"].shaderAsset = partDrop.asset;
-    ui.Click(inspector, "##ResetShader", NullSceneEntity, lampScope, "Batch properties");
+    ui.Click(inspector, "##ResetShader", NullSceneEntity, lampScope, "Section properties");
     const ShaderAssignment restoredShader = ui.panels.TakeShaderAssignment();
     Check(restoredShader.asset.empty() && !restoredShader.chooseFile && restoredShader.slotName == "Metal" &&
           restoredShader.targets == partDrop.targets, "Restoring the inherited shader cleared an unrelated mesh or slot");
-    ui.Click(inspector, "##Shader", NullSceneEntity, lampScope, "Batch properties");
+    ui.Click(inspector, "##Shader", NullSceneEntity, lampScope, "Section properties");
     ui.Click(ui.OpenPopup(), "Reset to Default");
     const ShaderAssignment clearSlot = ui.panels.TakeShaderAssignment();
     Check(clearSlot.asset.empty() && clearSlot.slotName == "Metal" && clearSlot.targets == partDrop.targets,
@@ -1084,12 +1632,14 @@ int wmain(int argc, wchar_t** argv)
     ImGui::GetIO().AddKeyEvent(ImGuiKey_Escape, false);
     ImGui::GetIO().DisplaySize = wideSize;
     ui.Frame();
-    ui.Click(inspector, "##Visible", NullSceneEntity, lampScope, "Batch properties");
+    ui.Click(inspector, "##Visible", NullSceneEntity, lampScope, "Section properties");
     Check(!mesh->slotOverrides.at("Metal").visible, "Slot visibility did not update the override");
-    mesh->slotOverrides["Metal"].shaderAsset = "Shaders/EditSurface.shader";
+    mesh->slotOverrides["Metal"].shaderAsset = "Shaders/EditSurface.hlsl";
     const ImGuiID bufferScope = ImHashStr("Weights", 0, shaderParameters);
     ui.Click(inspector, "##ShaderParametersGroup", NullSceneEntity, lampScope);
     checkHidden(ImHashStr("##Buffer", 0, bufferScope), "Collapsing Shader parameters left a buffer active");
+    ui.ControlCenter(inspector, "##Value", NullSceneEntity, maskScope);
+    ui.ControlCenter(inspector, "##Preview", NullSceneEntity, baseProperty);
     ui.Click(inspector, "##ShaderParametersGroup", NullSceneEntity, lampScope);
     ui.DragAsset("Mask.png", inspector, "##Buffer", NullSceneEntity, nullptr, bufferScope);
     Check(ui.panels.TakeShaderParameterEdit().targets.empty(), "A texture was accepted by a raw buffer field");
@@ -1108,11 +1658,10 @@ int wmain(int argc, wchar_t** argv)
     const auto chosenBuffer = ui.panels.TakeShaderParameterEdit();
     Check(chosenBuffer.value && chosenBuffer.value->resourceKey == "Test/Alternative.buffer", "Project buffer picker failed");
 
-    const ImGuiID maskScope = ImHashStr("Mask", 0, shaderParameters);
     ui.DragAsset("Mask.png", inspector, "##Value", NullSceneEntity, nullptr, maskScope);
     const ShaderParameterEdit mask = ui.panels.TakeShaderParameterEdit();
     Check(mask.targets == std::vector<SceneEntity>{created} && mask.slot == "Metal" && mask.name == "Mask" &&
-          mask.shader == "Shaders/EditSurface.shader" && mask.value && mask.value->resourceKey == "Textures/Mask.png",
+          mask.shader == "Shaders/EditSurface.hlsl" && mask.value && mask.value->resourceKey == "Textures/Mask.png",
           "Texture drop did not identify the active shader, parameter and mesh slot");
     mesh->slotOverrides["Metal"].shaderParameters["Mask"] = *mask.value;
     ui.ControlCenter(inspector, "##Value", NullSceneEntity, maskScope);
@@ -1132,33 +1681,40 @@ int wmain(int argc, wchar_t** argv)
           "Reset failed to remove the texture override from the selected slot");
     mesh->slotOverrides["Metal"].shaderParameters.erase("Mask");
     ui.ControlCenter(inspector, "##Value", NullSceneEntity, maskScope);
+    Check(!ui.DrewImage(PanelInput::importedImage) && !ui.DrewImage(PanelInput::maskImage),
+          "A shader override inherited another shader's same-named texture");
+    mesh->SetSlotShader("Metal", {});
+    ui.ControlCenter(inspector, "##Value", NullSceneEntity, maskScope);
     Check(ui.DrewImage(PanelInput::importedImage) && !ui.DrewImage(PanelInput::maskImage),
-          "Reset did not reveal the imported model texture");
+          "Reset did not reveal the material texture");
     ui.Click(inspector, "##Preview", NullSceneEntity, maskScope);
     Check(ui.revealed == "Textures/Imported.png", "Reset left the old texture as the navigation target");
-    ui.Click(inspector, "Base color", NullSceneEntity, lampScope, "Textures");
+    ui.Click(inspector, "##Preview", NullSceneEntity, baseProperty);
     Check(ui.revealed == "Props/Studio.glb", "An embedded image failed to locate its owning model");
-    ui.DoubleClick(ui.ControlCenter(inspector, "Base color", NullSceneEntity, lampScope, "Textures"));
+    const auto embeddedProperties = ui.ReadHoveredProperties(ui.ControlCenter(inspector, "##Preview", NullSceneEntity, baseProperty));
+    Check(embeddedProperties.find("Embedded image") != std::string::npos && embeddedProperties.find("embedded:") == std::string::npos,
+          "An embedded texture displayed its internal resource key");
+    ui.DoubleClick(ui.ControlCenter(inspector, "##Preview", NullSceneEntity, baseProperty));
     Check(ui.openedEmbedded == "Props/Studio.glb" && ui.opened.empty(), "Double-clicking an embedded image did not open its texture pixels");
-    const ImGuiID modelTextures = ImHashStr("Textures", 0, lampScope);
-    const ImGuiID baseProperty = ImHashStr("Base color", 0, modelTextures);
-    ui.DragAsset("Toon.hlsl", inspector, "Base color", NullSceneEntity, "Textures", lampScope);
-    Check(ui.panels.TakeSlotTextureEdit().targets.empty(), "A model texture property accepted a shader payload");
-    ui.DragAsset("Mask.png", inspector, "Base color", NullSceneEntity, "Textures", lampScope);
-    const SlotTextureEdit textureDrop = ui.panels.TakeSlotTextureEdit();
+    ui.DragAsset("Toon.hlsl", inspector, "##Preview", NullSceneEntity, nullptr, baseProperty);
+    Check(ui.panels.TakeShaderParameterEdit().targets.empty(), "A model texture property accepted a shader payload");
+    ui.DragAsset("Mask.png", inspector, "##Preview", NullSceneEntity, nullptr, baseProperty);
+    const ShaderParameterEdit textureDrop = ui.panels.TakeShaderParameterEdit();
     Check(textureDrop.targets == std::vector<SceneEntity>{created} && textureDrop.slot == "Metal" &&
-          textureDrop.texture == "Textures/Mask.png",
-          "The thumbnail drop did not replace this instance's named base color texture");
-    mesh->slotOverrides["Metal"].baseColorTexture = *textureDrop.texture;
-    ui.DoubleClick(ui.ControlCenter(inspector, "Base color", NullSceneEntity, lampScope, "Textures"));
+          textureDrop.name == "BaseColorMap" && textureDrop.shader == "Shaders/Steel.hlsl" && textureDrop.value &&
+          !textureDrop.value->embeddedImage && textureDrop.value->resourceKey == "Textures/Mask.png",
+          "The thumbnail drop did not replace the embedded shader texture for this slot");
+    mesh->slotOverrides["Metal"].shaderParameters[textureDrop.name] = *textureDrop.value;
+    ui.DoubleClick(ui.ControlCenter(inspector, "##Preview", NullSceneEntity, baseProperty));
     Check(ui.opened == "Textures/Mask.png", "Double-clicking an override did not open the assigned texture");
     ui.Click(inspector, "##Browse", NullSceneEntity, baseProperty);
     Check(ui.revealed == "Textures/Mask.png", "Browse did not locate the effective texture override");
     ui.selectedTexture = "Textures/Spheres/Shared.png";
     ui.Click(inspector, "##UseSelected", NullSceneEntity, baseProperty);
-    Check(ui.panels.TakeSlotTextureEdit().texture == "Textures/Spheres/Shared.png",
+    const auto selectedTexture = ui.panels.TakeShaderParameterEdit();
+    Check(selectedTexture.value && selectedTexture.value->resourceKey == "Textures/Spheres/Shared.png",
           "Use selected lost the Content-relative folder of a same-named texture");
-    const ImVec2 previewCenter = ui.ControlCenter(inspector, "Base color", NullSceneEntity, lampScope, "Textures");
+    const ImVec2 previewCenter = ui.ControlCenter(inspector, "##Preview", NullSceneEntity, baseProperty);
     ImGui::GetIO().AddMousePosEvent(previewCenter.x, previewCenter.y);
     ui.Frame();
     ImGui::GetIO().AddMouseButtonEvent(ImGuiMouseButton_Right, true);
@@ -1171,47 +1727,50 @@ int wmain(int argc, wchar_t** argv)
     Check(!texturePicker->DC.ChildWindows.empty(), "Texture picker has no search results");
     ImGuiWindow* results = texturePicker->DC.ChildWindows.front();
     ui.Click(results, "##Texture", NullSceneEntity, results->GetID("Textures/Ramps/Shared.png"));
-    Check(ui.panels.TakeSlotTextureEdit().texture == "Textures/Ramps/Shared.png",
+    const auto pickedTexture = ui.panels.TakeShaderParameterEdit();
+    Check(pickedTexture.value && pickedTexture.value->resourceKey == "Textures/Ramps/Shared.png",
           "Choosing a replacement from the thumbnail context menu used the wrong path");
     ui.Click(inspector, "##Value", NullSceneEntity, baseProperty);
-    ui.Click(ui.OpenPopup(), "Clear texture");
-    const SlotTextureEdit cleared = ui.panels.TakeSlotTextureEdit();
-    Check(cleared.texture && cleared.texture->empty() && cleared.targets == textureDrop.targets,
-          "Clear must explicitly remove the slot texture");
+    ui.Click(ui.OpenPopup(), "White texture");
+    const ShaderParameterEdit cleared = ui.panels.TakeShaderParameterEdit();
+    Check(cleared.value && cleared.value->resourceKey == ShaderDefaultWhiteTexture && cleared.targets == textureDrop.targets,
+          "White texture must explicitly override the inherited texture");
     ui.Click(inspector, "Reset", NullSceneEntity, baseProperty);
-    const SlotTextureEdit restore = ui.panels.TakeSlotTextureEdit();
-    Check(!restore.texture && restore.targets == textureDrop.targets,
+    const ShaderParameterEdit restore = ui.panels.TakeShaderParameterEdit();
+    Check(!restore.value && restore.name == textureDrop.name && restore.targets == textureDrop.targets,
           "Reset did not request the imported texture for the same material slot");
-    mesh->slotOverrides["Metal"].baseColorTexture.reset();
+    mesh->slotOverrides["Metal"].shaderParameters.erase(textureDrop.name);
+    mesh->SetSlotShader("Metal", mask.shader);
     StaticMeshComponent& originalMesh = *ui.registry.TryGet<StaticMeshComponent>(original);
     const StaticMeshComponent previous = originalMesh;
     originalMesh.SetModel(mesh->asset);
-    ui.DragAsset("Toon.hlsl", inspector, "##Shader", NullSceneEntity, "Batch properties", deskScope);
+    ui.DragAsset("Toon.hlsl", inspector, "##Material", NullSceneEntity, "Section properties", deskScope);
     const ShaderAssignment shaderDrop = ui.panels.TakeShaderAssignment();
-    Check(shaderDrop.asset == "Shaders/Surfaces/Toon.hlsl" && shaderDrop.slotName == "Wood" &&
+    Check(!shaderDrop.material && shaderDrop.asset == "Shaders/Surfaces/Toon.hlsl" && shaderDrop.slotName == "Wood" &&
         shaderDrop.targets == ui.panels.GetSelection() && !shaderDrop.chooseFile,
         "Shader drop lost its path, slot or multi-selection");
     originalMesh.sectionIndex = 1; // Lamp shares Metal with Lamp trim but this component excludes the trim.
-    ui.DragAsset("Toon.hlsl", inspector, "##Shader", NullSceneEntity, "Batch properties", trimScope);
+    ui.DragAsset("Toon.hlsl", inspector, "##MeshSection", NullSceneEntity, "Section properties", trimScope);
     const auto trimDrop = ui.panels.TakeShaderAssignment();
     Check(trimDrop.slotName == "Metal" && trimDrop.targets == std::vector<SceneEntity>{created},
           "Editing Lamp trim also targeted a Lamp-only component sharing its material");
-    const std::string mixedProperties = ui.ReadHoveredProperties(ui.ControlCenter(inspector, "##Shader", NullSceneEntity, lampScope, "Batch properties"));
+    checkHidden(sectionControl(lampScope, "##SaveMaterialAs"), "Multi-selection exposed an ambiguous material save action");
+    const std::string mixedProperties = ui.ReadHoveredProperties(ui.ControlCenter(inspector, "##Shader", NullSceneEntity, lampScope, "Section properties"));
     Check(mixedProperties.find("Multiple values") != std::string::npos && mixedProperties.find("Multiple sources") != std::string::npos,
           "Mixed shader assignments displayed one selected slot's value or source");
-    ui.Click(inspector, "##ResetShader", NullSceneEntity, lampScope, "Batch properties");
+    ui.Click(inspector, "##ResetShader", NullSceneEntity, lampScope, "Section properties");
     const ShaderAssignment mixedReset = ui.panels.TakeShaderAssignment();
     Check(mixedReset.asset.empty() && !mixedReset.chooseFile && mixedReset.slotName == "Metal" &&
           mixedReset.targets == ui.panels.GetSelection(), "Reset from a mixed selection did not target the same slot on both meshes");
     originalMesh.sectionIndex = MeshComponent::AllSections;
     originalMesh.slotOverrides["Metal"].shaderAsset = mask.shader;
     originalMesh.slotOverrides["Metal"].shaderParameters["Mask"] = *mask.value;
-    originalMesh.slotOverrides["Metal"].baseColorTexture = "Textures/Mask.png";
+    originalMesh.slotOverrides["Metal"].shaderParameters[textureDrop.name] = *textureDrop.value;
     ui.revealed.clear();
-    ui.Click(inspector, "Base color", NullSceneEntity, lampScope, "Textures");
+    ui.Click(inspector, "##Preview", NullSceneEntity, baseProperty);
     Check(ui.revealed.empty(), "A mixed material texture revealed an arbitrary mesh's file");
     ui.Click(inspector, "##UseSelected", NullSceneEntity, baseProperty);
-    Check(ui.panels.TakeSlotTextureEdit().targets == ui.panels.GetSelection(),
+    Check(ui.panels.TakeShaderParameterEdit().targets == ui.panels.GetSelection(),
           "Replacing a mixed material texture did not target both selected instances");
     ui.ControlCenter(inspector, "##Value", NullSceneEntity, maskScope);
     Check(!ui.DrewImage(PanelInput::maskImage) && !ui.DrewImage(PanelInput::importedImage),
@@ -1247,7 +1806,7 @@ int wmain(int argc, wchar_t** argv)
     ui.DragAsset("Unregistered model", inspector, "##Model", created, "Mesh properties");
     const MeshAssignment pinnedDrop = ui.panels.TakeMeshAssignment();
     Check(pinnedDrop.asset == "Characters/New.glb" && pinnedDrop.targets == std::vector<SceneEntity>{created}, "Locked Details assigned the selection instead");
-    ui.Click(inspector, "##Shader", NullSceneEntity, lampScope, "Batch properties");
+    ui.Click(inspector, "##Shader", NullSceneEntity, lampScope, "Section properties");
     ui.Click(ui.OpenPopup(), "Choose shader...");
     const ShaderAssignment chooseShader = ui.panels.TakeShaderAssignment();
     Check(chooseShader.chooseFile && chooseShader.slotName == "Metal" && chooseShader.targets == std::vector<SceneEntity>{created}, "Shader picker ignored the locked mesh");
@@ -1395,15 +1954,16 @@ int wmain(int argc, wchar_t** argv)
     ui.panels.SelectEntity(locked);
     ui.Click(inspector, "Lock", locked);
     const int lockedOwner = static_cast<int>(locked);
-    const ImGuiID bodyScope = batchScope(ImHashData(&lockedOwner, sizeof(lockedOwner), inspector->ID),
+    const ImGuiID bodyScope = sectionScope(ImHashData(&lockedOwner, sizeof(lockedOwner), inspector->ID),
                                         ui.registry.GetMesh(locked)->asset, 0);
-    ui.DragAsset("Toon.hlsl", inspector, "##MeshBatch", NullSceneEntity, "Batch properties", bodyScope);
+    ui.DragAsset("Toon.hlsl", inspector, "##MeshSection", NullSceneEntity, "Section properties", bodyScope);
     ui.registry = EntityRegistry{};
-    const SceneEntity overlap = ui.registry.CreateEntity("Overlapping ID");
+    const SceneEntity overlap = ui.registry.CreateEntity("Reused entity slot");
     const SceneEntity fresh = ui.registry.CreateEntity("Fresh selection");
     ui.registry.Add<StaticMeshComponent>(overlap).asset = "Characters/Character.glb";
     ui.registry.GetMesh(overlap)->SetSlotShader("Body", "Shaders/Surfaces/Unlit.hlsl");
-    Check(overlap == locked, "Scene reset test needs overlapping entity IDs");
+    Check(entt::to_entity(overlap) == entt::to_entity(locked) && !ui.registry.IsValid(locked),
+          "Scene reset should reuse the slot with a fresh entity generation");
     ui.panels.ResetForScene(ui.registry);
     Check(!ui.panels.CanPaste() && ui.panels.TakeShaderAssignment().targets.empty() &&
           ui.registry.TryGet<StaticMeshComponent>(overlap)->slotOverrides.at("Body").shaderAsset == "Shaders/Surfaces/Unlit.hlsl",
@@ -1420,11 +1980,11 @@ int wmain(int argc, wchar_t** argv)
           "Skeletal component did not bind a model with a rig");
     const int rigOwner = static_cast<int>(fresh);
     const ImGuiID rigScope = ImHashData(&rigOwner, sizeof(rigOwner), inspector->ID);
-    const ImGuiID rigBody = batchScope(rigScope, rig->asset, 0);
-    ui.ControlCenter(inspector, "##Shader", NullSceneEntity, rigBody, "Batch properties");
+    const ImGuiID rigBody = sectionScope(rigScope, rig->asset, 0);
+    ui.ControlCenter(inspector, "##Material", NullSceneEntity, rigBody, "Section properties");
     ui.Click(inspector, "Skeletal Mesh", fresh);
-    checkHidden(batchControl(rigBody, "##Shader"),
-                "Collapsing Skeletal Mesh left its shader picker active");
+    checkHidden(sectionControl(rigBody, "##Material"),
+                "Collapsing Skeletal Mesh left its material picker active");
     checkHidden(ImHashStr("###OpenAnimation", 0, ImHashStr("Animation properties", 0, rigScope)),
                 "Collapsing Skeletal Mesh left animation outside the component");
     ui.Click(inspector, "Skeletal Mesh", fresh);
@@ -1433,7 +1993,7 @@ int wmain(int argc, wchar_t** argv)
     const SceneEntity twin = ui.registry.CreateEntity("Second rig");
     ui.registry.Add<SkeletalMeshComponent>(twin).asset = rig->asset;
     ui.panels.SetSelection({overlap, twin, fresh});
-    ui.Click(inspector, "Bone pose", fresh);
+    ui.Click(inspector, "Bone pose", fresh, 0, "Pose headings");
     const ImGuiID poseScope = ImHashStr("Bone pose", 0, rigScope);
     ui.Click(inspector, "##Bone", NullSceneEntity, poseScope, "Pose properties");
     ImGuiWindow* boneMenu = ui.OpenPopup();

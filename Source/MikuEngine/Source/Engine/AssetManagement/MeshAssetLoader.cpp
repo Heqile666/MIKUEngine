@@ -1,6 +1,5 @@
 #include "mikupch.h"
 #include "AssetManager.h"
-#include "ImageDecoder.h"
 #include "AssetKey.h"
 #include "AssetLoadProgress.h"
 #include <algorithm>
@@ -74,38 +73,14 @@ namespace MIKU
             assignedNames.insert(slot);
             slots[i] = static_cast<std::uint32_t>(prepared.info.slots.size());
             prepared.info.slots.push_back(defaults);
+            if (const auto* shared = FindMaterial(defaults.material.asset))
+            { prepared.info.slots.back().material = *shared; }
+            if (prepared.info.slots.back().material.domain != MaterialDomain::Surface)
+            { return Log::Error("A mesh requires a Surface material: " + slot, error); }
             prepared.info.slots.back().name = std::move(slot);
         }
         if (!renderResources) { return Log::Error("Asset loading requires render resources", error); }
         auto& resources = *renderResources;
-        if (!RegisterModelTexture({}, {}, error)) { return false; }
-        std::map<std::filesystem::path, TextureRef> textureCache;
-        textureCache[{}] = modelTextures.at("").resource;
-        std::map<const std::vector<std::uint8_t>*, TextureRef> embeddedTextures;
-        prepared.slotTextures.reserve(prepared.info.slots.size());
-        std::map<uint64, std::shared_ptr<const AlphaMask>> alphaMasks;
-        for (size_t i = 0; i < asset.slots.size(); ++i)
-        {
-            if (slots[i] == UINT32_MAX) { continue; }
-            const MeshSlot& defaults = asset.slots[i];
-            TextureRef& texture = defaults.embeddedBaseColor ? embeddedTextures[defaults.embeddedBaseColor.get()] : textureCache[defaults.baseColor];
-            if (!texture)
-            {
-                const DecodedImage image = defaults.embeddedBaseColor
-                    ? DecodedImage(defaults.embeddedBaseColor->data(), defaults.embeddedBaseColor->size()) : DecodedImage(defaults.baseColor);
-                if (!image.Data())
-                {
-                    if (error) { *error = image.GetError(); }
-                    return false;
-                }
-                texture = resources.Color(defaults.name.c_str(), image.Data(), image.GetWidth(), image.GetHeight(), TextureColorSpace::Srgb);
-                if (!texture) { return Log::Error("Cannot upload base color for " + defaults.name, error); }
-                alphaMasks.emplace(texture->id, AlphaMask::FromImage(image));
-            }
-            auto& textures = prepared.slotTextures.emplace_back();
-            textures.baseColor = texture;
-            textures.alpha = alphaMasks[texture->id];
-        }
         prepared.geometry = resources.UploadGeometry(reference, false);
         if (!prepared.geometry) { return Log::Error("Invalid mesh or custom vertex stream", error); }
         prepared.pickVertices.reserve(reference.size());

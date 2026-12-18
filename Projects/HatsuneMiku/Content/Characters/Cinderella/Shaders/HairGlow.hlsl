@@ -12,9 +12,9 @@ float FogHeight = 0; // @label("Height fog origin (m)")
 // @vertexAttribute("CAPTURE_COLOR")
 float4 StrandWeights = float4(1, 1, 0.5, 0.5);
 
-#include "../../../Shaders/Common/Surface/SurfaceView.hlsli"
+#include "Lighting/SurfaceView.hlsli"
 #include "../../../Shaders/Common/Surface/MaterialSampling.hlsli"
-#include "../../../Shaders/Surfaces/NightStage/HeightFog.hlsli"
+#include "Lighting/HeightFog.hlsli"
 
 // The source vertex shader computes height fog before interpolation.
 void ModifySurfaceVertex(inout VertexOutput Input)

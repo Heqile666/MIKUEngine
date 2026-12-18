@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "shader": "Shaders/Surfaces/NightStage/Rocks.hlsl",
+  "parameters": {
+    "BaseColorMap": "Environments/CinderellaStage/Textures/Rocks_BaseColor.dds",
+    "NormalMap": "Environments/CinderellaStage/Textures/Rocks_Normal.dds",
+    "ReflectionCube": "Environments/CinderellaStage/Textures/Rocks_ReflectionCube.dds",
+    "ReflectionAmount": 0.20000000298023224,
+    "CloudNoise": "Environments/CinderellaStage/Textures/Rocks_CloudNoise.dds",
+    "StoneTint": [
+      0.7576500177383423,
+      0.7752010226249695,
+      0.9895830154418945
+    ],
+    "CloudTint": [
+      0.11999999731779099,
+      0.14100299775600433,
+      0.30000001192092896
+    ],
+    "EdgeTint": [
+      0.7250000238418579,
+      0.7975000143051147,
+      1.4500000476837158
+    ],
+    "ReflectionAnchor": [
+      55.28365997314453,
+      1003.4984194601748,
+      -12.103709106445313
+    ],
+    "ReflectionRotation": 6.812656879425049,
+    "FogHeight": -0.008588595,
+    "ShoreHeight": -0.028588595,
+    "DitherNoise": "Environments/CinderellaStage/Textures/Shared_DitherNoise.dds",
+    "HeightScale": 0.2561286324635148,
+    "FadeRange": [
+      -0.03279900178313255,
+      0.10000000149011612
+    ],
+    "Coverage": 0.800000011920929,
+    "CloudTiling": 0.4880000054836273,
+    "CloudOffset": [
+      -0.03680000081658363,
+      0.7328000068664551
+    ],
+    "CloudFadeHeight": 1.2
+  }
+}

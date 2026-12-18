@@ -1,45 +1,34 @@
 #pragma once
-#include "Rendering/Shader/ShaderParameters.h"
-#include "Rendering/SurfaceState.h"
-#include <filesystem>
-#include <glm/glm.hpp>
-#include <memory>
-#include <optional>
+#include "Engine/Materials/Material.h"
 
 namespace MIKU
 {
     struct MeshSlot
     {
         std::string name;
-        std::filesystem::path baseColor;
+        Material material;
         bool outlineOnly = false;
-        glm::vec4 baseColorFactor{1.0f};
-        std::shared_ptr<const std::vector<std::uint8_t>> embeddedBaseColor;
-        // Imported slot default, normalized to the owning project's Content.
-        std::string defaultShader;
-        ShaderParameterValues shaderParameters;
-        SurfaceRenderState renderState;
     };
 
     struct MeshSlotOverrides
     {
+        std::string materialAsset;
         std::string shaderAsset;
         glm::vec4 tint{1.f};
         bool visible = true;
         ShaderParameterValues shaderParameters;
-        // No override inherits glTF. An explicitly empty key selects the white fallback.
-        std::optional<std::string> baseColorTexture;
         bool operator==(const MeshSlotOverrides& other) const
         {
-            return shaderAsset == other.shaderAsset && tint == other.tint && visible == other.visible &&
-                   shaderParameters == other.shaderParameters && baseColorTexture == other.baseColorTexture;
+            return materialAsset == other.materialAsset && shaderAsset == other.shaderAsset && tint == other.tint && visible == other.visible &&
+                   shaderParameters == other.shaderParameters;
         }
-        bool IsDefault() const
-        { return shaderAsset.empty() && tint == glm::vec4(1.f) && visible && shaderParameters.empty() && !baseColorTexture; }
+        bool HasMaterialOverrides() const
+        { return !materialAsset.empty() || !shaderAsset.empty() || tint != glm::vec4(1.f) || !shaderParameters.empty(); }
+        bool IsDefault() const { return visible && !HasMaterialOverrides(); }
     };
 
-    inline const std::string& ResolveSurfaceShader(const MeshSlot& defaults, const MeshSlotOverrides* slot)
+    inline const std::string& ResolveSurfaceShader(const Material& defaults, const MeshSlotOverrides* slot)
     {
-        return slot && !slot->shaderAsset.empty() ? slot->shaderAsset : defaults.defaultShader;
+        return slot && !slot->shaderAsset.empty() ? slot->shaderAsset : defaults.shader;
     }
 }

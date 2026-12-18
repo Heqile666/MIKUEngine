@@ -1,6 +1,8 @@
 #include "mikupch.h"
 #include "FbxSceneImporter.h"
 #include "MeshTangents.h"
+#include "Engine/Project/ProjectDescriptor.h"
+#include "Engine/AssetManagement/AssetKey.h"
 #include "Foundation/Log/Log.h"
 #include "Foundation/Mathematics/MathUtility.h"
 #include <fstream>
@@ -146,8 +148,10 @@ namespace MIKU
         const nlohmann::json manifest = nlohmann::json::parse(manifestFile, nullptr, false);
         if (!IsFbxSceneManifest(manifest))
         { return fail("Expected a scene manifest with materials and meshes arrays and optional attachments object"); }
-        const std::filesystem::path directory = manifestPath.parent_path();
+        const auto directory = std::filesystem::absolute(manifestPath).lexically_normal().parent_path();
         SceneAsset result;
+        const auto owner = ProjectDescriptor::FindOwner(manifestPath);
+        result.contentRoot = owner ? owner->contentDirectory : directory;
         using MaterialIndices = std::unordered_map<std::string, unsigned int>;
         MaterialIndices materialIndices;
         for (const nlohmann::json& material : manifest.at("materials"))
@@ -164,7 +168,12 @@ namespace MIKU
             {
                 // The exporter includes albedo textures only, never masks or matcaps.
                 if (!textures.begin()->is_string()) { return fail("Invalid texture path for material: " + entry.name); }
-                entry.baseColor = directory / std::filesystem::u8path(textures.begin()->get_ref<const std::string&>());
+                const auto path = directory / std::filesystem::u8path(textures.begin()->get_ref<const std::string&>());
+                auto& value = entry.material.parameters[DefaultSurfaceTextureName];
+                value.type = ShaderParameterType::Texture2D;
+                value.resourceKey = path.lexically_normal().lexically_relative(result.contentRoot).generic_u8string();
+                if (value.resourceKey.empty() || !IsValidAssetKey(value.resourceKey))
+                { return fail("Invalid texture path for material: " + entry.name); }
             }
             materialIndices.emplace(entry.name, static_cast<unsigned int>(result.slots.size()));
             result.slots.push_back(std::move(entry));

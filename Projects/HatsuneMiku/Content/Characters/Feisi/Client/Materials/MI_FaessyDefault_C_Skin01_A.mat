@@ -1,0 +1,55 @@
+{
+  "version": 1,
+  "shader": "Shaders/Surfaces/Client/Character.hlsl",
+  "parameters": {
+    "BaseColorMap": "Characters/Feisi/Client/Textures/T_FaessyDefault_Skin01_A_D.png",
+    "LightingMask": "Characters/Feisi/Client/Textures/T_FaessyDefault_Skin01_A_LBMaskPS.png",
+    "NormalMap": "Characters/Feisi/Client/Textures/T_FaessyDefault_Skin01_A_N.png",
+    "NormalStrength": 1.0,
+    "WetMask": "Characters/Feisi/Client/Textures/T_FaessyDefault_Skin01_A_WetMaskSP.png",
+    "SkinEdgeLight": [
+      0.604167,
+      0.309,
+      0.198
+    ],
+    "SkinEdgeShade": [
+      0.5,
+      0.122074,
+      0.087719
+    ],
+    "SkinEdgeStrength": [
+      0.55,
+      0.6
+    ],
+    "SkinEdgeWidth": [
+      0.5,
+      0.6
+    ],
+    "SkinEdgeSmooth": [
+      0.4,
+      0.3
+    ],
+    "SkinTerminator": [
+      0.716,
+      0.488,
+      0.396755
+    ],
+    "SkinTransition": [
+      0.5,
+      0.265
+    ],
+    "MaterialMap": "Characters/Feisi/Client/Textures/T_FaessyDefault_Skin01_A_MRA.png",
+    "UseMaterialMap": 1,
+    "Drips": "Characters/Feisi/Client/Textures/T_Drip_02.png",
+    "DripScale": [
+      10.0,
+      8.0
+    ],
+    "SoftLighting": 1,
+    "Roughness": 0.75,
+    "Specular": 0.2
+  },
+  "doubleSided": false,
+  "alphaMode": "MASK",
+  "alphaCutoff": 0.3333
+}

@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "shader": "Environments/StudioEffects/Shaders/StudioGrid.hlsl",
+  "alphaMode": "BLEND",
+  "doubleSided": true,
+  "parameters": {
+    "GridMap": "Environments/StudioEffects/SourceData/texture_71547.dds"
+  },
+  "renderState": {
+    "depthPrepass": false,
+    "depthCompare": "greaterOrEqual",
+    "depthWrite": false,
+    "translucencySortPriority": -1,
+    "stencil": {
+      "reference": 0,
+      "compare": "always",
+      "readMask": 255,
+      "writeMask": 255,
+      "pass": "keep",
+      "fail": "keep",
+      "depthFail": "keep"
+    }
+  }
+}

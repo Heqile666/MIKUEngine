@@ -6,9 +6,12 @@
 namespace MIKU
 {
     inline constexpr char MeshAssetPayloadType[] = "MIKU_MESH_ASSET";
+    inline constexpr char PostProcessMaterialPayloadType[] = "MIKU_POST_MATERIAL";
+    inline constexpr char MaterialAssetPayloadType[] = "MIKU_MATERIAL_ASSET";
     inline constexpr char ShaderAssetPayloadType[] = "MIKU_SHADER_ASSET";
     inline constexpr char BufferAssetPayloadType[] = "MIKU_BUFFER_ASSET";
     inline constexpr char TextureAssetPayloadType[] = "MIKU_TEXTURE_ASSET";
+    inline constexpr char AudioAssetPayloadType[] = "MIKU_AUDIO_ASSET";
     inline constexpr char AnimationAssetPayloadType[] = "MIKU_ANIMATION_ASSET";
 
     inline void DrawAssetDragSource(const char* type, const std::string& key, const char* label)

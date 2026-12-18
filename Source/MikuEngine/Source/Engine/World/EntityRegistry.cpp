@@ -2,6 +2,7 @@
 #include "EntityRegistry.h"
 #include "Foundation/Mathematics/MathUtility.h"
 #include <algorithm>
+#include <atomic>
 #include <cmath>
 #include <map>
 
@@ -60,6 +61,28 @@ namespace MIKU
         }
     }
 
+    namespace
+    {
+        using EntityTraits = entt::entt_traits<SceneEntity>;
+
+        // Independent maps can have the same slot numbers. Give new slots and recycled
+        // ones distinct generations, skipping EnTT's tombstone version. IDs are still
+        // transient and registry-local: generations eventually wrap.
+        EntityTraits::version_type NextGeneration()
+        {
+            static std::atomic_uint32_t sequence{0};
+            return static_cast<EntityTraits::version_type>(
+                sequence.fetch_add(1, std::memory_order_relaxed) % EntityTraits::version_mask);
+        }
+    }
+
+    void EntityRegistry::ReleaseEntity(SceneEntity entity)
+    {
+        auto version = NextGeneration();
+        if (version == EntityTraits::to_version(entity)) { version = NextGeneration(); }
+        registry.destroy(entity, version);
+    }
+
     SceneEntity EntityRegistry::CreateEntityInLevel(LevelId id, std::string name)
     {
         Level* level = LoadedLevel(id);
@@ -67,12 +90,19 @@ namespace MIKU
         SceneEntity entity = NullSceneEntity;
         try
         {
-            entity = registry.create();
+            const auto& slots = registry.storage<SceneEntity>();
+            if (slots.empty()) { initialVersion = NextGeneration(); }
+            if (slots.free_list() < slots.size()) { entity = registry.create(); }
+            else
+            {
+                const auto index = static_cast<EntityTraits::entity_type>(slots.size());
+                entity = registry.create(EntityTraits::construct(index, initialVersion));
+            }
             registry.emplace<NameComponent>(entity, NameComponent{name.empty() ? "Entity" : std::move(name)});
             registry.emplace<TransformComponent>(entity);
             registry.emplace<VisibilityComponent>(entity);
             registry.emplace<Membership>(entity, Membership{id});
-            level->actors.push_back(entity);
+            level->entities.push_back(entity);
             if (entities.empty() || GetLevelId(entities.back()) <= id) { entities.push_back(entity); }
             else
             {
@@ -85,8 +115,8 @@ namespace MIKU
         {
             if (entity != NullSceneEntity)
             {
-                if (!level->actors.empty() && level->actors.back() == entity) { level->actors.pop_back(); }
-                registry.destroy(entity);
+                if (!level->entities.empty() && level->entities.back() == entity) { level->entities.pop_back(); }
+                ReleaseEntity(entity);
             }
             MIKU_CORE_ERROR("Insufficient memory for a scene entity");
             return NullSceneEntity;
@@ -114,10 +144,10 @@ namespace MIKU
         std::map<SceneEntity, SceneEntity> remap;
         try
         {
-            // Duplicating a level's own actor list can grow the very vector we are traversing.
-            if (&sources == &destination.entities || &sources == &destination.persistentLevel.actors ||
+            // Duplicating a level's own entity list can grow the very vector we are traversing.
+            if (&sources == &destination.entities || &sources == &destination.persistentLevel.entities ||
                 std::any_of(destination.streamingLevels.begin(), destination.streamingLevels.end(),
-                    [&](const auto& entry) { return entry.level && &entry.level->actors == &sources; }))
+                    [&](const auto& entry) { return entry.level && &entry.level->entities == &sources; }))
             {
                 const std::vector<SceneEntity> originals = sources;
                 return CopyEntitiesTo(originals, destination, appendCopySuffix);
@@ -248,7 +278,7 @@ namespace MIKU
 
     bool EntityRegistry::HasSameEntities(const EntityRegistry& other) const
     {
-        if (entities != other.entities || persistentLevel.actors != other.persistentLevel.actors ||
+        if (entities != other.entities || persistentLevel.entities != other.persistentLevel.entities ||
             streamingLevels.size() != other.streamingLevels.size() || nextLevel != other.nextLevel) { return false; }
         for (size_t i = 0; i < streamingLevels.size(); ++i)
         {
@@ -256,7 +286,7 @@ namespace MIKU
             const auto& b = other.streamingLevels[i];
             if (a.id != b.id || a.map != b.map || a.visible != b.visible || a.alwaysLoaded != b.alwaysLoaded ||
                 a.loaded != b.loaded || a.volumes != b.volumes) { return false; }
-            if (a.loaded && (a.level->actors != b.level->actors ||
+            if (a.loaded && (a.level->entities != b.level->entities ||
                 a.level->settings.activeCamera != b.level->settings.activeCamera)) { return false; }
         }
         // Also catch a spawn/delete pair within one transaction that only changes the free list.
@@ -286,6 +316,7 @@ namespace MIKU
                 if (target.emplace(handle) != handle) { return Log::Error("Cannot preserve scene entity identity"); }
             }
             target.free_list(source.free_list());
+            snapshot.initialVersion = initialVersion;
             snapshot.entities.reserve(entities.size());
             for (const SceneEntity entity : entities)
             {
@@ -298,7 +329,6 @@ namespace MIKU
             snapshot.streamingLevels = streamingLevels;
             snapshot.currentLevel = currentLevel;
             snapshot.nextLevel = nextLevel;
-            snapshot.Bind({});
         }
         catch (const std::bad_alloc&) { return Log::Error("Insufficient memory to copy scene state"); }
         destination = std::move(snapshot);
@@ -309,9 +339,9 @@ namespace MIKU
     {
         if (!IsValid(entity)) { return false; }
         // Resolve every direct child while the complete ancestor chain still exists.
-        auto& actors = LoadedLevel(GetLevelId(entity))->actors;
+        auto& levelEntities = LoadedLevel(GetLevelId(entity))->entities;
         std::vector<std::pair<SceneEntity, TransformComponent>> detached;
-        for (const SceneEntity child : actors)
+        for (const SceneEntity child : levelEntities)
         {
             if (GetParent(child) != entity) { continue; }
             TransformComponent relative;
@@ -324,8 +354,8 @@ namespace MIKU
             registry.get<TransformComponent>(child) = transform;
         }
         ClearCamera(entity);
-        actors.erase(std::find(actors.begin(), actors.end(), entity));
-        registry.destroy(entity);
+        levelEntities.erase(std::find(levelEntities.begin(), levelEntities.end(), entity));
+        ReleaseEntity(entity);
         entities.erase(std::find(entities.begin(), entities.end(), entity));
         return true;
     }

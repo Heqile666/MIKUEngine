@@ -6,9 +6,11 @@
 namespace MIKU::AssetFileExtensions
 {
     inline constexpr char Map[] = ".map";
+    inline constexpr char AudioLibrary[] = ".voices";
+    inline constexpr char Wave[] = ".wav";
     inline constexpr char Animation[] = ".anim";
     inline constexpr char Skeleton[] = ".skeleton";
-    inline constexpr char Shader[] = ".shader";
+    inline constexpr char Material[] = ".mat";
     inline constexpr char ShaderSource[] = ".hlsl";
     inline constexpr char ShaderInclude[] = ".hlsli";
     inline constexpr char ShaderBytecode[] = ".dxil";
@@ -51,10 +53,6 @@ namespace MIKU::AssetFileExtensions
     bool IsMeshAssetFile(const std::filesystem::path& file);
 
     inline bool IsMap(std::string_view ext) { return Equals(ext, Map); }
-    inline bool IsShaderDescriptor(std::string_view ext) { return Equals(ext, Shader); }
-    inline bool IsShader(std::string_view ext) { return IsShaderDescriptor(ext) || Equals(ext, ShaderSource); }
-
-    // A descriptor may own HLSL source which is not itself a draggable shader asset.
+    inline bool IsShader(std::string_view ext) { return Equals(ext, ShaderSource); }
     bool IsShaderAssetFile(const std::filesystem::path& path, ShaderTarget* target = nullptr);
-    std::filesystem::path DescriptorShaderSource(const std::filesystem::path& descriptor);
 }

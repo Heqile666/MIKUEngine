@@ -2,6 +2,7 @@
 #include <array>
 #include <cstdint>
 #include <map>
+#include <memory>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -10,6 +11,7 @@
 namespace MIKU
 {
     inline constexpr char ShaderDefaultWhiteTexture[] = "white";
+    inline constexpr char DefaultSurfaceTextureName[] = "BaseColorMap";
     enum class ShaderParameterType { Float, Float2, Float3, Float4, Texture2D, TextureCube, Texture3D, ByteAddressBuffer };
 
     inline constexpr std::array<std::string_view, 8> ShaderParameterTypeNames = {
@@ -88,6 +90,8 @@ namespace MIKU
         std::array<float, 4> numbers{};
         std::string resourceKey;
         bool hasSrgbView = true; // Derived from the registered resource, never serialized.
+        // An imported image can be backed by model bytes instead of a separate content file.
+        std::shared_ptr<const std::vector<std::uint8_t>> embeddedImage;
 
         bool operator==(const ShaderParameterValue& other) const
         {
@@ -99,7 +103,7 @@ namespace MIKU
     using ShaderParameterValues = std::map<std::string, ShaderParameterValue>;
 
     // These are binding policies, never texture asset paths or serialized overrides.
-    enum class TextureFallback { White, BaseColor, Normal, Gray, Black };
+    enum class TextureFallback { White, Normal, Gray, Black };
 
     inline bool IsShaderParameterName(std::string_view name)
     {

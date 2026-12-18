@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "shader": "Shaders/Surfaces/Portrait/Fabric.hlsl",
+  "alphaMode": "MASK",
+  "alphaCutoff": 0.335,
+  "parameters": {
+    "BaseColorMap": "Characters/Feisi/Textures/Case_BaseColor.dds",
+    "NormalMap": "Characters/Feisi/Textures/Case_Normal.dds",
+    "SurfaceMasks": "Characters/Feisi/Textures/Case_SurfaceMasks.dds",
+    "HighlightMatCap": "Characters/Feisi/Textures/Surface_HighlightMatCap.dds",
+    "SpecularStrength": 0.08,
+    "ReflectionStrength": 0.12,
+    "ShadeTint": [
+      0.67,
+      0.62,
+      0.71
+    ],
+    "AmbientStrength": 0.46,
+    "DiffuseStrength": 0.4,
+    "OcclusionStrength": 0.15,
+    "ContourInfluence": 0.59,
+    "CastBias": [
+      0.002613872056826949,
+      0.007841615937650204
+    ]
+  },
+  "renderState": {
+    "directionalShadowMask": 15,
+    "directionalShadowLayer": 2,
+    "opaqueDirectionalShadow": true
+  }
+}

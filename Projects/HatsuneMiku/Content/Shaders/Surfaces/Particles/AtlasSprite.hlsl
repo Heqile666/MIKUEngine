@@ -36,7 +36,7 @@ float PhaseSeconds = 0;
 float Flicker = 0; // @range(0, 1)
 float FlickerRate = 1; // @range(0, 10)
 
-#include "../../Common/Surface/SurfaceView.hlsli"
+#include "Lighting/SurfaceView.hlsli"
 
 float2 CellUV(float2 UV, float2 Grid, float Frame, float2 Padding)
 {

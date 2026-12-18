@@ -1,15 +1,24 @@
 #ifndef PORTRAIT_SURFACE_INPUTS
 #define PORTRAIT_SURFACE_INPUTS
 
+#include "GBuffer.hlsli"
 #include "PortraitViewInputs.hlsli"
-#include "PortraitSpotShadow.hlsli"
+#include "Lighting/Portrait/PortraitSpotShadow.hlsli"
 
-FPortraitInputs GetPortraitInputs(VertexOutput Input, bool FrontFace, float Reception = 1)
+FPortraitInputs GetSurfaceGeometry(VertexOutput Input, bool FrontFace, float PhaseOffset = 0)
 {
-    FPortraitInputs P = GetPortraitViewInputs(Input, FrontFace, Reception);
+    FPortraitInputs P = GetPortraitGeometry(Input, FrontFace);
+    P.Animation.z += PhaseOffset;
     P.Model1 = Input.ModelData;
     float3 Center = mul(GetDrawTransform(Input).localToWorld, float4(ProbeCenter, 1)).xyz;
     P.Center.xyz = mul((float3x3)GetViewUniforms().worldToReference, Center) * 100;
+    return P;
+}
+
+FPortraitInputs GetPortraitInputs(VertexOutput Input, bool FrontFace, float Reception = 1)
+{
+    FPortraitInputs P = GetSurfaceGeometry(Input, FrontFace);
+    SetPortraitLighting(P, Input, Reception);
     return P;
 }
 
@@ -43,8 +52,15 @@ float4 EncodeSurfaceProfile(FSurfaceChannels Channels)
     return float4(N * 0.5 + 0.5, -(1 + Gain));
 }
 
-// Reconstruct the deferred inputs in the format seen by local lights
-// and environment probes. The independent color layer stays in floating point.
+GBufferOutput EncodePortraitSurface(VertexOutput Input, FSurfaceChannels Channels, float4 TangentMask)
+{
+    float3 Normal = ReferenceToWorld(Channels.NormalBloom.xyz * 2 - 1);
+    float3 Tangent = ReferenceToWorld(TangentMask.xyz * 2 - 1);
+    return EncodeGBuffer(Input, Normal, Channels.Albedo.rgb, Channels.Material.r, Channels.Material.b,
+        Tangent, TangentMask.a * 2 - 1, Channels.Albedo.a, GBufferCloth, Channels.Material.g);
+}
+
+// Standalone forward previews reproduce the stored channel precision in shader.
 float3 PortraitStoredColor(float3 BaseColor)
 {
     float3 Linear = saturate(BaseColor);

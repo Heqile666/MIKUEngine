@@ -15,7 +15,7 @@ namespace MIKU
             const MeshDrawCommand& draw = draws[i];
             if (draw.pipeline.depthStencilState.stencilTestEnable) { commands.SetStencilReference(draw.stencilReference); }
             const auto shader = draw.vertexOverride ? draw.vertexOverride : vertexShader;
-            const auto constants = arguments.Resolve(registry, draw.drawIndex, draw.parameterOffset);
+            const auto constants = arguments.Resolve(registry, draw.drawIndex, draw.parameterOffset, draw.vertexParameterOffset);
             if (draw.argumentIndex != UINT32_MAX)
             {
                 commands.DrawIndirect(shader, draw.pixelShader, draw.pipeline, constants, registry.GetRenderBackendBufferHandle(indirect),

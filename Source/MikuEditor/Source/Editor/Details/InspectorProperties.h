@@ -1,4 +1,5 @@
 #pragma once
+#include "Framework/UI/EditorTheme.h"
 #include "Engine/World/EntityRegistry.h"
 #include <imgui_internal.h>
 #include <algorithm>
@@ -17,6 +18,27 @@ namespace MIKU::Inspector
         const std::string_view haystack(text);
         return std::search(haystack.begin(), haystack.end(), filter.begin(), filter.end(),
             [](unsigned char a, unsigned char b) { return std::tolower(a) == std::tolower(b); }) != haystack.end();
+    }
+
+    template<class Draw>
+    void DrawPropertyGroup(const char* id, const char* label, const char* hint, Draw draw)
+    {
+        const auto& style = ImGui::GetStyle();
+        const float indent = ImGui::GetFontSize() * 1.2f;
+        ImGui::PushFont(GetEditorHeadingFont(), 0.f);
+        ImGui::PushStyleColor(ImGuiCol_Header, style.Colors[ImGuiCol_TableHeaderBg]);
+        const bool open = ImGui::TreeNodeEx(id, ImGuiTreeNodeFlags_NoTreePushOnOpen | ImGuiTreeNodeFlags_SpanAvailWidth |
+            ImGuiTreeNodeFlags_DefaultOpen | ImGuiTreeNodeFlags_Framed, "%s", label);
+        ImGui::PopStyleColor();
+        ImGui::PopFont();
+        ImGui::SetItemTooltip("%s", hint);
+        if (!open) { return; }
+        const ImVec2 guide{ImGui::GetItemRectMin().x + indent * .5f, ImGui::GetItemRectMax().y};
+        ImGui::Indent(indent);
+        draw(indent);
+        ImGui::Unindent(indent);
+        ImGui::GetWindowDrawList()->AddLine(guide, {guide.x, ImGui::GetCursorScreenPos().y - style.ItemSpacing.y},
+                                            ImGui::GetColorU32(ImGuiCol_Separator));
     }
 
     inline bool BeginProperties(const char* id, float labelIndent = 0.f)
@@ -59,7 +81,7 @@ namespace MIKU::Inspector
         return width >= previewWidth + hexWidth ? ImGuiColorEditFlags_DisplayHex : ImGuiColorEditFlags_NoInputs;
     }
 
-    // Actor and instance transforms share the same axis layout and defaults.
+    // Entity and instance transforms share the same axis layout and defaults.
     bool DrawTransformFields(TransformComponent& transform, const std::string& filter,
                              const std::vector<TransformComponent*>& others = {});
 

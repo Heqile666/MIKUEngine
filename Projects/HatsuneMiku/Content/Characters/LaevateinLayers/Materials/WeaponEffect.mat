@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "shader": "Characters/LaevateinLayers/Shaders/WeaponEffect.hlsl",
+  "alphaMode": "BLEND",
+  "parameters": {
+    "VisibilityLUT": "Characters/LaevateinLayers/SourceData/texture_86171.dds",
+    "ShadowCenter": [
+      -0.07117106765508652,
+      0.027984533458948135,
+      0.2238030582666397
+    ]
+  },
+  "renderState": {
+    "depthPrepass": false,
+    "depthCompare": "greaterOrEqual",
+    "depthWrite": false,
+    "blend": {
+      "enabled": true,
+      "writeMask": 15,
+      "color": {
+        "source": "zero",
+        "destination": "srcColor",
+        "operation": "add"
+      },
+      "alpha": {
+        "source": "zero",
+        "destination": "srcAlpha",
+        "operation": "add"
+      }
+    },
+    "translucencySortPriority": 5,
+    "stencil": {
+      "reference": 32,
+      "compare": "notEqual",
+      "readMask": 32,
+      "writeMask": 255,
+      "pass": "keep",
+      "fail": "keep",
+      "depthFail": "keep"
+    }
+  }
+}

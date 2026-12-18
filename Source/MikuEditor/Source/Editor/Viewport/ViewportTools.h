@@ -37,6 +37,7 @@ namespace MIKU
                          bool& grid, ImGuiKeyChord gameViewShortcut);
         bool Interact(World& world, ScenePanels& panels, bool hovered);
         bool Ray(ImVec2 point, glm::vec3& origin, glm::vec3& direction, float& distance) const;
+        bool Bounds(const World& world, SceneEntity entity, ImVec2& low, ImVec2& high, ImDrawList* draw = nullptr) const;
         SceneEntity PickMesh(const World& world, ImVec2 point) const;
         bool ApplyShaderDrop(EditorSceneDocument& document, const World& world, ImVec2 point, const std::string& asset,
                              std::string& status) const;
@@ -66,7 +67,6 @@ namespace MIKU
         bool Project(glm::vec3 point, ImVec2& screen) const;
         void DrawLightAim(const EntityRegistry& registry, SceneEntity entity, ImDrawList& draw) const;
         bool HitMesh(const World& world, ImVec2 point, WorldRayHit& hit) const;
-        bool Bounds(const World& world, SceneEntity entity, ImVec2& low, ImVec2& high, ImDrawList* draw = nullptr) const;
         bool Gizmo(World& world, const std::vector<SceneEntity>& selection, bool hovered);
         bool CanDragPivot() const;
         bool SnapVertex(const World& world, const std::vector<SceneEntity>& excluded, glm::vec3& point) const;

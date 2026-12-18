@@ -1,0 +1,56 @@
+{
+  "version": 1,
+  "shader": "Shaders/Surfaces/NightStage/Water.hlsl",
+  "baseColorFactor": [
+    0.023,
+    0.033,
+    0.085,
+    0.86
+  ],
+  "alphaMode": "BLEND",
+  "parameters": {
+    "WaveNormalMask": "Environments/FeisiStage/Textures/Water_WaveNormalMask.dds",
+    "WaveVectorMask": "Environments/FeisiStage/Textures/Water_WaveVectorMask.dds",
+    "RippleNoise": "Environments/FeisiStage/Textures/Water_RippleNoise.dds",
+    "EnvironmentBRDF": "Environments/FeisiStage/Textures/Water_EnvironmentBRDF.dds",
+    "FoamMask": "Environments/FeisiStage/Textures/Water_SurfaceMasks.dds",
+    "VectorField": "Environments/FeisiStage/Textures/Water_VectorField.dds",
+    "GradientField": "Environments/FeisiStage/Textures/Water_GradientField.dds",
+    "ScalarField": "Environments/FeisiStage/Textures/Water_ScalarField.dds",
+    "FineGrain": "Environments/FeisiStage/Textures/Water_FineGrain.dds",
+    "FogHeight": 0.00405123,
+    "PhaseSeconds": 237.300537109375,
+    "ReflectionCenter": [
+      -0.13460189207168638,
+      0.02600182087156555,
+      0.32249878999999737
+    ],
+    "ReflectionRadius": 5.0,
+    "ReflectionOffset": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "ReflectionTint": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "ReflectionMip": 4.0,
+    "ReflectionCube": "Environments/FeisiStage/Textures/FeisiProbe.dds",
+    "DitherNoise": "Environments/FeisiStage/Textures/Shared_DitherNoise.dds",
+    "WaveOrigin": [
+      0.0943600982427597,
+      -0.09940004348754883
+    ]
+  },
+  "renderState": {
+    "translucencySortPriority": -90,
+    "beforeFog": true,
+    "depthCompare": "greaterOrEqual",
+    "depthWrite": true,
+    "sampleSceneColor": true,
+    "screenSpaceReflections": "hierarchical",
+    "reflectTranslucency": true
+  }
+}

@@ -1,5 +1,6 @@
 #include "mikupch.h"
 #include "SurfaceShaderReflection.h"
+#include "Rendering/Shader/GBufferFormats.h"
 #include "Rendering/Shader/ShaderLayout.h"
 #include <windows.h>
 #include <oaidl.h>
@@ -11,6 +12,25 @@ namespace MIKU
 {
     namespace
     {
+        // A PSO accepts missing MRT outputs, but lighting needs all five attachments.
+        bool CheckGBufferOutputs(ID3D12ShaderReflection& reflection, UINT count)
+        {
+            std::array<bool, GBufferFormats.size()> seen{};
+            if (count != seen.size()) { return false; }
+            for (UINT i = 0; i < count; ++i)
+            {
+                D3D12_SIGNATURE_PARAMETER_DESC output{};
+                if (FAILED(reflection.GetOutputParameterDesc(i, &output)) || output.SystemValueType != D3D_NAME_TARGET ||
+                    output.SemanticIndex >= seen.size() || seen[output.SemanticIndex]) { return false; }
+                seen[output.SemanticIndex] = true;
+                const auto& format = RenderBackendGetTextureFormatDesc(GBufferFormats[output.SemanticIndex]);
+                const auto type = format.Type == RenderBackendTextureFormatType::Uint
+                    ? D3D_REGISTER_COMPONENT_UINT32 : D3D_REGISTER_COMPONENT_FLOAT32;
+                if (output.ComponentType != type || output.Mask != (1u << format.channels) - 1u) { return false; }
+            }
+            return true;
+        }
+
         bool CheckGlobalVariables(ID3D12ShaderReflectionConstantBuffer& globals, const ShaderParameterLayout& layout, ShaderParameterUsage& usage,
                                   const std::filesystem::path& source, std::string* error)
         {
@@ -40,7 +60,7 @@ namespace MIKU
         }
     }
 
-    bool ValidateSurfaceShaderReflection(IDxcContainerReflection& container, IDxcBlob& dxil,
+    bool ValidateSurfaceShaderReflection(IDxcContainerReflection& container, IDxcBlob& dxil, const std::string& entry,
         const ShaderParameterLayout& layout, ShaderParameterUsage& usage, const std::filesystem::path& source, std::string* error)
     {
         usage.mask.assign(layout.byteSize / 4, '0');
@@ -50,6 +70,9 @@ namespace MIKU
         if (FAILED(container.Load(&dxil)) || FAILED(container.FindFirstPartKind(DXC_PART_DXIL, &part)) ||
             FAILED(container.GetPartReflection(part, IID_PPV_ARGS(&reflection))) || FAILED(reflection->GetDesc(&shader)))
         { return Log::Error("Cannot reflect mesh shader " + source.u8string(), error); }
+
+        if (entry == "GBufferPSMain" && !CheckGBufferOutputs(*reflection.Get(), shader.OutputParameters))
+        { return Log::Error(source.u8string() + ": GBufferPSMain requires float4 SV_Target0 through SV_Target3 and uint2 SV_Target4", error); }
 
         for (UINT i = 0; i < shader.BoundResources; ++i)
         {

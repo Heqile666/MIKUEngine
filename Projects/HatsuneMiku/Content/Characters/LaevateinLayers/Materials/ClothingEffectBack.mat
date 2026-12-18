@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "shader": "Characters/LaevateinLayers/Shaders/ClothingEffectBack.hlsl",
+  "alphaMode": "BLEND",
+  "renderState": {
+    "depthPrepass": false,
+    "depthCompare": "greaterOrEqual",
+    "depthWrite": true,
+    "blend": {
+      "enabled": true,
+      "writeMask": 15,
+      "color": {
+        "source": "zero",
+        "destination": "one",
+        "operation": "add"
+      },
+      "alpha": {
+        "source": "zero",
+        "destination": "one",
+        "operation": "add"
+      }
+    },
+    "translucencySortPriority": 3,
+    "stencil": {
+      "reference": 4,
+      "compare": "equal",
+      "readMask": 20,
+      "writeMask": 255,
+      "pass": "keep",
+      "fail": "keep",
+      "depthFail": "keep"
+    }
+  }
+}

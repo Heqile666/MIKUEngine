@@ -4,6 +4,7 @@
 #include "SceneRenderDetails.h"
 #include "Foundation/Mathematics/MathUtility.h"
 #include "Engine/AssetManagement/MeshAsset.h"
+#include "Engine/World/World.h"
 #include "Framework/UI/AssetDragDrop.h"
 #include "Framework/UI/EditorTheme.h"
 #include <imgui_internal.h>
@@ -32,18 +33,20 @@ namespace MIKU
     {
         enum class ComponentAction { None, Copy, Paste, Reset, Remove };
 
-        bool Section(const char* label, Icon icon, ComponentAction& action, bool removable, bool canPaste)
+        bool Section(EntityType type, ComponentAction& action, bool removable, bool canPaste)
         {
+            const char* label = type.name;
             const float font = ImGui::GetFontSize();
             ImGui::PushStyleColor(ImGuiCol_Header, ImGui::GetStyleColorVec4(ImGuiCol_TableHeaderBg));
             ImGui::PushFont(GetEditorHeadingFont(), 0.0f);
+            // A framed tree node expands its background into the window padding.
+            const float iconX = ImGui::GetCursorScreenPos().x + ImGui::GetTreeNodeToLabelSpacing();
             const bool open = ImGui::TreeNodeEx(label, ImGuiTreeNodeFlags_CollapsingHeader | ImGuiTreeNodeFlags_DefaultOpen |
                 ImGuiTreeNodeFlags_AllowOverlap, "");
             const ImVec2 min = ImGui::GetItemRectMin(), max = ImGui::GetItemRectMax();
             const float midY = (min.y + max.y) * 0.5f;
             const float side = max.y - min.y;
-            const float iconX = min.x + ImGui::GetTreeNodeToLabelSpacing();
-            DrawIcon(icon, {iconX + font * .5f, midY}, ImGuiCol_TextDisabled);
+            DrawIcon(type.icon, {iconX + font * .5f, midY}, type.color);
             const ImVec2 textStart{iconX + font + ImGui::GetStyle().ItemInnerSpacing.x, midY - font * .5f};
             const float textEnd = max.x - side;
             if (textStart.x < textEnd)
@@ -124,16 +127,18 @@ namespace MIKU
             bool& edited;
 
             template<class T, class Clipboard, class Draw>
-            void Inspect(const char* label, Icon icon, std::initializer_list<const char*> names,
+            void Inspect(std::initializer_list<const char*> names,
                          Clipboard& clipboard, Draw draw, bool matchesChild = false)
             {
                 T* component = registry.TryGet<T>(primary);
                 if (!component) { return; }
+                constexpr auto type = ScenePanelWidgets::ComponentType<T>();
+                const char* label = type.name;
                 const bool match = Matches(label, filter);
                 if (!match && !matchesChild && std::none_of(names.begin(), names.end(), [&](const char* field) { return Matches(field, filter); })) { return; }
                 ComponentAction action = ComponentAction::None;
                 if (matchesChild) { ImGui::SetNextItemStorageID(ImHashStr("Filtered", 0, ImGui::GetID(label))); }
-                const bool open = Section(label, icon, action, !std::is_same_v<T, TransformComponent>, std::holds_alternative<T>(clipboard));
+                const bool open = Section(type, action, !std::is_same_v<T, TransformComponent>, std::holds_alternative<T>(clipboard));
                 if (action == ComponentAction::Copy) { clipboard = *component; }
                 if (action == ComponentAction::Remove)
                 {
@@ -152,6 +157,16 @@ namespace MIKU
                         {
                             if (action == ComponentAction::Reset)
                             { replacement.asset = target->asset; replacement.sectionIndex = target->sectionIndex; }
+                        }
+                        if constexpr (std::is_same_v<T, ParticleEmitterComponent>)
+                        {
+                            const auto* mesh = registry.GetMesh(entity);
+                            if (!mesh || !replacement.IsValid(mesh->InstanceCount())) { continue; }
+                        }
+                        if constexpr (std::is_base_of_v<MeshComponent, T>)
+                        {
+                            const auto* emitter = registry.TryGet<ParticleEmitterComponent>(entity);
+                            if (emitter && !emitter->IsValid(replacement.InstanceCount())) { continue; }
                         }
                         *target = std::move(replacement);
                         edited = true;
@@ -200,6 +215,7 @@ namespace MIKU
         const CategoryButton buttons[] = {
             {DetailsCategory::All, "All", true}, {DetailsCategory::Transform, "Transform", registry.TryGet<TransformComponent>(entity) != nullptr},
             {DetailsCategory::Mesh, "Mesh", hasMesh},
+            {DetailsCategory::Audio, "Audio", registry.TryGet<AudioSourceComponent>(entity) != nullptr},
             {DetailsCategory::Instances, "Instances", hasMesh && singleSelection},
             {DetailsCategory::Environment, "Environment", registry.TryGet<WorldEnvironmentComponent>(entity) != nullptr},
             {DetailsCategory::PostProcess, "Post Process", registry.TryGet<PostProcessVolumeComponent>(entity) != nullptr},
@@ -232,7 +248,7 @@ namespace MIKU
             ImGui::PushStyleColor(ImGuiCol_Button, style.Colors[detailsCategory == button.category ? ImGuiCol_HeaderActive : ImGuiCol_Button]);
             if (ImGui::Button(button.label)) { detailsCategory = button.category; }
             if (button.category == DetailsCategory::Mesh)
-            { ImGui::SetItemTooltip("Edit the model, mesh batches and shader parameters."); }
+            { ImGui::SetItemTooltip("Edit the model, mesh sections and materials."); }
             if (button.category == DetailsCategory::Instances)
             { ImGui::SetItemTooltip("Place copies of this mesh and edit their local transforms and shader data."); }
             ImGui::PopStyleColor();
@@ -305,39 +321,74 @@ namespace MIKU
         InspectorSelection props{registry, targets, selected, propertyFilter, edited};
         if (all || detailsCategory == DetailsCategory::Transform)
         {
-            props.Inspect<TransformComponent>("Transform", Icon::Transform, {"Location", "Position", "Rotation", "Scale"}, propertyClipboard, DrawTransform);
+            props.Inspect<TransformComponent>({"Location", "Position", "Rotation", "Scale"}, propertyClipboard, DrawTransform);
+        }
+        if (audioTarget != selected)
+        {
+            audioTarget = selected;
+            audioFilter.clear();
+            audioError.clear();
+        }
+        if (all || detailsCategory == DetailsCategory::Audio)
+        {
+            props.Inspect<AudioSourceComponent>({"Library", "Voice", "Clip", "Language", "Volume", "Playback", "Loop", "Autoplay"},
+                propertyClipboard, [&](auto& group) { Inspector::DrawAudioSource(group, selected, assets, audioFilter, audioError); });
+        }
+        if (all || detailsCategory == DetailsCategory::Instances)
+        {
+            props.Inspect<ParticleEmitterComponent>(
+                {"Emission", "Motion", "Per source", "Random seed", "Face camera", "Preserve particle order",
+                 "Lifetime", "Playback rate", "Start time", "Spawn extent", "Velocity", "Spread", "Acceleration",
+                 "Start scale", "End scale", "Spin", "Fade in", "Fade out"}, propertyClipboard, Inspector::DrawParticleEmitter);
         }
         if (all || detailsCategory == DetailsCategory::Mesh)
         {
             const auto* mesh = registry.GetMesh(selected);
-            const bool matchesBatch = mesh && !propertyFilter.empty() &&
-                Inspector::MatchesMeshBatches(*mesh, models, assets.primitive, propertyFilter);
+            const bool matchesSection = mesh && !propertyFilter.empty() &&
+                Inspector::MatchesMeshSections(*mesh, models, assets, propertyFilter);
             const auto drawComponent = [&](auto& typed)
             {
                 InspectorGroup<MeshComponent> group{typed.registry, typed.targets, typed.primary, typed.edited, typed.filter, typed.matchesSection};
                 if (DrawMeshDetails(group, models, pendingMesh, selectedBone, assets))
                 { detailsCategory = DetailsCategory::Instances; }
-                if (const auto* skeletal = registry.TryGet<SkeletalMeshComponent>(selected);
-                    skeletal && targets.size() == 1 && group.Shows("Animation") && BeginProperties("Animation properties"))
+                if (auto* skeletal = registry.TryGet<SkeletalMeshComponent>(selected);
+                    skeletal && targets.size() == 1 && (group.Shows("Animation") || group.Shows("Follow parent pose")) &&
+                    BeginProperties("Animation properties"))
                 {
+                    if ((skeletal->followParentPose || registry.TryGet<SkeletalMeshComponent>(registry.GetParent(selected))) &&
+                        group.Shows("Follow parent pose"))
+                    {
+                        Property("Follow parent pose", "Use the parent animation and bone offsets when both meshes share a skeleton.");
+                        if (ImGui::Checkbox("##FollowParent", &skeletal->followParentPose)) { group.edited = true; }
+                        if (skeletal->followParentPose && assets.world && assets.world->GetPoseSource(selected) == selected)
+                        { ImGui::SameLine(); ImGui::TextDisabled("No matching parent rig"); }
+                    }
                     Property("Animation");
                     const std::string label = skeletal->animationClip.empty() ? "Edit animation..." :
-                        std::filesystem::u8path(skeletal->animationClip).stem().u8string();
-                    if (ImGui::Button((label + "###OpenAnimation").c_str(), {-1.f, 0.f})) { animationTarget = selected; }
-                    const std::string droppedClip = AcceptAssetDrop(AnimationAssetPayloadType);
-                    if (!droppedClip.empty()) { animationTarget = selected; animationDrop = droppedClip; }
-                    ImGui::SetItemTooltip("Open the animation editor, or drop an animation clip here");
+                        std::filesystem::u8path(skeletal->animationClip).filename().u8string();
+                    const auto source = assets.world ? assets.world->GetPoseSource(selected) : selected;
+                    if (source != selected)
+                    {
+                        if (ImGui::Button("Edit parent animation", {-1.f, 0.f})) { animationTarget = source; }
+                    }
+                    else
+                    {
+                        if (ImGui::Button((label + "###OpenAnimation").c_str(), {-1.f, 0.f})) { animationTarget = selected; }
+                        const std::string droppedClip = AcceptAssetDrop(AnimationAssetPayloadType);
+                        if (!droppedClip.empty()) { animationTarget = selected; animationDrop = droppedClip; }
+                        ImGui::SetItemTooltip("Open the animation editor, or drop an animation clip here");
+                    }
                     ImGui::EndTable();
                 }
-                Inspector::DrawMeshBatches(group, models, assets, pendingShader, pendingParameter, pendingTexture);
+                Inspector::DrawMeshSections(group, models, assets, pendingShader, pendingParameter);
             };
-            props.Inspect<StaticMeshComponent>("Static Mesh", Icon::Mesh,
+            props.Inspect<StaticMeshComponent>(
                 {"Model", "Source section", "Cast shadows", "Shadow only", "Occlusion capsules", "Mesh tint",
-                 "Vertex attributes", "Primitive data", "Instances", "Particle emitter"}, propertyClipboard, drawComponent, matchesBatch);
-            props.Inspect<SkeletalMeshComponent>("Skeletal Mesh", Icon::SkeletalMesh,
+                 "Vertex attributes", "Primitive data", "Instances"}, propertyClipboard, drawComponent, matchesSection);
+            props.Inspect<SkeletalMeshComponent>(
                 {"Model", "Source section", "Cast shadows", "Shadow only", "Occlusion capsules", "Mesh tint",
-                 "Vertex attributes", "Primitive data", "Instances", "Particle emitter", "Bone pose", "Rotation", "Animation"},
-                propertyClipboard, drawComponent, matchesBatch);
+                 "Vertex attributes", "Primitive data", "Instances", "Bone pose", "Rotation", "Animation", "Follow parent pose"},
+                propertyClipboard, drawComponent, matchesSection);
         }
         else if (detailsCategory == DetailsCategory::Instances)
         {
@@ -347,7 +398,7 @@ namespace MIKU
         }
         if (all || detailsCategory == DetailsCategory::Camera)
         {
-            props.Inspect<CameraComponent>("Camera", Icon::Camera, {"Vertical FOV", "Near clip", "Far clip", "Infinite far plane"}, propertyClipboard, DrawCamera);
+            props.Inspect<CameraComponent>({"Vertical FOV", "Near clip", "Far clip", "Infinite far plane"}, propertyClipboard, DrawCamera);
             if (registry.GetLevelId(selected) == PersistentLevelId && registry.TryGet<CameraComponent>(selected) && Matches("Scene camera", propertyFilter))
             {
                 const bool active = registry.GetActiveCamera() == selected;
@@ -358,30 +409,30 @@ namespace MIKU
         }
         if (all || detailsCategory == DetailsCategory::Environment)
         {
-            props.Inspect<WorldEnvironmentComponent>("World Environment", Icon::Light,
-                {"Scene color", "Separate translucency", "Additive distortion", "Clear color", "Shadow mask", "Scene lighting", "Lighting resolution", "Shader parameters"},
-                propertyClipboard, [&](auto& group) { Inspector::DrawEnvironment(group, assets, pendingShader, pendingParameter); });
+            props.Inspect<WorldEnvironmentComponent>(
+                {"Scene color", "Separate translucency", "Additive distortion", "Clear color", "Lighting model", "Shadow mask", "Scene lighting", "Lighting resolution", "Textures"},
+                propertyClipboard, [&](auto& group) { Inspector::DrawEnvironment(group, assets, pendingLighting, pendingParameter); });
         }
         if (all || detailsCategory == DetailsCategory::PostProcess)
         {
-            props.Inspect<PostProcessVolumeComponent>("Post Process Volume", Icon::Cube,
+            props.Inspect<PostProcessVolumeComponent>(
                 {"Enabled", "Infinite extent (Unbound)", "Box extent", "Priority", "Blend weight", "Blend radius",
                  "Tone mapping", "Exposure", "Bloom", "Bloom threshold", "Bloom knee", "Bloom scatter", "Bloom mip count",
                  "Depth of field", "Focus start", "Focus end", "Blur radius", "Outline width", "Outline color",
-                 "Normal threshold", "Depth threshold", "FXAA", "Post process shader", "Shader parameters"},
-                propertyClipboard, [&](auto& group) { Inspector::DrawPostProcessVolume(group, assets, pendingShader, pendingParameter); });
+                 "Normal threshold", "Depth threshold", "FXAA", "Post process materials", "Stage"},
+                propertyClipboard, [&](auto& group) { Inspector::DrawPostProcessVolume(group, assets, pendingShader, pendingParameter, postProcessDraft); });
         }
         if (all || detailsCategory == DetailsCategory::Light)
         {
-            props.Inspect<DirectionalLightComponent>("Directional Light", Icon::Light,
+            props.Inspect<DirectionalLightComponent>(
                 {"Aim direction (world)", "Color", "Intensity", "Cast shadows", "Shadow strength", "Shadow resolution", "Shadow filter radius", "Shadow priority", "Receiver bias", "Override shadow bias", "Shadow slope bias", "Shadow normal bias", "Shadow depth bias",
                  "Light parameters", "Diffuse scale", "Specular scale"}, propertyClipboard,
                 [&](InspectorGroup<DirectionalLightComponent>& group) { ImGui::PushID("Directional"); Inspector::DrawLight(group, lightDirectionDrag, assets.lightLayout); ImGui::PopID(); });
-            props.Inspect<PointLightComponent>("Point Light", Icon::Light,
+            props.Inspect<PointLightComponent>(
                 {"Color", "Intensity", "Range", "Cast shadows", "Shadow strength", "Shadow resolution", "Receiver bias", "Source radius", "Soft source radius", "Source axis (local)", "Source length", "Inverse squared falloff", "Falloff exponent",
                  "Light parameters", "Diffuse scale", "Specular scale"}, propertyClipboard,
                 [&](InspectorGroup<PointLightComponent>& group) { ImGui::PushID("Point"); Inspector::DrawLight(group, lightDirectionDrag, assets.lightLayout); ImGui::PopID(); });
-            props.Inspect<SpotLightComponent>("Spot Light", Icon::Light,
+            props.Inspect<SpotLightComponent>(
                 {"Aim direction (world)", "Color", "Intensity", "Cast shadows", "Shadow strength", "Shadow resolution", "Shadow border", "Receiver bias", "Range", "Inner cone angle", "Outer cone angle", "Source radius", "Soft source radius", "Source axis (local)", "Source length",
                  "Inverse squared falloff", "Falloff exponent", "Light parameters", "Diffuse scale", "Specular scale"}, propertyClipboard,
                 [&](InspectorGroup<SpotLightComponent>& group) { ImGui::PushID("Spot"); Inspector::DrawLight(group, lightDirectionDrag, assets.lightLayout); ImGui::PopID(); });
@@ -398,6 +449,17 @@ namespace MIKU
             }
             if (Matches("Static Mesh", componentFilter)) { props.AddMeshItem("Static Mesh", staticModel, false); }
             if (Matches("Skeletal Mesh", componentFilter)) { props.AddMeshItem("Skeletal Mesh", skeletalModel, true); }
+            if (Matches("Audio Source", componentFilter)) { props.AddItem("Audio Source", AudioSourceComponent{}); }
+            if (Matches("Particle Emitter", componentFilter))
+            {
+                const bool supported = std::all_of(targets.begin(), targets.end(), [&](SceneEntity entity) {
+                    const auto* mesh = registry.GetMesh(entity);
+                    return mesh && mesh->InstanceCount() <= ParticleEmitterComponent::MaxParticles;
+                });
+                props.AddItem("Particle Emitter", ParticleEmitterComponent{}, supported);
+                if (!supported && ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
+                { ImGui::SetTooltip("Add a mesh with at most %zu particle sources first.", ParticleEmitterComponent::MaxParticles); }
+            }
             if (Matches("World Environment", componentFilter)) { props.AddItem("World Environment", WorldEnvironmentComponent{}); }
             if (Matches("Post Process Volume", componentFilter)) { props.AddItem("Post Process Volume", PostProcessVolumeComponent{}); }
             if (Matches("Camera", componentFilter)) { props.AddItem("Camera", CameraComponent{}); }

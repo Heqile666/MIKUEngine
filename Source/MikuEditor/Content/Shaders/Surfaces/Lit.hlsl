@@ -1,7 +1,8 @@
 // @domain Surface
-Texture2D SphereMap; // @srgb @label("Sphere map")
+Texture2D BaseColorMap; // @srgb
+Texture2D SphereMap; // @srgb @group("Reflection") @label("Sphere map")
 float SphereMode = 0; // @range(0, 2) @label("Sphere mode (off, multiply, add)")
-float AmbientWeight = 0.65; // @range(0, 2) @label("Ambient weight")
+float AmbientWeight = 0.65; // @group("Lighting") @range(0, 2) @label("Ambient weight")
 float DiffuseWeight = 0.35; // @range(0, 2) @label("Diffuse weight")
 
 // PMX sphere maps use the view-space normal and image coordinates with Y down.
@@ -15,13 +16,12 @@ float3 ApplySphereMap(float3 color, float3 viewNormal)
 
 float4 PSMain(VertexOutput input) : SV_Target0
 {
-    float4 color = SampleSurface(input);
+    float4 color = SampleSurface(input, BaseColorMap);
     float3 normal = normalize(input.normal);
     float3 lighting = AmbientWeight;
     for (uint index = 0; index < scenePass.lightCount; ++index)
     {
-        StructuredBuffer<SceneLight> lights = ResourceDescriptorHeap[scenePass.lightsBufferIndex];
-        SceneLight light = lights[index];
+        SceneLight light = GetSceneLight(index);
         float3 towardLight;
         float attenuation;
         EvaluateLight(light, input.worldPosition, towardLight, attenuation);

@@ -11,8 +11,8 @@ namespace MIKU
     class ShaderAssetCompiler
     {
     public:
-        ShaderAssetCompiler(const ShaderAsset& asset, const std::filesystem::path& descriptor,
-            const std::filesystem::path& contentRoot, const std::filesystem::path& shaderLibrary);
+        ShaderAssetCompiler(const ShaderAsset& asset, const std::filesystem::path& contentRoot,
+                            const std::filesystem::path& shaderLibrary, const std::filesystem::path& projectContent = {});
 
         std::filesystem::path CompileVertex(std::string* error);
         std::filesystem::path CompilePixel(const std::string& entry, ShaderParameterUsage& usage, std::string* error);
@@ -22,13 +22,12 @@ namespace MIKU
         std::filesystem::path CacheFile(const std::string& key, std::string* error);
 
         const ShaderAsset& shader;
-        std::filesystem::path descriptor, contentRoot, shaderLibrary, cacheDirectory;
+        std::filesystem::path contentRoot, shaderLibrary, projectContent, cacheDirectory;
         std::unique_ptr<ShaderCompiler> pixelCompiler;
         std::string unit, finalInput, authoredSource;
     };
 
     // Collect the project's source and included files using the same preprocessing rules as compilation.
-    bool CollectSurfaceShaderSources(const ShaderAsset& shader, const std::filesystem::path& descriptor,
-        const std::filesystem::path& contentRoot, const std::filesystem::path& shaderLibrary,
-        std::vector<std::filesystem::path>& files, std::string* error);
+    bool CollectSurfaceShaderSources(const ShaderAsset& shader, const std::filesystem::path& contentRoot,
+        const std::filesystem::path& shaderLibrary, std::vector<std::filesystem::path>& files, std::string* error);
 }

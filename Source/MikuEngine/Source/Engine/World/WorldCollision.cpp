@@ -13,7 +13,7 @@ namespace MIKU
     {
         const MeshAssetMap::const_iterator found = assetManager.GetMeshes().find(mesh.asset);
         if (found == assetManager.GetMeshes().end()) { return false; }
-        return GetBounds(mesh, found->second, nullptr, minimum, maximum);
+        return GetBounds(mesh, found->second, nullptr, nullptr, minimum, maximum);
     }
 
     bool World::GetEntityMeshBounds(SceneEntity entity, glm::vec3& minimum, glm::vec3& maximum) const
@@ -23,12 +23,14 @@ namespace MIKU
         const MeshAssetMap::const_iterator found = assetManager.GetMeshes().find(mesh->asset);
         if (found == assetManager.GetMeshes().end()) { return false; }
         if (GetEntityRegistry().TryGet<SkeletalMeshComponent>(entity) && !found->second.skin) { return false; }
-        return GetBounds(*mesh, found->second, GetPose(entity, found->second), minimum, maximum);
+        return GetBounds(*mesh, found->second, GetPose(entity, found->second),
+                         registry.TryGet<ParticleEmitterComponent>(entity), minimum, maximum);
     }
 
     bool World::GetBounds(const MeshComponent& mesh, const MeshAsset& asset, const SkeletalMeshPose* pose,
-                          glm::vec3& minimum, glm::vec3& maximum) const
+                          const ParticleEmitterComponent* emitter, glm::vec3& minimum, glm::vec3& maximum) const
     {
+        if (emitter && !emitter->IsValid(mesh.InstanceCount())) { return false; }
         const bool whole = mesh.sectionIndex == MeshComponent::AllSections;
         const size_t first = whole ? 0 : mesh.sectionIndex;
         if (first >= asset.sections.size()) { return false; }
@@ -45,14 +47,13 @@ namespace MIKU
                 maximum = visible ? glm::max(maximum, b) : b;
                 visible = true;
             };
-            if (mesh.particleEmitter && mesh.particleEmitter->IsValid(mesh.InstanceCount()))
+            if (emitter)
             {
                 // Conservative bounds for all spawn points, rotations and times, including camera-facing planes.
-                const auto& emitter = *mesh.particleEmitter;
-                const float t = emitter.lifetime;
-                const auto travel = emitter.spawnExtent + (glm::abs(emitter.velocity) + emitter.velocitySpread) * t +
-                                    glm::abs(emitter.acceleration) * (.5f * t * t);
-                const auto corner = glm::max(glm::abs(low), glm::abs(high)) * glm::max(emitter.startScale, emitter.endScale);
+                const float t = emitter->lifetime;
+                const auto travel = emitter->spawnExtent + (glm::abs(emitter->velocity) + emitter->velocitySpread) * t +
+                                    glm::abs(emitter->acceleration) * (.5f * t * t);
+                const auto corner = glm::max(glm::abs(low), glm::abs(high)) * glm::max(emitter->startScale, emitter->endScale);
                 const auto includeSource = [&](const TransformComponent& source) {
                     const auto radius = travel + glm::length(corner * source.scale);
                     include(source.position - radius, source.position + radius);
@@ -139,7 +140,8 @@ namespace MIKU
         for (SceneEntity entity : registry.GetEntities())
         {
             const MeshComponent* mesh = registry.GetMesh(entity);
-            if (!mesh || mesh->shadowOnly || mesh->particleEmitter || !registry.IsVisible(entity) || movesWithSelection(entity))
+            if (!mesh || mesh->shadowOnly || registry.TryGet<ParticleEmitterComponent>(entity) ||
+                !registry.IsVisible(entity) || movesWithSelection(entity))
             {
                 continue;
             }
@@ -178,16 +180,19 @@ namespace MIKU
                     }
                     const auto slotIndex = asset.info.sectionSlots[index];
                     const auto& batch = asset.info.slots[slotIndex];
-                    const auto& textures = asset.slotTextures[slotIndex];
-                    const auto& shader = ResolveSurfaceShader(batch, override);
-                    const auto state = ResolveSurfaceState(batch.renderState, assetManager.GetShaderLayout(shader));
-                    const AlphaMask* alphaMask = textures.alpha.get();
-                    if (override && state.alphaMode != SurfaceBlendMode::Opaque)
+                    const auto& material = assetManager.ResolveMaterial(batch, override);
+                    const auto& shader = ResolveSurfaceShader(material, override);
+                    const auto* layout = assetManager.GetShaderLayout(shader);
+                    const auto state = ResolveSurfaceState(material.renderState, layout);
+                    const AlphaMask* alphaMask = nullptr;
+                    if (layout && state.alphaMode != SurfaceBlendMode::Opaque)
                     {
-                        if (override->baseColorTexture)
+                        const auto* field = layout->Find(DefaultSurfaceTextureName);
+                        if (field && field->usedByEntry && field->defaultValue.type == ShaderParameterType::Texture2D)
                         {
-                            const auto* texture = assetManager.FindModelTexture(*override->baseColorTexture);
-                            if (texture) { alphaMask = texture->alpha.get(); }
+                            const auto& value = ResolveShaderParameterValue(*field, material.ParametersFor(shader),
+                                override ? &override->shaderParameters : nullptr);
+                            alphaMask = assetManager.FindAlphaMask(value.resourceKey);
                         }
                     }
                     for (size_t i = section.firstVertex, end = i + section.vertexCount; i < end; i += 3)
@@ -216,7 +221,7 @@ namespace MIKU
                         {
                             const glm::vec2 uv =
                                 v[0].uv + barycentric.x * (v[1].uv - v[0].uv) + barycentric.y * (v[2].uv - v[0].uv);
-                            const float alpha = mesh->meshTint.a * (override ? override->tint.a : 1.0f) * batch.baseColorFactor.a *
+                            const float alpha = mesh->meshTint.a * (override ? override->tint.a : 1.0f) * material.baseColorFactor.a *
                                                 (alphaMask ? alphaMask->Sample(uv) : 1.0f);
                             if (state.alphaMode == SurfaceBlendMode::Mask ? alpha < state.alphaCutoff : alpha <= 1.0f / 255.0f)
                             {

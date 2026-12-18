@@ -1,5 +1,8 @@
 #include "EditorIcons.h"
 #include <cstddef>
+#include <cmath>
+#include <cstring>
+#include <initializer_list>
 
 namespace MIKU::EditorIcons
 {
@@ -23,6 +26,10 @@ namespace MIKU::EditorIcons
         }
 
         #include <lucide/EditorPaths.inl>
+        #include <godot-icons/SceneFont.inl>
+
+        constexpr char SceneFontName[] = "Miku Scene Icons";
+        constexpr ImWchar FirstSceneGlyph = 0xE000;
 
         constexpr bool MatchesIconOrder()
         {
@@ -30,31 +37,40 @@ namespace MIKU::EditorIcons
             {
                 if (static_cast<size_t>(Glyphs[i].icon) != i) { return false; }
             }
-            return sizeof(Glyphs) / sizeof(Glyph) == static_cast<size_t>(Icon::SkeletalMesh);
+            for (size_t i = 0; i < IM_ARRAYSIZE(SceneGlyphs); ++i)
+            {
+                if (static_cast<size_t>(SceneGlyphs[i]) != IM_ARRAYSIZE(Glyphs) + i) { return false; }
+            }
+            return IM_ARRAYSIZE(Glyphs) + IM_ARRAYSIZE(SceneGlyphs) == static_cast<size_t>(Icon::MaximizeWindow);
         }
         static_assert(MatchesIconOrder());
+    }
 
-        void DrawGodotMeshInstance(ImDrawList& draw, ImVec2 center, float size, ImU32 color)
-        {
-            // Godot's 16 px MeshInstance3D.svg has four radius-2 vertices joined by 2 px edges.
-            const float scale = size / 16.0f;
-            const float cornerOffset = 5.0f * scale;
-            const float edgeWidth = 2.0f * scale;
-            const ImVec2 corners[] = {
-                {center.x - cornerOffset, center.y - cornerOffset},
-                {center.x + cornerOffset, center.y - cornerOffset},
-                {center.x + cornerOffset, center.y + cornerOffset},
-                {center.x - cornerOffset, center.y + cornerOffset}
-            };
-            const ImVec2 diagonal[] = {corners[0], corners[2]};
-            draw.AddPolyline(corners, IM_ARRAYSIZE(corners), color, ImDrawFlags_Closed, edgeWidth);
-            draw.AddPolyline(diagonal, IM_ARRAYSIZE(diagonal), color, ImDrawFlags_None, edgeWidth);
-            for (const ImVec2& corner : corners) { draw.AddCircleFilled(corner, 2.0f * scale, color); }
-        }
+    void LoadSceneFont(ImFontAtlas& atlas, float size)
+    {
+        ImFontConfig config;
+        config.FontDataOwnedByAtlas = false;
+        config.OversampleH = config.OversampleV = 2;
+        std::memcpy(config.Name, SceneFontName, sizeof(SceneFontName));
+        static constexpr ImWchar ranges[] = {FirstSceneGlyph, FirstSceneGlyph + IM_ARRAYSIZE(SceneGlyphs) - 1, 0};
+        atlas.AddFontFromMemoryTTF(const_cast<unsigned char*>(SceneFontData), sizeof(SceneFontData), size, &config, ranges);
     }
 
     void Draw(ImDrawList& draw, Icon icon, ImVec2 center, float size, ImU32 color)
     {
+        if (icon == Icon::Audio)
+        {
+            const float u = size / 24.f;
+            const auto p = [=](float x, float y) { return ImVec2(center.x + x * u, center.y + y * u); };
+            const ImVec2 speaker[] = {p(-10, -3), p(-6, -3), p(-1, -8), p(-1, 8), p(-6, 3), p(-10, 3)};
+            draw.AddPolyline(speaker, IM_ARRAYSIZE(speaker), color, ImDrawFlags_Closed, 2.f * u);
+            for (float radius : {5.f, 9.f})
+            {
+                draw.PathArcTo(p(1, 0), radius * u, -.85f, .85f);
+                draw.PathStroke(color, 0, 2.f * u);
+            }
+            return;
+        }
         if (icon == Icon::MaximizeWindow || icon == Icon::RestoreWindow)
         {
             const float extent = size * .36f;
@@ -71,9 +87,17 @@ namespace MIKU::EditorIcons
             draw.AddRect({topLeft.x, topLeft.y + inset}, {bottomRight.x - inset, bottomRight.y}, color, 0.f, 0, size * .085f);
             return;
         }
-        if (icon == Icon::SkeletalMesh)
+        const size_t index = static_cast<size_t>(icon);
+        if (index >= IM_ARRAYSIZE(Glyphs))
         {
-            DrawGodotMeshInstance(draw, center, size, color);
+            // Use a separate face so the private codepoints never shadow text in editor documents.
+            for (ImFont* font : ImGui::GetIO().Fonts->Fonts)
+            {
+                if (std::strcmp(font->GetDebugName(), SceneFontName) != 0) { continue; }
+                const ImVec2 origin{std::round(center.x - size * .5f), std::round(center.y - size * .5f)};
+                font->RenderChar(&draw, size, origin, color, static_cast<ImWchar>(FirstSceneGlyph + index - IM_ARRAYSIZE(Glyphs)));
+                break;
+            }
             return;
         }
         constexpr float viewBox = 24.0f;
@@ -82,7 +106,7 @@ namespace MIKU::EditorIcons
         const auto point = [&](float x, float y) {
             return ImVec2(center.x + (x - viewBox * 0.5f) * scale, center.y + (y - viewBox * 0.5f) * scale);
         };
-        const Glyph& glyph = Glyphs[static_cast<size_t>(icon)];
+        const Glyph& glyph = Glyphs[index];
         ImVec2 start{}, end{};
         for (size_t i = 0; i < glyph.count; ++i)
         {

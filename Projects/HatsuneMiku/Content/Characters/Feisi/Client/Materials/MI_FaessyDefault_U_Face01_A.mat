@@ -1,0 +1,71 @@
+{
+  "version": 1,
+  "shader": "Shaders/Surfaces/Client/Face.hlsl",
+  "parameters": {
+    "BaseColorMap": "Characters/Feisi/Client/Textures/T_FaessyDefault_Face01_A_D.png",
+    "LightingMask": "Characters/Feisi/Client/Textures/T_FaessyDefault_Face01_A_LBMaskPS.png",
+    "FaceShadow": "Characters/Feisi/Client/Textures/T_FaessyDefault_Face01_A_SDF.png",
+    "FaceSpecular": "Characters/Feisi/Client/Textures/T_FaessyDefault_Face01_A_Specular.png",
+    "FaceOcclusion": "Characters/Feisi/Client/Textures/T_FaessyDefault_Face01_A_DynAO.png",
+    "ExpressionMask": "Characters/Feisi/Client/Textures/T_FaessyDefault_Face01_A_ExpMask.png",
+    "ExpressionTint1": [
+      0.333225,
+      0.385417,
+      0.36574
+    ],
+    "ExpressionTint2": [
+      1.0,
+      0.727652,
+      0.697917
+    ],
+    "ExpressionTint3": [
+      1,
+      1,
+      1
+    ],
+    "ShadowSoftness": 0.1,
+    "SpecularStrength": 0.5,
+    "ShadeTint": [
+      0.91,
+      0.68,
+      0.72
+    ],
+    "AmbientStrength": 0.67,
+    "DiffuseStrength": 0.54,
+    "RimStrength": 0.65,
+    "ShadowInfluence": 0.5,
+    "AmbientOcclusionByKey": 0.14,
+    "EdgeLight": 0.12,
+    "CastContact": 0.28,
+    "ContourInfluence": 0.4,
+    "ExpressionWeights": [
+      0.42,
+      0.08,
+      0
+    ],
+    "TerminatorTint": [
+      1.0,
+      0.5291,
+      0.397917
+    ],
+    "CenterFade": 0,
+    "CenterRange": 0.5,
+    "LipPivot": 0.638,
+    "LipScale": [
+      1.5,
+      12.0
+    ],
+    "LipRange": [
+      0.55,
+      0.32
+    ],
+    "LipStrength": [
+      0.7,
+      0.4
+    ],
+    "ShadedSpecular": 0.3
+  },
+  "doubleSided": false,
+  "alphaMode": "MASK",
+  "alphaCutoff": 0.3333
+}

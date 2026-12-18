@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "shader": "Characters/BreathYou/Shaders/Lit.hlsl",
+  "baseColorFactor": [
+    0.800000011920929,
+    0.800000011920929,
+    0.800000011920929,
+    1.0
+  ],
+  "alphaCutoff": 0.35,
+  "parameters": {
+    "BaseColorMap": "Characters/BreathYou/Textures/flower.png",
+    "SphereMap": "Characters/BreathYou/Shaders/SphereMaps/flower.png",
+    "SphereMode": 2
+  }
+}

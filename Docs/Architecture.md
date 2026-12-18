@@ -1,6 +1,6 @@
 # 工程架构与 World 渲染路径
 
-编辑器持有 `World`。持久关卡和已加载的子关卡共享一份 `EntityRegistry`，各自维护 Actor 列表。绘制前 `World::SyncScene()` 将变化同步给 `Scene`。渲染器从场景代理和 `SceneView` 读取绘制输入。
+编辑器持有 `World`。持久关卡和已加载的子关卡共享一份 `EntityRegistry`，各自维护实体列表。绘制前 `World::SyncScene()` 将变化同步给 `Scene`。渲染器从场景代理和 `SceneView` 读取绘制输入。
 
 主地图引用独立的子地图。编辑器可以按视点预览可见性，运行时可以按流送体积装卸子关卡。操作和限制见 [World、Level 与地图](WorldAndLevels.md)。
 
@@ -12,7 +12,7 @@ Premake 分别生成 `MikuFoundation`、`MikuRendering`、`MikuEngine` 和 `Miku
 | --- | --- | --- |
 | 接入运行时 | `Engine/MikuEngineModule.h` | 汇集世界、组件、地图、资产、动画和项目接口。`Miku.h` 同时引入渲染模块。 |
 | 驱动一帧 | `Engine/Core/MikuEngine.h` | 注册 `AssetSystem` 与 `Renderer`，协调引擎生命周期和帧边界。 |
-| 管理世界 | `Engine/World/WorldModule.h` | 管理持久关卡、子关卡流送、Actor 和世界设置。组件在 `Engine/Components/`，地图读写在 `Engine/Serialization/`。 |
+| 管理世界 | `Engine/World/WorldModule.h` | 管理持久关卡、子关卡流送、实体和世界设置。组件在 `Engine/Components/`，地图读写在 `Engine/Serialization/`。 |
 | 注册与重载资产 | `Engine/AssetManagement/AssetManager.h` | 通过 `World::GetAssetManager()` 访问当前世界的网格、纹理、Shader 和参数资源。 |
 | 预览模型 | `Engine/PreviewScene.h` | 借用选中模型的姿势与材质覆盖，在独立的 `Scene` 中使用预览灯光。 |
 | 使用整个渲染栈 | `Rendering/RenderingModule.h` | 汇集下面四个渲染模块，适用于需要访问多个层次的宿主。 |
@@ -58,8 +58,8 @@ Premake 分别生成 `MikuFoundation`、`MikuRendering`、`MikuEngine` 和 `Miku
 
 | 所有者 | 持有的数据 | 使用者和生命周期 |
 | --- | --- | --- |
-| `EntityRegistry` | 持久关卡、子关卡引用、当前关卡 ID 和全世界的 EnTT 组件 | `Membership` 记录每个 Actor 所属的关卡。编辑器和渲染同步使用同一组实体编号。 |
-| `Level` | 本关卡的 Actor 列表、`WorldSettings`、元数据和已保存版本摘要 | 加载子地图时重映射父级和相机编号。跨关卡移动保留运行时实体编号。 |
+| `EntityRegistry` | 持久关卡、子关卡引用、当前关卡 ID 和全世界的 EnTT 组件 | `Membership` 记录每个实体所属的关卡。编辑器和渲染同步使用同一组实体编号。 |
+| `Level` | 本关卡的实体列表、`WorldSettings`、元数据和已保存版本摘要 | 加载子地图时重映射父级和相机编号。跨关卡移动保留运行时实体编号。 |
 | `LevelStreaming` | 地图路径、常驻标记、加载和显示状态、流送体积 | 卸载后保留引用。`GetLoadedLevel()` 仅在已加载时返回关卡。 |
 | 地图读写 | 读写期间的 JSON 和待验证的注册表 | `LoadMap` 读取独立候选数据，`SaveMap` 保存独立关卡，`SaveWorldMap` 处理主地图及子地图。 |
 | `AssetSystem` 和 `RuntimeAssetDatabase` | 可复用的 CPU 资源 | 导入器将几何与材质存入 `SceneAsset`。网格和纹理类型在 `AssetManagement/MeshAsset.h`、`TextureAsset.h`。 |
@@ -75,12 +75,12 @@ Premake 分别生成 `MikuFoundation`、`MikuRendering`、`MikuEngine` 和 `Miku
 
 场景渲染器和缩略图向 RenderGraph 登记 Pass，在回调中使用 RHI 命令列表。Renderer 执行图并提交命令，DX12 后端翻译为原生命令。World 将网格顶点和变更范围交给渲染服务，上传与资源绑定留在渲染侧。编辑器合成 UI 时，`ImGuiRenderer.cpp` 显式通过 `D3D12GraphicsInterop` 借用同一个设备和队列。Premake 分别生成引擎和编辑器静态库，`Build.bat -WithTests` 会检查这几层的源代码依赖。[缩略图 Pass](../Source/MikuEngine/Source/Rendering/Renderer/Thumbnails/MeshThumbnailRenderer.cpp) · [依赖检查](../Tests/CheckRenderingBoundaries.ps1)
 
-[Actor](../Source/MikuEngine/Source/Engine/World/Actor.h) 通过弱引用和 EnTT 实体版本识别失效的句柄。整图替换时 [World](../Source/MikuEngine/Source/Engine/World/World.cpp) 保留注册表地址并重建 `ActorContext`，旧句柄全部失效。仅卸载子关卡时，其他关卡的 Actor 仍然有效。运行时 ID 不用于跨文件引用。
+[EntityRegistry](../Source/MikuEngine/Source/Engine/World/EntityRegistry.h) 直接管理 EnTT 实体。创建实体时添加名称、局部变换、可见性和关卡归属。仅已挂接的实体拥有 `HierarchyComponent`，由 `SetParent` 统一维护。切换地图后要重新取得实体 ID，跨文件引用不能使用这些 ID。卸载子关卡时，其他关卡的实体仍然有效。
 
 ## 从资产到渲染场景
 
-1. [LevelAssets.cpp](../Source/MikuEngine/Source/Engine/World/LevelAssets.cpp) 检查关卡内的网格实例及其引用。[AssetManager](../Source/MikuEngine/Source/Engine/AssetManagement/AssetManager.h) 加载网格和纹理，按项目 Shader 描述编译程序、校验参数资源。替换网格时，只有新数据和所有受影响的实例都通过校验后，才会发布新版本。
-2. [World::SyncScene()](../Source/MikuEngine/Source/Engine/World/World.cpp) 调用 [SceneManagement.cpp](../Source/MikuEngine/Source/Engine/SceneManagement.cpp) 中的组件收集逻辑，向渲染场景提交更新。`World::BuildViewFamily()` 为各视图组装最终的后处理参数。[MeshMaterialBindings.cpp](../Source/MikuEngine/Source/Engine/Materials/MeshMaterialBindings.cpp) 合并材质槽默认值与实例覆盖，[MaterialBindings.cpp](../Source/MikuEngine/Source/Engine/Materials/MaterialBindings.cpp) 解析环境和后处理引用。
+1. [LevelAssets.cpp](../Source/MikuEngine/Source/Engine/World/LevelAssets.cpp) 检查关卡内的网格实例及其引用。[AssetManager](../Source/MikuEngine/Source/Engine/AssetManagement/AssetManager.h) 加载网格、材质和纹理，编译项目中的 HLSL 程序并校验参数资源。替换网格时，只有新数据和所有受影响的实例都通过校验后，才会发布新版本。
+2. [World::SyncScene()](../Source/MikuEngine/Source/Engine/World/World.cpp) 调用 [SceneManagement.cpp](../Source/MikuEngine/Source/Engine/SceneManagement.cpp) 中的组件收集逻辑，向渲染场景提交更新。`World::BuildViewFamily()` 为各视图组装最终的后处理参数。[MeshMaterialBindings.cpp](../Source/MikuEngine/Source/Engine/Materials/MeshMaterialBindings.cpp) 合并材质默认值与组件局部覆盖，[MaterialBindings.cpp](../Source/MikuEngine/Source/Engine/Materials/MaterialBindings.cpp) 解析环境和后处理引用。
 3. 渲染器的 [ShaderBindings](../Source/MikuEngine/Source/Rendering/Renderer/Resources/ShaderBindings.cpp) 按 Shader 布局填入数值、纹理和缓冲引用。[RenderResources](../Source/MikuEngine/Source/Rendering/Renderer/Resources/RenderResources.h) 负责上传数据和复用资源。渲染器只需读取代理与视图，无须访问组件注册表。
 
 ### 添加一种资产格式
@@ -96,11 +96,20 @@ Premake 分别生成 `MikuFoundation`、`MikuRendering`、`MikuEngine` 和 `Miku
 
 ## 静态网格、骨骼网格与材质槽
 
-一个放入世界的模型有一个实体和一份 Transform。刚体几何使用 StaticMeshComponent，带 skin 的 glTF 或 GLB 使用 SkeletalMeshComponent。两者共享 MeshComponent 的资产引用和实例材质设置。一个网格资产可以包含多个绘制 Section，每段引用一个导入材质槽，多个段可以共享同一槽。旧存档中显式指定的单段实例沿用原索引。
+一个放入世界的模型有一个实体和一份 Transform。刚体几何使用 `StaticMeshComponent`，带 skin 的 glTF 或 GLB 使用 `SkeletalMeshComponent`。两者共用 `MeshComponent` 的网格引用和材质设置。
 
-在 Details 的网格组件下，**Mesh Batches** 列出当前渲染代理的绘制批次。每个批次可单独预览。同一组件中引用同一材质槽的批次共享可见性、Shader、参数和贴图。
+| 类型 | 职责 | 本项目中的例子 |
+| --- | --- | --- |
+| [MeshAsset](../Source/MikuEngine/Source/Engine/AssetManagement/MeshAsset.h) | 保存几何、分段和材质槽。每个 Section 引用一个槽，多个 Section 可以共用同一个槽。 | 初音的骨骼网格包含 Body、Hair 等槽。 |
+| [MeshComponent](../Source/MikuEngine/Source/Engine/Components/Components.h) | 引用网格，保存当前组件的可见范围、整体染色和按槽名记录的修改。 | 仅给场景中的一个初音换发色。 |
+| [Material](../Source/MikuEngine/Source/Engine/Materials/Material.h) | 指定表面程序、贴图与数值参数、染色及渲染状态。可以是独立的 `.mat` 或标准模型内嵌的材质。 | 两份初音模型都引用 [Hair.mat](../Projects/HatsuneMiku/Content/Characters/BreathYou/Materials/Hair.mat)。 |
+| [ShaderAsset](../Source/MikuEngine/Source/Engine/AssetManagement/ShaderAsset.h) | 从 HLSL 读取着色程序、参数声明和阶段入口。多个材质可共用同一个 Shader。 | 头发和服饰各有贴图，共用 [Toon.hlsl](../Projects/HatsuneMiku/Content/Characters/BreathYou/Shaders/Toon.hlsl)。 |
 
-源资产提供几何、材质默认值、骨骼层级与逆绑定矩阵。每个骨骼实例独立保存相对参考姿势的局部旋转。当前支持单个 glTF skin 和每顶点最多四个影响。场景保存资产引用、材质覆盖和局部姿势。
+[Mesh Sections 面板](../Source/MikuEditor/Source/Editor/Details/MeshSectionDetails.cpp) 按源网格分段列出材质，隐藏分段不会重排编号。可见分段同步到渲染代理后，可单独预览其 `MeshBatch`。修改材质或可见性会作用于同一组件中共用这个槽的所有分段。指定 `sectionIndex` 的组件只显示所选分段。
+
+glTF 导入时，`extras.mikuMaterial` 中的 URI 相对模型解析。`.mat` 中的程序和纹理使用 Content 相对键。地图保存网格引用、组件覆盖和局部姿势。后处理体积另存有序的 `PostProcess` 材质引用与权重，环境组件保存内置光照模型及参数覆盖。材质重导入后，引用它的组件取得更新后的默认值，槽位覆盖仍然优先。详见[材质解析与资源生命周期](ShaderBindingDesign.md#从模型槽位到绘制绑定)。
+
+骨骼网格还提供骨骼层级与逆绑定矩阵。每个骨骼组件独立保存相对参考姿势的局部旋转。当前支持单个 glTF skin 和每顶点最多四个影响。
 
 [AnimationBinding.cpp](../Source/MikuEngine/Source/Engine/Animation/AnimationBinding.cpp) 校验骨架并绑定轨道。[AnimationPlayback.cpp](../Source/MikuEngine/Source/Engine/Animation/AnimationPlayback.cpp) 管理每个实体的播放时间和预览状态。绘制或[射线拾取](../Source/MikuEngine/Source/Engine/World/WorldCollision.cpp) 请求姿势时，[SkeletalMeshPose.cpp](../Source/MikuEngine/Source/Engine/Animation/SkeletalMeshPose.cpp) 将动画采样与骨骼编辑合并，复用已计算的姿势。CPU 蒙皮只更新受影响的顶点块和包围盒。首次绘制上传完整的变形网格，后续通过 `RenderResources::UpdateDynamicGeometry` 上传变化范围。
 
@@ -112,9 +121,9 @@ Premake 分别生成 `MikuFoundation`、`MikuRendering`、`MikuEngine` 和 `Miku
 
 [World::OpenMap](../Source/MikuEngine/Source/Engine/World/WorldStreaming.cpp) 先读入主地图和初始加载的子地图，通过回调准备资源，验证成功后调用 `ReplacePersistentLevel` 替换整个世界的关卡内容。打开失败时保留原世界，[编辑器文档](../Source/MikuEditor/Source/Editor/Document/EditorSceneDocument.cpp) 撤回本次新增的资源。自定义宿主需要提前注册资产或传入资源准备回调。
 
-`MeshComponent::asset` 保存相对 Content 的资产键。多个 Actor 可以引用同一网格，各自编辑变换、材质槽和可见性。`MeshComponent` 根据当前选中的网格分段确定有效材质槽与可见范围。
+`MeshComponent::asset` 保存相对 Content 的资产键。多个实体可以引用同一网格，各自编辑变换、材质槽和可见性。`MeshComponent` 根据当前选中的网格分段确定有效材质槽与可见范围。
 
-示例地图中，一个 Actor 的 `components` 对象可以包含下面的骨骼网格组件。
+示例地图中，一个实体的 `components` 对象可以包含下面的骨骼网格组件。
 
 ```json
 {
@@ -128,7 +137,7 @@ Premake 分别生成 `MikuFoundation`、`MikuRendering`、`MikuEngine` 和 `Miku
 
 ### 场景格式的选择
 
-示例项目默认打开 `Content/Scenes/BreathYou.map`。独立地图使用 v4。主地图含子关卡时使用 v5，在根部增加 `streamingLevels` 数组。两个版本都用 `persistentLevel.actors` 保存本关卡的 Actor，`persistentLevel.worldSettings.activeCamera` 通过本文件的 Actor 序号恢复。子地图路径相对 Content。`MapJson.h` 为加载器和引用扫描提供一致的版本检查。
+示例项目默认打开 `Content/Scenes/BreathYou.map`。独立地图使用 v6。主地图含子关卡时使用 v7，在根部增加 `streamingLevels` 数组。两个版本都用 `persistentLevel.entities` 保存本关卡的实体，`persistentLevel.worldSettings.activeCamera` 通过本文件的实体序号恢复。子地图路径相对 Content。`MapJson.h` 为加载器和引用扫描提供一致的版本检查。
 
 本项目参考 [UE 关卡资产](https://dev.epicgames.com/documentation/unreal-engine/working-with-levels-in-unreal-engine) 和[关卡流送](https://dev.epicgames.com/documentation/en-us/unreal-engine/level-streaming-overview-in-unreal-engine)，每个关卡保存在独立的 JSON 文件中。资产路径由[内容浏览器](../Source/MikuEditor/Source/Editor/AssetTools/MapAssetReferences.h)在移动、改名和复制时更新。相关设计还可参考 [Godot 文本场景](https://docs.godotengine.org/en/4.5/engine_details/file_formats/tscn.html)、[Unity 资产引用](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/AssetDatabase.TryGetGUIDAndLocalFileIdentifier.html) 和 [UE 单 Actor 文件](https://dev.epicgames.com/documentation/en-us/unreal-engine/one-file-per-actor-in-unreal-engine)。
 
@@ -136,7 +145,7 @@ Premake 分别生成 `MikuFoundation`、`MikuRendering`、`MikuEngine` 和 `Miku
 
 ## 从实体到绘制命令
 
-1. `World::SyncScene()` 遍历已加载关卡，结合关卡和 Actor 的可见性，通过 `Scene::ApplyUpdates` 同步图元、灯光和环境。`World::GetScene()` 只读取上一次同步的结果。
+1. `World::SyncScene()` 遍历已加载关卡，结合关卡和实体的可见性，通过 `Scene::ApplyUpdates` 同步图元、灯光和环境。`World::GetScene()` 只读取上一次同步的结果。
 2. 变换编辑只更新代理的世界矩阵。切换模型或分段时，重新选择该代理的 `MeshBatch`。每个批次描述一个使用相同材质和顶点缓冲的分段。隐藏实体会撤销其绘制登记，再次显示会复用代理。
 3. `SceneView` 提供相机和显示目标。`MeshViewData` 收集数据，`MeshDrawList` 组织可见批次，`MeshPassProcessor` 生成 `MeshDrawCommand`。`SceneRenderer` 为该视图构建 RenderGraph。
 4. Pass 执行时向 `RenderBackendCommandList` 录入绘制，`Renderer` 将命令列表提交到 Direct3D 12 队列。ImGui 在编辑器视口显示离屏纹理。
@@ -145,11 +154,122 @@ Premake 分别生成 `MikuFoundation`、`MikuRendering`、`MikuEngine` 和 `Miku
 
 命名参考 UE 的 `UWorld`、`FScene`、`FPrimitiveSceneProxy`、`FMeshBatch` 和 `FSceneRenderer`。本项目延续现有 C++ 命名与 EnTT 组件模型，渲染场景称为 `Scene`。[代理更新实现](../Source/MikuEngine/Source/Engine/SceneManagement.cpp) · [按相机位置混合后处理体积](../Source/MikuEngine/Source/Engine/World/WorldPostProcess.cpp) · [模型预览](../Source/MikuEngine/Source/Engine/PreviewScene.cpp)
 
-`Renderer/View/` 管理相机、视锥和历史状态。阴影配置与图集数据位于 `Renderer/Shadows/`。`Passes/PostProcess/` 的 `PostProcessing.cpp` 决定效果顺序，`Shaders/PostProcess/` 中的文件与各效果同名。着色器入口由 `Rendering/Shader/BuiltinShaders.inc` 统一登记。
+`Renderer/View/` 管理相机、视锥和历史状态。阴影配置与图集数据位于 `Renderer/Shadows/`。`Passes/PostProcess/` 的 `PostProcessing.cpp` 决定效果顺序，`Shaders/PostProcess/` 中的文件与各效果同名。`Rendering/Shader/BuiltinShaders.inc` 登记预编译入口。`Shaders/Lighting/` 中的光照模型随引擎部署并按需编译。
+
+### 混合渲染管线
+
+[SceneRenderer](../Source/MikuEngine/Source/Rendering/Renderer/SceneRenderer.cpp) 根据可见材质和视图选项构建每帧的 RenderGraph。以下是按职责划分的主视图层级。缩进表示功能归属，子项可以共用一次绘制。实际提交顺序见下方事件表。
+
+```text
+SceneRenderer
+│
+├── PrePass
+├── ShadowDepths
+├── CustomDepth
+│
+├── BasePass
+│   ├── Opaque
+│   ├── Masked
+│   ├── GBuffer 输出
+│   └── SkyPass
+│
+├── ScreenSpaceLighting
+│   ├── AmbientOcclusion
+│   └── ContactLighting
+│
+├── DeferredLighting
+│   ├── LocalLights
+│   ├── ShadowProjection
+│   └── DirectLighting
+│
+├── Cartoon
+│   ├── CartoonOutline
+│   ├── CartoonBasePass
+│   └── CartoonComposite
+│
+├── DeferredReflectionsAndSkyLighting
+├── ForwardOpaque
+│
+├── SingleLayerWater
+├── Fog
+│
+├── Translucency
+│   ├── Standard
+│   ├── SeparateTranslucency
+│   └── Distortion
+│
+└── PostProcessing
+```
+
+灰姑娘和菲斯的[主视图调度](../Source/MikuEngine/Source/Rendering/Renderer/SceneRenderer.cpp)沿用截帧顺序。`BasePass` 和 `ScreenSpaceLighting` 完成后才提交 `ShadowDepths` 与 `CustomDepth`。`Cartoon` 使用独立深度模板处理主体和刘海透射。角色合成后，[DeferredReflectionsAndSkyLighting](../Source/MikuEngine/Source/Rendering/Renderer/Passes/DeferredLighting.cpp) 叠加环境探针反射，并为珍珠材质计算天空漫反射。水面先写入波峰深度，`Fog` 随后读取该深度。独立透明的绘制时机取决于它是否读取处理后的背景，合成在景深之后。
+
+纯前向场景跳过 GBuffer、延迟光照和探针反射，先画普通不透明物体，再合成可选的角色层。
+
+<details>
+<summary>展开查看 RenderGraph 事件、执行条件与后处理子步骤</summary>
+
+下表使用 RenderGraph 和 GPU 调试事件的名称。`::` 分隔同一效果的子步骤，`[i]` 表示目标层级或同一阶段内的材质序号，均从 0 开始。可选步骤只在有相应输入时出现。[两份原始截帧的事件号与着色器入口](CharacterMaterialPrograms.md#截帧顺序与引擎阶段) 可用于核对来源。
+
+| 阶段 | 事件（按提交顺序） | 职责 |
+| --- | --- | --- |
+| 粒子 | `Particles::Simulate` → `Particles::BuildDrawCommands` | 更新可见性，写入实例数据与间接绘制参数。 |
+| 深度和运动 | `Velocity::StorePreviousPositions` → `PrePass` → `ResolveSceneDepth` → `Velocity` | 写主深度、法线和可选表面标记。按需生成可采样深度与运动矢量。 |
+| 水面深度 | `SingleLayerWaterDepthPrepass` | 将水面法线和深度写入独立目标。无主深度预处理时延后到前向不透明绘制之后。 |
+| 基础几何 | `BasePass` → `SkyPass` | 不透明与遮罩几何按深度等值测试写五张 GBuffer。天空单独写场景色。 |
+| 屏幕空间光照 | `AmbientOcclusion` → `ScreenSpaceLighting` | 将环境可见度存入遮罩 G 通道，再计算接触光照。 |
+| 阴影和自定义深度 | `ShadowDepths` → `CustomDepth` | 局部光与方向光共用阴影图集。角色另写独立深度模板。 |
+| 延迟光照 | `LocalLights` → `ShadowProjection` → `DirectLighting` | 先计算角色点光。方向光投影写遮罩 R，保留 G。随后计算普通表面光照、舞台直射与天空辐照、角色聚光。 |
+| 角色 | `CartoonOutline` → `CartoonBasePass` → `CartoonBasePass::ResolveDepth` → `CartoonComposite` | 描边写主场景。主体和刘海透射使用独立颜色和深度模板。等深且主模板测试通过时累加 RGB，保留主场景 Alpha 和深度模板。 |
+| 环境反射、天空光和前景 | `DeferredReflectionsAndSkyLighting` → `ForwardOpaque` → `EditorPrimitives` | 叠加探针反射和珍珠材质的天空漫反射，再画剩余前向几何和可选的编辑辅助网格。 |
+| 反射输入 | `ScreenSpaceReflections::CopySceneColor` → `ScreenSpaceReflections::Fog` → `ScreenSpaceReflections::Translucency` | 在副本上加入雾和可反射透明物体，保留透射用的原始场景色。 |
+| 反射追踪 | `ScreenSpaceReflections::SkyDepth` → `ScreenSpaceReflections::HZB[i]` → `SingleLayerWater::ScreenSpaceReflections` | 按需补天空深度、构建三级深度金字塔并计算水面反射。通用追踪事件为 `ScreenSpaceReflections`。 |
+| 水面合成 | `Translucency::ContactDistance` → `SingleLayerWater::CopySceneColor` → `SingleLayerWater::Composite` → `ResolveSceneDepth` | 计算接触距离。水面按优先级读取背景，写入颜色和波峰深度，再刷新供雾采样的深度。 |
+| 雾和常规透明 | `Fog` → `Translucency(Standard)` | 使用更新后的深度合成雾，再绘制常规透明。读取背景的组先执行 `CopySceneColor`。 |
+| 独立透明和热扰动 | `SeparateTranslucency` → `Distortion::Accumulate` → `Distortion::Apply` | 可独立绘制的前景先写单独目标。热扰动只处理背景。 |
+| 景深和发缘光 | `DepthOfField`、`LightWrap` 的子步骤 | 处理背景的远景景深和发缘背景光。 |
+| 前景合成 | `SeparateTranslucency` → `ComposeSeparateTranslucency` 或 `Translucency(AfterDOF)` | 依赖处理后背景或写深度模板的前景延后绘制。独立前景合入场景色，关闭独立透明时直接画入背景。 |
+| 后处理与输出 | 见下表 | 后处理完成后再绘制编辑器选中轮廓。 |
+
+`// @pass SingleLayerWater` 和 `// @pass CartoonOutline` 标明表面着色器的绘制用途。只有同一批次全部匹配时才显示专用事件名。混合批次仍使用 `Translucency::DepthPrepass`、`Translucency(Early)` 或 `ForwardOpaque`。材质的 `beforeFog` 控制绘制时机，优先级决定背景快照的范围，事件名不参与分批或排序。
+
+#### 后处理与输出事件
+
+| 效果 | RenderGraph 事件 |
+| --- | --- |
+| 远景景深 | `DepthOfField::CircleOfConfusion` → `DepthOfField::Prefilter` → `DepthOfField::FarBlurHorizontal` → `DepthOfField::FarBlurVertical` → `DepthOfField::Recombine` |
+| 发缘背景光 | `LightWrap::PadCoverage` → `LightWrap::Setup` → `LightWrap::Downsample[i]` → `LightWrap::Upsample[i]` → `LightWrap::Composite` |
+| 屏幕描边与抗锯齿 | `ScreenSpaceOutline` 后按需执行 `TemporalAA`。选择时域升采样时改用 `TemporalAA::ClearMotion`、`TemporalAA::DilateVelocity`、`TemporalAA::ResolveMotion`、`TemporalAA::RejectShading`、`TemporalAA::SpatialAA`、`TemporalAA::Upscale` |
+| 泛光前材质 | `PostProcessMaterial::BeforeBloom[i]` |
+| 常规泛光 | 单层为 `Bloom::Downsample` → `Bloom::BlurHorizontal` → `Bloom::BlurVertical`。多层为 `Bloom::Setup[0]` → `Bloom::Downsample[i]` → `Bloom::Upsample[i]` |
+| 卷积泛光 | `ConvolutionBloom::Setup` → `ConvolutionBloom::ForwardFFT` → `ConvolutionBloom::Convolve` → `ConvolutionBloom::InverseFFT` |
+| 色调映射前材质 | `PostProcessMaterial::BeforeTonemapping[i]` |
+| 局部曝光和调色 | `LocalExposure::Downsample[i]` → `LocalExposure::BuildBilateralGrid` → `LocalExposure::SetupLogLuminance` → `LocalExposure::BlurHorizontal` → `LocalExposure::BlurVertical`。材质需要调色查找表时执行 `CombineLUTs` |
+| 色调映射 | `Tonemap` 或 `PostProcessMaterial::ReplacingTonemapper`。部分权重时混合两份显示颜色 |
+| 显示输出 | `PostProcessMaterial::AfterTonemapping[i]` → `FXAA` → `ResolveSceneColor`。编辑器选中物体时改用 `SelectionOutline::Depth` → `SelectionOutline` 输出到显示目标 |
+
+部分权重的后处理材质、雾和发缘光在对应事件名后追加 `::Blend`。编辑器缩略图单独使用 `MeshThumbnail`。
+
+</details>
+
+#### GBuffer 输出
+
+[输出结构](../Source/MikuEngine/Shaders/GBuffer.hlsli) 和 [附件格式](../Source/MikuEngine/Source/Rendering/Shader/GBufferFormats.h) 定义五个同时写入的目标。
+
+| 槽位 | 格式 | 数据 |
+| --- | --- | --- |
+| 0 | RGB10A2 UNORM | 世界空间法线 |
+| 1 | RGBA8 UNORM | 金属度、镜面或覆盖掩码、粗糙度、着色类型。类型 0 表示没有延迟着色。 |
+| 2 | RGBA8 sRGB | 线性输入的基色，Alpha 存 AO |
+| 3 | RGBA8 UNORM | 切线和各向异性。各向同性沙岸复用为 RGBE 自发光。 |
+| 4 | RG32 UINT | 绘制记录和实例索引，供光照阶段选择材质参数、贴图和变换 |
+
+普通不透明材质可以实现 `GBufferPSMain`。角色在文件开头使用 `// @gbuffer Layer`，仅当 `isolatedLayer` 和深度预处理同时启用时拆出独立着色层，单独预览仍能执行完整的 `PSMain`。内置 Lit 在已启用深度预处理的受光视图中走延迟路径。自定义前向 Shader、透明材质和未参加预处理的网格保留前向绘制。莱万汀场景的角色使用自定义前向 Shader，棚拍背景和地面直接输出贴图颜色。
+
+[延迟光照](../Source/MikuEngine/Shaders/Lighting/DeferredLighting.hlsl) 分开计算角色点光与聚光。原帧的计算着色器调度在这里由全屏像素着色器完成。[共享参数表](../Source/MikuEngine/Shaders/Shared/DeferredMaterial.inc) 在创建或重载 Shader 时按反射名称和类型匹配。每个像素按绘制编号访问对应的参数和非一致纹理索引，允许不同实例使用不同的探针或面部锚点。
 
 ### GPU 粒子
 
-发射器复用网格组件、材质系统和绘制命令。每个源实例提供局部变换与自定义属性。没有源实例时，以组件原点作为唯一发射点。一个组件最多生成 16,384 个粒子。
+[ParticleEmitterComponent](../Source/MikuEngine/Source/Engine/Components/ParticleEmitterComponent.h) 独立保存发射和运动参数。同一实体上的网格组件提供几何、材质和源实例。删除网格时同时移除发射器。每个源实例提供局部变换与自定义属性。没有源实例时，以组件原点作为唯一发射点。一个组件最多生成 16,384 个粒子。
 
 1. [SceneManagement.cpp](../Source/MikuEngine/Source/Engine/SceneManagement.cpp) 解析可见网格槽和混合状态。GPU 路径只向场景代理提交运动配置与源实例，播放时只更新周期时间。按种子、发射点、粒子序号和代次计算随机数。拖动播放时间、切换相机、恢复隐藏实体都能直接采样目标时刻。
 2. [ParticlePass.cpp](../Source/MikuEngine/Source/Rendering/Renderer/Passes/ParticlePass.cpp) 按连续且绕序一致的发射点分组，同一网格的各段共享模拟与可见性。每个视图在 RenderGraph 中申请临时缓冲。CPU 将双精度时间拆为整数代次和小数相位，减少长时间播放的精度损失。
@@ -164,11 +284,11 @@ Premake 分别生成 `MikuFoundation`、`MikuRendering`、`MikuEngine` 和 `Miku
 
 [MeshDrawList](../Source/MikuEngine/Source/Rendering/Renderer/Mesh/MeshDrawList.cpp) 从可见网格的材质状态收集需要反射或接触信息的表面、透明颜色命令和独立的扰动命令。渲染器仅为有对应需求的视图创建临时纹理和 Pass。[材质接入与参数](CharacterRendering.md#透明表面渲染)
 
-1. 不透明颜色和深度就绪后，`TranslucentSurfaceData` 使用材质的深度法线入口，只读测试场景深度，将世界空间法线与表面自身的反向深度写入 RGBA16F。透明表面共享一层数据，同一像素无法表达多个重叠的反射面。
-2. 当接收材质请求 `reflectTranslucency` 时，渲染器对不透明颜色副本执行可用的 `ReflectionFog` 和 `ReflectionTranslucency`，后者只读场景深度与模板。普通透明和景深后透明分别保留原排序，跳过依赖活动颜色、反射、接触或写深度模板的绘制。`ScreenSpaceReflections` 在不透明深度上确定交点，从该副本或默认不透明颜色中取样，输出颜色和置信度。分层模式使用三级深度金字塔。`SurfaceContact` 独立控制，在半分辨率视图沿八个方向查找相邻的不透明几何。
-3. [TranslucencyPass](../Source/MikuEngine/Source/Rendering/Renderer/Passes/TranslucencyPass.cpp) 在请求场景颜色的优先级组开始前插入 `TranslucencySceneColor`。复制目标由各组顺序复用，绘制时只采样已完成的副本。未请求快照的相邻组可合并绘制。
-4. `DistortionVectors` 只读测试深度，累加加权位移和深度。`DistortionApply` 重采样普通透明层合成后的场景，遇到更近的前景时保留原像素。
-5. HDR 视图执行远景景深。`AfterFocusTranslucency` 在此之后处理带 `afterDepthOfField` 的材质，按本阶段的优先级分组和复制场景色。没有此类绘制时跳过该 Pass。后续泛光与调色读取合成结果。
+1. 主深度就绪后，`Translucency::DepthPrepass` 使用材质的深度法线入口，只读测试场景深度，将世界空间法线与表面自身的反向深度写入 RGBA16F。透明表面共享一层数据，同一像素无法表达多个重叠的反射面。
+2. 当接收材质请求 `reflectTranslucency` 时，渲染器对不透明颜色副本执行可用的 `ScreenSpaceReflections::Fog` 和 `ScreenSpaceReflections::Translucency`，后者只读场景深度与模板。普通透明和景深后透明分别保留原排序，跳过依赖活动颜色、反射、接触或写深度模板的绘制。`ScreenSpaceReflections` 在不透明深度上确定交点，从该副本或默认不透明颜色中取样，输出颜色和置信度。分层模式使用三级深度金字塔。`Translucency::ContactDistance` 独立控制，在半分辨率视图沿八个方向查找相邻的不透明几何。
+3. [TranslucencyPass](../Source/MikuEngine/Source/Rendering/Renderer/Passes/TranslucencyPass.cpp) 在请求场景颜色的优先级组开始前插入 `CopySceneColor`。复制目标由各组顺序复用，绘制时只采样已完成的副本。未请求快照的相邻组可合并绘制。
+4. `Distortion::Accumulate` 只读测试深度，累加加权位移和深度。`Distortion::Apply` 重采样普通透明层合成后的场景，遇到更近的前景时保留原像素。
+5. 开启独立透明时，无场景色、反射和接触依赖且不改写深度模板的前景组提前绘制到 `SeparateTranslucency`，热扰动只处理背景。HDR 视图执行可选的远景景深。依赖处理后背景的前景组随后绘制，`ComposeSeparateTranslucency` 再将前景合入场景色。未开启独立透明时，`Translucency(AfterDOF)` 直接叠加到处理后的背景。
 
 [Pass 实现](../Source/MikuEngine/Source/Rendering/Renderer/Passes/SurfaceEffects.cpp) · [屏幕空间 Shader](../Source/MikuEngine/Shaders/ScreenPass/SurfaceEffects.hlsl) · [覆盖分层采样、反射、接触距离与前景遮挡的测试](../Tests/EditorSceneDocumentTests.cpp)
 

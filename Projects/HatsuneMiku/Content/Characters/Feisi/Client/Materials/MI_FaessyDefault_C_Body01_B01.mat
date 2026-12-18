@@ -1,0 +1,55 @@
+{
+  "version": 1,
+  "shader": "Shaders/Surfaces/Client/Character.hlsl",
+  "parameters": {
+    "BaseColorMap": "Characters/Feisi/Client/Textures/T_FaessyDefault_Body01_B_D.png",
+    "LightingMask": "Characters/Feisi/Client/Textures/T_FaessyDefault_Body01_B_LBMaskSP.png",
+    "NormalMap": "Characters/Feisi/Client/Textures/T_FaessyDefault_Body01_B_N.png",
+    "NormalStrength": 1.0,
+    "WetMask": "Characters/Feisi/Client/Textures/T_FaessyDefault_Body01_B_WetMaskSP.png",
+    "HighlightMask": "Characters/Feisi/Client/Textures/T_FaessyDefault_Body01_B_AnisoMaskSP.png",
+    "HighlightTint": [
+      0.414888,
+      0.460502,
+      0.661459
+    ],
+    "HighlightTint2": [
+      0.5212,
+      0.544734,
+      1.0
+    ],
+    "AnisotropyDirection": [
+      0.5,
+      0.0
+    ],
+    "AnisotropyRoughness": [
+      0.8,
+      0.6
+    ],
+    "AnisotropyOffset": 0.5,
+    "AnisotropyIntensity": 0.3,
+    "HighlightBaseBlend": 0.9,
+    "MaterialMap": "Characters/Feisi/Client/Textures/T_FaessyDefault_Body01_B_MRA.png",
+    "UseMaterialMap": 1,
+    "Drips": "Characters/Feisi/Client/Textures/T_Drip_02.png",
+    "DripScale": [
+      20.0,
+      10.0
+    ],
+    "EmissiveMap": "Characters/Feisi/Client/Textures/T_BaseMap_Black_E.png",
+    "EmissionTint": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "EmissionStrength": 0.35,
+    "MatcapMap": "Characters/Feisi/Client/Textures/Newyear2023_Env.png",
+    "MatcapStrength": 0.3,
+    "CoatMask": "Characters/Feisi/Client/Textures/T_FaessyDefault_Body01_B_ClearCoat.png",
+    "LightIntensity": 0.5,
+    "ShadowStrength": 0.25
+  },
+  "doubleSided": false,
+  "alphaMode": "MASK",
+  "alphaCutoff": 0.3333
+}

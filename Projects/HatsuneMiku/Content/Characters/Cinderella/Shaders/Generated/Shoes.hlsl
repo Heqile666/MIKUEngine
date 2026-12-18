@@ -1,10 +1,11 @@
 // @domain Surface
+// @gbuffer Layer
 // @vertexModifier ModifySurfaceVertex
 float2 CastBias = float2(0, 0); // @group("Directional shadow") @label("Constant and slope bias")
 #include "../../../../Shaders/Surfaces/Portrait/PortraitCaster.hlsli"
 // DXIL E4566 G-buffer, E10205 color. E2315 supplies depth coverage.
 Texture2D NormalMap; // @default(normal)
-Texture2D BaseColorMap; // @default(baseColor)
+Texture2D BaseColorMap;
 Texture2D FacetMasks; // @default(black)
 Texture2D RegionMasks; // @default(black)
 Texture2D CausticPattern; // @default(black)
@@ -24,9 +25,9 @@ float4 MaterialWeights = float4(1, 1, 1, 1);
 float4 ModelData = float4(0, 0, 0, 0);
 #include "../../../../Shaders/Surfaces/Portrait/PortraitSpotParameters.hlsli" // @parameters
 #include "../../../../Shaders/Surfaces/Portrait/PortraitProbeParameters.hlsli" // @parameters
-#include "../../../../Shaders/Common/Surface/SurfaceView.hlsli"
-#include "../../../../Shaders/Surfaces/Portrait/PortraitSpot.hlsli"
-#include "../../../../Shaders/Surfaces/Portrait/PortraitProbe.hlsli"
+#include "Lighting/SurfaceView.hlsli"
+#include "Lighting/Portrait/PortraitSpot.hlsli"
+#include "Lighting/Portrait/PortraitProbe.hlsli"
 #include "../../../../Shaders/Surfaces/Portrait/PortraitSurfaceInputs.hlsli"
 
 // E10205 t9 uses bilinear clamp at LOD 0. Convert the live reversed-Z depth to the source projection.
@@ -40,7 +41,7 @@ float4 ShoeDeviceDepth(float2 UV)
 
 FPortraitInputs GetShoeInputs(VertexOutput Input, bool FrontFace)
 {
-    FPortraitInputs P = GetPortraitInputs(Input, FrontFace);
+    FPortraitInputs P = GetSurfaceGeometry(Input, FrontFace);
     // VS 1609310 sends the bind-pose position and normal through TEXCOORD1..3.
     P.Model2 = Input.ModelNormal;
     P.Model3 = P.Model1.zxyz;
@@ -269,7 +270,6 @@ float3 EvaluateBody(FPortraitInputs P)
     float _221 = _219.x;
     float _222 = _219.y;
     float _223 = _219.z;
-    float _224 = _219.w;
     float _227 = mad(P.Tangent.z, _147, mad(P.Tangent.y, _145, _146 * P.Tangent.x));
     float _230 = mad(_71, _147, mad(_67, _145, _146 * _63));
     float _233 = (P.UVPair.x * 3.24359703f) + 0.143999994f;
@@ -667,11 +667,6 @@ float3 EvaluateBody(FPortraitInputs P)
     float _1698 = min(max((min(max(1.0f - dot(float3(_210, _211, _212), float3(_146, _145, _147)), 0.0f), 1.0f) + (-0.5f)) * 1.66666663f, 0.0f), 1.0f);
     float _1734 = (((((_1675 * (0.399999976f - (_1507 * 0.400000006f))) + 1.0f) * (((_1680 + (-1.0f)) * 0.5f) + 1.0f)) * max(((_1698 * _1698) * 0.800000012f) * (3.0f - (_1698 * 2.0f)), (_1653 < 4.0f) ? 0.0f : 1.0f)) * (1.0f - ((_1507 * 0.399999976f) * ((dot(float3(0.0f, 1.0f, 0.0f), float3(_1493, _1494, _1495)) * 0.5f) + 0.5f)))) * (1.0f - min(max((_1104 * 0.000500000024f) + (-0.300000012f), 0.0f), 1.0f));
     float _1747 = abs(((_1681 - _1678) / ((_1683 * 6.0f) + 1.00000001e-10f)) + (_1679 ? (_1676 ? 0.666666687f : (-0.333333343f)) : (_1676 ? (-1.0f) : 0.0f))) * 6.0f;
-    float _1748 = _1603 + _224;
-    if (((_1748 + (-0.833299994f)) + ((1.5f - _1748) * ((_224 < 0.99000001f) ? 0.0f : 1.0f))) < 0.0f)
-    {
-        discard;
-    }
     float _1782 = (_872 * (-0.200000048f)) + 1.20000005f;
     float _1789 = ((((((((_876 * _894) * _953) * ((_940 * ((_857 * (_221 + (-0.0799999982f))) + 0.0799999982f)) + _939)) + (_853 * ((_823 + ((((2.0f - _776) * _456) * _780) * (((_777 - _761) * 0.5f) + _761))) - (_823 * _835)))) + (((_1384 * _1272.x) * _1277) * (((_1280 - _1187) * 0.300000012f) + _1187))) + (_1351 ? _1347 : 0.0f)) + (max(((_285 * 2.44638562f) * _1182) * _1181, 0.0f) * _1187)) + (((((_1675 * ((_1469 - _794) + ((_1473 - _1469) * 0.200000003f))) + _794) * _1468) * _1734) * (((min(max(abs(_1747 + (-3.0f)) + (-1.0f), 0.0f), 1.0f) + (-1.0f)) * _1687) + 1.0f))) + ((_794 * _456) * _1782);
     float _1820 = ((((((((_880 * _894) * _953) * ((_940 * _888) + _939)) + (_853 * ((_827 + (((_466 * _780) * (1.68916404f - (_776 * 0.689164042f))) * (((_777 - _764) * 0.5f) + _764))) - (_827 * _835)))) + (((_1384 * _1272.y) * _1277) * (((_1280 - _1191) * 0.300000012f) + _1191))) + (_1351 ? _1348 : 0.0f)) + (max(((_285 * 1.57429421f) * _1182) * _1181, 0.0f) * _1191)) + ((((_1468 * 0.533334017f) * ((_1675 * ((_1471 - _795) + ((_1473 - _1471) * 0.200000003f))) + _795)) * _1734) * (((min(max(2.0f - abs(_1747 + (-2.0f)), 0.0f), 1.0f) + (-1.0f)) * _1687) + 1.0f))) + ((_795 * _466) * _1782);
@@ -683,26 +678,34 @@ float3 EvaluateBody(FPortraitInputs P)
     return Result.rgb;
 }
 
-// E7872, E9400 and E9510 cast the full mesh, independent of the camera coverage test.
-void ShadowDepthPSMain(VertexOutput Input)
+float GetMaterialCoverage(VertexOutput Input)
 {
+    // The shadow maps use the full mesh, independent of camera coverage.
+    if (GetViewUniforms().shadowDepthPass) { return 1; }
+    float Alpha = BaseColorMap.SampleLevel(anisotropicWrap, Input.uv, -1).a;
+    return PortraitDitherCoverage(Input, Alpha);
 }
 
 float4 DepthNormalsPSMain(VertexOutput Input, bool FrontFace : SV_IsFrontFace, out float4 SurfaceMask : SV_Target1) : SV_Target0
 {
-    float Alpha = BaseColorMap.SampleLevel(anisotropicWrap, Input.uv, -1).a;
-    clip(PortraitDitherCoverage(Input, Alpha));
     FSurfaceChannels Channels = EvaluateChannels(GetShoeInputs(Input, FrontFace));
     SurfaceMask = PortraitSurfaceMask(Channels.Material.r);
     return EncodeSurfaceProfile(Channels);
 }
 
+GBufferOutput GBufferPSMain(VertexOutput Input, bool FrontFace : SV_IsFrontFace)
+{
+    FPortraitInputs P = GetShoeInputs(Input, FrontFace);
+    return EncodePortraitSurface(Input, EvaluateChannels(P), float4(P.Tangent.xyz * 0.5 + 0.5, 0.5));
+}
+
 float4 PSMain(VertexOutput Input, bool FrontFace : SV_IsFrontFace) : SV_Target0
 {
     FPortraitInputs P = GetShoeInputs(Input, FrontFace);
-    float3 Color = scenePass.surfaceLayerPass == SurfaceLayerBase ? 0 : EvaluateBody(P);
+    SetPortraitLighting(P, Input, 1);
+    float3 Color = EvaluateBody(P);
     // The shoe geometry has no anisotropy pass. A packed value of 0.5 denotes zero strength.
-    if (scenePass.surfaceLayerPass != SurfaceLayerColor)
+    if (scenePass.cartoonPass != CartoonBasePass)
     {
         Color += EvaluateSurfaceLighting(Input, EvaluateChannels(P), float4(P.Tangent.xyz * 0.5 + 0.5, 0.5));
     }

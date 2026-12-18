@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "shader": "Shaders/Surfaces/Client/Embers.hlsl",
+  "parameters": {
+    "EmissiveMap": "Characters/Cinderella/Client/Textures/T_BaseMap_White_Linear.png",
+    "EmissionTint": [
+      0.693872,
+      0.234551,
+      0.0
+    ],
+    "EmissionStrength": 0.35,
+    "FireMask": "Characters/Cinderella/Client/Textures/T_AshleyDefault_PumpkinCar01_D_Mask.png",
+    "EmissiveFlow": "Characters/Cinderella/Client/Textures/T_AshleyDefault_PumpkinCar01_D_Mask.png",
+    "FireStrength": 1.0,
+    "FireMotion": [
+      1.2,
+      1.0,
+      0.5,
+      0.5
+    ],
+    "FireColor1": [
+      1,
+      1,
+      1
+    ],
+    "FireColor2": [
+      1.0,
+      0.122139,
+      0.002428
+    ],
+    "FireColor3": [
+      1.0,
+      0.059511,
+      0.0
+    ]
+  },
+  "doubleSided": false,
+  "alphaMode": "MASK",
+  "alphaCutoff": 0.3333,
+  "baseColorFactor": [
+    0.17,
+    0.07242,
+    0.0306,
+    1
+  ]
+}

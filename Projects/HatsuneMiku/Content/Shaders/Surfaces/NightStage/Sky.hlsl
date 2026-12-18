@@ -11,7 +11,7 @@ float MipBias = 0; // @range(-3, 1)
 float FogHeight = 0; // @group("Atmosphere") @label("Base height (m)")
 
 #include "../../Common/Surface/MaterialSampling.hlsli"
-#include "HeightFog.hlsli"
+#include "Lighting/HeightFog.hlsli"
 
 float4 PSMain(VertexOutput Input) : SV_Target0
 {

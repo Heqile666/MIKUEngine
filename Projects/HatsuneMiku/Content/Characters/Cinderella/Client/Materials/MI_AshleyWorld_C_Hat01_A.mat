@@ -1,0 +1,44 @@
+{
+  "version": 1,
+  "shader": "Shaders/Surfaces/Client/Character.hlsl",
+  "parameters": {
+    "BaseColorMap": "Characters/Cinderella/Client/Textures/T_AshleyWorld_Hat01_A_D.png",
+    "LightingMask": "Characters/Cinderella/Client/Textures/T_AshleyWorld_Hat01_A_LBMaskSP.png",
+    "NormalMap": "Characters/Cinderella/Client/Textures/T_AshleyWorld_Hat01_A_N.png",
+    "NormalStrength": 1.0,
+    "WetMask": "Characters/Cinderella/Client/Textures/T_AshleyWorld_Hat01_A_WetMaskSP.png",
+    "HighlightMask": "Characters/Cinderella/Client/Textures/T_AshleyWorld_Hat01_A_AnisoMaskSP.png",
+    "HighlightTint": [
+      0.489513,
+      0.576914,
+      0.64375
+    ],
+    "HighlightTint2": [
+      0.8,
+      0.75,
+      0.7
+    ],
+    "AnisotropyDirection": [
+      0.5,
+      -0.5
+    ],
+    "AnisotropyRoughness": [
+      0.8,
+      0.65
+    ],
+    "AnisotropyOffset": 0,
+    "AnisotropyIntensity": 1,
+    "HighlightBaseBlend": 0.8,
+    "MaterialMap": "Characters/Cinderella/Client/Textures/T_AshleyWorld_Hat01_A_MRA.png",
+    "UseMaterialMap": 1,
+    "Drips": "Characters/Cinderella/Client/Textures/T_Drip_05.png",
+    "DripScale": [
+      12.0,
+      9.0
+    ],
+    "ShadowStrength": 0.5
+  },
+  "doubleSided": false,
+  "alphaMode": "MASK",
+  "alphaCutoff": 0.3333
+}

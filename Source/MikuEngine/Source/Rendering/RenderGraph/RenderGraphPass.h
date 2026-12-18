@@ -47,7 +47,6 @@ namespace MIKU
         {
             return flags;
         }
-        void Graphviz(std::stringstream& stream) const;
 
         const RenderGraphRenderTargetBinding& GetRenderTargetBinding(uint32 slot) const;
 

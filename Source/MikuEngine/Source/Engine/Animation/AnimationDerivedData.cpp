@@ -14,7 +14,7 @@ namespace MIKU::AnimationDerivedData
     namespace
     {
         using Animation = ozz::animation::Animation;
-        constexpr std::string_view BuilderVersion = "miku-animation-1/ozz-0.16.0/iframes-off";
+        constexpr std::string_view BuilderVersion = "miku-animation-2/ozz-0.16.0/iframes-off";
         constexpr std::size_t DigestSize = 64;
         // Larger clips still play from memory. The disk cache limits allocations when reading a damaged file.
         constexpr std::size_t MaximumArchiveBytes = 256u * 1024 * 1024;
@@ -135,7 +135,9 @@ namespace MIKU::AnimationDerivedData
             {
                 const glm::vec3& position = key.pose.translation;
                 const glm::quat& rotation = key.pose.rotation;
-                const float components[]{key.time, position.x, position.y, position.z, rotation.x, rotation.y, rotation.z, rotation.w};
+                const glm::vec3& scale = key.pose.scale;
+                const float components[]{key.time, position.x, position.y, position.z, rotation.x, rotation.y, rotation.z, rotation.w,
+                                         scale.x, scale.y, scale.z};
                 input.append(reinterpret_cast<const char*>(components), sizeof(components));
             }
         }

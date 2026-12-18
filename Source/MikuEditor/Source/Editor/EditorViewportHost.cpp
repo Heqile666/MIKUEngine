@@ -8,6 +8,7 @@
 #include "Rendering/Renderer/View/SceneView.h"
 #include "Editor/Document/EditorSceneDocument.h"
 #include "Editor/Scene/ScenePanels.h"
+#include "Framework/UI/EditorIcons.h"
 #include "Framework/UI/EditorImages.h"
 #include "Framework/UI/EditorTheme.h"
 #include "Editor/Workspace/EditorWorkspace.h"
@@ -19,10 +20,64 @@
 
 namespace MIKU
 {
+    bool MikuEditor::Impl::GetSelectionScreenBounds(float& left, float& top, float& right, float& bottom) const
+    {
+        if (!world || !scenePanels) { return false; }
+        ImVec2 low{FLT_MAX, FLT_MAX}, high{-FLT_MAX, -FLT_MAX};
+        const auto& registry = world->GetEntityRegistry();
+        for (SceneEntity entity : scenePanels->GetSelectedHierarchy(registry))
+        {
+            if (!registry.IsVisible(entity)) { continue; }
+            ImVec2 a, b;
+            if (!viewportTools.Bounds(*world, entity, a, b)) { continue; }
+            low = {std::min(low.x, a.x), std::min(low.y, a.y)};
+            high = {std::max(high.x, b.x), std::max(high.y, b.y)};
+        }
+        if (low.x > high.x) { return false; }
+        left = low.x;
+        top = low.y;
+        right = high.x;
+        bottom = high.y;
+        return true;
+    }
+
     bool MikuEditor::Impl::EnsureDisplaySize(uint32 width, uint32 height)
     {
         return renderer->ResizeSceneTarget(displayTexture, width, height, "EditorDisplay") ||
                Log::Error("Cannot allocate the viewport texture");
+    }
+
+    bool MikuEditor::Impl::DrawCameraPreview(SceneEntity entity, const SceneCameraPose& pose,
+                                             ImVec2 min, ImVec2 max, ImVec2 scale)
+    {
+        const float font = ImGui::GetFontSize();
+        const float bar = ImGui::GetFrameHeight();
+        const ImVec2 image{min.x, min.y + bar};
+        const auto width = static_cast<uint32>(std::lround((max.x - image.x) * scale.x));
+        const auto height = static_cast<uint32>(std::lround((max.y - image.y) * scale.y));
+        if ((!cameraPreviewTexture.IsValid() || !ImGui::IsMouseDown(ImGuiMouseButton_Left)) &&
+            !renderer->ResizeSceneTarget(cameraPreviewTexture, width, height, "SelectedCameraPreview")) { return false; }
+
+        // Use the main view's synchronized scene, but never its input, selection, streaming viewpoint or temporal state.
+        if (!cameraPreview.Draw(*renderer, *world, cameraPreviewTexture, &pose, SceneViewMode::Lit,
+                                SceneViewEnvironment::None, true, nullptr, true, previousPreviewCamera != entity))
+        { return false; }
+        const auto texture = presentation->GetImages()->GetSceneImage(cameraPreviewTexture);
+        if (texture.GetTexID() == ImTextureID_Invalid) { return Log::Error("Cannot sample the selected camera preview"); }
+        const auto* label = world->GetEntityRegistry().TryGet<NameComponent>(entity);
+        const char* name = label && !label->name.empty() ? label->name.c_str() : "Camera";
+        auto& draw = *ImGui::GetWindowDrawList();
+        const float radius = ImGui::GetStyle().FrameRounding;
+        draw.AddRectFilled({min.x - 2, min.y - 1}, {max.x + 2, max.y + 3}, IM_COL32(0, 0, 0, 100), radius);
+        draw.AddRectFilled(min, {max.x, image.y}, ImGui::GetColorU32(ImGuiCol_TitleBgActive), radius, ImDrawFlags_RoundCornersTop);
+        draw.AddImageRounded(texture, image, max, {0, 0}, {1, 1}, IM_COL32_WHITE, radius, ImDrawFlags_RoundCornersBottom);
+        draw.AddRect(min, max, ImGui::GetColorU32(ImGuiCol_Border), radius);
+        EditorIcons::Draw(draw, EditorIcons::Icon::Camera, {min.x + font, min.y + bar * .5f}, font,
+                          ImGui::GetColorU32(ImGuiCol_PlotLines));
+        const float right = max.x - font * .5f;
+        ImGui::RenderTextEllipsis(&draw, {min.x + font * 1.85f, min.y + (bar - font) * .5f}, {right, image.y},
+                                  right, name, nullptr, nullptr);
+        return true;
     }
 
     bool MikuEditor::Impl::DrawViewport()
@@ -32,6 +87,7 @@ namespace MIKU
         ViewportTools::BeginFrame();
         viewportEditing = false;
         bool hasImage = false;
+        SceneEntity previewed = NullSceneEntity;
         const bool immersive = viewportTools.immersive;
         ImGuiWindowFlags flags = ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse;
         if (immersive)
@@ -93,12 +149,29 @@ namespace MIKU
                 }
                 ImGui::Image(sceneImage, size);
                 const ImVec2 imageMin = ImGui::GetItemRectMin(), imageMax = ImGui::GetItemRectMax();
-                const bool hovered = ImGui::IsItemHovered();
+                const float font = ImGui::GetFontSize();
+                const auto selected = scenePanels->GetSelectedEntity();
+                SceneCameraPose previewPose{};
+                const bool preview = !viewportTools.gameView && selected != scenePanels->GetViewportCamera() &&
+                    size.x >= font * 22.f && size.y >= font * 11.f &&
+                    world->GetEntityRegistry().TryGetCameraPose(selected, previewPose);
+                // Match the main viewport's aspect ratio, including while dragging a dock splitter.
+                const float fraction = std::clamp(font * 9.f / size.x, .25f, .35f);
+                const float inset = std::round(font * .75f);
+                const ImVec2 previewMax{imageMax.x - inset, imageMax.y - inset};
+                const ImVec2 previewMin{previewMax.x - std::round(size.x * fraction),
+                                        previewMax.y - std::round(size.y * fraction) - ImGui::GetFrameHeight()};
+                const bool overPreview = preview && ImGui::IsMouseHoveringRect(previewMin, previewMax);
+                const bool hovered = ImGui::IsItemHovered() && !overPreview;
                 viewportImageMin = imageMin;
                 viewportImageSize = size;
-                const std::string droppedModel = AcceptMeshDrop();
-                const std::string droppedShader = AcceptShaderDrop();
-                const float font = ImGui::GetFontSize();
+                std::string droppedModel, droppedSurface;
+                if (!overPreview)
+                {
+                    droppedModel = AcceptMeshDrop();
+                    droppedSurface = AcceptAssetDrop(MaterialAssetPayloadType);
+                    if (droppedSurface.empty()) { droppedSurface = AcceptShaderDrop(); }
+                }
                 hasImage = true;
                 const bool perspective = world->GetEntityRegistry().IsValid(scenePanels->GetViewportCamera()) ||
                                          viewport.camera.projection == ViewportProjection::Perspective;
@@ -120,7 +193,7 @@ namespace MIKU
                         { ImGui::TeleportMousePos({imageMin.x + size.x * .5f, imageMin.y + size.y * .5f}); }
                     }
                     viewportEditing = viewportTools.IsEditing();
-                    if (!droppedShader.empty() && viewportTools.ApplyShaderDrop(*document, *world, ImGui::GetMousePos(), droppedShader, sceneFileStatus))
+                    if (!droppedSurface.empty() && viewportTools.ApplyShaderDrop(*document, *world, ImGui::GetMousePos(), droppedSurface, sceneFileStatus))
                     {
                         NotifySceneEdited();
                     }
@@ -133,12 +206,19 @@ namespace MIKU
                     }
                     if (!viewportTools.gameView && size.x > font * 8 && size.y > font * 5)
                     {
-                        const float inset = font * 2.4f;
-                        DrawViewportAxes({imageMax.x - inset, imageMin.y + inset}, rotation);
+                        const float axisInset = font * 2.4f;
+                        DrawViewportAxes({imageMax.x - axisInset, imageMin.y + axisInset}, rotation);
+                    }
+                    if (preview && selected == scenePanels->GetSelectedEntity())
+                    {
+                        success = DrawCameraPreview(selected, previewPose, previewMin, previewMax, scale);
+                        previewed = selected;
                     }
                 }
             }
         }
+        previousPreviewCamera = previewed;
+        if (previewed == NullSceneEntity) { cameraPreviewTexture.Reset(); }
         if (!hasImage || immersive != viewportTools.immersive)
         {
             restoreViewportFocus = immersive != viewportTools.immersive;
@@ -186,9 +266,17 @@ namespace MIKU
             showGroundGrid && !viewportTools.gameView ? SceneViewEnvironment::StudioWithGrid : SceneViewEnvironment::Studio;
         const SceneViewMode mode = studio ? viewportTools.viewMode : SceneViewMode::Lit;
         const bool useHistory = (studio && viewportTools.realtime) || !presentation->HasUi();
+        std::vector<PrimitiveId> selectedPrimitives;
+        if (studio && !viewportTools.gameView && scenePanels)
+        {
+            for (SceneEntity entity : scenePanels->GetOutlineMeshes(*world))
+            {
+                selectedPrimitives.push_back(entt::to_integral(entity));
+            }
+        }
         const auto view = viewport.Draw(*renderer, *world, displayTexture,
                                         useSceneCamera ? &camera : nullptr, mode, environment, useHistory,
-                                        studio ? &lastViewportDrawCalls : nullptr, !studio || viewportTools.realtime, cameraCut);
+                                        studio ? &lastViewportDrawCalls : nullptr, !studio || viewportTools.realtime, cameraCut, selectedPrimitives);
         if (!view) { return false; }
         previousViewportCamera = useSceneCamera ? selectedCamera : NullSceneEntity;
         hadViewportHistory = useHistory;
@@ -210,7 +298,14 @@ namespace MIKU
 
     void MikuEditor::Impl::FrameCamera(FrameTarget target)
     {
-        if (target == FrameTarget::Selection && !world->GetEntityRegistry().IsValid(scenePanels->GetSelectedEntity())) { return; }
+        if (target == FrameTarget::Selection)
+        {
+            if (!scenePanels) { return; }
+            const auto& selection = scenePanels->GetSelection();
+            if (std::none_of(selection.begin(), selection.end(), [this](SceneEntity entity) {
+                return world->GetEntityRegistry().IsVisible(entity);
+            })) { return; }
+        }
         UpdateFrameBounds(target);
         if (scenePanels)
         {
@@ -225,32 +320,18 @@ namespace MIKU
     {
         const EntityRegistry& registry = world->GetEntityRegistry();
         cameraFramePending = true;
-        const std::vector<SceneEntity>* selection = scenePanels ? &scenePanels->GetSelection() : nullptr;
+        const auto selected = target == FrameTarget::Selection && scenePanels ?
+            scenePanels->GetSelectedHierarchy(registry) : std::vector<SceneEntity>{};
         glm::vec3 minimum((std::numeric_limits<float>::max)()), maximum(-minimum);
         bool found = false;
-        for (const SceneEntity entity : registry.GetEntities())
+        for (const auto entity : target == FrameTarget::Selection ? selected : registry.GetEntities())
         {
-            if (!registry.IsLevelVisible(registry.GetLevelId(entity))) { continue; }
-            if (target == FrameTarget::Selection)
-            {
-                SceneEntity parent = entity;
-                while (selection && parent != NullSceneEntity && std::find(selection->begin(), selection->end(), parent) == selection->end())
-                {
-                    parent = registry.GetParent(parent);
-                }
-                if (!selection || parent == NullSceneEntity) { continue; }
-            }
-            if (target == FrameTarget::Scene && !registry.TryGet<VisibilityComponent>(entity)->visible) { continue; }
+            if (!registry.IsVisible(entity)) { continue; }
             const MeshComponent* mesh = registry.GetMesh(entity);
             if (target == FrameTarget::Scene && mesh && (mesh->isSky || mesh->shadowOnly || !mesh->includeInSceneBounds)) { continue; }
             glm::vec3 low, high;
+            if (!world->GetEntityMeshBounds(entity, low, high)) { continue; }
             const glm::mat4 matrix = registry.GetWorldTransform(entity);
-            if (!world->GetEntityMeshBounds(entity, low, high))
-            {
-                if (target == FrameTarget::Selection)
-                { minimum=glm::min(minimum,glm::vec3(matrix[3])); maximum=glm::max(maximum,glm::vec3(matrix[3])); found=true; }
-                continue;
-            }
             for (int corner = 0; corner < 8; ++corner)
             {
                 const glm::vec4 local(corner & 1 ? high.x : low.x, corner & 2 ? high.y : low.y, corner & 4 ? high.z : low.z, 1);
@@ -259,6 +340,18 @@ namespace MIKU
                 maximum = (glm::max)(maximum, position);
             }
             found = true;
+        }
+        // An empty root or distant light pivot must not enlarge a visible model's frame.
+        if (!found)
+        {
+            for (const auto entity : selected)
+            {
+                if (!registry.IsVisible(entity)) { continue; }
+                const glm::vec3 position(registry.GetWorldTransform(entity)[3]);
+                minimum = glm::min(minimum, position);
+                maximum = glm::max(maximum, position);
+                found = true;
+            }
         }
         if (found && glm::length(maximum - minimum) < 0.001f) { minimum -= 0.05f; maximum += 0.05f; }
         boundsMin = found ? minimum : glm::vec3(-0.5f);

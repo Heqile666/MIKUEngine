@@ -19,10 +19,11 @@ struct ShaderRoot
     uint drawIndex;
     uint materialBuffer;
     uint materialOffset;
+    uint vertexMaterialOffset;
 };
 
 #ifdef __cplusplus
-    static_assert(sizeof(ShaderRoot) == 32);
+    static_assert(sizeof(ShaderRoot) == 36);
     static_assert(offsetof(ShaderRoot, passBuffer) == 8 && offsetof(ShaderRoot, drawBuffer) == 16);
     static_assert(offsetof(ShaderRoot, materialBuffer) == 24 && offsetof(ShaderRoot, materialOffset) == 28);
 }

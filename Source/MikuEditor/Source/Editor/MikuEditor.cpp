@@ -22,6 +22,16 @@ namespace MIKU
         return impl->Tick(capture);
     }
 
+    const World* MikuEditor::GetWorld() const
+    {
+        return impl->GetWorld();
+    }
+
+    bool MikuEditor::GetSelectionScreenBounds(float& left, float& top, float& right, float& bottom) const
+    {
+        return impl->GetSelectionScreenBounds(left, top, right, bottom);
+    }
+
     void MikuEditor::Exit()
     {
         impl->Exit();

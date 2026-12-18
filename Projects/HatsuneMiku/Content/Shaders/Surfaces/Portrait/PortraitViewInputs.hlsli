@@ -2,7 +2,7 @@
 #define PORTRAIT_VIEW_INPUTS
 
 #include "PortraitKeyLight.hlsli"
-#include "PortraitDirectionalShadow.hlsli"
+#include "Lighting/ContactShadows/DirectionalShadow.hlsli"
 
 struct FPortraitInputs
 {
@@ -15,7 +15,7 @@ struct FPortraitInputs
 
 // Material programs work in centimetres, with positive Z up. Keep all of
 // their vectors in the same basis, including the tangent frame's handedness.
-FPortraitInputs GetPortraitViewInputs(VertexOutput Input, bool FrontFace, float Reception = 1)
+FPortraitInputs GetPortraitGeometry(VertexOutput Input, bool FrontFace)
 {
     FPortraitInputs P = (FPortraitInputs)0;
     ViewUniforms View = GetViewUniforms();
@@ -37,7 +37,14 @@ FPortraitInputs GetPortraitViewInputs(VertexOutput Input, bool FrontFace, float 
     float2 Focal = float2(View.viewToClip[0][0], View.viewToClip[1][1]);
     P.Projection = float4(rcp(Focal), Focal);
     P.Animation = float4(View.sampleIndex, 0, View.worldTimeSeconds, 0);
+    return P;
+}
 
+// Only the forward color and outline programs need the light and visibility buffers.
+void SetPortraitLighting(inout FPortraitInputs P, VertexOutput Input, float Reception)
+{
+    ViewUniforms View = GetViewUniforms();
+    float3x3 R = (float3x3)View.worldToReference;
     SceneLight Key = GetPortraitKeyLight();
     P.KeyDirection.xyz = mul(R, Key.direction);
     P.KeyEnergy.rgb = Key.color * Key.intensity;
@@ -48,6 +55,12 @@ FPortraitInputs GetPortraitViewInputs(VertexOutput Input, bool FrontFace, float 
         Texture2D<float2> Masks = ResourceDescriptorHeap[scenePass.sceneShadingMaskTextureIndex];
         P.Visibility.w = Masks.Load(int3(Input.position.xy, 0)).y;
     }
+}
+
+FPortraitInputs GetPortraitViewInputs(VertexOutput Input, bool FrontFace, float Reception = 1)
+{
+    FPortraitInputs P = GetPortraitGeometry(Input, FrontFace);
+    SetPortraitLighting(P, Input, Reception);
     return P;
 }
 

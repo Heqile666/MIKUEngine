@@ -1,6 +1,6 @@
 # 菲斯 · 背景的截帧资源
 
-在 MIKUEngine 中打开 [Feisi.map](../../Scenes/Feisi.map) 查看完整场景。舞台材质共用 [NightStage](../../Shaders/Surfaces/NightStage/) 下的表面 Shader，水面使用场景深度计算岸边过渡。下表记录原帧的资源绑定，引擎实际使用的 DDS 和参数见各材质的 `extras.mikuSurface.parameters`。
+在 MIKUEngine 中打开 [Feisi.map](../../Scenes/Feisi.map) 查看完整场景。舞台材质共用 [NightStage](../../Shaders/Surfaces/NightStage/) 下的表面 Shader，水面使用场景深度计算岸边过渡。下表记录原帧的资源绑定，引擎实际使用的 DDS 和参数见 [Materials](Materials/) 目录下各个 `.mat` 文件的 `parameters`。
 
 [FeisiStage.gltf](FeisiStage.gltf) 包含地面、水面和远景岩石。[FeisiBackdrop.gltf](FeisiBackdrop.gltf) 包含角色身后的装饰板。[FeisiSky.gltf](FeisiSky.gltf) 包含天空和大气层。三个模型和角色共用原点和朝向，单位为米，Y 轴向上。天空半径约 1,000 米，查看角色时可单独选中角色取景。
 

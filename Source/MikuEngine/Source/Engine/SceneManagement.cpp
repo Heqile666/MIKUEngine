@@ -18,11 +18,21 @@ namespace MIKU
         return scene.FindPrimitive(entt::to_integral(entity));
     }
 
-    static InstanceFrame SampleParticles(const MeshComponent& mesh, double time)
+    template<class T>
+    static bool UpdateComponent(std::unique_ptr<T>& previous, const T* current)
     {
-        const auto& emitter = *mesh.particleEmitter;
+        if (!current && !previous) { return false; }
+        if (!current) { previous.reset(); return true; }
+        if (previous && *previous == *current) { return false; }
+        if (previous) { *previous = *current; }
+        else { previous = std::make_unique<T>(*current); }
+        return true;
+    }
+
+    static InstanceFrame SampleParticles(const MeshComponent& mesh, const ParticleEmitterComponent& emitter, double time)
+    {
         InstanceFrame frame;
-        frame.vectorName = ParticleEmitter::StateInput;
+        frame.vectorName = ParticleEmitterComponent::StateInput;
         const size_t count = mesh.InstanceCount() * emitter.particlesPerSource;
         frame.transforms.reserve(count);
         frame.values.reserve(count);
@@ -52,7 +62,8 @@ namespace MIKU
     }
 
     void World::BuildMeshBatches(PrimitiveSceneProxy& proxy, const MeshAsset& asset, const MeshComponent& mesh,
-                                 const SkeletalMeshPose* pose, bool allowGpuParticles) const
+                                 const SkeletalMeshPose* pose, const ParticleEmitterComponent* emitter,
+                                 bool allowGpuParticles) const
     {
         const bool whole = mesh.sectionIndex == MeshComponent::AllSections;
         const size_t first = whole ? 0 : mesh.sectionIndex;
@@ -61,9 +72,9 @@ namespace MIKU
         proxy.meshBatches.reserve(end - first);
         proxy.instances.clear();
         proxy.gpuEmitter.reset();
-        if (mesh.particleEmitter && !mesh.particleEmitter->IsValid(mesh.InstanceCount())) { return; }
-        proxy.cameraFacing = mesh.particleEmitter && mesh.particleEmitter->faceCamera;
-        proxy.preserveParticleOrder = mesh.particleEmitter && mesh.particleEmitter->preserveParticleOrder;
+        proxy.cameraFacing = emitter && emitter->faceCamera;
+        proxy.preserveParticleOrder = emitter && emitter->preserveParticleOrder;
+        if (emitter && !emitter->IsValid(mesh.InstanceCount())) { return; }
         for (size_t i = first; i < end; ++i)
         {
             const MeshSlotOverrides* override = mesh.FindSectionOverride(asset, i);
@@ -86,13 +97,12 @@ namespace MIKU
         proxy.occlusionCapsules = proxy.cameraFacing ? std::vector<OcclusionCapsule>{} : mesh.occlusionCapsules;
         proxy.isSky = mesh.isSky;
         proxy.shadowOnly = mesh.shadowOnly;
-        if (allowGpuParticles && mesh.particleEmitter && proxy.SupportsGpuParticles())
+        if (allowGpuParticles && emitter && proxy.SupportsGpuParticles())
         {
-            const auto& emitter = *mesh.particleEmitter;
-            proxy.gpuEmitter = ParticleEmitterProxy{emitter, emitter.Cycles(worldTimeSeconds)};
+            proxy.gpuEmitter = ParticleEmitterProxy{*emitter, emitter->Cycles(worldTimeSeconds)};
         }
-        const bool cpuParticles = mesh.particleEmitter && !proxy.gpuEmitter;
-        const auto copies = cpuParticles ? mesh.particleEmitter->particlesPerSource : 1u;
+        const bool cpuParticles = emitter && !proxy.gpuEmitter;
+        const auto copies = cpuParticles ? emitter->particlesPerSource : 1u;
         std::vector<const ShaderParameterValues*> instanceData;
         if (cpuParticles) { proxy.instances.resize(mesh.InstanceCount() * copies); }
         else { proxy.instances.reserve(mesh.instances.size()); }
@@ -109,8 +119,14 @@ namespace MIKU
         }
         if (cpuParticles && mesh.instances.empty()) { instanceData.resize(copies, nullptr); }
         for (auto& batch : proxy.meshBatches)
-        { batch.BindInputs(asset.sections[batch.sectionIndex].attributes, mesh.primitiveData, instanceData); }
-        if (cpuParticles) { proxy.ApplyInstanceFrame(SampleParticles(mesh, worldTimeSeconds)); }
+        {
+            batch.BindInputs(asset.sections[batch.sectionIndex].attributes, mesh.primitiveData, instanceData);
+            if (pose)
+            {
+                for (const auto& [input, value] : pose->primitiveVectors) { batch.UpdatePrimitiveVector(input, value); }
+            }
+        }
+        if (cpuParticles) { proxy.ApplyInstanceFrame(SampleParticles(mesh, *emitter, worldTimeSeconds)); }
     }
 
     void World::CollectPrimitiveUpdate(SceneUpdateBatch& updates, SceneEntity entity, PrimitiveRegistration& previous,
@@ -120,12 +136,15 @@ namespace MIKU
         const PrimitiveId id = entt::to_integral(entity);
         if (pose && visible && !UploadPose(*pose)) { visible = false; pose = nullptr; }
         const uint64 poseBuffer = pose && pose->geometry ? pose->geometry->id : 0;
-        const uint64 poseRevision = poseBuffer ? pose->revision : 0;
-        if (renderResourcesDirty || previous.meshAsset != &asset || !previous.mesh.HasSameRenderState(mesh) ||
-            previous.poseBuffer != poseBuffer || MaterialBindings::SurfaceBindingsChanged(assetManager, asset, mesh))
+        const uint64 poseInputLayout = pose ? pose->inputLayout : 0;
+        const uint64 poseRevision = poseBuffer || poseInputLayout ? pose->revision : 0;
+        const bool emitterChanged = UpdateComponent(previous.emitter, registry.TryGet<ParticleEmitterComponent>(entity));
+        if (renderResourcesDirty || previous.meshAsset != &asset || emitterChanged || !previous.mesh.HasSameRenderState(mesh) ||
+            previous.poseBuffer != poseBuffer || previous.poseInputLayout != poseInputLayout ||
+            MaterialBindings::SurfaceBindingsChanged(assetManager, asset, mesh))
         {
             PrimitiveSceneInfo info{id, {}};
-            BuildMeshBatches(info.proxy, asset, mesh, pose);
+            BuildMeshBatches(info.proxy, asset, mesh, pose, previous.emitter.get());
             info.proxy.localToWorld = localToWorld;
             info.proxy.visible = visible;
             previous.gpuEmitter = info.proxy.gpuEmitter.has_value();
@@ -149,13 +168,14 @@ namespace MIKU
         {
             if (previous.localToWorld != localToWorld) { updates.transforms.push_back({id, localToWorld}); }
             if (previous.visible != visible) { updates.visibility.push_back({id, visible}); }
-            if (poseBuffer && previous.poseRevision != poseRevision)
-            { updates.dynamicData.push_back({id, pose->geometry, pose->sectionBounds}); }
+            if (pose && previous.poseRevision != poseRevision)
+            { updates.dynamicData.push_back({id, pose->geometry, pose->sectionBounds, pose->primitiveVectors}); }
         }
         previous.lastSeen = collectionIndex;
         previous.localToWorld = localToWorld;
         previous.visible = visible;
         previous.poseBuffer = poseBuffer;
+        previous.poseInputLayout = poseInputLayout;
         previous.poseRevision = poseRevision;
     }
 
@@ -173,7 +193,7 @@ namespace MIKU
         for (auto& [entity, p] : primitives)
         {
             const auto& mesh = p.mesh;
-            if (!p.visible || !mesh.particleEmitter || !mesh.particleEmitter->IsValid(mesh.InstanceCount())) { continue; }
+            if (!p.visible || !p.emitter || !p.emitter->IsValid(mesh.InstanceCount())) { continue; }
             const PrimitiveId id = entt::to_integral(entity);
             if (orderChanged && !p.particleGroups.empty())
             {
@@ -184,36 +204,26 @@ namespace MIKU
                     auto& changes = updates.addedOrChanged;
                     auto it = std::find_if(changes.begin(), changes.end(), [id](const auto& info) { return info.id == id; });
                     auto& proxy = it == changes.end() ? changes.emplace_back(PrimitiveSceneInfo{id, {}}).proxy : it->proxy;
-                    BuildMeshBatches(proxy, *p.meshAsset, mesh, p.poseBuffer ? GetPose(entity, *p.meshAsset) : nullptr, useGpu);
+                    const auto* pose = p.poseBuffer || p.poseInputLayout ? GetPose(entity, *p.meshAsset) : nullptr;
+                    BuildMeshBatches(proxy, *p.meshAsset, mesh, pose, p.emitter.get(), useGpu);
                     proxy.localToWorld = p.localToWorld;
                     proxy.visible = true;
                     p.gpuEmitter = proxy.gpuEmitter.has_value();
                     p.sampledParticleTime = worldTimeSeconds;
                 }
             }
-            if (mesh.particleEmitter->playbackRate <= 0.f || p.sampledParticleTime == worldTimeSeconds) { continue; }
-            if (p.gpuEmitter) { updates.emitterTimes.push_back({id, mesh.particleEmitter->Cycles(worldTimeSeconds)}); }
-            else { updates.instanceUpdates.push_back({id, SampleParticles(mesh, worldTimeSeconds)}); }
+            if (p.emitter->playbackRate <= 0.f || p.sampledParticleTime == worldTimeSeconds) { continue; }
+            if (p.gpuEmitter) { updates.emitterTimes.push_back({id, p.emitter->Cycles(worldTimeSeconds)}); }
+            else { updates.instanceUpdates.push_back({id, SampleParticles(mesh, *p.emitter, worldTimeSeconds)}); }
             p.sampledParticleTime = worldTimeSeconds;
         }
-    }
-
-    template<class T>
-    static bool UpdateComponent(std::unique_ptr<T>& previous, const T* current)
-    {
-        if (!current && !previous) { return false; }
-        if (!current) { previous.reset(); return true; }
-        if (previous && *previous == *current) { return false; }
-        if (previous) { *previous = *current; }
-        else { previous = std::make_unique<T>(*current); }
-        return true;
     }
 
     void World::UpdateSceneNodes(bool& lightsDirty, bool& volumesDirty)
     {
         const auto& components = GetEntityRegistry();
         // Direct registry writes are legal. Compare local inputs once and propagate ancestor changes
-        // in parent-first order, independent of actor order and without recursive hierarchy walks.
+        // in parent-first order, independent of entity order and without recursive hierarchy walks.
         std::vector<SceneEntity> pending;
         for (SceneEntity entity : components.GetEntities())
         {
@@ -248,12 +258,14 @@ namespace MIKU
                     }
                     node.changed = collectionIndex;
                 }
+                // Resolve visibility in the same parent-first walk, including children listed before their parent.
+                const bool visible = components.TryGet<VisibilityComponent>(current)->visible &&
+                    (ancestor ? ancestor->visible : components.IsLevelVisible(components.GetLevelId(current)));
+                if (node.visible != visible) { node.visible = visible; node.changed = collectionIndex; }
                 node.resolved = collectionIndex;
             }
             auto& node = sceneNodes.at(entity);
-            const bool visible = components.IsVisible(entity);
-            const bool changed = node.visible != visible || node.changed == collectionIndex;
-            node.visible = visible;
+            const bool changed = node.changed == collectionIndex;
             lightsDirty |= UpdateComponent(node.directional, components.TryGet<DirectionalLightComponent>(entity));
             lightsDirty |= UpdateComponent(node.point, components.TryGet<PointLightComponent>(entity));
             lightsDirty |= UpdateComponent(node.spot, components.TryGet<SpotLightComponent>(entity));
@@ -272,7 +284,7 @@ namespace MIKU
 
     void World::CollectLighting(SceneUpdateBatch& updates, const WorldEnvironmentSettings& settings)
     {
-        const auto* lightLayout = assetManager.GetLightParameterLayout(settings.sceneLighting.shader);
+        const auto* lightLayout = assetManager.GetLightParameterLayout(settings.GetLightingShader());
         auto setResponse = [lightLayout](LightSceneProxy& light, const auto& component) {
             light.diffuseScale = component.diffuseScale;
             light.specularScale = component.specularScale;
@@ -301,7 +313,7 @@ namespace MIKU
                     light.shadow = component->shadow;
                     if (light.shadow.projection)
                     {
-                        // The light participates in the normal actor hierarchy, including its parent transform.
+                        // The light participates in the entity hierarchy, including its parent transform.
                         if (std::abs(glm::determinant(localToWorld)) <= 1e-12f) { light.shadow.projection.reset(); }
                         else
                         {
@@ -363,8 +375,8 @@ namespace MIKU
         SceneUpdateBatch updates;
         const auto& settings = components.GetRenderSettings();
         if (renderResourcesDirty || !(settings == lastEnvironment) ||
-            MaterialBindings::BindingsChanged(assetManager, settings.shadingMask.shader, settings.shadingMask.parameters) ||
-            MaterialBindings::BindingsChanged(assetManager, settings.sceneLighting.shader, settings.sceneLighting.parameters))
+            MaterialBindings::BindingsChanged(assetManager, settings.GetShadowShader(), settings.shadowParameters) ||
+            MaterialBindings::BindingsChanged(assetManager, settings.GetLightingShader(), settings.lightingParameters))
         {
             lastEnvironment = settings;
             updates.environment = MaterialBindings::ResolveEnvironment(assetManager, settings);

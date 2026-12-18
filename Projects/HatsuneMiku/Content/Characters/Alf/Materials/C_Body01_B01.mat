@@ -1,0 +1,96 @@
+{
+  "version": 1,
+  "shader": "Characters/Alf/Shaders/Cloth.hlsl",
+  "parameters": {
+    "BaseColorMap": "Characters/Alf/Client/Textures/T_AlfDefault_Body01_B_D.png",
+    "LightingMask": "Characters/Alf/Client/Textures/T_AlfDefault_Body01_B_LBMaskSP.png",
+    "NormalMap": "Characters/Alf/Client/Textures/T_AlfDefault_Body01_B_N.png",
+    "NormalStrength": 1.0,
+    "WetMask": "Characters/Alf/Client/Textures/T_AlfDefault_Body01_B_WetMaskSP.png",
+    "HighlightMask": "Characters/Alf/Client/Textures/T_AlfDefault_Body01_B_AnisoMaskSP.png",
+    "HighlightTint": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "HighlightTint2": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "AnisotropyDirection": [
+      0.0,
+      0.0
+    ],
+    "AnisotropyRoughness": [
+      0.5,
+      0.800000011920929
+    ],
+    "AnisotropyOffset": 0.2550399899482727,
+    "AnisotropyIntensity": 0.3125390112400055,
+    "HighlightBaseBlend": 0.0,
+    "MaterialMap": "Characters/Alf/Client/Textures/T_AlfDefault_Body01_B_MRA.png",
+    "UseMaterialMap": 1,
+    "Drips": "Characters/Alf/Client/Textures/T_Drip_02.png",
+    "DripScale": [
+      10.0,
+      8.0
+    ],
+    "WetRoughness": 0.6,
+    "LightIntensity": 0.47999998927116394,
+    "ShadowStrength": 0.30000001192092896,
+    "AnisotropyNormal": 1.0,
+    "HighlightSaturation": [
+      1.0,
+      1.0
+    ]
+  },
+  "doubleSided": true,
+  "alphaMode": "MASK",
+  "alphaCutoff": 0.3333,
+  "renderState": {
+    "opaqueDirectionalShadow": true,
+    "depthWrite": true,
+    "depthCompare": "greaterOrEqual",
+    "stencil": {
+      "reference": 1,
+      "readMask": 255,
+      "writeMask": 255,
+      "compare": "always",
+      "pass": "replace"
+    },
+    "directionalShadowMask": 15,
+    "directionalShadowLayer": 2,
+    "depthPrepass": true,
+    "prepassPriority": 2,
+    "prepass": {
+      "depthCompare": "greaterOrEqual",
+      "depthWrite": true,
+      "normalWrite": true,
+      "stencil": {
+        "reference": 138,
+        "readMask": 255,
+        "writeMask": 254,
+        "compare": "always",
+        "pass": "replace"
+      }
+    },
+    "isolatedLayer": true,
+    "layerStencilMask": 8,
+    "layerPriority": 3,
+    "blend": {
+      "enabled": false,
+      "writeMask": 7,
+      "color": {
+        "source": "one",
+        "destination": "zero",
+        "operation": "add"
+      },
+      "alpha": {
+        "source": "one",
+        "destination": "zero",
+        "operation": "add"
+      }
+    }
+  }
+}

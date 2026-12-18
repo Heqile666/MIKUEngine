@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "shader": "Environments/StudioFloor/Shaders/StudioFloor.hlsl",
+  "parameters": {
+    "MarkingMap": "Environments/StudioFloor/SourceData/texture_71530.dds",
+    "FloorMap": "Environments/StudioFloor/SourceData/texture_71370.dds"
+  },
+  "renderState": {
+    "depthPrepass": true,
+    "depthCompare": "greaterOrEqual",
+    "depthWrite": true,
+    "prepassStencilReference": 5,
+    "stencil": {
+      "reference": 0,
+      "compare": "always",
+      "readMask": 255,
+      "writeMask": 32,
+      "pass": "replace",
+      "fail": "keep",
+      "depthFail": "keep"
+    },
+    "prepass": {
+      "depthCompare": "greaterOrEqual",
+      "depthWrite": true,
+      "stencil": {
+        "reference": 5,
+        "compare": "always",
+        "readMask": 255,
+        "writeMask": 255,
+        "pass": "replace",
+        "fail": "keep",
+        "depthFail": "keep"
+      },
+      "normalWrite": true
+    }
+  }
+}

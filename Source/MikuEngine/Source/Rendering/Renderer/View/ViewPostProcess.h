@@ -5,6 +5,8 @@
 
 namespace MIKU
 {
+    enum class PostProcessStage { BeforeBloom, BeforeTonemapping, ReplacingTonemapper, AfterTonemapping };
+
     struct FarDepthOfFieldSettings
     {
         float startDistance = 9.0f;
@@ -36,7 +38,7 @@ namespace MIKU
         }
     };
 
-    // Per-view effect values. No volume state, actor references, property masks or project asset keys.
+    // Per-view effect values. No volume state, entity references, property masks or project asset keys.
     struct PostProcessValues
     {
         bool toneMapping = false;

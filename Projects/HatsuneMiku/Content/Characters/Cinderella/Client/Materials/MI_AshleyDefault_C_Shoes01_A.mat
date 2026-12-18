@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "shader": "Shaders/Surfaces/Client/Crystal.hlsl",
+  "parameters": {
+    "BaseColorMap": "Characters/Cinderella/Client/Textures/T_AshleyDefault_Body01_B_D.png",
+    "NormalMap": "Characters/Cinderella/Client/Textures/T_AshleyDefault_Body01_B_N.png",
+    "NormalStrength": 2.0,
+    "WetMask": "Characters/Cinderella/Client/Textures/T_AshleyDefault_Body01_B_WetMaskSP.png",
+    "MaterialMap": "Characters/Cinderella/Client/Textures/T_AshleyDefault_Body01_B_MRA.png",
+    "UseMaterialMap": 1,
+    "Drips": "Characters/Cinderella/Client/Textures/T_Drip_05.png",
+    "DripScale": [
+      8.0,
+      8.0
+    ],
+    "WetRoughness": 0.6,
+    "MatcapMap": "Characters/Cinderella/Client/Textures/T_Matcap_43.png",
+    "MatcapStrength": 0.35,
+    "CrystalMask": "Characters/Cinderella/Client/Textures/T_Mix_GLMask.png",
+    "CrystalNormal": "Characters/Cinderella/Client/Textures/T_Normal_Crystal.png",
+    "CrystalColor": "Characters/Cinderella/Client/Textures/T_Crysal_Color04.png",
+    "CrystalNoise": "Characters/Cinderella/Client/Textures/T_Noise_22.png",
+    "CrystalDepth": "Characters/Cinderella/Client/Textures/T_AshleyDefault_Shoes01_Depth.png",
+    "FlashMap": "Characters/Cinderella/Client/Textures/T_AshleyDefault_Shoes01_A_GLFlash.png",
+    "FlashScale": [
+      20.0,
+      20.0
+    ],
+    "Glint": 0.6
+  },
+  "doubleSided": false,
+  "alphaMode": "MASK",
+  "alphaCutoff": 0.3333
+}

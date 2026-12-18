@@ -1,6 +1,6 @@
 // @domain Surface
 // @vertexModifier ModifySurfaceVertex
-Texture2D PanelMap; // @group("Backdrop") @default(baseColor)
+Texture2D PanelMap; // @group("Backdrop")
 Texture2D PanelNoise; // @default(gray)
 Texture2D OpacityMask; // @default(gray)
 float MaskStrength = 0; // @range(0, 1)
@@ -18,7 +18,7 @@ float2 NoiseOffset = float2(0, 0);
 float FogHeight = 0; // @group("Atmosphere") @label("Base height (m)")
 
 #include "../../Common/Surface/MaterialSampling.hlsli"
-#include "HeightFog.hlsli"
+#include "Lighting/HeightFog.hlsli"
 
 // The source passes scattering and transmittance through a perspective
 // interpolator. These materials do not otherwise read COLOR0.

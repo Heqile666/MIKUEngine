@@ -13,7 +13,8 @@ namespace MIKU
     {
         const auto& mesh = *registry.GetMesh(entity);
         const auto& entityName = registry.TryGet<NameComponent>(entity)->name;
-        if (mesh.particleEmitter && !mesh.particleEmitter->IsValid(mesh.InstanceCount()))
+        const auto* emitter = registry.TryGet<ParticleEmitterComponent>(entity);
+        if (emitter && !emitter->IsValid(mesh.InstanceCount()))
         { return Log::Error("Invalid particle emitter on " + entityName, error); }
         if (mesh.sectionIndex != MeshComponent::AllSections && mesh.sectionIndex >= asset.sections.size())
         { return Log::Error("Invalid mesh section on " + entityName + ": " + std::to_string(mesh.sectionIndex), error); }
@@ -21,8 +22,12 @@ namespace MIKU
         {
             if (!asset.info.FindSlot(slot))
             { return Log::Error("Unknown mesh slot on " + entityName + ": " + slot, error); }
-            if (edits.baseColorTexture && !assetManager.HasModelTexture(*edits.baseColorTexture))
-            { return Log::Error("Unknown base color texture on " + entityName + "/" + slot, error); }
+            if (!edits.materialAsset.empty())
+            {
+                const auto* material = assetManager.FindMaterial(edits.materialAsset);
+                if (!material || material->domain != MaterialDomain::Surface)
+                { return Log::Error("Expected a surface material on " + entityName + "/" + slot + ": " + edits.materialAsset, error); }
+            }
             for (int i = 0; i < 4; ++i)
             {
                 if (!(edits.tint[i] >= 0 && edits.tint[i] <= 1))
@@ -47,22 +52,41 @@ namespace MIKU
     bool World::ValidateLevelAssets(const EntityRegistry& candidate, std::string* error) const
     {
         if (error) { error->clear(); }
-        const auto* lightLayout = assetManager.GetLightParameterLayout(candidate.GetRenderSettings().sceneLighting.shader);
+        const auto* lightLayout = assetManager.GetLightParameterLayout(candidate.GetRenderSettings().GetLightingShader());
         const auto validLight = [&](const auto* light) { return !light || ValidateLightParameters(lightLayout, light->parameters); };
         for (const auto entity : candidate.GetEntities())
         {
             const auto& name = candidate.TryGet<NameComponent>(entity)->name;
-            if (!VisitActorShaders(candidate, entity, [&](ShaderTarget target, const std::string& shader, const ShaderParameterValues& values) {
+            if (const auto* source = candidate.TryGet<AudioSourceComponent>(entity); source && !source->IsValid())
+            { return Log::Error("Invalid audio source on " + name, error); }
+            if (const auto* volume = candidate.TryGet<PostProcessVolumeComponent>(entity))
+            {
+                for (const auto& entry : volume->settings.postProcessMaterials)
+                {
+                    const auto* material = assetManager.FindMaterial(entry.material);
+                    if (!material || material->domain != MaterialDomain::PostProcess ||
+                        !(entry.blendWeight >= 0.f && entry.blendWeight <= 1.f))
+                    { return Log::Error("Invalid post-process material on " + name + ": " + entry.material, error); }
+                }
+            }
+            if (const auto* environment = candidate.TryGet<WorldEnvironmentComponent>(entity);
+                environment && !assetManager.ValidateEnvironment(environment->settings, error)) { return false; }
+            if (!VisitEntityShaders(candidate, entity, [&](ShaderTarget target, const std::string& shader, const ShaderParameterValues& values) {
                 if (!shader.empty() && !assetManager.HasShaderAsset(shader, target))
                 { return Log::Error(std::string("Unknown ") + ShaderTargetName(target) + " shader on " + name + ": " + shader, error); }
-                // Slot overrides can become inactive after changing the mesh program.
+                // A component can inherit its program from the material on the mesh.
                 return assetManager.ValidateResourceReferences(values, error) &&
-                    (target == ShaderTarget::Surface || assetManager.ValidateShaderValues(shader, values, error));
+                    (target == ShaderTarget::Surface || shader.empty() || assetManager.ValidateShaderValues(shader, values, error));
             })) { return false; }
             if (!validLight(candidate.TryGet<DirectionalLightComponent>(entity)) || !validLight(candidate.TryGet<PointLightComponent>(entity)) ||
                 !validLight(candidate.TryGet<SpotLightComponent>(entity))) { return Log::Error("Invalid light parameters on " + name, error); }
             const auto* mesh = candidate.GetMesh(entity);
-            if (!mesh) { continue; }
+            if (!mesh)
+            {
+                if (candidate.TryGet<ParticleEmitterComponent>(entity))
+                { return Log::Error("Particle emitter requires a mesh on " + name, error); }
+                continue;
+            }
             const auto asset = assetManager.GetMeshes().find(mesh->asset);
             if (asset == assetManager.GetMeshes().end()) { return Log::Error("Unknown mesh asset on " + name + ": " + mesh->asset, error); }
             if (!ValidateMeshInstance(candidate, entity, asset->second, error)) { return false; }
@@ -115,21 +139,38 @@ namespace MIKU
         SyncScene();
         const MeshAssetInfo oldInfo = assetManager.ReleaseMesh(key);
         if (discardDependencies) { DiscardUnusedModelShaderResources(oldInfo); }
+        else
+        {
+            for (const auto& slot : oldInfo.slots) { DiscardUnusedMaterial(slot.material.asset); }
+        }
     }
 
-    void World::DiscardUnusedModelTexture(const std::string& key)
+    void World::DiscardUnusedMaterial(const std::string& key)
     {
-        if (key.empty() || !assetManager.HasModelTexture(key)) { return; }
-        for (SceneEntity entity : GetEntityRegistry().GetEntities())
+        if (key.empty() || !assetManager.FindMaterial(key)) { return; }
+        for (const auto& item : assetManager.GetMeshes())
         {
-            const MeshComponent* mesh = GetEntityRegistry().GetMesh(entity);
-            if (!mesh) { continue; }
-            for (const std::pair<const std::string, MeshSlotOverrides>& slot : mesh->slotOverrides)
-            {
-                if (slot.second.baseColorTexture == key) { return; }
-            }
+            for (const auto& slot : item.second.info.slots) { if (slot.material.asset == key) { return; } }
         }
-        assetManager.ReleaseModelTexture(key);
+        const auto& registry = GetEntityRegistry();
+        for (const auto entity : registry.GetEntities())
+        {
+            if (const auto* volume = registry.TryGet<PostProcessVolumeComponent>(entity))
+            {
+                for (const auto& entry : volume->settings.postProcessMaterials)
+                { if (entry.material == key) { return; } }
+            }
+            const auto* mesh = registry.GetMesh(entity);
+            if (!mesh) { continue; }
+            for (const auto& item : mesh->slotOverrides) { if (item.second.materialAsset == key) { return; } }
+        }
+        auto removed = assetManager.materials.extract(key);
+        const auto& material = removed.mapped();
+        if (!material.shader.empty()) { DiscardUnusedShaderAsset(material.shader); }
+        for (const auto& item : material.parameters)
+        {
+            if (IsShaderResourceParameter(item.second.type)) { DiscardUnusedShaderResource(item.second.resourceKey); }
+        }
     }
 
     void World::DiscardUnusedShaderResource(const std::string& key)
@@ -143,12 +184,19 @@ namespace MIKU
         for (const MeshAssetMap::value_type& entry : assetManager.GetMeshes())
         {
             for (const MeshSlot& defaults : entry.second.info.slots)
-            { if (usesResource(defaults.shaderParameters)) { return; } }
+            { if (usesResource(defaults.material.parameters)) { return; } }
         }
+        for (const auto& entry : assetManager.materials)
+        { if (usesResource(entry.second.parameters)) { return; } }
         const auto& registry = GetEntityRegistry();
         for (const auto entity : registry.GetEntities())
         {
-            if (!VisitActorShaders(registry, entity, [&](ShaderTarget, const auto&, const auto& values) {
+            if (const auto* environment = registry.TryGet<WorldEnvironmentComponent>(entity))
+            {
+                const auto& settings = environment->settings;
+                if (usesResource(settings.shadowParameters) || usesResource(settings.lightingParameters)) { return; }
+            }
+            if (!VisitEntityShaders(registry, entity, [&](ShaderTarget, const auto&, const auto& values) {
                 return !usesResource(values);
             })) { return; }
         }
@@ -159,8 +207,9 @@ namespace MIKU
     {
         for (const MeshSlot& defaults : info.slots)
         {
-            if (!defaults.defaultShader.empty()) { DiscardUnusedShaderAsset(defaults.defaultShader); }
-            for (const auto& entry : defaults.shaderParameters)
+            DiscardUnusedMaterial(defaults.material.asset);
+            if (!defaults.material.shader.empty()) { DiscardUnusedShaderAsset(defaults.material.shader); }
+            for (const auto& entry : defaults.material.parameters)
             {
                 if (IsShaderResourceParameter(entry.second.type)) { DiscardUnusedShaderResource(entry.second.resourceKey); }
             }
@@ -170,15 +219,22 @@ namespace MIKU
     void World::DiscardUnusedShaderAsset(const std::string& key)
     {
         if (!assetManager.HasShaderAsset(key)) { return; }
+        for (const auto& entry : assetManager.materials)
+        { if (entry.second.shader == key) { return; } }
         for (const MeshAssetMap::value_type& entry : assetManager.GetMeshes())
         {
             for (const MeshSlot& defaults : entry.second.info.slots)
-            { if (defaults.defaultShader == key) { return; } }
+            { if (defaults.material.shader == key) { return; } }
         }
         const auto& registry = GetEntityRegistry();
         for (const auto entity : registry.GetEntities())
         {
-            if (!VisitActorShaders(registry, entity, [&](ShaderTarget, const auto& shader, const auto&) {
+            if (const auto* environment = registry.TryGet<WorldEnvironmentComponent>(entity))
+            {
+                const auto& settings = environment->settings;
+                if (settings.GetShadowShader() == key || settings.GetLightingShader() == key) { return; }
+            }
+            if (!VisitEntityShaders(registry, entity, [&](ShaderTarget, const auto& shader, const auto&) {
                 return shader != key;
             })) { return; }
         }

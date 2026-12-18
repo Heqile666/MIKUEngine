@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "shader": "Shaders/Surfaces/NightStage/WaterHorizon.hlsl",
+  "baseColorFactor": [
+    0.06,
+    0.08,
+    0.13,
+    0.5
+  ],
+  "alphaMode": "BLEND",
+  "doubleSided": true,
+  "parameters": {
+    "BasePattern": "Environments/CinderellaStage/Textures/WaterSurface_BasePattern.dds",
+    "NormalMap": "Environments/CinderellaStage/Textures/WaterSurface_Normal.dds",
+    "Caustics": "Environments/CinderellaStage/Textures/WaterSurface_Caustics.dds",
+    "Iridescence": "Environments/CinderellaStage/Textures/WaterSurface_Iridescence.dds",
+    "CloudNoise": "Environments/CinderellaStage/Textures/WaterSurface_CloudNoise.dds",
+    "FoamNoise": "Environments/CinderellaStage/Textures/WaterSurface_FoamNoise.dds",
+    "SoftNoise": "Environments/CinderellaStage/Textures/WaterSurface_SoftNoise.dds",
+    "CellNoise": "Environments/CinderellaStage/Textures/WaterSurface_CellNoise.dds",
+    "GrainNoise": "Environments/CinderellaStage/Textures/WaterSurface_GrainNoise.dds",
+    "ContrastNoise": "Environments/CinderellaStage/Textures/WaterSurface_ContrastNoise.dds",
+    "SpeckleMask": "Environments/CinderellaStage/Textures/SkyWater_SpeckleMask.dds",
+    "WorldOffset": [
+      -0.283659973,
+      -999.991411,
+      2.31281006
+    ],
+    "FogHeight": -0.008588595,
+    "PhaseSeconds": 55.53236
+  },
+  "renderState": {
+    "translucencySortPriority": -100,
+    "depthCompare": "greaterOrEqual",
+    "depthWrite": false,
+    "blend": {
+      "enabled": true,
+      "color": {
+        "source": "srcAlpha",
+        "destination": "oneMinusSrcAlpha",
+        "operation": "add"
+      },
+      "alpha": {
+        "source": "zero",
+        "destination": "oneMinusSrcAlpha",
+        "operation": "add"
+      }
+    }
+  }
+}

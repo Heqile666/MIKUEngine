@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "shader": "Characters/LaevateinLayers/Shaders/ClothingEffectFront.hlsl",
+  "alphaMode": "BLEND",
+  "parameters": {
+    "OcclusionMap": "Characters/LaevateinLayers/SourceData/texture_86522.dds"
+  },
+  "renderState": {
+    "depthPrepass": false,
+    "depthCompare": "greaterOrEqual",
+    "depthWrite": false,
+    "blend": {
+      "enabled": true,
+      "writeMask": 15,
+      "color": {
+        "source": "zero",
+        "destination": "srcColor",
+        "operation": "add"
+      },
+      "alpha": {
+        "source": "one",
+        "destination": "one",
+        "operation": "add"
+      }
+    },
+    "translucencySortPriority": 4,
+    "stencil": {
+      "reference": 4,
+      "compare": "equal",
+      "readMask": 20,
+      "writeMask": 255,
+      "pass": "keep",
+      "fail": "keep",
+      "depthFail": "keep"
+    }
+  }
+}

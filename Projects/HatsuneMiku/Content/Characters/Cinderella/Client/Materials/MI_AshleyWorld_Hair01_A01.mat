@@ -1,0 +1,108 @@
+{
+  "version": 1,
+  "shader": "Shaders/Surfaces/Client/Hair.hlsl",
+  "parameters": {
+    "BaseColorMap": "Characters/Cinderella/Client/Textures/T_AshleyWorld_Hair01_A_D.png",
+    "LightingMask": "Characters/Cinderella/Client/Textures/T_AshleyWorld_Hair01_A_LBMaskPS.png",
+    "NormalMap": "Characters/Cinderella/Client/Textures/T_AshleyWorld_Hair01_A_N.png",
+    "NormalStrength": 1.0,
+    "WetMask": "Characters/Cinderella/Client/Textures/T_AshleyWorld_Hair01_A_WetMaskSP.png",
+    "HighlightMask": "Characters/Cinderella/Client/Textures/T_AshleyWorld_Hair01_A_AnisoMaskPS.png",
+    "HighlightTint": [
+      0.369792,
+      0.271057,
+      0.304884
+    ],
+    "HairMask": "Characters/Cinderella/Client/Textures/T_AshleyWorld_Hair01_A_PromMask.png",
+    "HairShadow": "Characters/Cinderella/Client/Textures/T_AshleyWorld_Hair01_A_OSMaskPS.png",
+    "StrandTint": [
+      0.114421,
+      0.302153,
+      0.385417
+    ],
+    "StrandShift1": -0.052001,
+    "StrandRoughness1": 0.6,
+    "StrandShift2": -0.692003,
+    "StrandRoughness2": 0.55,
+    "LineScale": [
+      30,
+      1
+    ],
+    "StrandStrength": 1.03,
+    "ShadeTint": [
+      0.63,
+      0.37,
+      0.59
+    ],
+    "AmbientStrength": 0.46,
+    "DiffuseStrength": 0.67,
+    "ShadowInfluence": 0.82,
+    "EdgeLight": 0.52,
+    "CastContact": 0.68,
+    "ContourInfluence": 0.76,
+    "LineTint": [
+      1,
+      1,
+      1
+    ],
+    "StrandEdge": [
+      0.25,
+      0.063802,
+      0.146239
+    ],
+    "RimStrength": 0.7,
+    "RimWidth": 0.7,
+    "ScatterTint": [
+      1,
+      1,
+      1
+    ],
+    "ScatterStrength": 0,
+    "Band1": [
+      0.3,
+      2.8
+    ],
+    "JitterUV11": [
+      9.0,
+      1.0,
+      0.0,
+      0.0
+    ],
+    "JitterUV12": [
+      3.0,
+      1.0,
+      0.0,
+      0.0
+    ],
+    "JitterStrength1": [
+      0,
+      0
+    ],
+    "Band2": [
+      0.1432,
+      0.5
+    ],
+    "JitterUV22": [
+      5.0,
+      1.0,
+      0.0,
+      0.0
+    ],
+    "JitterStrength2": [
+      0,
+      0
+    ],
+    "BandInner": [
+      0.433199,
+      2.5
+    ],
+    "LineBand": [
+      0,
+      0.15,
+      1
+    ]
+  },
+  "doubleSided": false,
+  "alphaMode": "MASK",
+  "alphaCutoff": 0.3333
+}

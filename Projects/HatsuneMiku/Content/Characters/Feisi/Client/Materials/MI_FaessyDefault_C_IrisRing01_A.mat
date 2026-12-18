@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "shader": "Shaders/Surfaces/Portrait/EyeSparkle.hlsl",
+  "parameters": {
+    "BaseColorMap": "Characters/Feisi/Client/Textures/T_FaessyDefault_EyeTrans01_A_D.png",
+    "LayerBlend": [
+      0,
+      1,
+      0,
+      0
+    ],
+    "DitherNoise": "Textures/Lighting/Shared_DitherNoise.dds"
+  },
+  "doubleSided": false,
+  "alphaMode": "BLEND",
+  "renderState": {
+    "depthWrite": false,
+    "depthCompare": "greaterOrEqual",
+    "translucencySortPriority": -2,
+    "blend": {
+      "enabled": true,
+      "color": {
+        "source": "one",
+        "destination": "one",
+        "operation": "add"
+      },
+      "alpha": {
+        "source": "zero",
+        "destination": "one",
+        "operation": "add"
+      }
+    }
+  }
+}

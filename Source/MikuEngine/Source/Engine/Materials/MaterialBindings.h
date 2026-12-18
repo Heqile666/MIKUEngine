@@ -9,7 +9,7 @@ namespace MIKU
     struct MeshAsset;
     struct MeshComponent;
     struct MeshSlotOverrides;
-    struct PostProcessSettings;
+    struct Material;
     struct SceneEnvironmentProxy;
     struct WorldEnvironmentSettings;
 
@@ -20,6 +20,6 @@ namespace MIKU
         bool SurfaceBindingsChanged(const AssetManager& assets, const MeshAsset& asset, const MeshComponent& mesh);
         SurfaceRef BindSurface(const AssetManager& assets, const MeshAsset& asset, std::size_t section, const MeshSlotOverrides* slot);
         SceneEnvironmentProxy ResolveEnvironment(const AssetManager& assets, const WorldEnvironmentSettings& settings);
-        ShaderBindings BindPostProcess(const AssetManager& assets, const PostProcessSettings& settings);
+        ShaderBindings BindPostProcess(const AssetManager& assets, const Material& material);
     }
 }

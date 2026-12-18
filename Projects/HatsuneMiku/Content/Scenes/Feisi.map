@@ -1,10 +1,10 @@
 {
-  "version": 4,
+  "version": 6,
   "persistentLevel": {
     "worldSettings": {
       "activeCamera": 3
     },
-    "actors": [
+    "entities": [
       {
         "name": "菲斯",
         "visible": true,
@@ -26,8 +26,20 @@
               1
             ]
           },
-          "staticMesh": {
-            "asset": "Characters/Feisi/Feisi.gltf"
+          "audioSource": {
+            "library": "Characters/Feisi/Audio/Feisi.voices",
+            "clip": "Chinese/VO_Game_Explore_C14_Ride_Time__04DE1B5FC6",
+            "volume": 0.8,
+            "loop": false,
+            "autoplay": false
+          },
+          "skeletalMesh": {
+            "asset": "Characters/Feisi/Feisi-Skeletal.gltf",
+            "animation": {
+              "clip": "Characters/Feisi/Animations/Idle.anim",
+              "autoPlay": true,
+              "loop": true
+            }
           }
         }
       },
@@ -52,15 +64,16 @@
               1
             ]
           },
-          "staticMesh": {
-            "asset": "Characters/Feisi/FeisiEffects.gltf",
+          "skeletalMesh": {
+            "asset": "Characters/Feisi/FeisiEffects-Skeletal.gltf",
             "castsShadow": false,
             "includeInSceneBounds": false,
             "slotOverrides": {
               "BubbleParticles": {
                 "visible": false
               }
-            }
+            },
+            "followParentPose": true
           }
         },
         "parent": 0
@@ -613,17 +626,15 @@
               0.003,
               0.006
             ],
-            "shadingMask": {
-              "shader": "Shaders/Lighting/PortraitContours/PortraitContours.hlsl",
-              "parameters": {
-                "ContactRadius": 0.1875,
-                "ContactStrength": 0.5,
-                "NoiseOffset": [
-                  0.03875,
-                  0.1175
-                ],
-                "HorizonNoise": "Textures/Lighting/HorizonRotation.dds"
-              }
+            "lightingModel": "ContactShadows",
+            "shadowParameters": {
+              "ContactRadius": 0.1875,
+              "ContactStrength": 0.5,
+              "NoiseOffset": [
+                0.03875,
+                0.1175
+              ],
+              "HorizonNoise": "Textures/Lighting/HorizonRotation.dds"
             },
             "worldToReference": [
               1.0,
@@ -643,13 +654,10 @@
               0.0,
               1.0
             ],
-            "sceneLighting": {
-              "shader": "Shaders/Lighting/PortraitContours/ContactLighting.hlsl",
-              "downsample": 1,
-              "parameters": {
-                "ShadowWidth": 0.0095,
-                "ShadowOpacity": 0.213
-              }
+            "lightingDownsample": 1,
+            "lightingParameters": {
+              "ShadowWidth": 0.0095,
+              "ShadowOpacity": 0.213
             },
             "separateTranslucency": true
           }
@@ -704,24 +712,13 @@
                 "sampleCount": 41,
                 "renderScale": 0.4444444444444444
               },
-              "postProcessShader": "Shaders/PostProcess/PortraitFilm/PortraitFilm.hlsl",
-              "postProcessParameters": {
-                "WrapStrength": 0.20000000298023224,
-                "RimIntensity": 80.0,
-                "RimDistance": 0.20000001788139343,
-                "AtmosphereBaseHeight": 0.00405123,
-                "FilmLUT": "Textures/ColorGrading/Portrait_PQ.dds",
-                "SceneTint": [
-                  0.8497604131698608,
-                  0.8497604131698608,
-                  0.8497604131698608
-                ],
-                "BlurWeight": 0.6,
-                "ShadowContrast": 0.85,
-                "ExposureScale": 1.0,
-                "BloomSpectrum": "Textures/ColorGrading/Portrait_BloomSpectrum.dds",
-                "HighlightContrastOffset": -0.05000000074505806
-              }
+              "postProcessMaterials": [
+                {
+                  "material": "Materials/PostProcess/FeisiPortraitFilm.mat",
+                  "enabled": true,
+                  "blendWeight": 1.0
+                }
+              ]
             }
           }
         }
@@ -751,40 +748,6 @@
             "asset": "Characters/Feisi/BubbleSheet.gltf",
             "castsShadow": false,
             "includeInSceneBounds": false,
-            "particleEmitter": {
-              "seed": 127,
-              "particlesPerSource": 1,
-              "faceCamera": true,
-              "lifetime": 3.85,
-              "playbackRate": 1,
-              "startTime": 0,
-              "spawnExtent": [
-                0.028,
-                0.033,
-                0.03
-              ],
-              "velocity": [
-                -0.005,
-                0.052,
-                0.002
-              ],
-              "velocitySpread": [
-                0.023,
-                0.015,
-                0.012
-              ],
-              "acceleration": [
-                0.003,
-                0.004,
-                0
-              ],
-              "startScale": 0.72,
-              "endScale": 1.14,
-              "spinDegreesPerSecond": 9,
-              "fadeIn": 0.25,
-              "fadeOut": 0.37,
-              "preserveParticleOrder": true
-            },
             "instances": [
               {
                 "transform": {
@@ -886,6 +849,40 @@
                 }
               }
             ]
+          },
+          "particleEmitter": {
+            "seed": 127,
+            "particlesPerSource": 1,
+            "faceCamera": true,
+            "lifetime": 3.85,
+            "playbackRate": 1,
+            "startTime": 0,
+            "spawnExtent": [
+              0.028,
+              0.033,
+              0.03
+            ],
+            "velocity": [
+              -0.005,
+              0.052,
+              0.002
+            ],
+            "velocitySpread": [
+              0.023,
+              0.015,
+              0.012
+            ],
+            "acceleration": [
+              0.003,
+              0.004,
+              0
+            ],
+            "startScale": 0.72,
+            "endScale": 1.14,
+            "spinDegreesPerSecond": 9,
+            "fadeIn": 0.25,
+            "fadeOut": 0.37,
+            "preserveParticleOrder": true
           }
         },
         "parent": 0
@@ -915,40 +912,6 @@
             "asset": "Effects/SkyFrame.gltf",
             "castsShadow": false,
             "includeInSceneBounds": false,
-            "particleEmitter": {
-              "seed": 91,
-              "particlesPerSource": 1,
-              "faceCamera": false,
-              "lifetime": 11.4,
-              "playbackRate": 1,
-              "startTime": 0,
-              "spawnExtent": [
-                0,
-                0,
-                0
-              ],
-              "velocity": [
-                -0.046,
-                0.11,
-                0.022
-              ],
-              "velocitySpread": [
-                0.036,
-                0.038,
-                0.025
-              ],
-              "acceleration": [
-                0,
-                0,
-                0
-              ],
-              "startScale": 0.81,
-              "endScale": 1.07,
-              "spinDegreesPerSecond": -12,
-              "fadeIn": 0.14,
-              "fadeOut": 0.18,
-              "preserveParticleOrder": true
-            },
             "instances": [
               {
                 "transform": {
@@ -2718,6 +2681,40 @@
                 }
               }
             }
+          },
+          "particleEmitter": {
+            "seed": 91,
+            "particlesPerSource": 1,
+            "faceCamera": false,
+            "lifetime": 11.4,
+            "playbackRate": 1,
+            "startTime": 0,
+            "spawnExtent": [
+              0,
+              0,
+              0
+            ],
+            "velocity": [
+              -0.046,
+              0.11,
+              0.022
+            ],
+            "velocitySpread": [
+              0.036,
+              0.038,
+              0.025
+            ],
+            "acceleration": [
+              0,
+              0,
+              0
+            ],
+            "startScale": 0.81,
+            "endScale": 1.07,
+            "spinDegreesPerSecond": -12,
+            "fadeIn": 0.14,
+            "fadeOut": 0.18,
+            "preserveParticleOrder": true
           }
         },
         "parent": 6
@@ -2747,40 +2744,6 @@
             "asset": "Effects/SkyDisc.gltf",
             "castsShadow": false,
             "includeInSceneBounds": false,
-            "particleEmitter": {
-              "seed": 118,
-              "particlesPerSource": 1,
-              "faceCamera": true,
-              "lifetime": 8.25,
-              "playbackRate": 1,
-              "startTime": 0,
-              "spawnExtent": [
-                0,
-                0,
-                0
-              ],
-              "velocity": [
-                0.06,
-                0.128,
-                -0.039
-              ],
-              "velocitySpread": [
-                0.036,
-                0.038,
-                0.025
-              ],
-              "acceleration": [
-                0,
-                0,
-                0
-              ],
-              "startScale": 0.81,
-              "endScale": 1.07,
-              "spinDegreesPerSecond": 0,
-              "fadeIn": 0.14,
-              "fadeOut": 0.18,
-              "preserveParticleOrder": true
-            },
             "instances": [
               {
                 "transform": {
@@ -7945,6 +7908,40 @@
                 }
               }
             }
+          },
+          "particleEmitter": {
+            "seed": 118,
+            "particlesPerSource": 1,
+            "faceCamera": true,
+            "lifetime": 8.25,
+            "playbackRate": 1,
+            "startTime": 0,
+            "spawnExtent": [
+              0,
+              0,
+              0
+            ],
+            "velocity": [
+              0.06,
+              0.128,
+              -0.039
+            ],
+            "velocitySpread": [
+              0.036,
+              0.038,
+              0.025
+            ],
+            "acceleration": [
+              0,
+              0,
+              0
+            ],
+            "startScale": 0.81,
+            "endScale": 1.07,
+            "spinDegreesPerSecond": 0,
+            "fadeIn": 0.14,
+            "fadeOut": 0.18,
+            "preserveParticleOrder": true
           }
         },
         "parent": 6
@@ -7974,40 +7971,6 @@
             "asset": "Effects/SkyFragment.gltf",
             "castsShadow": false,
             "includeInSceneBounds": false,
-            "particleEmitter": {
-              "seed": 346,
-              "particlesPerSource": 1,
-              "faceCamera": false,
-              "lifetime": 13.9,
-              "playbackRate": 1,
-              "startTime": 0,
-              "spawnExtent": [
-                0,
-                0,
-                0
-              ],
-              "velocity": [
-                0.052,
-                -0.075,
-                0.025
-              ],
-              "velocitySpread": [
-                0.036,
-                0.038,
-                0.025
-              ],
-              "acceleration": [
-                0,
-                0,
-                0
-              ],
-              "startScale": 0.81,
-              "endScale": 1.07,
-              "spinDegreesPerSecond": 21,
-              "fadeIn": 0.14,
-              "fadeOut": 0.18,
-              "preserveParticleOrder": true
-            },
             "instances": [
               {
                 "transform": {
@@ -16302,6 +16265,40 @@
                 }
               }
             }
+          },
+          "particleEmitter": {
+            "seed": 346,
+            "particlesPerSource": 1,
+            "faceCamera": false,
+            "lifetime": 13.9,
+            "playbackRate": 1,
+            "startTime": 0,
+            "spawnExtent": [
+              0,
+              0,
+              0
+            ],
+            "velocity": [
+              0.052,
+              -0.075,
+              0.025
+            ],
+            "velocitySpread": [
+              0.036,
+              0.038,
+              0.025
+            ],
+            "acceleration": [
+              0,
+              0,
+              0
+            ],
+            "startScale": 0.81,
+            "endScale": 1.07,
+            "spinDegreesPerSecond": 21,
+            "fadeIn": 0.14,
+            "fadeOut": 0.18,
+            "preserveParticleOrder": true
           }
         },
         "parent": 6

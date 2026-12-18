@@ -1,10 +1,13 @@
 // @domain Surface
+// @gbuffer Layer
 // @vertexModifier ModifySurfaceVertex
 float2 CastBias = float2(0, 0); // @group("Directional shadow") @label("Constant and slope bias")
 #include "PortraitCaster.hlsli"
 // Shared skin program specialized from the original pixel shader, with
 // per-material coefficients and the live scene light bound by the engine.
-Texture2D BaseColorMap; // @group("Textures") @default(baseColor)
+#include "Lighting/BoneTransform.hlsli"
+float4 HeadRotation = float4(0, 0, 0, 1); // @primitiveData
+Texture2D BaseColorMap; // @group("Textures") @srgb
 Texture2D NormalMap; // @default(normal)
 Texture2D SurfaceMasks; // @default(gray)
 Texture2D ScatteringMasks; // @default(gray)
@@ -27,18 +30,42 @@ float4 MaterialWeights = float4(1, 1, 0.5, 0.5);
 float4 ModelData = float4(0, 0, 0, 0);
 #include "PortraitSpotParameters.hlsli" // @parameters
 #include "PortraitProbeParameters.hlsli" // @parameters
-#include "../../Common/Surface/SurfaceView.hlsli"
-#include "PortraitSpot.hlsli"
-#include "PortraitSpotShadow.hlsli"
-#include "PortraitProbe.hlsli"
+#include "Lighting/SurfaceView.hlsli"
+#include "Lighting/Portrait/PortraitSpot.hlsli"
+#include "Lighting/Portrait/PortraitSpotShadow.hlsli"
+#include "Lighting/Portrait/PortraitProbe.hlsli"
 #include "PortraitSurfaceInputs.hlsli"
 
-float3 SkinWorldNormal(FPortraitInputs P)
+float3 SkinReferenceNormal(FPortraitInputs P)
 {
     float2 XY = NormalMap.SampleBias(anisotropicClamp, P.UVPair.xy, MaterialMipBias()).rg * 2 - 1;
     float3 Bitangent = cross(P.Normal.xyz, P.Tangent.xyz) * P.Normal.w;
-    float3 N = P.Tangent.xyz * XY.x + Bitangent * XY.y + P.Normal.xyz * sqrt(saturate(1 - dot(XY, XY)));
-    return ReferenceToWorld(N);
+    float3 Local = normalize(float3(XY, sqrt(saturate(1 - dot(XY, XY)))));
+    return normalize(mad(Local.z, P.Normal.xyz, mad(Local.y, Bitangent, Local.x * P.Tangent.xyz)));
+}
+
+struct FSkinChannels
+{
+    float3 ReferenceNormal;
+    float4 BaseColor;
+    float4 Surface;
+    float4 Scattering;
+    float Roughness;
+    float Mask;
+};
+
+FSkinChannels GetSkinChannels(VertexOutput Input, FPortraitInputs P)
+{
+    FSkinChannels Channels;
+    Channels.ReferenceNormal = SkinReferenceNormal(P);
+    Channels.BaseColor = BaseColorMap.SampleLevel(anisotropicWrap, Input.uv, MaterialMipBias() - 1);
+    Channels.Surface = SurfaceMasks.SampleLevel(anisotropicClamp, Input.uv, -1);
+    Channels.Scattering = ScatteringMasks.SampleBias(anisotropicClamp, Input.uv, MaterialMipBias());
+    Channels.Roughness = lerp(1, max(Channels.Surface.g, 0.007), Channels.Scattering.a);
+    Channels.Mask = max(Channels.Scattering.a - 0.04, 0) * 1.04166675;
+    // The color program also tests the alpha at its own mip level.
+    clip(PortraitDitherCoverage(Input, Channels.BaseColor.a));
+    return Channels;
 }
 
 float GetMaterialCoverage(VertexOutput Input)
@@ -48,15 +75,21 @@ float GetMaterialCoverage(VertexOutput Input)
 
 float4 DepthNormalsPSMain(VertexOutput Input, bool FrontFace : SV_IsFrontFace, out float4 SurfaceMask : SV_Target1) : SV_Target0
 {
-    clip(GetMaterialCoverage(Input));
-    FPortraitInputs P = GetPortraitInputs(Input, FrontFace);
+    FPortraitInputs P = GetSurfaceGeometry(Input, FrontFace);
     float Mask = SurfaceMasks.SampleLevel(anisotropicClamp, Input.uv, 0).a;
     float Weight = lerp(BloomResponse.x, BloomResponse.y, saturate(SurfaceViewDepth(Input.position.z) / 8));
     float Response = lerp(1.2, Weight, Mask);
     float Encoded = saturate(0.5 + log2(max(0, Response) + 1.0 / 256.0) / 16);
     float Tag = -(3 + round(Encoded * 255) / 256);
     SurfaceMask = PortraitSurfaceMask(SurfaceMasks.SampleLevel(anisotropicClamp, Input.uv, -1).r);
-    return float4(SkinWorldNormal(P) * 0.5 + 0.5, Tag);
+    return float4(ReferenceToWorld(SkinReferenceNormal(P)) * 0.5 + 0.5, Tag);
+}
+
+GBufferOutput GBufferPSMain(VertexOutput Input, bool FrontFace : SV_IsFrontFace)
+{
+    FSkinChannels Channels = GetSkinChannels(Input, GetSurfaceGeometry(Input, FrontFace));
+    return EncodeGBuffer(Input, ReferenceToWorld(Channels.ReferenceNormal), saturate(Channels.BaseColor.rgb),
+        saturate(Channels.Surface.r), Channels.Roughness, Input.tangent.xyz, 0, 1, GBufferSkin, saturate(Channels.Mask));
 }
 
 float4 PSMain(VertexOutput Input, bool FrontFace : SV_IsFrontFace) : SV_Target0
@@ -66,7 +99,7 @@ float4 PSMain(VertexOutput Input, bool FrontFace : SV_IsFrontFace) : SV_Target0
     P.Model1.w = P.Model1.x;
     P.Animation.z += PhaseSeconds;
     float4 HeadOrigin = float4(HeadCenter.xzy * 100, 1);
-    float3 Axis = mul((float3x3)GetDrawTransform(Input).localToWorld, HeadAxis);
+    float3 Axis = mul((float3x3)GetDrawTransform(Input).localToWorld, RotateByBone(HeadAxis, HeadRotation));
     float3 HeadForward = normalize(mul((float3x3)GetViewUniforms().worldToReference, Axis));
 
     float4 Target = 0;
@@ -94,27 +127,16 @@ float4 PSMain(VertexOutput Input, bool FrontFace : SV_IsFrontFace) : SV_Target0
     float _117 = _116 * _107;
     float _118 = _116 * _109;
     float _119 = _116 * _110;
-    float4 _129 = NormalMap.SampleBias(anisotropicClamp, float2(P.UVPair.xy), MaterialMipBias());
-    float _136 = (_129.x * 2.0f) + (-1.0f);
-    float _139 = (_129.y * 2.0f) + (-1.0f);
-    float _146 = sqrt(min(max(1.0f - dot(float2(_136, _139), float2(_136, _139)), 0.0f), 1.0f));
-    float _150 = rsqrt(dot(float3(_136, _139, _146), float3(_136, _139, _146)));
-    float _151 = _150 * _136;
-    float _152 = _150 * _139;
-    float _153 = _150 * _146;
-    float _156 = mad(_153, P.Normal.x, mad(_152, _60, _151 * P.Tangent.x));
-    float _159 = mad(_153, P.Normal.y, mad(_152, _64, _151 * P.Tangent.y));
-    float _162 = mad(_153, P.Normal.z, mad(_152, _68, _151 * P.Tangent.z));
-    float _166 = rsqrt(dot(float3(_156, _159, _162), float3(_156, _159, _162)));
-    float _167 = _166 * _156;
-    float _168 = _166 * _159;
-    float _169 = _166 * _162;
+    FSkinChannels Channels = GetSkinChannels(Input, P);
+    float _167 = Channels.ReferenceNormal.x;
+    float _168 = Channels.ReferenceNormal.y;
+    float _169 = Channels.ReferenceNormal.z;
     float _174 = P.Model1.z * 0.00999999978f;
     float _184 = min(max((min(max(_174 + (-0.25f), 0.0f), 1.0f) + (-0.25f)) * 1.33333337f, 0.0f), 1.0f);
-    float4 _192 = ScatteringMasks.SampleBias(anisotropicClamp, float2(P.UVPair.xy), MaterialMipBias());
+    float4 _192 = Channels.Scattering;
     float _195 = _192.y;
     float _197 = _192.w;
-    float _201 = max(_197 + (-0.0399999991f), 0.0f) * 1.04166675f;
+    float _201 = Channels.Mask;
     float _212 = min(max((P.Model2.z + 0.300000012f) * 1.11111104f, 0.0f), 1.0f);
     float _217 = (_212 * _212) * (3.0f - (_212 * 2.0f));
     float _225;
@@ -167,12 +189,11 @@ float4 PSMain(VertexOutput Input, bool FrontFace : SV_IsFrontFace) : SV_Target0
     float _237 = (_225 * _225) - (_227 * _227);
     float _274 = _237 * 0.0175211839f;
     // Evaluate sky irradiance and the primary directional light.
-    float4 _306 = BaseColorMap.SampleLevel(anisotropicWrap, float2(P.UVPair.xy), (MaterialMipBias() - 1));
+    float4 _306 = Channels.BaseColor;
     float _308 = _306.x;
     float _309 = _306.y;
     float _310 = _306.z;
-    float _311 = _306.w;
-    float4 _314 = SurfaceMasks.SampleLevel(anisotropicClamp, float2(P.UVPair.xy), -1.0f);
+    float4 _314 = Channels.Surface;
     float _322 = min(max(_314.x, 0.0f), 1.0f);
     float _328 = P.Visibility.z * P.Visibility.z;
     float _329 = P.Visibility.x * P.Visibility.x;
@@ -488,23 +509,16 @@ float4 PSMain(VertexOutput Input, bool FrontFace : SV_IsFrontFace) : SV_Target0
     float _1626 = _1624.x * EmissionStrength;
     float _1665 = (((((((_1169 - (_1225 * _1169)) * _1227) + _1147) * _1237) + (((((((_1381 * _1373) * _944) * _946) * _993) * (((((_811 * 0.448216021f) + 0.140199006f) * _932) * _979) + _978)) + (((_871 * _1373) * _930) * ((_917 * ((_322 * (_308 + (-0.0399999991f))) + 0.0399999991f)) + _916))) * _201)) + ((((_1601 + 0.191202f) + (_1614 * (7.80879784f - _1601))) * _1616) * _1626)) + ((((((_692 * ((_424 - _415) + ((_428 - _424) * 0.200000003f))) + _415) * _802) * _782) * RimTint.x) * (((min(max(abs(_795 + (-3.0f)) + (-1.0f), 0.0f), 1.0f) + (-1.0f)) * _704) + 1.0f))) + ((((((_932 - _1356) * _810) + (_1356 - _932)) * _1227) + _932) * ((((_1340 * _1304) - _1031) * 0.180000007f) + _1031));
     float _1700 = (((((((_1177 - (_1225 * _1177)) * _1227) + _1165) * _1237) + (((((((_1381 * _1403) * _944) * _946) * _993) * ((((1.0f - (_811 * 0.211878002f)) * _934) * _979) + _978)) + (((_871 * _1403) * _930) * ((_917 * ((_322 * (_310 + (-0.0399999991f))) + 0.0399999991f)) + _916))) * _201)) + (((_1611 - (_1611 * _1614)) * _1616) * _1626)) + ((((((_692 * ((_427 - _419) + ((_428 - _427) * 0.200000003f))) + _419) * _802) * _782) * RimTint.z) * (((min(max(2.0f - abs(_795 + (-4.0f)), 0.0f), 1.0f) + (-1.0f)) * _704) + 1.0f))) + ((((((_934 - _1365) * _810) + (_1365 - _934)) * _1227) + _934) * ((((_1329 * _1340) - _1033) * 0.180000007f) + _1033));
-    float _1701 = _618 + _311;
-    if (((_1701 + (-0.833299994f)) + ((1.5f - _1701) * ((_311 < 0.99000001f) ? 0.0f : 1.0f))) < 0.0f)
-    {
-        discard;
-    }
     float _1747 = (((((((_1173 - (_1225 * _1173)) * _1227) + _1156) * _1237) + (((((((_1381 * _1431) * _944) * _946) * _993) * ((_979 * _939) + _978)) + (((_871 * _1431) * _930) * ((_917 * _865) + _916))) * _201)) + ((((_1605 + 0.0382039994f) + (_1614 * (1.46179605f - _1605))) * _1616) * _1626)) + ((((((_692 * ((_426 - _417) + ((_428 - _426) * 0.200000003f))) + _417) * _802) * _782) * RimTint.y) * (((min(max(2.0f - abs(_795 + (-2.0f)), 0.0f), 1.0f) + (-1.0f)) * _704) + 1.0f))) + ((((((_933 - _1360) * _810) + (_1360 - _933)) * _1227) + _933) * ((((_1340 * _1316) - _1032) * 0.180000007f) + _1032));
     Target.x = min(max(_1665, 0.0f), 32256.0f);
     Target.y = min(max(_1747, 0.0f), 32256.0f);
     Target.z = min(max(_1700, 0.0f), 32256.0f);
     Target.w = 0.0f;
 
-    if (scenePass.surfaceLayerPass == SurfaceLayerColor) { return SurfaceOutput(ApplySurfaceFog(Input, Target.rgb), 1); }
-    if (scenePass.surfaceLayerPass == SurfaceLayerBase) { Target.rgb = 0; }
-    // The spot pass reads the GBuffer normal, metalness, coverage and albedo.
+    if (scenePass.cartoonPass == CartoonBasePass) { return SurfaceOutput(ApplySurfaceFog(Input, Target.rgb), 1); }
     float3 N = ReferenceToWorld(float3(_167, _168, _169));
     float3 V = GetSurfaceViewDirection(Input.worldPosition);
-    float Roughness = lerp(1, max(_314.g, 0.007), _197);
+    float Roughness = Channels.Roughness;
     [loop] for (uint Index = GetViewUniforms().directionalLightCount; Index < scenePass.lightCount; ++Index)
     {
         SceneLight Light = GetSceneLight(Index);

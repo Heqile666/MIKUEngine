@@ -3,18 +3,106 @@
 #include "AssetLoadProgress.h"
 #include "AssetKey.h"
 #include "AssetFileExtensions.h"
+#include "LightingSettings.h"
 #include "ShaderAsset.h"
 #include "ShaderAssetCompiler.h"
 #include <array>
+#include <cmath>
+#include <string_view>
 
 namespace MIKU
 {
     namespace fs = std::filesystem;
 
+    const std::string& LightingSettings::GetShadowShader() const
+    {
+        static const std::string none, contact = "/Engine/Lighting/ContactShadows/ContactShadows.hlsl",
+                                      studio = "/Engine/Lighting/Studio/CharacterShadows.hlsl";
+        switch (lightingModel)
+        {
+        case LightingModel::ContactShadows:
+        case LightingModel::Silhouette: return contact;
+        case LightingModel::Studio: return studio;
+        default: return none;
+        }
+    }
+
+    const std::string& LightingSettings::GetLightingShader() const
+    {
+        static const std::string none, contact = "/Engine/Lighting/ContactShadows/ContactLighting.hlsl",
+                                      studio = "/Engine/Lighting/Studio/StudioLighting.hlsl",
+                                      silhouette = "/Engine/Lighting/ContactShadows/SilhouetteLighting.hlsl";
+        switch (lightingModel)
+        {
+        case LightingModel::ContactShadows: return contact;
+        case LightingModel::Studio: return studio;
+        case LightingModel::Silhouette: return silhouette;
+        default: return none;
+        }
+    }
+
+    bool AssetManager::ValidateEnvironment(const LightingSettings& settings, std::string* error) const
+    {
+        if (settings.lightingModel == LightingModel::Default)
+        {
+            return (settings.shadowParameters.empty() && settings.lightingParameters.empty()) ||
+                Log::Error("Default lighting cannot have custom parameters", error);
+        }
+        const auto validate = [&](const std::string& key, ShaderTarget target, const ShaderParameterValues& values) {
+            const auto shader = FindShader(key, target);
+            if (!shader) { return Log::Error("Missing engine lighting program: " + key, error); }
+            for (const auto& [name, value] : values)
+            {
+                const auto* field = shader->layout.Find(name);
+                if (!field || field->defaultValue.type != value.type)
+                { return Log::Error("Unknown or incompatible lighting parameter: " + name, error); }
+                if (IsShaderResourceParameter(value.type))
+                {
+                    if (!ValidateShaderResource(*field, value.resourceKey, error)) { return false; }
+                    continue;
+                }
+                for (std::size_t i = 0; i < ShaderParameterComponents(value.type); ++i)
+                {
+                    if (!std::isfinite(value.numbers[i]))
+                    { return Log::Error("Non-finite lighting parameter: " + name, error); }
+                }
+            }
+            return true;
+        };
+        return validate(settings.GetShadowShader(), ShaderTarget::ShadingMask, settings.shadowParameters) &&
+               validate(settings.GetLightingShader(), ShaderTarget::SceneLighting, settings.lightingParameters);
+    }
+
+    bool AssetManager::PrepareEnvironment(const fs::path& contentRoot, LightingSettings& settings,
+                                          std::vector<std::string>& addedResources, std::string* error,
+                                          AssetLoadProgress* progress)
+    {
+        if (settings.lightingModel == LightingModel::Default) { return ValidateEnvironment(settings, error); }
+        const auto& shadow = settings.GetShadowShader();
+        const auto& lighting = settings.GetLightingShader();
+        if (shadow.empty() || lighting.empty()) { return Log::Error("Unknown engine lighting model", error); }
+        const bool hadShadow = HasShaderAsset(shadow);
+        const bool hadLighting = HasShaderAsset(lighting);
+        if (LoadShader(contentRoot, shadow, error, false, progress, ShaderTarget::ShadingMask) &&
+            LoadShader(contentRoot, lighting, error, false, progress, ShaderTarget::SceneLighting) &&
+            PrepareShaderResources(contentRoot, settings.shadowParameters, addedResources, error, progress) &&
+            PrepareShaderResources(contentRoot, settings.lightingParameters, addedResources, error, progress) &&
+            ValidateEnvironment(settings, error)) { return true; }
+        if (!hadShadow) { ReleaseShader(shadow); }
+        if (!hadLighting) { ReleaseShader(lighting); }
+        return false;
+    }
+
     bool AssetManager::RegisterShaderAsset(const fs::path& contentRoot, const std::string& key, std::string* error, bool reload,
                                     AssetLoadProgress* progress, std::optional<ShaderTarget> expected)
     {
         if (key.empty() || !IsValidShaderAssetKey(key)) { return Log::Error("Invalid shader asset key: " + key, error); }
+        return LoadShader(contentRoot, key, error, reload, progress, expected);
+    }
+
+    bool AssetManager::LoadShader(const fs::path& contentRoot, const std::string& key, std::string* error, bool reload,
+                                  AssetLoadProgress* progress, std::optional<ShaderTarget> expected)
+    {
         const auto previous = shaderAssets.find(key);
         if (previous != shaderAssets.end())
         {
@@ -26,14 +114,16 @@ namespace MIKU
         if (progress && !progress->Continue(error)) { return false; }
         if (progress) { progress->Report(AssetLoadStage::ReadShader, key); }
         std::error_code ec;
-        const fs::path root = fs::canonical(contentRoot, ec);
-        if (ec) { return Log::Error("Cannot resolve shader content root", error); }
-        const fs::path file = ResolveAssetFile(root, fs::u8path(key));
-        if (file.empty()) { return Log::Error("Expected a shader file inside Content: " + key, error); }
+        // Only PrepareEnvironment can request a reserved engine key.
+        constexpr std::string_view prefix = "/Engine/";
+        const bool builtin = key.compare(0, prefix.size(), prefix) == 0;
+        if (builtin && !renderResources) { return Log::Error("Asset loading requires render resources", error); }
+        const fs::path root = fs::canonical(builtin ? renderResources->GetShaderDirectory() / "Include" : contentRoot, ec);
+        if (ec) { return Log::Error("Cannot resolve shader root for " + key, error); }
+        const fs::path file = ResolveAssetFile(root, fs::u8path(builtin ? key.substr(prefix.size()) : key));
+        if (file.empty()) { return Log::Error("Cannot resolve shader file: " + key, error); }
         auto asset = ShaderAsset::Load(file, error);
         if (!asset) { return false; }
-        if (asset->standalone && !AssetFileExtensions::IsShaderAssetFile(file))
-        { return Log::Error("Choose the owning .shader descriptor: " + key, error); }
         if (expected && asset->target != *expected)
         {
             return Log::Error(key + " is " + ShaderTargetName(asset->target) +
@@ -41,11 +131,11 @@ namespace MIKU
         }
         if (!renderResources) { return Log::Error("Asset loading requires render resources", error); }
         auto& layout = asset->layout;
-        if (asset->standalone && !asset->standalone->lightParameterFile.empty())
+        if (!asset->hlsl.lightParameterFile.empty())
         {
-            const auto& includeKey = asset->standalone->lightParameterFile;
+            const auto& includeKey = asset->hlsl.lightParameterFile;
             const auto include = ResolveAssetFile(root, fs::u8path(includeKey));
-            if (include.empty()) { return Log::Error("Cannot resolve light parameters inside Content: " + includeKey, error); }
+            if (include.empty()) { return Log::Error("Cannot resolve light parameters: " + includeKey, error); }
             if (!LoadLightParameterLayout(include, layout.lightParameters, error)) { return false; }
         }
         if (previous != shaderAssets.end())
@@ -82,8 +172,7 @@ namespace MIKU
             {
                 if (!RegisterShaderResource({}, DefaultShaderResource(parameter.defaultValue.type), error)) { return false; }
                 const TextureFallback fallback = parameter.fallback;
-                if (fallback == TextureFallback::White || fallback == TextureFallback::BaseColor ||
-                    shaderResources.fallbackTextures.count(fallback)) { continue; }
+                if (fallback == TextureFallback::White || shaderResources.fallbackTextures.count(fallback)) { continue; }
                 std::array<uint8, 4> rgba = {128, 128, 128, 128};
                 if (fallback == TextureFallback::Normal) { rgba = {128, 128, 255, 255}; }
                 if (fallback == TextureFallback::Black) { rgba = {0, 0, 0, 0}; }
@@ -92,7 +181,7 @@ namespace MIKU
                 shaderResources.fallbackTextures.emplace(fallback, std::move(texture));
             }
         }
-        ShaderAssetCompiler compiler(*asset, file, root, renderResources->GetShaderDirectory());
+        ShaderAssetCompiler compiler(*asset, root, renderResources->GetShaderDirectory(), builtin ? contentRoot : root);
         ShaderProgramCode code;
         if (layout.vertexModifier || layout.inputs.HasVertexAttributes())
         {
@@ -109,19 +198,26 @@ namespace MIKU
             return !result.file.empty();
         };
         if (!compile(asset->entry, "", code.primary)) { return false; }
-        if (asset->standalone)
+        if (layout.hasGBufferEntry && !compile("GBufferPSMain", " (G-buffer)", code.gBuffer)) { return false; }
+        if ((layout.hasCoverage || layout.hasDepthNormalsEntry) && !compile("DepthNormalsPSMain", " (depth / normals)", code.depthNormals)) { return false; }
+        if ((layout.hasCoverage || layout.hasShadowDepthEntry) && !compile("ShadowDepthPSMain", " (shadow depth)", code.shadowDepth)) { return false; }
+        if (layout.hasCustomDepthEntry && !compile("CustomDepthPSMain", " (custom depth)", code.customDepth)) { return false; }
+        if (layout.hasAmbientOcclusion && !compile("AmbientOcclusionPSMain", " (ambient occlusion)", code.ambientOcclusion)) { return false; }
+        if (layout.hasScreenFog && !compile("ScreenFogPSMain", " (screen fog)", code.screenFog)) { return false; }
+        if (layout.hasLightWrapSetup && !compile("LightWrapSetupPSMain", " (light wrap setup)", code.lightWrapSetup)) { return false; }
+        if (layout.hasLightWrapComposite && !compile("LightWrapCompositePSMain", " (light wrap composite)", code.lightWrapComposite)) { return false; }
+        if (layout.hasLocalExposureEntry && !compile("LocalExposurePSMain", " (local exposure)", code.localExposure)) { return false; }
+        if (layout.hasColorGradingEntry && !compile("ColorGradingPSMain", " (color grading)", code.colorGrading)) { return false; }
+        if (asset->target == ShaderTarget::PostProcess && layout.RequiresReplacingTonemapper())
         {
-            if ((layout.hasCoverage || layout.hasDepthNormalsEntry) && !compile("DepthNormalsPSMain", " (depth / normals)", code.depthNormals)) { return false; }
-            if ((layout.hasCoverage || layout.hasShadowDepthEntry) && !compile("ShadowDepthPSMain", " (shadow depth)", code.shadowDepth)) { return false; }
-            if (layout.hasCustomDepthEntry && !compile("CustomDepthPSMain", " (custom depth)", code.customDepth)) { return false; }
-            if (layout.hasScreenFog && !compile("ScreenFogPSMain", " (screen fog)", code.screenFog)) { return false; }
-            if (layout.hasLightWrapSetup && !compile("LightWrapSetupPSMain", " (light wrap setup)", code.lightWrapSetup)) { return false; }
-            if (layout.hasLightWrapComposite && !compile("LightWrapCompositePSMain", " (light wrap composite)", code.lightWrapComposite)) { return false; }
-            if (layout.hasLocalExposureEntry && !compile("LocalExposurePSMain", " (local exposure)", code.localExposure)) { return false; }
-            if (layout.hasColorGradingEntry && !compile("ColorGradingPSMain", " (color grading)", code.colorGrading)) { return false; }
-            if (layout.staticColorGrading && code.colorGrading.usage.WordCount())
-            { return Log::Error("A static color grading LUT cannot depend on shader parameters: " + key, error); }
+            for (const auto& [name, material] : materials)
+            {
+                if (material.shader == key && material.stage != PostProcessStage::ReplacingTonemapper)
+                { return Log::Error("Shader now requires ReplacingTonemapper but is used by " + name, error); }
+            }
         }
+        if (layout.staticColorGrading && code.colorGrading.usage.WordCount())
+        { return Log::Error("A static color grading LUT cannot depend on shader parameters: " + key, error); }
         if (progress && !progress->Continue(error)) { return false; }
         if (progress) { progress->Report(AssetLoadStage::CreatePipeline, key); }
         auto pending = renderResources->CreateShader(asset->target, std::move(layout), std::move(code), error);
@@ -136,10 +232,11 @@ namespace MIKU
                                              std::vector<std::string>* addedShaders, std::vector<std::string>* addedResources,
                                              AssetLoadProgress* progress)
     {
+        if (!RegisterShaderTexture({}, ShaderDefaultWhiteTexture, error)) { return false; }
         std::vector<std::string> added;
         for (const MeshSlot& slot : info.slots)
         {
-            const auto& key = slot.defaultShader;
+            const auto& key = slot.material.shader;
             if (key.empty() || HasShaderAsset(key, ShaderTarget::Surface)) { continue; }
             if (source.contentRoot.empty() || !RegisterShaderAsset(source.contentRoot, key, error, false, progress))
             {
@@ -152,8 +249,8 @@ namespace MIKU
         std::vector<std::string> resources;
         for (auto& slot : info.slots)
         {
-            if (!PrepareShaderResources(source.contentRoot, slot.shaderParameters, resources, error, progress) ||
-                !ValidateShaderValues(slot.defaultShader, slot.shaderParameters, error))
+            if (!PrepareShaderResources(source.contentRoot, slot.material.parameters, resources, error, progress) ||
+                !ValidateShaderValues(slot.material.shader, slot.material.parameters, error))
             {
                 for (const auto& key : added) { shaderAssets.erase(key); }
                 for (const auto& key : resources) { ReleaseResource(key); }

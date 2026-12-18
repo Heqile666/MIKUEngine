@@ -37,10 +37,70 @@ static bool CheckHelperSkinning()
     if (vertices.size() != 1 || glm::length(vertices[0].position - glm::vec3(0, 1, 0)) > 1e-5f) { return false; }
     skin.UpdateLocalPose(solved, baked, vertices, bounds, changed);
     if (glm::length(vertices[0].position - vertex.position) > 1e-5f) { return false; }
+    auto scaled = baked;
+    scaled[2].scale.x = 1.5f;
+    skin.UpdateLocalPose(baked, scaled, vertices, bounds, changed);
+    if (glm::length(vertices[0].position - glm::vec3(1.5f, 0, 0)) > 1e-5f) { return false; }
+    skin.UpdateLocalPose(scaled, baked, vertices, bounds, changed);
+    if (glm::length(vertices[0].position - vertex.position) > 1e-5f) { return false; }
     const std::vector<BonePose> layered = skin.ComposePose(local, {{"Control", {0.f, 0.f, 45.f}}}, true);
     skin.UpdateLocalPose(baked, layered, vertices, bounds, changed);
     const float halfDiagonal = std::sqrt(.5f);
     return glm::length(vertices[0].position - glm::vec3(halfDiagonal, halfDiagonal, 0)) < 1e-5f;
+}
+
+static bool CheckDurationEdits()
+{
+    using namespace MIKU;
+    AnimationClip clip;
+    clip.morphTracks = {{"Smile", {{0.f, .25f}}}, {"Blink", {{.75f, 1.f}}}};
+    std::string error;
+    if (clip.TrySetDuration(.5f, &error) || clip.duration != 1.f || error.find("Blink") == std::string::npos) { return false; }
+    clip.tracks = {{"Head", {{.25f, {}}}}};
+    if (clip.TrySetDuration(.5f, &error) || clip.duration != 1.f ||
+        !clip.TrySetDuration(.75f, &error) || clip.duration != .75f || !error.empty()) { return false; }
+    clip.morphTracks.clear();
+    return !clip.TrySetDuration(.125f, &error) && clip.duration == .75f &&
+           clip.TrySetDuration(.25f, &error) && clip.duration == .25f;
+}
+
+static bool CheckFacialAnimation(const std::filesystem::path& scratch)
+{
+    using namespace MIKU;
+    SceneAsset asset;
+    asset.skeleton.emplace();
+    const glm::mat4 identity(1.f);
+    asset.skeleton->bones = {{"Head", -1, identity, identity}};
+    const auto index = MeshSkinning::VerticesPerBlock;
+    asset.vertices.resize(index + 1);
+    asset.skinWeights.assign(index + 1, {{0, 0, 0, 0}, {1.f, 0.f, 0.f, 0.f}});
+    asset.morphTargets = {{"Blink", {{index, {1.f, 0.f, 0.f}}}}, {"Smile", {{index, {0.f, 1.f, 0.f}}}}};
+    MeshSkinning skin;
+    if (!skin.Initialize(asset, nullptr)) { return false; }
+    AnimationClip clip;
+    clip.morphTracks = {{"Smile", {{0.f, .25f}}}, {"Blink", {{0.f, 0.f}, {1.f, 1.f}}}};
+    const auto path = scratch / "expression.anim";
+    AnimationClip loaded;
+    if (!clip.Save(path) || !loaded.Load(path)) { return false; }
+    const auto compiled = CompiledAnimation::Build(loaded, {"Head"});
+    if (!compiled) { return false; }
+    const auto weights = compiled->SampleMorphs(skin.morphNames, .5f);
+    if (weights != std::vector<float>{.5f, .25f}) { return false; }
+    std::vector<BonePose> pose(1);
+    pose[0].rotation = glm::angleAxis(glm::radians(90.f), glm::vec3(0, 0, 1));
+    std::vector<SceneVertex> vertices;
+    std::vector<MeshSkinning::Bounds> bounds;
+    std::vector<std::uint32_t> changed;
+    skin.UpdateLocalPose({}, pose, vertices, bounds, changed);
+    skin.UpdateLocalPose(pose, pose, vertices, bounds, changed, nullptr, {}, weights);
+    if (changed != std::vector<std::uint32_t>{1} || glm::length(vertices[index].position - glm::vec3(-.25f, .5f, 0)) > 1e-5f ||
+        bounds.at(1).maximum != vertices[index].position) { return false; }
+    skin.UpdateLocalPose(pose, pose, vertices, bounds, changed, nullptr, weights, weights);
+    if (!changed.empty()) { return false; }
+    skin.UpdateLocalPose(pose, pose, vertices, bounds, changed, nullptr, weights, {});
+    if (changed.size() != 1 || vertices[index].position != glm::vec3(0.f)) { return false; }
+    clip.morphTracks[1].keys[1].time = 0.f;
+    return !clip.Validate();
 }
 
 static bool CheckCompiledCache(const std::filesystem::path& scratch)
@@ -107,8 +167,40 @@ static bool CheckCompiledCache(const std::filesystem::path& scratch)
     if (!edited || !reordered || !player.Sample(*edited, .5f, pose) || std::abs(pose[1].translation.x - 2.f) > .001f ||
         !player.Sample(*reordered, .5f, pose) || std::abs(pose[0].translation.x - 2.f) > .001f ||
         std::distance(fs::directory_iterator(directory), fs::directory_iterator()) != 3) { return false; }
+    clip.tracks.front().keys.back().pose.scale = {1.5f, .5f, 2.f};
+    const auto scaled = build();
+    const auto sampled = SampleBoneTrack(clip.tracks.front(), .5f);
+    if (!scaled || !player.Sample(*scaled, .5f, pose) || glm::length(pose[1].scale - sampled.scale) > .001f ||
+        sampled.scale != glm::vec3(1.25f, .75f, 1.5f) || pose[0].scale != glm::vec3(1.f)) { return false; }
     // A regular file used as the cache directory exercises the non-writable fallback.
     return CompiledAnimation::BuildCached(clip, joints, file) != nullptr;
+}
+
+static bool CheckPackedAnimation(const std::filesystem::path& file)
+{
+    using namespace MIKU;
+    // Frames 0/2. End pose translates 2 m, rotates 90 degrees and stretches in Z.
+    std::ofstream(file) << R"({"version":3,"duration":1,"sampleRate":2,"frameCount":3,"tracks":[)"
+        R"({"bone":"arm","channels":7,"samples":"AAAAAAAAAAAAAAAAAAAAAAAAAAD/fwAAgD8AAIA/AACAPwIAAAAAQAAAAAAAAAAAAAAAAIJagloAAIA/AAAAPwAAwD8="},)"
+        R"({"bone":"root","channels":2,"samples":"AQAAAAAAAAD/fw=="}]})";
+    AnimationClip clip;
+    if (!clip.Load(file) || clip.tracks.size() != 2 || clip.tracks[0].keys.size() != 2 ||
+        clip.tracks[1].keys.front().time != .5f || clip.tracks[1].keys.front().pose.scale != glm::vec3(1.f)) { return false; }
+    const auto compiled = CompiledAnimation::Build(clip, {"root", "arm"});
+    AnimationSampler player;
+    std::vector<BonePose> pose;
+    if (!compiled || !player.Sample(*compiled, .5f, pose) || pose.size() != 2 ||
+        glm::length(pose[1].scale - glm::vec3(1.f, .75f, 1.25f)) > .001f ||
+        glm::length(pose[1].translation - glm::vec3(1.f, 0.f, 0.f)) > .001f ||
+        std::abs(pose[1].rotation.z - std::sin(glm::radians(22.5f))) > .001f) { return false; }
+    if (!clip.Save(file) || !clip.Load(file) || clip.tracks.front().keys.back().pose.scale.z != 1.5f) { return false; }
+    for (const char* samples : {"", "AAAA", "CQAAAAAAAAD/fw==", "AAAAAAAAAAAAAA==", "#QAAAAAAAAD/fw=="})
+    {
+        std::ofstream(file) << R"({"version":3,"duration":1,"sampleRate":2,"frameCount":3,"tracks":[)"
+            R"({"bone":"arm","channels":2,"samples":")" << samples << R"("}]})";
+        if (clip.Load(file) || clip.tracks.size() != 2) { return false; }
+    }
+    return true;
 }
 
 bool CheckAnimationClip(const std::filesystem::path& scratch)
@@ -120,6 +212,9 @@ bool CheckAnimationClip(const std::filesystem::path& scratch)
         partial.LastFrame() != 4 || partial.Nearest(.108f) != 4 || partial.Time(4) != partial.duration ||
         AnimationFrameGrid{1.1f, 120}.LastFrame() != 132) { return false; }
     if (!CheckCompiledCache(scratch)) { std::cerr << "Compiled animation cache regression\n"; return false; }
+    if (!CheckDurationEdits()) { std::cerr << "Animation duration edit regression\n"; return false; }
+    if (!CheckFacialAnimation(scratch)) { std::cerr << "Facial animation regression\n"; return false; }
+    if (!CheckPackedAnimation(scratch / "Packed.anim")) { std::cerr << "Packed animation regression\n"; return false; }
     const glm::quat raised = glm::angleAxis(glm::radians(90.f), glm::vec3(0.f, 0.f, 1.f));
     const AnimationClip wave{2.f, {{u8"右腕", {{0.f, {}}, {1.f, {{0.f, 2.f, 0.f}, raised}}, {2.f, {}}}}}};
     std::string error;
@@ -132,6 +227,7 @@ bool CheckAnimationClip(const std::filesystem::path& scratch)
     if (!clip || clip->Duration() != 2.f || clip->HasBakedConstraints()) { return false; }
     AnimationClip baked = wave;
     baked.constraintsBaked = true;
+    baked.tracks.front().keys[1].pose.scale = {1.f, .85f, .5f};
     baked.skeletonAsset = "Characters/Hero.skeleton";
     baked.sourceFrameRate = 30;
     baked.sampleRate = 60;
@@ -139,6 +235,8 @@ bool CheckAnimationClip(const std::filesystem::path& scratch)
     const std::filesystem::path bakedFile = scratch / "Baked.anim";
     AnimationClip loadedBake;
     if (!baked.Save(bakedFile, &error) || !loadedBake.Load(bakedFile, &error) || !loadedBake.constraintsBaked ||
+        loadedBake.tracks.front().keys[1].pose.scale != baked.tracks.front().keys[1].pose.scale ||
+        loadedBake.tracks.front().keys[0].pose.scale != glm::vec3(1.f) ||
         loadedBake.skeletonAsset != baked.skeletonAsset || loadedBake.sampleRate != 60 || loadedBake.sourceFrameRate != 30 ||
         !loadedBake.importSource || loadedBake.importSource->model != baked.importSource->model) { return false; }
     AnimationSampler first, second;
@@ -160,6 +258,9 @@ bool CheckAnimationClip(const std::filesystem::path& scratch)
     { std::cerr << "An empty clip retained data from the previous animation\n"; return false; }
     if (CompiledAnimation::Build(wave, {"unrelated"}, &error) || error.empty()) { return false; }
     AnimationClip invalid = wave;
+    invalid.tracks.front().keys[1].pose.scale.y = 100000.f;
+    if (invalid.Validate()) { return false; }
+    invalid = wave;
     invalid.tracks.front().keys[1].time = 0.f;
     if (invalid.Save(file, &error) || !reopened.Load(file, &error)) { return false; }
     {

@@ -14,7 +14,7 @@ float IntersectionFade = 0.08; // @range(0, 0.5) @label("Soft particle distance 
 float DetailStrength = 0.22; // @range(0, 1)
 float3 CoreTint = float3(1, 0.36, 0.09); // @color
 float CoreIntensity = 0.8; // @range(0, 4)
-#include "../../../Shaders/Common/Surface/SurfaceView.hlsli"
+#include "Lighting/SurfaceView.hlsli"
 
 // UV0 addresses the selected atlas cell. UV1 stays local to the billboard.
 float4 PSMain(VertexOutput Input) : SV_Target0

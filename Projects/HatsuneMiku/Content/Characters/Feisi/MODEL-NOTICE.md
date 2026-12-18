@@ -1,6 +1,6 @@
 # 菲斯的截帧资源
 
-在 MIKUEngine 中打开 [Feisi.map](../../Scenes/Feisi.map) 查看完整场景。角色共用的表面 Shader 位于 [Portrait](../../Shaders/Surfaces/Portrait/)，气泡和珍珠的专用实现位于 [Shaders](Shaders/)。下表记录原帧的资源绑定，引擎实际使用的 DDS 和参数见各材质的 `extras.mikuSurface.parameters`。
+在 MIKUEngine 中打开 [Feisi.map](../../Scenes/Feisi.map) 查看完整场景。角色共用的表面 Shader 位于 [Portrait](../../Shaders/Surfaces/Portrait/)，气泡和珍珠的专用实现位于 [Shaders](Shaders/)。下表记录原帧的资源绑定，引擎实际使用的 DDS 和参数见 [Materials](Materials/) 目录下各个 `.mat` 文件的 `parameters`。
 
 打开 [Feisi.gltf](Feisi.gltf) 查看静态角色。眼部叠层与气泡在 [FeisiEffects.gltf](FeisiEffects.gltf) 中。所有模型与背景共用坐标系，单位为米，Y 轴向上，原点在角色脚底附近。使用相同变换即可对齐。
 

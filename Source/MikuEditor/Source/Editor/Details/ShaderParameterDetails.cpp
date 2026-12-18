@@ -1,4 +1,5 @@
 #include "ShaderParameterDetails.h"
+#include "Engine/AssetManagement/MeshSlot.h"
 #include "TextureProperty.h"
 #include "InspectorProperties.h"
 #include "Framework/UI/AssetDragDrop.h"
@@ -24,20 +25,8 @@ namespace MIKU::Inspector
         {
             if (&value == &parameter.defaultValue) { return "Shader default"; }
             const ShaderParameterValues::const_iterator modelValue = imported.find(parameter.name);
-            if (modelValue != imported.end() && &modelValue->second == &value) { return "Model default"; }
+            if (modelValue != imported.end() && &modelValue->second == &value) { return "Material default"; }
             return "Slot override";
-        }
-
-        const char* FallbackLabel(TextureFallback fallback)
-        {
-            switch (fallback)
-            {
-            case TextureFallback::BaseColor: return "Slot base color";
-            case TextureFallback::Normal: return "Flat normal";
-            case TextureFallback::Gray: return "Gray";
-            case TextureFallback::Black: return "Black";
-            default: return "White";
-            }
         }
 
         bool DrawNumbers(const ShaderParameter& parameter, ShaderParameterValue& value)
@@ -60,7 +49,7 @@ namespace MIKU::Inspector
             return ImGui::DragScalarN("##Value", ImGuiDataType_Float, numbers, count, .01f, nullptr, nullptr, "%.3f");
         }
 
-        void ShowShaderReferenceTooltip(const std::string& reference, std::string_view source, const char* action)
+        void ShowReferenceTooltip(const std::string& reference, std::string_view source, const char* action)
         {
             if (!ImGui::BeginItemTooltip()) { return; }
             ImGui::TextUnformatted(reference.c_str());
@@ -73,13 +62,15 @@ namespace MIKU::Inspector
                               AssetFileKind kind, const std::string& current, std::string& choice)
         {
             const bool buffer = kind == AssetFileKind::Buffer;
+            const bool material = IsMaterialKind(kind);
             if (ImGui::IsWindowAppearing())
             {
                 picker.filter.clear();
                 ImGui::SetKeyboardFocusHere();
             }
             ImGui::SetNextItemWidth(-FLT_MIN);
-            ImGui::InputTextWithHint("##FindAsset", buffer ? "Search project buffers" : "Search project shaders", &picker.filter);
+            ImGui::InputTextWithHint("##FindAsset", buffer ? "Search project buffers" :
+                material ? "Search project materials" : "Search project shaders", &picker.filter);
             const float rows = static_cast<float>(std::clamp<std::size_t>(files.size(), 1, 5));
             const float rowHeight = ImGui::GetTextLineHeight() + ImGui::GetTextLineHeightWithSpacing();
             bool assigned = false;
@@ -93,7 +84,7 @@ namespace MIKU::Inspector
                     found = true;
                     const ImVec2 start = ImGui::GetCursorScreenPos();
                     ImGui::PushID(key.c_str());
-                    if (ImGui::Selectable(buffer ? "##BufferChoice" : "##ShaderChoice", key == current, 0, {0.f, rowHeight}))
+                    if (ImGui::Selectable(buffer ? "##BufferChoice" : material ? "##MaterialChoice" : "##ShaderChoice", key == current, 0, {0.f, rowHeight}))
                     {
                         choice = key;
                         assigned = true;
@@ -101,7 +92,7 @@ namespace MIKU::Inspector
                     }
                     if (ImGui::IsItemVisible())
                     {
-                        const std::string name = buffer ? file.filename().u8string() : GetShaderDisplayName(file);
+                        const std::string name = file.filename().u8string();
                         const ImVec2 end = ImGui::GetItemRectMax();
                         ImDrawList* draw = ImGui::GetWindowDrawList();
                         ImGui::RenderTextEllipsis(draw, start, end, end.x, name.c_str(), nullptr, nullptr);
@@ -113,19 +104,21 @@ namespace MIKU::Inspector
                     }
                     ImGui::PopID();
                 }
-                if (!found) { ImGui::TextDisabled("%s", buffer ? "No matching buffers" : "No matching shaders"); }
+                if (!found) { ImGui::TextDisabled("%s", buffer ? "No matching buffers" : material ? "No matching materials" : "No matching shaders"); }
             }
             ImGui::EndChild();
             ImGui::Separator();
             return assigned;
         }
 
-        bool DrawShaderChoices(const InspectorAssets& assets, const std::string& current, ShaderAssignment& request)
+        bool DrawReferenceChoices(const InspectorAssets& assets, const std::string& current, ShaderAssignment& request)
         {
-            const bool surface = request.domain == ShaderTarget::Surface;
-            if (surface ? !assets.selection.listShaders : !assets.selection.listPassShaders) { return false; }
-            const auto& files = surface ? assets.selection.listShaders() : assets.selection.listPassShaders(request.domain);
-            return DrawAssetChoices(files, assets.picker, AssetFileKind::Shader, current, request.asset);
+            const bool post = request.domain == ShaderTarget::PostProcess;
+            const auto& list = post ? assets.selection.listPostProcessMaterials :
+                request.material ? assets.selection.listMaterials : assets.selection.listShaders;
+            const auto kind = post ? AssetFileKind::PostProcessMaterial :
+                request.material ? AssetFileKind::Material : AssetFileKind::Shader;
+            return list && DrawAssetChoices(list(), assets.picker, kind, current, request.asset);
         }
 
         bool DrawBufferProperty(const InspectorAssets& assets, ShaderParameterValue& value, bool mixed,
@@ -172,20 +165,40 @@ namespace MIKU::Inspector
         return changed;
     }
 
-    bool DrawShaderReference(const InspectorAssets& assets, const std::string& effectiveShader,
-                             std::string_view origin, bool mixed, bool hasOverride, ShaderAssignment& request)
+    bool DrawAssetReference(const InspectorAssets& assets, const std::string& key,
+                             std::string_view origin, bool mixed, bool hasOverride, ShaderAssignment& request,
+                            bool offerSaveMaterial)
     {
-        const std::filesystem::path file = mixed ? std::filesystem::path{} : std::filesystem::u8path(effectiveShader);
-        const bool surface = request.domain == ShaderTarget::Surface;
-        const char* emptyLabel = surface ? "Lit" : request.domain == ShaderTarget::PostProcess ? "Built-in" : "None";
-        const std::string name = mixed ? "Multiple values" : file.empty() ? emptyLabel : GetShaderDisplayName(file);
-        const auto selected = surface ? assets.selection.shader : assets.selection.selectedPassShader
-            ? assets.selection.selectedPassShader(request.domain) : std::filesystem::path{};
-        const std::string& reference = file.empty() ? name : effectiveShader;
-        const AssetAppearance look = GetAssetAppearance(ShaderFileKind(request.domain));
+        const bool material = request.material;
+        const bool post = request.domain == ShaderTarget::PostProcess;
+        const std::filesystem::path file = mixed ? std::filesystem::path{} : std::filesystem::u8path(key);
+        const char* emptyLabel = post ? "Choose material..." : material ? "Embedded material" : "Built-in Lit";
+        const std::string name = mixed ? "Multiple values" : file.empty() ? emptyLabel : file.filename().u8string();
+        const auto& selected = post ? assets.selection.postProcessMaterial :
+            material ? assets.selection.material : assets.selection.shader;
+        const std::string& reference = file.empty() ? name : key;
+        const AssetAppearance look = GetAssetAppearance(post ? AssetFileKind::PostProcessMaterial :
+            material ? AssetFileKind::Material : AssetFileKind::Shader);
+        const auto acceptDrop = [&]() {
+            const auto* payload = ImGui::GetDragDropPayload();
+            if (!payload) { return false; }
+            const bool droppedMaterial = post || (material && payload->IsDataType(MaterialAssetPayloadType));
+            const auto dropped = AcceptAssetDrop(post ? PostProcessMaterialPayloadType :
+                droppedMaterial ? MaterialAssetPayloadType : ShaderAssetPayloadType);
+            if (dropped.empty()) { return false; }
+            request.material = droppedMaterial;
+            request.asset = dropped;
+            return true;
+        };
         const float font = ImGui::GetFontSize(), width = ImGui::GetContentRegionAvail().x;
         const float side = std::max(1.f, std::min(width, font * 3.5f));
-        ImGui::Button("##ShaderPreview", {side, side});
+        if (ImGui::ButtonEx(material ? "##MaterialPreview" : "##ShaderPreview", {side, side},
+                            ImGuiButtonFlags_PressedOnClickRelease | ImGuiButtonFlags_PressedOnDoubleClick) && !file.empty())
+        {
+            if (assets.selection.open && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left))
+            { assets.selection.open(file); }
+            else if (assets.reveal) { assets.reveal(file); }
+        }
         ImDrawList& draw = *ImGui::GetWindowDrawList();
         if (ImGui::IsItemVisible())
         {
@@ -194,50 +207,74 @@ namespace MIKU::Inspector
                                ImGui::GetStyle().FrameRounding);
             EditorIcons::Draw(draw, look.icon, {(min.x + max.x) * .5f, (min.y + max.y) * .5f}, side * .49f, look.color);
             draw.AddLine({min.x, max.y - 1.f}, {max.x, max.y - 1.f}, look.color, std::max(1.f, font * .12f));
-            if (!file.empty() && assets.selection.open && ImGui::IsItemHovered() && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left))
-            { assets.selection.open(file); }
-            ShowShaderReferenceTooltip(reference, origin, file.empty() ? "Drop a shader from the Content Browser" :
-                "Double-click to open the shader, or drop a replacement");
+            if (!file.empty() && assets.reveal && ImGui::IsItemHovered()) { ImGui::SetMouseCursor(ImGuiMouseCursor_Hand); }
+            if (post)
+            {
+                ShowReferenceTooltip(reference, origin, file.empty() ? "Drop a post process material here" :
+                    "Click to locate, double-click to open, or drop a post process material to replace");
+            }
+            else if (material)
+            {
+                ShowReferenceTooltip(reference, origin, file.empty() ? "Drop a material or shader here" :
+                    "Click to locate the material, or drop a material or shader here");
+            }
+            else
+            {
+                ShowReferenceTooltip(reference, origin, file.empty() ? "Drop a shader from the Content Browser" :
+                    "Click to locate the shader, double-click to open it, or drop a replacement");
+            }
         }
-        request.asset = AcceptShaderDrop();
-        bool changed = !request.asset.empty();
+        bool changed = acceptDrop();
 
         const float padding = font * .15f;
         const ImGuiStyle& style = ImGui::GetStyle();
         const float buttonWidth = font + 2.f * padding;
-        const float minFieldWidth = ImGui::CalcTextSize("Shader").x + ImGui::GetFrameHeight() + 2.f * style.FramePadding.x;
+        const float minFieldWidth = ImGui::CalcTextSize(material ? "Material" : "Shader").x + ImGui::GetFrameHeight() + 2.f * style.FramePadding.x;
         if (width >= side + style.ItemSpacing.x + minFieldWidth) { ImGui::SameLine(); }
         ImGui::BeginGroup();
         ImGui::SetNextItemWidth(-FLT_MIN);
         const ImVec2 viewport = ImGui::GetWindowViewport()->WorkSize;
         ImGui::SetNextWindowSizeConstraints({std::min(font * 23.f, viewport.x), 0.f}, {viewport.x, viewport.y * .85f});
-        if (ImGui::BeginCombo("##Shader", name.c_str()))
+        if (ImGui::BeginCombo(material ? "##Material" : "##Shader", name.c_str()))
         {
-            changed |= DrawShaderChoices(assets, mixed ? std::string{} : effectiveShader, request);
-            if (ImGui::Selectable("Choose shader...")) { request.chooseFile = true; changed = true; }
-            if (hasOverride && ImGui::Selectable("Reset to Default")) { changed = true; }
+            changed |= DrawReferenceChoices(assets, mixed ? std::string{} : key, request);
+            if (!material && ImGui::Selectable("Choose shader...")) { request.chooseFile = true; changed = true; }
+            if (hasOverride && ImGui::Selectable(material ? "Reset material and edits" : "Reset to Default")) { changed = true; }
             ImGui::EndCombo();
         }
-        const std::string dropped = AcceptShaderDrop();
-        if (!dropped.empty()) { request.asset = dropped; changed = true; }
-        ShowShaderReferenceTooltip(reference, origin, nullptr);
+        changed |= acceptDrop();
+        ShowReferenceTooltip(reference, origin, nullptr);
         const float rowRight = ImGui::GetCursorScreenPos().x + ImGui::GetContentRegionAvail().x;
         ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, {padding, style.FramePadding.y});
         ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, style.ItemInnerSpacing);
         ImGui::BeginDisabled(selected.empty());
-        if (EditorIcons::ToolButton("##UseSelectedShader", EditorIcons::Icon::Back, nullptr, "Use selected shader from Content Browser"))
+        if (EditorIcons::ToolButton(material ? "##UseSelectedMaterial" : "##UseSelectedShader", EditorIcons::Icon::Back, nullptr,
+                                    material ? "Use selected material from Content Browser" : "Use selected shader from Content Browser"))
         { request.asset = selected.generic_u8string(); changed = true; }
         ImGui::EndDisabled();
         if (ImGui::GetItemRectMax().x + style.ItemInnerSpacing.x + buttonWidth <= rowRight + 1.f) { ImGui::SameLine(); }
         ImGui::BeginDisabled(file.empty() || !assets.reveal);
-        if (EditorIcons::ToolButton("##BrowseShader", EditorIcons::Icon::Search, nullptr, "Locate this shader in Content Browser"))
+        if (EditorIcons::ToolButton(material ? "##BrowseMaterial" : "##BrowseShader", EditorIcons::Icon::Search, nullptr,
+                                    material ? "Locate this material in Content Browser" : "Locate this shader in Content Browser"))
         { assets.reveal(file); }
         ImGui::EndDisabled();
+        if (offerSaveMaterial)
+        {
+            if (ImGui::GetItemRectMax().x + style.ItemInnerSpacing.x + buttonWidth <= rowRight) { ImGui::SameLine(); }
+            if (EditorIcons::ToolButton("##SaveMaterialAs", EditorIcons::Icon::Save, nullptr,
+                    "Save material as...\nSave current settings to a new .mat file and assign it to this slot. Existing files are preserved."))
+            {
+                request.material = true;
+                request.saveMaterialAs = true;
+                changed = true;
+            }
+        }
         if (hasOverride)
         {
             if (ImGui::GetItemRectMax().x + style.ItemInnerSpacing.x + buttonWidth <= rowRight) { ImGui::SameLine(); }
             ImGui::SetCursorScreenPos({std::max(ImGui::GetCursorScreenPos().x, rowRight - buttonWidth), ImGui::GetCursorScreenPos().y});
-            if (EditorIcons::ToolButton("##ResetShader", EditorIcons::Icon::Undo, nullptr, "Reset to Default")) { changed = true; }
+            if (EditorIcons::ToolButton(material ? "##ResetMaterial" : "##ResetShader", EditorIcons::Icon::Undo, nullptr,
+                    material ? "Restore the mesh material and clear local edits" : "Reset to Default")) { changed = true; }
         }
         ImGui::PopStyleVar(2);
         ImGui::EndGroup();
@@ -247,7 +284,7 @@ namespace MIKU::Inspector
     static void DrawParameter(const InspectorAssets& assets, const ShaderParameter& parameter,
                               const ShaderParameterValue& effective, bool hasOverride, bool mixed, std::string_view origin,
                               ShaderTarget domain, const std::vector<SceneEntity>& targets, const std::string& slot,
-                              const std::string& shader, ShaderParameterEdit& pending)
+                              const std::string& shader, ShaderParameterEdit& pending, const std::string& model = {})
     {
         Property(parameter.GetDisplayName().c_str());
         ImGui::PushID(parameter.name.c_str());
@@ -260,16 +297,18 @@ namespace MIKU::Inspector
         else if (IsShaderTextureParameter(value.type))
         {
             const bool builtIn = value.resourceKey == DefaultShaderResource(value.type);
-            const std::string display = mixed ? "Multiple values" : !builtIn ?
-                std::filesystem::u8path(value.resourceKey).filename().u8string() :
-                FallbackLabel(&effective == &parameter.defaultValue ? parameter.fallback : TextureFallback::White);
-            const std::filesystem::path file = mixed || builtIn ? std::filesystem::path{} :
+            const auto fallback = &effective == &parameter.defaultValue ? parameter.fallback : TextureFallback::White;
+            const std::filesystem::path file = mixed || builtIn || value.embeddedImage ? std::filesystem::path{} :
                 std::filesystem::u8path(value.resourceKey);
-            const TextureReference reference{{file}, file, display, origin, mixed};
-            const auto edit = DrawTextureProperty(nullptr, reference, assets, hasOverride, "White texture");
+            const auto target = !mixed && value.embeddedImage ? std::filesystem::u8path(model) : file;
+            const std::string display = mixed ? "Multiple values" : value.embeddedImage ? "Embedded image" :
+                builtIn ? TextureFallbackLabel(fallback) : file.filename().u8string();
+            const TextureReference reference{{file, value.embeddedImage}, target, display, origin, mixed, fallback};
+            const auto edit = DrawTextureProperty(reference, assets, hasOverride);
             changed = edit.action == TextureEditAction::Assign || edit.action == TextureEditAction::Clear;
             if (changed) { value.resourceKey = edit.action == TextureEditAction::Clear ? DefaultShaderResource(value.type) : edit.texture; }
             chooseResource = edit.action == TextureEditAction::ChooseFile;
+            if (changed || chooseResource) { value.embeddedImage.reset(); }
             reset = edit.action == TextureEditAction::Reset;
         }
         else
@@ -283,80 +322,146 @@ namespace MIKU::Inspector
         ImGui::PopID();
     }
 
-    void DrawPassShader(const InspectorAssets& assets, ShaderTarget domain, const std::string& shader,
+    static bool DrawParameterGroup(const char* label)
+    {
+        ImGui::TableNextRow();
+        ImGui::TableSetColumnIndex(0);
+        ImGui::TableSetBgColor(ImGuiTableBgTarget_RowBg0, ImGui::GetColorU32(ImGuiCol_TableHeaderBg, .65f));
+        ImGui::PushFont(GetEditorHeadingFont(), 0.f);
+        const bool open = ImGui::TreeNodeEx(label, ImGuiTreeNodeFlags_SpanAllColumns |
+            ImGuiTreeNodeFlags_LabelSpanAllColumns | ImGuiTreeNodeFlags_NoTreePushOnOpen |
+            ImGuiTreeNodeFlags_DefaultOpen | ImGuiTreeNodeFlags_FramePadding);
+        ImGui::PopFont();
+        return open;
+    }
+
+    static bool InSection(const ShaderParameter& field, ShaderParameterSection section)
+    {
+        return field.usedByEntry && IsShaderTextureParameter(field.defaultValue.type) == (section == ShaderParameterSection::Textures);
+    }
+
+    void DrawPostProcessMaterialEditor(const InspectorAssets& assets, PostProcessMaterialDraft& draft,
+                                       ShaderAssignment& assignment, ShaderParameterEdit& pending)
+    {
+        const auto area = ImGui::GetWindowViewport()->WorkSize;
+        const float font = ImGui::GetFontSize();
+        ImGui::SetNextWindowSize({std::min(font * 40.f, area.x * .9f), std::min(font * 30.f, area.y * .9f)},
+                                 ImGuiCond_Appearing);
+        if (!ImGui::BeginPopupModal("Edit Post Process Material")) { return; }
+        const auto& material = draft.value;
+        ImGui::TextWrapped("%s", material.asset.c_str());
+        ImGui::TextWrapped("Save a new material and assign it to the selected volumes. The original asset will be unchanged.");
+        const auto* layout = assets.layouts && !material.asset.empty() ? assets.layouts(material.shader) : nullptr;
+        ImGui::BeginDisabled(!layout);
+        if (ImGui::Button("Save As..."))
+        {
+            assignment.domain = ShaderTarget::PostProcess;
+            assignment.material = true;
+            assignment.saveMaterialAs = true;
+            assignment.slotName = std::filesystem::u8path(material.asset).stem().u8string();
+            assignment.targets = draft.targets;
+            assignment.postProcessIndex = draft.index;
+        }
+        ImGui::EndDisabled();
+        ImGui::SameLine();
+        if (ImGui::Button("Cancel") || material.asset.empty())
+        {
+            draft = {};
+            ImGui::CloseCurrentPopup();
+            ImGui::EndPopup();
+            return;
+        }
+        if (!draft.error.empty()) { ImGui::TextWrapped("%s", draft.error.c_str()); }
+        ImGui::Separator();
+        if (ImGui::BeginChild("Material settings") && layout && BeginProperties("Draft parameters"))
+        {
+            Property("Stage");
+            DrawPostProcessStagePicker(draft.value.stage, layout->RequiresReplacingTonemapper());
+            for (const auto section : {ShaderParameterSection::Values, ShaderParameterSection::Textures})
+            {
+                bool first = true;
+                for (const auto& field : layout->parameters)
+                {
+                    if (!InSection(field, section)) { continue; }
+                    if (first && !DrawParameterGroup(section == ShaderParameterSection::Textures ? "Textures" : "Parameters")) { break; }
+                    first = false;
+                    const auto& value = ResolveShaderParameterValue(field, material.parameters);
+                    const bool overridden = material.parameters.count(field.name) != 0;
+                    DrawParameter(assets, field, value, overridden, false, overridden ? "Material" : "Shader default",
+                                  ShaderTarget::PostProcess, draft.targets, {}, material.shader, pending);
+                }
+            }
+            ImGui::EndTable();
+        }
+        ImGui::EndChild();
+        ImGui::EndPopup();
+    }
+
+    void DrawEnvironmentParameters(const InspectorAssets& assets, ShaderTarget domain, const std::string& shader,
                         const ShaderParameterValues& values, const EntityRegistry& registry, const std::vector<SceneEntity>& targets,
-                        ShaderAssignment& assignment, ShaderParameterEdit& pending)
+                        ShaderParameterEdit& pending)
     {
         ImGui::PushID(static_cast<int>(domain));
-        bool mixedShaders = false;
+        const bool lighting = domain == ShaderTarget::SceneLighting;
         std::vector<const ShaderParameterValues*> sources;
         for (const auto entity : targets)
         {
-            if (domain == ShaderTarget::PostProcess)
-            {
-                const auto* volume = registry.TryGet<PostProcessVolumeComponent>(entity);
-                if (!volume) { continue; }
-                mixedShaders |= volume->settings.postProcessShader != shader;
-                sources.push_back(&volume->settings.postProcessParameters);
-            }
-            else
-            {
-                const auto* environment = registry.TryGet<WorldEnvironmentComponent>(entity);
-                if (!environment) { continue; }
-                const auto& settings = environment->settings;
-                const auto& pass = domain == ShaderTarget::SceneLighting ? settings.sceneLighting : settings.shadingMask;
-                mixedShaders |= pass.shader != shader;
-                sources.push_back(&pass.parameters);
-            }
+            const auto* environment = registry.TryGet<WorldEnvironmentComponent>(entity);
+            if (!environment) { continue; }
+            const auto& settings = environment->settings;
+            sources.push_back(lighting ? &settings.lightingParameters : &settings.shadowParameters);
         }
-        ShaderAssignment request;
-        request.domain = domain;
-        if (DrawShaderReference(assets, shader, ShaderTargetName(domain), mixedShaders, !shader.empty() || mixedShaders, request))
+        const auto* layout = !shader.empty() && assets.layouts ? assets.layouts(shader) : nullptr;
+        if (layout)
         {
-            request.targets = targets;
-            assignment = std::move(request);
-        }
-        const auto* layout = !mixedShaders && !shader.empty() && assets.layouts ? assets.layouts(shader) : nullptr;
-        if (layout) for (const auto& field : layout->parameters)
-        {
-            if (!field.usedByEntry) { continue; }
-            const auto& value = ResolveShaderParameterValue(field, values);
-            bool mixed = false, overridden = values.count(field.name) != 0;
-            for (const auto* other : sources)
+            for (auto section : {ShaderParameterSection::Values, ShaderParameterSection::Textures})
             {
-                overridden |= other->count(field.name) != 0;
-                mixed |= value != ResolveShaderParameterValue(field, *other);
+                bool first = true;
+                for (const auto& field : layout->parameters)
+                {
+                    if (!InSection(field, section)) { continue; }
+                    if (first)
+                    {
+                        const bool textures = section == ShaderParameterSection::Textures;
+                        if (!DrawParameterGroup(lighting ? (textures ? "Lighting textures" : "Scene lighting") :
+                            (textures ? "Shadow textures" : "Shadow mask"))) { break; }
+                        first = false;
+                    }
+                    const auto& value = ResolveShaderParameterValue(field, values);
+                    bool mixed = false, overridden = values.count(field.name) != 0;
+                    for (const auto* other : sources)
+                    {
+                        overridden |= other->count(field.name) != 0;
+                        mixed |= value != ResolveShaderParameterValue(field, *other);
+                    }
+                    DrawParameter(assets, field, value, overridden, mixed, overridden ? "Override" : "Shader default",
+                                  domain, targets, {}, shader, pending);
+                }
             }
-            DrawParameter(assets, field, value, overridden, mixed, overridden ? "Override" : "Shader default",
-                          domain, targets, {}, shader, pending);
         }
         ImGui::PopID();
     }
 
-    void DrawShaderParameters(const InspectorAssets& assets, const std::string& shader,
-        const std::string& slot, const ShaderParameterValues& imported, const EntityRegistry& registry,
-        const std::vector<SceneEntity>& targets, const MeshComponent& primary, ShaderParameterEdit& pending)
+    void DrawShaderParameters(ShaderParameterSection section, const ShaderParameterLayout& layout,
+                              const InspectorAssets& assets, const std::string& shader, const MeshSlot& slot,
+                              const InspectorGroup<MeshComponent>& group, const std::vector<SceneEntity>& targets,
+                              ShaderParameterEdit& pending)
     {
-        const ShaderParameterLayout* layout = assets.layouts && !shader.empty() ? assets.layouts(shader) : nullptr;
-        if (!layout || targets.empty()) { return; }
+        const auto& primary = group.primary;
+        const auto& imported = assets.ResolveMaterial(slot, primary.FindSlotOverride(slot.name)).ParametersFor(shader);
         bool expanded = true;
         float labelIndent = 0.f;
         const std::string* pendingGroup = nullptr;
-        for (const ShaderParameter& parameter : layout->parameters)
+        for (const ShaderParameter& parameter : layout.parameters)
         {
-            if (!parameter.group.empty()) { pendingGroup = &parameter.group; }
-            if (!parameter.usedByEntry) { continue; }
+            // A group may start on a texture or an unused field. Carry its title to the first
+            // visible value, but never nest texture bindings under a numeric group.
+            if (section == ShaderParameterSection::Values && !parameter.group.empty()) { pendingGroup = &parameter.group; }
+            if (!InSection(parameter, section)) { continue; }
             if (pendingGroup)
             {
-                ImGui::TableNextRow();
-                ImGui::TableSetColumnIndex(0);
-                ImGui::TableSetBgColor(ImGuiTableBgTarget_RowBg0, ImGui::GetColorU32(ImGuiCol_TableHeaderBg, .65f));
                 ImGui::PushID(parameter.name.c_str());
-                ImGui::PushFont(GetEditorHeadingFont(), 0.f);
-                expanded = ImGui::TreeNodeEx(pendingGroup->c_str(), ImGuiTreeNodeFlags_SpanAllColumns |
-                    ImGuiTreeNodeFlags_LabelSpanAllColumns | ImGuiTreeNodeFlags_NoTreePushOnOpen |
-                    ImGuiTreeNodeFlags_DefaultOpen | ImGuiTreeNodeFlags_FramePadding);
-                ImGui::PopFont();
+                expanded = DrawParameterGroup(pendingGroup->c_str());
                 ImGui::PopID();
                 // Give the indent back to the label first when the Details dock gets narrow.
                 labelIndent = std::clamp(ImGui::GetContentRegionAvail().x - 7.f * ImGui::GetFontSize(),
@@ -364,7 +469,7 @@ namespace MIKU::Inspector
                 pendingGroup = nullptr;
             }
             if (!expanded) { continue; }
-            const ShaderParameterValue& effective = ResolveShaderParameterValue(parameter, imported, SlotValues(primary, slot));
+            const ShaderParameterValue& effective = ResolveShaderParameterValue(parameter, imported, SlotValues(primary, slot.name));
             const bool isTexture = IsShaderTextureParameter(effective.type);
             const std::string_view origin = isTexture ? TextureOrigin(effective, parameter, imported) : std::string_view{};
             bool mixed = false;
@@ -372,22 +477,23 @@ namespace MIKU::Inspector
             bool hasOverride = false;
             for (const SceneEntity entity : targets)
             {
-                const MeshComponent& mesh = *registry.GetMesh(entity);
-                const ShaderParameterValues* slotValues = SlotValues(mesh, slot);
+                const MeshComponent& mesh = *group.registry.GetMesh(entity);
+                const ShaderParameterValues* slotValues = SlotValues(mesh, slot.name);
+                const auto& defaults = assets.ResolveMaterial(slot, mesh.FindSlotOverride(slot.name)).ParametersFor(shader);
                 if (slotValues)
                 {
                     const auto entry = slotValues->find(parameter.name);
                     hasOverride |= entry != slotValues->end() && parameter.Accepts(entry->second);
                 }
-                const ShaderParameterValue& resolved = ResolveShaderParameterValue(parameter, imported, slotValues);
+                const ShaderParameterValue& resolved = ResolveShaderParameterValue(parameter, defaults, slotValues);
                 mixed |= effective != resolved || (parameter.fallback != TextureFallback::White &&
                     (&effective == &parameter.defaultValue) != (&resolved == &parameter.defaultValue));
-                mixedOrigin |= isTexture && origin != TextureOrigin(resolved, parameter, imported);
+                mixedOrigin |= isTexture && origin != TextureOrigin(resolved, parameter, defaults);
             }
 
             if (labelIndent > 0.f) { ImGui::Indent(labelIndent); }
             DrawParameter(assets, parameter, effective, hasOverride, mixed, mixedOrigin ? "Mixed sources" : origin,
-                          ShaderTarget::Surface, targets, slot, shader, pending);
+                          ShaderTarget::Surface, targets, slot.name, shader, pending, primary.asset);
             if (labelIndent > 0.f) { ImGui::Unindent(labelIndent); }
         }
     }

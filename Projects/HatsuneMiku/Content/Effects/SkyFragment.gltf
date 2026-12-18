@@ -38,25 +38,7 @@
       "alphaMode": "BLEND",
       "doubleSided": true,
       "extras": {
-        "mikuShader": "../Shaders/Surfaces/NightStage/SkySprite.hlsl",
-        "mikuRenderState": {
-          "translucencySortPriority": -75,
-          "depthCompare": "greaterOrEqual",
-          "depthWrite": false,
-          "blend": {
-            "enabled": true,
-            "color": {
-              "source": "srcAlpha",
-              "destination": "oneMinusSrcAlpha",
-              "operation": "add"
-            },
-            "alpha": {
-              "source": "zero",
-              "destination": "oneMinusSrcAlpha",
-              "operation": "add"
-            }
-          }
-        }
+        "mikuMaterial": "Materials/SkyFragment.mat"
       }
     }
   ],

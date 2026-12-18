@@ -1,6 +1,7 @@
 #pragma once
 #include "AssetPreview.h"
 #include "Editor/Thumbnails/CpuThumbnail.h"
+#include "Rendering/Renderer/Resources/TextureSource.h"
 #include "Rendering/Renderer/Thumbnails/MeshThumbnailGeometry.h"
 #include "ContentDirectoryHistory.h"
 #include "Editor/AssetTools/ProjectContent.h"
@@ -38,6 +39,10 @@ namespace MIKU
         bool BrowseDirectory(const std::filesystem::path& folder);
         bool Select(const std::filesystem::path& asset);
         bool OpenAsset(const std::filesystem::path& asset);
+        bool SaveShader(const std::filesystem::path& file);
+        std::filesystem::path ModifiedShader(const std::filesystem::path& after = {}) const
+        { return preview.GetShaderEditor().FirstModified(after); }
+        bool IsShaderSourceVisible() const { return preview.IsShaderSourceVisible(); }
         void Refresh();
         void Reveal(const std::filesystem::path& file) { pendingReveal = file; }
         void ShowViewer();
@@ -81,7 +86,7 @@ namespace MIKU
         void DrawFolder(const std::filesystem::path& path, std::filesystem::path& requested);
         bool DrawTile(const Entry& entry, float rowSpace);
         bool DrawRow(const Entry& entry);
-        enum class Action { None, NewFolder, NewFile, Rename, Move, Copy, Delete, References, Reimport, Reload, AssignSkeleton };
+        enum class Action { None, NewFolder, NewFile, Rename, Move, Copy, Delete, References, Reimport, Reload, CreateMaterial, AssignSkeleton };
         void DrawFilters();
         void DrawViewSettings();
         void DrawCreateActions(bool includeImport = true);
@@ -130,6 +135,8 @@ namespace MIKU
         Action pendingAction = Action::None;
         bool openAction = false;
         std::filesystem::path subject;
+        bool postProcessMaterial = false, requiresToneMapper = false;
+        PostProcessStage materialStage = PostProcessStage::AfterTonemapping;
         std::array<char, 1024> inputName{};
         std::string actionError;
         std::vector<std::filesystem::path> dependencies, referencers;
@@ -138,9 +145,8 @@ namespace MIKU
         using DirectoryCache = std::map<std::filesystem::path, std::vector<Entry>>;
         using ThumbnailCache = std::map<TextureThumbnailSource, Thumbnail>;
         DirectoryCache directories;
-        std::set<std::filesystem::path> descriptorSources;
         ThumbnailCache thumbnails;
-        using ThumbnailData = std::variant<CpuThumbnail, MeshThumbnailGeometry>;
+        using ThumbnailData = std::variant<CpuThumbnail, MeshThumbnailGeometry, TextureSource>;
         std::future<ThumbnailData> loading;
         std::optional<TextureThumbnailSource> loadingSource;
         bool draggingFromDrawer = false;

@@ -8,7 +8,7 @@ float FalloffExponent = 20; // @range(1, 40)
 
 // The back surface bounds the projection. Evaluate radiance at the opaque hit
 // using that surface's normal and the particle's own transform and color.
-#include "../../../Shaders/Common/Surface/SurfaceView.hlsli"
+#include "Lighting/SurfaceView.hlsli"
 
 float4 PSMain(VertexOutput Input, bool bFrontFace : SV_IsFrontFace) : SV_Target0
 {

@@ -1,13 +1,13 @@
 // @domain Surface
 Texture2D MarkingMap;
-Texture2D FloorMap; // @default(baseColor)
+Texture2D FloorMap;
 float2 MarkingOffset = float2(0.72, 0.45); // @label("Marking UV offset")
 float MarkingStrength = 0.011764706; // @range(0, 1) @label("Marking strength")
 float FloorBrightness = 0.79115117; // @range(0, 4) @label("Floor brightness")
 float FadeStart = 14.1; // @range(0, 100) @label("Fade start")
 float FadeEnd = 30.7; // @range(0, 200) @label("Fade end")
 
-#include "../../../Shaders/Common/Studio/StudioScene.hlsli"
+#include "Lighting/Studio/StudioScene.hlsli"
 #include "../../../Shaders/Common/Character/CharacterNormals.hlsli"
 
 float4 PSMain(VertexOutput Input) : SV_Target0

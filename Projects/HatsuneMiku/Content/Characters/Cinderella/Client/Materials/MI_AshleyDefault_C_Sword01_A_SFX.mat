@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "shader": "Shaders/Surfaces/Client/Weapon.hlsl",
+  "parameters": {
+    "BaseColorMap": "Characters/Cinderella/Client/Textures/T_AshleyDefault_Sword01_A_D.png",
+    "NormalMap": "Characters/Cinderella/Client/Textures/T_AshleyDefault_Sword01_A_N.png",
+    "NormalStrength": 1.0,
+    "MaterialMap": "Characters/Cinderella/Client/Textures/T_AshleyDefault_Sword01_A_MRA.png",
+    "UseMaterialMap": 1,
+    "DissolveMask": "Characters/Cinderella/Client/Textures/T_FX_noise_A001.png",
+    "Visibility": 1.0,
+    "EmissiveMap": "Characters/Cinderella/Client/Textures/T_AshleyDefault_Sword01_A_E.png",
+    "EmissionStrength": 1
+  },
+  "doubleSided": false,
+  "alphaMode": "MASK",
+  "alphaCutoff": 0.3333
+}

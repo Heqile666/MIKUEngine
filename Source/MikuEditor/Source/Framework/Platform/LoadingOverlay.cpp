@@ -59,15 +59,15 @@ namespace MIKU
             Text(dc, {left, top, right, top + Scale(24)}, L"OPENING SCENE", RGB(176, 178, 181));
             Text(dc, {left, top + Scale(30), right, top + Scale(62)}, project, RGB(233, 234, 235), true);
             Text(dc, {left, top + Scale(67), right, top + Scale(91)}, scene, RGB(176, 178, 181));
-            Text(dc, {left, top + Scale(108), right, top + Scale(133)}, UTF8ToUTF16(status.phase), RGB(233, 234, 235));
+            const double progress = std::clamp(status.progress, 0., 1.);
+            const int percent = static_cast<int>(std::floor(progress * 100.));
+            Text(dc, {left, top + Scale(108), right - Scale(56), top + Scale(133)}, UTF8ToUTF16(status.phase), RGB(233, 234, 235));
+            Text(dc, {right - Scale(48), top + Scale(108), right, top + Scale(133)}, std::to_wstring(percent) + L"%", RGB(105, 178, 241));
             Text(dc, {left, top + Scale(137), right, top + Scale(160)}, UTF8ToUTF16(status.asset), RGB(176, 178, 181));
             RECT bar{left, top + Scale(179), right, top + Scale(183)};
             Fill(dc, bar, RGB(22, 22, 22));
-            const int span = std::max(1, static_cast<int>(bar.right - bar.left)), segment = std::max(Scale(32), span / 5);
-            const double cycle = std::fmod(status.elapsedSeconds * .4, 2.0);
-            const double position = cycle <= 1.0 ? cycle : 2.0 - cycle;
-            const int x = bar.left + static_cast<int>(position * (span - segment));
-            Fill(dc, {x, bar.top, x + segment, bar.bottom}, RGB(105, 178, 241));
+            bar.right = bar.left + std::lround((bar.right - bar.left) * progress);
+            Fill(dc, bar, RGB(105, 178, 241));
             char elapsed[96]{};
             std::snprintf(elapsed, sizeof(elapsed), "Elapsed %.1f s  |  This step %.1f s", status.elapsedSeconds, status.phaseSeconds);
             Text(dc, {left, top + Scale(198), right, top + Scale(220)}, UTF8ToUTF16(elapsed), RGB(176, 178, 181));
@@ -139,6 +139,10 @@ namespace MIKU
     {
         if (!impl->surface) { return; }
         impl->status = status;
+        // Expose the same progress to native accessibility clients as the custom-painted child surface.
+        const auto percent = static_cast<int>(std::floor(std::clamp(status.progress, 0., 1.) * 100.));
+        const auto caption = std::to_wstring(percent) + L"%  " + impl->scene + L"  " + UTF8ToUTF16(status.phase);
+        SetWindowTextW(impl->surface, caption.c_str());
         RECT client{};
         GetClientRect(impl->parent, &client);
         SetWindowPos(impl->surface, HWND_TOP, 0, 0, client.right, client.bottom, SWP_NOACTIVATE);

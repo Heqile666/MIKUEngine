@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "shader": "Shaders/Surfaces/Client/Iridescence.hlsl",
+  "parameters": {
+    "BaseColorMap": "Characters/Feisi/Client/Textures/T_FaessyDefault_Weapon01_A_D.png",
+    "NormalMap": "Characters/Feisi/Client/Textures/T_FaessyDefault_Weapon01_A_N.png",
+    "NormalStrength": 1.0,
+    "WetMask": "Characters/Feisi/Client/Textures/T_Rainy_Mask.png",
+    "MaterialMap": "Characters/Feisi/Client/Textures/T_FaessyDefault_Weapon01_A_MRA.png",
+    "UseMaterialMap": 1,
+    "EmissiveMap": "Characters/Feisi/Client/Textures/T_BaseMap_Black_E.png",
+    "EmissionTint": [
+      1,
+      1,
+      1
+    ],
+    "EmissionStrength": 0.35,
+    "IridescenceMask": "Characters/Feisi/Client/Textures/T_SusanDefault_CompoundBow01_A_Mask01.png",
+    "IridescenceRamp": "Characters/Feisi/Client/Textures/T_GunaDefault_RampColor.png",
+    "SpecularRamp": "Characters/Feisi/Client/Textures/T_Gradient_Iridescent.png",
+    "SpecularMask": "Characters/Feisi/Client/Textures/T_FaessyDefault_Weapon01_A_RampMask.png",
+    "RampRange": 5.0,
+    "RampOffset": 0.35
+  },
+  "doubleSided": false,
+  "alphaMode": "MASK",
+  "alphaCutoff": 0.3333
+}

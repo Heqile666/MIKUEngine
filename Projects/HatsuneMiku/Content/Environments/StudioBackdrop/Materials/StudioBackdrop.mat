@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "shader": "Environments/StudioBackdrop/Shaders/StudioBackdrop.hlsl",
+  "parameters": {
+    "BackdropMap": "Environments/StudioBackdrop/SourceData/texture_71359.dds"
+  }
+}

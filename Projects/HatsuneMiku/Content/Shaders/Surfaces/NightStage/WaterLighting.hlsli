@@ -1,6 +1,6 @@
 #ifndef STAGE_WATER_LIGHTING_INCLUDED
 #define STAGE_WATER_LIGHTING_INCLUDED
-#include "../../Lighting/PortraitContours/LightParameters.hlsli"
+#include "Lighting/ContactShadows/LightParameters.hlsli"
 
 LightParameters WaterLightParameters(uint Index)
 {

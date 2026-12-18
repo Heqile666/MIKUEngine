@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "shader": "Shaders/Surfaces/NightStage/Shore.hlsl",
+  "parameters": {
+    "BaseColorMap": "Environments/CinderellaStage/Textures/StageFloor_BaseColor.dds",
+    "SurfaceDetail": "Environments/CinderellaStage/Textures/StageFloor_SurfaceDetail.dds",
+    "GrainNoise": "Environments/CinderellaStage/Textures/StageFloor_GrainNoise.dds",
+    "TintMap": "Environments/CinderellaStage/Textures/StageFloor_ColorSample.dds",
+    "RippleDirection": [
+      -0.809017,
+      -0.587785
+    ],
+    "GrainTiling": 25,
+    "SandTiling": 12,
+    "PhaseSeconds": 55.53236,
+    "FlatNormal": "Environments/CinderellaStage/Textures/StageFloor_FlatNormal.dds",
+    "FogHeight": -0.008588595,
+    "ReflectionCenter": [
+      0.05469802014633107,
+      0.013368864626428278,
+      -1.8909111722998075
+    ],
+    "ReflectionRadius": 5.0,
+    "ReflectionOffset": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "ReflectionTint": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "ReflectionMip": 4.0,
+    "ReflectionCube": "Environments/CinderellaStage/Textures/CinderellaProbe.dds",
+    "EnvironmentBRDF": "Environments/CinderellaStage/Textures/Water_EnvironmentBRDF.dds"
+  }
+}

@@ -13,7 +13,7 @@ float RefractionScale = 0.00023; // @label("Refraction per output pixel")
 // @vertexAttribute("PARTICLE_DYNAMIC_PARAM")
 float4 ParticleWarp = float4(1, 1, 1, 0);
 
-#include "../../../Shaders/Common/Surface/SurfaceView.hlsli"
+#include "Lighting/SurfaceView.hlsli"
 #include "../../../Shaders/Common/Surface/MaterialSampling.hlsli"
 
 float4 PSMain(VertexOutput Input, bool bFrontFace : SV_IsFrontFace) : SV_Target0

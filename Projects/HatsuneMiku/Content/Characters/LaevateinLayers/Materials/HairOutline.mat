@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "shader": "Characters/LaevateinLayers/Shaders/HairOutline.hlsl",
+  "parameters": {
+    "OutlineAlbedo": "Characters/Laevatein/SourceData/texture_77040.dds",
+    "DiffuseRamp": "Characters/Laevatein/SourceData/texture_44029.dds",
+    "HairCoverage": "Characters/Laevatein/SourceData/texture_86677.dds",
+    "LightingPivot": [
+      -0.06386405974626541,
+      1.5173195600509644,
+      0.20914973318576813
+    ]
+  },
+  "renderState": {
+    "depthPrepass": false,
+    "depthCompare": "equal",
+    "depthWrite": false,
+    "blend": {
+      "enabled": false,
+      "writeMask": 15,
+      "color": {
+        "source": "zero",
+        "destination": "zero",
+        "operation": "add"
+      },
+      "alpha": {
+        "source": "zero",
+        "destination": "zero",
+        "operation": "add"
+      }
+    },
+    "stencil": {
+      "reference": 16,
+      "compare": "notEqual",
+      "readMask": 16,
+      "writeMask": 255,
+      "pass": "keep",
+      "fail": "keep",
+      "depthFail": "keep"
+    }
+  }
+}

@@ -46,8 +46,7 @@ namespace MIKU
 
         void Initialize(const ShaderRef& program);
         void BindParameters(const ShaderRef& program, const ShaderParameterResources& resources,
-                            const ShaderParameterValues& defaults, const ShaderParameterValues* overrides = nullptr,
-                            const TextureRef& baseColor = {});
+                            const ShaderParameterValues& defaults, const ShaderParameterValues* overrides = nullptr);
         void Set(const ShaderParameter& field, const ShaderParameterValue& value);
         void Set(const ShaderParameter& field, const TextureRef& texture);
         void Set(const ShaderParameter& field, const BufferRef& buffer);

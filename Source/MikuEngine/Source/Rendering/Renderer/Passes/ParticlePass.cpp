@@ -129,7 +129,7 @@ namespace MIKU
         simulation.Bind(offsetof(Pass, particles), samples, write);
         simulation.Bind(offsetof(Pass, masks), masks, write);
         const auto simPass = graph.CreateParameterBuffer(std::move(simulation), "ParticleSimulateParameters", sizeof(Pass));
-        DispatchRanges(graph, "ParticleSimulate", simulate, {view, simPass, rangeBuffer, {}}, groups);
+        DispatchRanges(graph, "Particles::Simulate", simulate, {view, simPass, rangeBuffer, {}}, groups);
 
         const auto transforms = graph.CreateBuffer(Buffer::CreateStructured(sizeof(SceneShader::DrawTransform), particleCount), "ParticleTransforms");
         static_assert(sizeof(RenderBackendDrawIndirectArguments) == 16);
@@ -151,7 +151,7 @@ namespace MIKU
         }
         for (uint32 offset : recordOffsets) { records.Bind(offset + offsetof(Record, transformsBufferIndex), transforms); }
         const auto drawPass = graph.CreateParameterBuffer(std::move(packing), "ParticleDrawParameters", sizeof(Pass));
-        DispatchRanges(graph, "ParticleBuildDraws", pack, {view, drawPass, rangeBuffer, {}}, groups);
+        DispatchRanges(graph, "Particles::BuildDrawCommands", pack, {view, drawPass, rangeBuffer, {}}, groups);
         return graph.IsValid();
     }
 }

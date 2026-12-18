@@ -1,4 +1,5 @@
 #pragma once
+#include "Engine/Materials/Material.h"
 #include "Engine/World/EntityRegistry.h"
 #include "Rendering/Shader/ShaderLayout.h"
 #include "Rendering/Shader/Shader.h"
@@ -13,7 +14,11 @@
 
 namespace MIKU
 {
+    class AssetManager;
+    class World;
     struct MeshAssetInfo;
+    struct MeshSlot;
+    struct MeshSlotOverrides;
     struct PrimitiveSceneProxy;
     using PrimitiveLookup = std::function<const PrimitiveSceneProxy*(SceneEntity)>;
 
@@ -36,6 +41,21 @@ namespace MIKU
         glm::vec3 value{};
     };
 
+    // The copy exists only while the Save As dialog is open. No per-volume parameter overrides.
+    struct PostProcessMaterialDraft
+    {
+        Material value;
+        std::vector<SceneEntity> targets;
+        size_t index = 0;
+        std::string error;
+    };
+
+    struct LightingModelAssignment
+    {
+        std::vector<SceneEntity> targets;
+        LightingModel model = LightingModel::Default;
+    };
+
     struct ShaderAssignment
     {
         std::string asset;
@@ -44,6 +64,9 @@ namespace MIKU
         std::string slotName;
         std::vector<std::pair<std::string, std::uint32_t>> modelBindings;
         ShaderTarget domain = ShaderTarget::Surface;
+        bool material = false;
+        bool saveMaterialAs = false;
+        std::optional<size_t> postProcessIndex; // No index appends a material to each volume.
         bool MatchesTargets(const EntityRegistry& registry) const;
     };
 
@@ -62,11 +85,15 @@ namespace MIKU
         std::filesystem::path model, shader;
         std::function<const std::vector<std::filesystem::path>&()> listModels, listShaders;
         AssetReveal open;
-        std::function<const std::vector<std::filesystem::path>&(ShaderTarget)> listPassShaders;
-        std::function<std::filesystem::path(ShaderTarget)> selectedPassShader;
+        std::filesystem::path postProcessMaterial;
+        std::function<const std::vector<std::filesystem::path>&()> listPostProcessMaterials;
         std::function<const std::vector<std::filesystem::path>&()> listBuffers;
         std::function<TextureThumbnail(const PrimitiveSceneProxy&, size_t)> batchThumbnail;
         std::function<void(const std::filesystem::path&, const PrimitiveSceneProxy&, size_t, const std::string&)> openBatch;
+        std::filesystem::path material;
+        std::function<const std::vector<std::filesystem::path>&()> listMaterials;
+        const AssetManager* assetManager = nullptr;
+        std::function<const std::vector<std::filesystem::path>&()> listVoiceLibraries;
     };
 
     struct InspectorAssets
@@ -79,6 +106,9 @@ namespace MIKU
         const InspectorAssetSelection& selection;
         const ShaderParameterLayout* lightLayout = nullptr;
         const PrimitiveSceneProxy* primitive = nullptr;
+        World* world = nullptr;
+
+        const Material& ResolveMaterial(const MeshSlot& slot, const MeshSlotOverrides* overrides) const;
     };
 
     struct ShaderParameterEdit
@@ -88,13 +118,5 @@ namespace MIKU
         std::optional<ShaderParameterValue> value; // An empty value restores inheritance.
         bool chooseResource = false;
         ShaderTarget domain = ShaderTarget::Surface;
-    };
-
-    struct SlotTextureEdit
-    {
-        std::vector<SceneEntity> targets;
-        std::string slot;
-        std::optional<std::string> texture;
-        bool chooseFile = false;
     };
 }

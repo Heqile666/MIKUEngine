@@ -1,0 +1,88 @@
+{
+  "version": 1,
+  "shader": "Shaders/Surfaces/NightStage/SkyParticles.hlsl",
+  "baseColorFactor": [
+    0.9,
+    0.63,
+    0.14,
+    0.7
+  ],
+  "alphaMode": "BLEND",
+  "doubleSided": true,
+  "parameters": {
+    "ShapeMask": "Environments/CinderellaStage/Textures/SkyParticlesA_BubbleAtlas.dds",
+    "WarpNormal": "Environments/CinderellaStage/Textures/SkyParticles_Normal.dds",
+    "Gradient": "Environments/CinderellaStage/Textures/SkyParticles_GradientMask.dds",
+    "Cells": "Environments/CinderellaStage/Textures/SkyParticles_CellNoise.dds",
+    "Detail": "Environments/CinderellaStage/Textures/SkyParticles_DetailNoise.dds",
+    "Warp": 0.10000000149011612,
+    "ShapeWarp": 0.20000000298023224,
+    "CellWarp": 0.20000000298023224,
+    "CellScale": [
+      1.0,
+      1.0
+    ],
+    "CellOffset": [
+      0.0,
+      0.0
+    ],
+    "CellGrayscale": 0.20000000298023224,
+    "CellColor": [
+      1.0,
+      0.7570319771766663,
+      0.296875
+    ],
+    "CellLift": 0.30000001192092896,
+    "CellCurve": [
+      1.0,
+      1.0,
+      1.2999999523162842
+    ],
+    "ShapeCurve": [
+      2.0,
+      1.0,
+      1.0
+    ],
+    "DetailScale": [
+      4.0,
+      4.0
+    ],
+    "GradientWeight": 0.5,
+    "Contrast": 8.0,
+    "FogHeight": -0.008588595,
+    "GradientScale": [
+      2.0,
+      2.0
+    ],
+    "GradientOffset": [
+      0.04800000041723251,
+      0.0
+    ],
+    "GradientOpacity": 0.0,
+    "AlphaScale": 1.0,
+    "ShapeChannels": [
+      1.0,
+      1.0,
+      1.0,
+      0.0
+    ]
+  },
+  "renderState": {
+    "blend": {
+      "enabled": true,
+      "color": {
+        "source": "srcAlpha",
+        "destination": "oneMinusSrcAlpha",
+        "operation": "add"
+      },
+      "alpha": {
+        "source": "zero",
+        "destination": "oneMinusSrcAlpha",
+        "operation": "add"
+      }
+    },
+    "depthCompare": "greaterOrEqual",
+    "depthWrite": false,
+    "translucencySortPriority": -80
+  }
+}

@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "shader": "Characters/Cinderella/Shaders/Flames.hlsl",
+  "baseColorFactor": [
+    1,
+    1,
+    1,
+    0.88
+  ],
+  "alphaMode": "BLEND",
+  "doubleSided": true,
+  "parameters": {
+    "FlameAtlas": "Characters/Cinderella/Textures/Flame_Flipbook.dds",
+    "DetailAtlas": "Characters/Cinderella/Textures/Flame_DetailFlipbook.dds",
+    "SmokeNoise": "Characters/Cinderella/Textures/Fire_SoftNoise.dds",
+    "FlameOpacity": 0.346,
+    "FlameTint": [
+      0.81,
+      0.49,
+      0.33
+    ],
+    "CoreIntensity": 1.04,
+    "CoreTint": [
+      1,
+      0.17,
+      0.029
+    ],
+    "DetailStrength": 0.51
+  },
+  "renderState": {
+    "translucencySortPriority": 35,
+    "depthCompare": "greaterOrEqual",
+    "depthWrite": false,
+    "blend": {
+      "enabled": true,
+      "color": {
+        "source": "srcAlpha",
+        "destination": "oneMinusSrcAlpha",
+        "operation": "add"
+      },
+      "alpha": {
+        "source": "zero",
+        "destination": "oneMinusSrcAlpha",
+        "operation": "add"
+      }
+    },
+    "afterDepthOfField": true
+  }
+}

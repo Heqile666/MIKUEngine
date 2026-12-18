@@ -4,7 +4,7 @@
 
 namespace MIKU
 {
-    void SceneRenderer::RenderScreenSpaceShadows(RenderGraph& graph)
+    void SceneRenderer::RenderShadowProjection(RenderGraph& graph)
     {
         if (!textures.shadingMask) { return; }
         const Scene& scene = *view.GetScene();
@@ -14,7 +14,7 @@ namespace MIKU
         if (scene.GetEnvironment().shadingMask.shader->layout.readsSurfaceMask) { inputs.surfaceMask = textures.surfaceMask; }
         inputs.shadowDepth = shadows.depth;
         inputs.lighting = textures.lighting;
-        if (!AddScreenPass(graph, "ScreenSpaceShadows", scene.GetEnvironment().shadingMask, inputs, textures.shadingMask))
+        if (!AddScreenPass(graph, "ShadowProjection", scene.GetEnvironment().shadingMask, inputs, textures.shadingMask))
         { valid = false; }
     }
 }

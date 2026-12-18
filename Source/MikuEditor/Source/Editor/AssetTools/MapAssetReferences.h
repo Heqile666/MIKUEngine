@@ -23,6 +23,34 @@ namespace MIKU::ContentReferences
     }
 
 
+    template<typename Object, typename Visitor>
+    bool VisitMaterialAssets(Object& document, Visitor&& visit, std::string& error)
+    {
+        if (!document.is_object() || !document.contains("shader"))
+        { return Log::Error("Expected a material with a shader key", &error); }
+        if (!visit(document, "shader", true)) { return false; }
+        return VisitParameterTextures(document, "parameters", [&](const std::string& key, auto&) {
+            return visit(document.at("parameters"), key.c_str(), false);
+        }, error);
+    }
+
+    template<typename Object, typename Visitor>
+    bool VisitVoiceFiles(Object& document, Visitor&& visit, std::string& error)
+    {
+        if (!document.contains("clips") || !document["clips"].is_array() || document["clips"].empty())
+        { return Log::Error("Expected a voice library with clips", &error); }
+        for (auto& clip : document["clips"])
+        {
+            const auto field = clip.find("file");
+            auto* key = field == clip.end() ? nullptr : field->template get_ptr<const std::string*>();
+            if (!key || !IsValidAssetKey(*key) ||
+                AssetFileExtensions::Extension(std::filesystem::u8path(*key)) != AssetFileExtensions::Wave)
+            { return Log::Error("Expected a Content-relative WAV in the voice library", &error); }
+            if (!visit(clip, "file", false)) { return false; }
+        }
+        return true;
+    }
+
     // Collecting, renaming and copying a map must visit exactly the same asset keys.
     template<typename Object, typename Visitor>
     bool VisitMapAssets(Object& document, const std::filesystem::path& file, Visitor&& visit, std::string& error)
@@ -58,22 +86,29 @@ namespace MIKU::ContentReferences
         auto program = [&](Object& owner, const char* name, const char* values) {
             return owner.is_object() && field(owner, name, true) && parameters(owner, values);
         };
-        for (auto& actor : level->at("actors"))
+        for (auto& entity : level->at("entities"))
         {
-            auto& components = actor.at("components");
+            auto& components = entity.at("components");
+            if (components.contains("audioSource") && !field(components["audioSource"], "library")) { return false; }
             if (components.contains("worldEnvironment"))
             {
                 auto& environment = components["worldEnvironment"];
-                for (const char* pass : {"shadingMask", "sceneLighting"})
-                {
-                    if (environment.contains(pass) && !program(environment[pass], "shader", "parameters")) { return false; }
-                }
+                if (!parameters(environment, "shadowParameters") || !parameters(environment, "lightingParameters")) { return false; }
             }
             if (components.contains("postProcessVolume"))
             {
                 auto& volume = components["postProcessVolume"];
                 if (!volume.contains("settings")) { return Log::Error("Missing post-process settings", &error); }
-                if (!program(volume["settings"], "postProcessShader", "postProcessParameters")) { return false; }
+                auto& settings = volume["settings"];
+                if (settings.contains("postProcessMaterials"))
+                {
+                    auto& list = settings["postProcessMaterials"];
+                    if (!list.is_array()) { return Log::Error("Invalid post-process materials", &error); }
+                    for (auto& item : list)
+                    {
+                        if (!item.is_object() || !item.contains("material") || !field(item, "material")) { return false; }
+                    }
+                }
             }
             if (!components.contains("staticMesh") && !components.contains("skeletalMesh")) { continue; }
             auto& mesh = components[components.contains("skeletalMesh") ? "skeletalMesh" : "staticMesh"];
@@ -91,7 +126,7 @@ namespace MIKU::ContentReferences
             if (!slots.is_object()) { return Log::Error("Invalid mesh slot overrides", &error); }
             for (auto& slot : slots)
             {
-                if (!program(slot, "shaderAsset", "shaderParameters") || !field(slot, "baseColorTexture")) { return false; }
+                if (!field(slot, "materialAsset") || !program(slot, "shaderAsset", "shaderParameters")) { return false; }
             }
         }
         return true;

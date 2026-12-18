@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "shader": "Shaders/Surfaces/Client/Embers.hlsl",
+  "parameters": {
+    "BaseColorMap": "Characters/Cinderella/Client/Textures/T_AshleyHurt_Skin01_A_D.png",
+    "LightingMask": "Characters/Cinderella/Client/Textures/T_AshleyDefault_Skin01_A_LBMaskPS.png",
+    "NormalMap": "Characters/Cinderella/Client/Textures/T_AshleyHurt_Skin01_A_N.png",
+    "NormalStrength": 1.0,
+    "WetMask": "Characters/Cinderella/Client/Textures/T_AshleyDefault_Skin01_A_WetMaskSP.png",
+    "MaterialMap": "Characters/Cinderella/Client/Textures/T_AshleyHurt_Skin01_A_MRA.png",
+    "UseMaterialMap": 1,
+    "Drips": "Characters/Cinderella/Client/Textures/T_Drip_05.png",
+    "DripScale": [
+      10.0,
+      8.0
+    ],
+    "FireMask": "Characters/Cinderella/Client/Textures/T_AshleyDefault_Skin01_A_E.png",
+    "FireNoise": "Characters/Cinderella/Client/Textures/T_Lava_Noise.png",
+    "FireStrength": 3.0,
+    "FireMotion": [
+      6.0,
+      4.0,
+      0.1,
+      0.1
+    ],
+    "FireColor1": [
+      0.191202,
+      0.038204,
+      0.004391
+    ],
+    "FireColor2": [
+      1.0,
+      0.158165,
+      0.017555
+    ],
+    "FireColor3": [
+      8.0,
+      1.5,
+      0.0
+    ],
+    "SoftLighting": 1,
+    "Roughness": 0.75,
+    "Specular": 0.2
+  },
+  "doubleSided": false,
+  "alphaMode": "MASK",
+  "alphaCutoff": 0.3333
+}

@@ -5,11 +5,9 @@
 #include "Foundation/IO/TextFile.h"
 #include "Foundation/Hash/Sha256.h"
 #include "AssetKey.h"
+#include <algorithm>
 #include <atomic>
 #include <fstream>
-#include <limits>
-#include <cstring>
-#include <sstream>
 
 namespace MIKU
 {
@@ -22,26 +20,39 @@ namespace MIKU
     {
         constexpr char SurfacePixelProfile[] = "ps_6_6";
 
-        fs::path ResolveSource(const ShaderAsset& shader, const fs::path& descriptor, const fs::path& contentRoot, std::string* error)
+        bool PublishCacheEntry(const fs::path& file, const std::string& bytes, std::string* error)
         {
-            const auto source = ResolveAssetFile(contentRoot, descriptor.parent_path() / shader.source);
+            // Two editors may compile the same key while the cache is cold. Windows may deny
+            // replacing a file that the other editor has already published and opened for reading.
+            const auto matches = [&]() {
+                std::error_code ec;
+                if (fs::file_size(file, ec) != bytes.size() || ec) { return false; }
+                std::ifstream existing(file, std::ios::binary);
+                std::string contents(bytes.size(), '\0');
+                return existing.read(contents.data(), contents.size()) && contents == bytes;
+            };
+            std::string diagnostic;
+            if (matches() || WriteTextFileAtomically(file, bytes, &diagnostic) || matches()) { return true; }
+            if (error) { *error = std::move(diagnostic); }
+            return false;
+        }
+
+        fs::path ResolveSource(const ShaderAsset& shader, const fs::path& contentRoot, std::string* error)
+        {
+            const auto source = ResolveAssetFile(contentRoot, shader.source);
             if (!source.empty()) { return source; }
-            Log::Error("Expected an HLSL source inside project Content for " + descriptor.u8string(), error);
+            Log::Error("Expected an HLSL source inside the shader root for " + shader.source.u8string(), error);
             return {};
         }
     }
 
-    bool CollectSurfaceShaderSources(const ShaderAsset& shader, const fs::path& descriptor, const fs::path& contentRoot,
+    bool CollectSurfaceShaderSources(const ShaderAsset& shader, const fs::path& contentRoot,
                                      const fs::path& shaderLibrary, std::vector<fs::path>& files, std::string* error)
     {
-        const fs::path source = ResolveSource(shader, descriptor, contentRoot, error);
+        const fs::path source = ResolveSource(shader, contentRoot, error);
         if (source.empty()) { return false; }
-        std::ifstream input(source, std::ios::binary);
-        if (!input) { return Log::Error("Cannot read shader source: " + source.u8string(), error); }
-        // Most mesh shaders only consume the generated API and have no include directives.
-        input.ignore((std::numeric_limits<std::streamsize>::max)(), '#');
-        if (input.bad()) { return Log::Error("Cannot read shader source: " + source.u8string(), error); }
-        if (input.eof())
+        // Reuse the import snapshot. Simple programs without includes need no DXC session.
+        if (shader.hlsl.authored.find('#') == std::string::npos)
         {
             if (std::find(files.begin(), files.end(), source) == files.end()) { files.push_back(source); }
         }
@@ -49,39 +60,35 @@ namespace MIKU
         {
             const auto compiler = ShaderCompiler::Open({source, contentRoot, SurfacePixelProfile}, shaderLibrary, error);
             if (!compiler) { return false; }
-            const auto unit = SurfaceTranslationUnit(shader.layout, shader.standalone.has_value(), source, compiler->GetIncludeDirectory());
-            if (!compiler->Preprocess(unit, shader.standalone ? &shader.standalone->bindless : nullptr, nullptr, &files, error))
-            { return false; }
+            const auto unit = SurfaceTranslationUnit(shader.layout, source, compiler->GetIncludeDirectory());
+            if (!compiler->Preprocess(unit, &shader.hlsl.bindless, nullptr, &files, error)) { return false; }
         }
-        if (shader.standalone)
+        const auto& key = shader.hlsl.lightParameterFile;
+        if (!key.empty())
         {
-            const auto& key = shader.standalone->lightParameterFile;
-            if (!key.empty())
-            {
-                const auto file = ResolveAssetFile(contentRoot, fs::u8path(key));
-                if (file.empty())
-                { return Log::Error("Invalid light parameter header: " + key, error); }
-                if (std::find(files.begin(), files.end(), file) == files.end()) { files.push_back(file); }
-            }
-            for (const auto& file : shader.standalone->parameterFiles)
-            {
-                if (std::find(files.begin(), files.end(), file) == files.end()) { files.push_back(file); }
-            }
+            const auto file = ResolveAssetFile(contentRoot, fs::u8path(key));
+            if (file.empty()) { return Log::Error("Invalid light parameter header: " + key, error); }
+            if (std::find(files.begin(), files.end(), file) == files.end()) { files.push_back(file); }
+        }
+        for (const auto& file : shader.hlsl.parameterFiles)
+        {
+            if (std::find(files.begin(), files.end(), file) == files.end()) { files.push_back(file); }
         }
         return true;
     }
 
-    ShaderAssetCompiler::ShaderAssetCompiler(const ShaderAsset& asset, const fs::path& file,
-        const fs::path& root, const fs::path& library)
-        : shader(asset), descriptor(file), contentRoot(root), shaderLibrary(library) {}
+    ShaderAssetCompiler::ShaderAssetCompiler(const ShaderAsset& asset, const fs::path& root, const fs::path& library,
+                                             const fs::path& projectRoot)
+        : shader(asset), contentRoot(root), shaderLibrary(library), projectContent(projectRoot.empty() ? root : projectRoot) {}
 
     fs::path ShaderAssetCompiler::CacheFile(const std::string& key, std::string* error)
     {
-        if (key.empty()) { Log::Error("Cannot hash shader: " + descriptor.u8string(), error); return {}; }
+        if (key.empty()) { Log::Error("Cannot hash shader: " + shader.source.u8string(), error); return {}; }
         if (cacheDirectory.empty())
         {
-            const auto project = ProjectDescriptor::FindOwner(descriptor);
-            const auto directory = (project ? project->rootDirectory : contentRoot.parent_path()) / "Saved" / "ShaderCache";
+            // Engine sources may be installed read-only. Cache compiled programs with the active project.
+            const auto project = ProjectDescriptor::FindOwner(projectContent);
+            const auto directory = (project ? project->rootDirectory : projectContent.parent_path()) / "Saved" / "ShaderCache";
             std::error_code ec;
             fs::create_directories(directory, ec);
             if (ec) { Log::Error("Cannot create shader cache in " + directory.u8string() + " (" + ec.message() + ")", error); return {}; }
@@ -92,12 +99,12 @@ namespace MIKU
 
     fs::path ShaderAssetCompiler::CompileVertex(std::string* error)
     {
-        const auto compiler = ShaderCompiler::Open({descriptor, contentRoot, "vs_6_6"}, shaderLibrary, error);
+        const fs::path source = ResolveSource(shader, contentRoot, error);
+        if (source.empty()) { return {}; }
+        const auto compiler = ShaderCompiler::Open({source, contentRoot, "vs_6_6"}, shaderLibrary, error);
         if (!compiler) { return {}; }
-        const auto source = shader.layout.vertexModifier ? ResolveSource(shader, descriptor, contentRoot, error) : fs::path{};
-        if (shader.layout.vertexModifier && source.empty()) { return {}; }
-        const auto unit = MeshVertexTranslationUnit(shader.layout, shader.standalone.has_value(), source, compiler->GetIncludeDirectory());
-        const auto* bindless = shader.layout.vertexModifier && shader.standalone ? &shader.standalone->bindless : nullptr;
+        const auto unit = MeshVertexTranslationUnit(shader.layout, source, compiler->GetIncludeDirectory());
+        const auto* bindless = shader.layout.vertexModifier ? &shader.hlsl.bindless : nullptr;
         std::string expanded, signature;
         if (!compiler->Preprocess(unit, bindless, &expanded, nullptr, error) ||
             !compiler->GetCompilationSignature("VSMain", signature, error)) { return {}; }
@@ -105,20 +112,19 @@ namespace MIKU
         if (artifact.empty() || compiler->HasDxilProgram(artifact)) { return artifact; }
         std::string bytecode;
         compilationCount.fetch_add(1, std::memory_order_relaxed);
-        if (!compiler->Compile(expanded, "VSMain", bytecode, error) || !WriteTextFileAtomically(artifact, bytecode, error)) { return {}; }
+        if (!compiler->Compile(expanded, "VSMain", bytecode, error) || !PublishCacheEntry(artifact, bytecode, error)) { return {}; }
         return artifact;
     }
 
     bool ShaderAssetCompiler::PreparePixelSource(std::string* error)
     {
         if (pixelCompiler) { return true; }
-        const fs::path source = ResolveSource(shader, descriptor, contentRoot, error);
+        const fs::path source = ResolveSource(shader, contentRoot, error);
         if (source.empty()) { return false; }
         auto compiler = ShaderCompiler::Open({source, contentRoot, SurfacePixelProfile}, shaderLibrary, error);
         if (!compiler) { return false; }
-        unit = SurfaceTranslationUnit(shader.layout, shader.standalone.has_value(), source, compiler->GetIncludeDirectory());
-        const auto* bindless = shader.standalone ? &shader.standalone->bindless : nullptr;
-        if (!compiler->Preprocess(unit, bindless, &finalInput, nullptr, error)) { return false; }
+        unit = SurfaceTranslationUnit(shader.layout, source, compiler->GetIncludeDirectory());
+        if (!compiler->Preprocess(unit, &shader.hlsl.bindless, &finalInput, nullptr, error)) { return false; }
         pixelCompiler = std::move(compiler);
         return true;
     }
@@ -127,9 +133,8 @@ namespace MIKU
     {
         std::string signature;
         if (!PreparePixelSource(error) || !pixelCompiler->GetCompilationSignature(entry, signature, error)) { return {}; }
-        const std::string mode = shader.standalone ? "standalone-reflected-v1|" : "";
-        const std::string key = Sha256({"shader-layout-v3|", ShaderTargetName(shader.target), mode, signature, finalInput,
-            shader.standalone ? std::string_view(shader.standalone->authored) : std::string_view{}});
+        const std::string key = Sha256({"hlsl-pixel-v1|", ShaderTargetName(shader.target), signature,
+                                        finalInput, shader.hlsl.authored});
         const auto artifact = CacheFile(key, error);
         if (artifact.empty()) { return {}; }
         std::error_code ec;
@@ -143,21 +148,13 @@ namespace MIKU
             if (stream.read(usage.mask.data(), words) && usage.mask.find_first_not_of("01") == std::string::npos)
             { return artifact; }
         }
-        if (shader.standalone)
-        {
-            if (authoredSource.empty() &&
-                !pixelCompiler->Preprocess(unit, &shader.standalone->authored, &authoredSource, nullptr, error)) { return {}; }
-            if (!pixelCompiler->ReflectParameters(authoredSource, entry, shader.layout, usage, error)) { return {}; }
-        }
-        else
-        {
-            // Explicit v3 accessors already use descriptor heap reads. Keep their declared inputs.
-            usage.mask.assign(words, '1');
-        }
+        if (authoredSource.empty() &&
+            !pixelCompiler->Preprocess(unit, &shader.hlsl.authored, &authoredSource, nullptr, error)) { return {}; }
+        if (!pixelCompiler->ReflectParameters(authoredSource, entry, shader.layout, usage, error)) { return {}; }
         std::string bytecode;
         compilationCount.fetch_add(1, std::memory_order_relaxed);
         if (!pixelCompiler->Compile(finalInput, entry, bytecode, error)) { return {}; }
-        if (!WriteTextFileAtomically(bindings, usage.mask, error) || !WriteTextFileAtomically(artifact, bytecode, error)) { return {}; }
+        if (!PublishCacheEntry(bindings, usage.mask, error) || !PublishCacheEntry(artifact, bytecode, error)) { return {}; }
         return artifact;
     }
 }

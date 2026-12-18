@@ -72,35 +72,7 @@
       "alphaMode": "MASK",
       "alphaCutoff": 0.335,
       "extras": {
-        "mikuShader": "../../Shaders/Surfaces/Portrait/Fabric.hlsl",
-        "mikuSurface": {
-          "parameters": {
-            "BaseColorMap": "Textures/Case_BaseColor.dds",
-            "NormalMap": "Textures/Case_Normal.dds",
-            "SurfaceMasks": "Textures/Case_SurfaceMasks.dds",
-            "HighlightMatCap": "Textures/Surface_HighlightMatCap.dds",
-            "SpecularStrength": 0.08,
-            "ReflectionStrength": 0.12,
-            "ShadeTint": [
-              0.67,
-              0.62,
-              0.71
-            ],
-            "AmbientStrength": 0.46,
-            "DiffuseStrength": 0.4,
-            "OcclusionStrength": 0.15,
-            "ContourInfluence": 0.59,
-            "CastBias": [
-              0.002613872056826949,
-              0.007841615937650204
-            ]
-          }
-        },
-        "mikuRenderState": {
-          "directionalShadowMask": 15,
-          "directionalShadowLayer": 2,
-          "opaqueDirectionalShadow": true
-        }
+        "mikuMaterial": "Materials/Case.mat"
       }
     },
     {
@@ -122,34 +94,7 @@
       "alphaMode": "MASK",
       "alphaCutoff": 0.335,
       "extras": {
-        "mikuShader": "../../Shaders/Surfaces/Portrait/Fabric.hlsl",
-        "mikuSurface": {
-          "parameters": {
-            "BaseColorMap": "Textures/CaseAccessories_BaseColor.dds",
-            "NormalMap": "Textures/CaseAccessories_Normal.dds",
-            "SurfaceMasks": "Textures/CaseAccessories_SurfaceMasks.dds",
-            "HighlightMatCap": "Textures/Surface_HighlightMatCap.dds",
-            "SpecularStrength": 0.08,
-            "ReflectionStrength": 0.12,
-            "ShadeTint": [
-              0.67,
-              0.62,
-              0.71
-            ],
-            "AmbientStrength": 0.46,
-            "DiffuseStrength": 0.4,
-            "OcclusionStrength": 0.15,
-            "ContourInfluence": 0.59,
-            "CastBias": [
-              0.002613872056826949,
-              0.007841615937650204
-            ]
-          }
-        },
-        "mikuRenderState": {
-          "directionalShadowMask": 15,
-          "castsDirectionalShadow": false
-        }
+        "mikuMaterial": "Materials/CaseAccessories.mat"
       }
     }
   ],

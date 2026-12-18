@@ -1,4 +1,5 @@
 // @domain Surface
+// @pass SingleLayerWater
 Texture2D WaveNormalMask; // @group("Water")
 Texture2D WaveVectorMask;
 Texture2D RippleNoise;
@@ -16,9 +17,9 @@ float3 SkyIntensity = float3(1.2, 1.1058983, 1.0755233); // @color
 float MipBias = 0; // @range(-3, 1)
 float2 WaveOrigin = float2(0, 0); // @label("Wave field origin in local XZ (m)")
 
-#include "../../Common/Surface/SphereProbe.hlsli"
-#include "../Portrait/PortraitIrradiance.hlsli"
-#include "HeightFog.hlsli"
+#include "Lighting/SphereProbe.hlsli"
+#include "Lighting/Portrait/PortraitIrradiance.hlsli"
+#include "Lighting/HeightFog.hlsli"
 #include "../../Common/Surface/MaterialSampling.hlsli"
 #include "WaveField.hlsli"
 #include "WaterLighting.hlsli"

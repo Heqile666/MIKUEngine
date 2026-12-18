@@ -1,5 +1,5 @@
 // @domain Surface
-Texture2D HairBaseColor; // @default(baseColor) @group("Textures")
+Texture2D HairBaseColor; // @group("Textures")
 Texture2D HairControl;
 Texture2D HairNormalPairs; // @default(gray)
 Texture2D StrandGrain; // @default(black)
@@ -13,7 +13,7 @@ float CoverageCutoff = 0.5; // @group("Coverage") @range(0, 1) @label("Alpha cut
 #include "../../../Shaders/Common/Character/CharacterParameters.hlsli" // @parameters
 #include "../../../Shaders/Common/Character/HeadParameters.hlsli" // @parameters
 
-#include "../../../Shaders/Common/Studio/StudioScene.hlsli"
+#include "Lighting/Studio/StudioScene.hlsli"
 #include "../../../Shaders/Common/Character/HairShading.hlsli"
 
 float4 PSMain(VertexOutput Input, bool bFrontFace : SV_IsFrontFace) : SV_Target0

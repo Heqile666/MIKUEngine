@@ -1,5 +1,6 @@
 #pragma once
 #include "ShaderBindings.h"
+#include "Rendering/Shader/GBufferFormats.h"
 #include "Rendering/RenderGraph/RenderGraphHandles.h"
 #include "Rendering/RenderBackend/RenderBackendTypes.h"
 
@@ -19,7 +20,7 @@ namespace MIKU
         RenderGraphBufferHandle view, pass, draw, parameters;
         void Declare(RenderGraphBuilder& builder) const;
         RenderBackendPushConstantValues Resolve(const RenderGraphResourceRegistry& registry,
-            uint32 drawIndex = 0, uint32 parameterOffset = 0) const;
+            uint32 drawIndex = 0, uint32 parameterOffset = 0, uint32 vertexParameterOffset = 0) const;
     };
 
     struct ScenePassInputs
@@ -28,10 +29,11 @@ namespace MIKU
         RenderGraphTextureHandle reflections, surfaceContact, customDepth;
         RenderGraphTextureHandle localExposureGrid, logLuminance;
         RenderGraphTextureHandle surfaceMask, layerDepth, lightWrap;
+        std::array<RenderGraphTextureHandle, GBufferFormats.size()> gBuffer{};
         RenderGraphBufferHandle lights, lightParameters, occlusionCapsules, shadowRegions;
         RenderGraphBufferHandle velocityDraws, previousTransforms, previousPositions;
         uint32 lightCount = 0, occlusionCapsuleCount = 0;
-        uint32 surfaceLayerPass = 0;
+        uint32 cartoonPass = 0;
         bool readOnlyDepthAttachment = false;
 
         RenderGraphBufferHandle Build(RenderGraph& graph) const;

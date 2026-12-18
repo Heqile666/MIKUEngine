@@ -1,8 +1,12 @@
 // @domain Surface
+// @gbuffer Layer
 // @vertexModifier ModifySurfaceVertex
 float2 CastBias = float2(0, 0); // @group("Directional shadow") @label("Constant and slope bias")
 #include "PortraitCaster.hlsli"
-#include "PortraitParameters.hlsli" // @parameters
+#include "Lighting/BoneTransform.hlsli"
+float4 HeadRotation = float4(0, 0, 0, 1); // @primitiveData
+float4 HeadPosition = float4(0, 0, 0, 0); // @primitiveData
+Texture2D BaseColorMap; // @group("Textures") @srgb
 #include "PortraitSpotParameters.hlsli" // @parameters
 #include "PortraitProbeParameters.hlsli" // @parameters
 Texture2D MouthMasks; // @group("Face") @default(gray)
@@ -25,6 +29,7 @@ float4 FaceBase = float4(0.0, 0.333225012, 0.385417014, 0.365740001);
 float4 FaceAccent = float4(0.0, 1.0, 0.727652013, 0.697916985);
 float2 DirectionControl = float2(1, 0); // @group("Face") @label("Direction override and mask bias")
 float4 FaceLightRotation = float4(0.0, 0.0, 0.0, 1.0);
+float3 SDFDirectionLocator = float3(0, 0, 0); // @group("Face") @label("SDF locator in head space (cm)")
 float4 EyeSurface = float4(0.100000001, 0.0599999987, 0.0, 1.0);
 float4 HighlightTint = float4(0.215860993, 0.610495985, 1.0, 0.0);
 float4 ContrastTint = float4(0.140199006, 0.726390004, 1.0, 0.119999997);
@@ -35,10 +40,11 @@ float4 Reddening = float4(1.0, 0.468174994, 0.378307015, 1.0);
 float4 NoseBounds = float4(-0.319999993, 0.550000012, 1.5, 0.638000011);
 float4 NoseShape = float4(12.0, 0.400000006, 0.699999988, 0.0);
 
-#include "PortraitLighting.hlsli"
-#include "PortraitSpot.hlsli"
-#include "PortraitProbe.hlsli"
-#include "PortraitFaceShadow.hlsli"
+#include "PortraitKeyLight.hlsli"
+#include "Lighting/Portrait/PortraitSpot.hlsli"
+#include "Lighting/Portrait/PortraitProbe.hlsli"
+#include "Lighting/Portrait/PortraitFaceShadow.hlsli"
+#include "PortraitFaceSurface.hlsli"
 
 
 // Test the face bit around the offset sample, independently of scene depth.
@@ -65,17 +71,46 @@ float SampleFaceBoundary(VertexOutput Input, float DistanceCm, float ReachCm, fl
 
 #include "PortraitDither.hlsli"
 
+float4 SampleFaceBase(VertexOutput Input)
+{
+    return BaseColorMap.SampleLevel(anisotropicClamp, Input.uv, -1);
+}
+
+struct FFaceChannels
+{
+    float3 BaseColor;
+    float4 Mouth;
+    float Mask;
+};
+
+FFaceChannels GetFaceChannels(VertexOutput Input)
+{
+    float2 Weights = TransparentMask.SampleBias(anisotropicClamp, Input.uv, MaterialMipBias()).rg;
+    float3 Tint = lerp(1, FaceBase.yzw, FaceBase.x * Weights.r);
+    Tint = lerp(Tint, FaceAccent.yzw, FaceAccent.x * Weights.g);
+    FFaceChannels Channels;
+    Channels.BaseColor = SampleFaceBase(Input).rgb * Tint;
+    Channels.Mouth = MouthMasks.SampleBias(anisotropicClamp, Input.uv, MaterialMipBias());
+    Channels.Mask = max(Channels.Mouth.a - 0.04, 0) * 1.04166675;
+    return Channels;
+}
+
 float GetMaterialCoverage(VertexOutput Input)
 {
-    return PortraitDitherCoverage(Input, BaseColorMap.SampleLevel(anisotropicClamp, Input.uv, -1).a);
+    return PortraitDitherCoverage(Input, SampleFaceBase(Input).a);
 }
 
 float4 DepthNormalsPSMain(VertexOutput Input, out float4 SurfaceMask : SV_Target1) : SV_Target0
 {
-    clip(GetMaterialCoverage(Input));
     // Quantized log2(1.2 + 1/256) / 16 + 0.5 in GBuffer E.
     SurfaceMask = PortraitSurfaceMask(0);
     return float4(normalize(Input.normal) * 0.5 + 0.5, -(4 + 132.0 / 256.0));
+}
+
+GBufferOutput GBufferPSMain(VertexOutput Input)
+{
+    FFaceChannels Channels = GetFaceChannels(Input);
+    return EncodePortraitFace(Input, Channels.BaseColor, Channels.Mask);
 }
 
 float4 PSMain(VertexOutput Input) : SV_Target0
@@ -91,29 +126,33 @@ float4 PSMain(VertexOutput Input) : SV_Target0
     float4 ViewForward = float4(mul(Basis, -View.worldToView[2].xyz), 0);
     float4 RelativePosition = float4(mul(Basis, Input.worldPosition - View.cameraPosition.xyz) * 100, 1);
     float4 Camera = float4(mul(Basis, View.cameraPosition.xyz) * 100, 1);
-    float4 Center = float4(mul(Basis, mul(Model.localToWorld, float4(ModelCenter, 1)).xyz) * 100, 1);
-    float3 Origin = mul(Basis, mul(Model.localToWorld, float4(HeadOrigin, 1)).xyz) * 100;
-    float4 HeadUp = float4(normalize(mul(Rotation, HeadUpLocal)), Origin.x);
-    float4 HeadForward = float4(normalize(mul(Rotation, HeadForwardLocal)), Origin.y);
-    float4 HeadSide = float4(normalize(mul(Rotation, HeadSideLocal)), Origin.z);
+    float3 Offset = BoneOffset(HeadOrigin, HeadPosition, HeadRotation);
+    float3 FaceCenter = RotateByBone(ModelCenter, HeadRotation) + Offset;
+    float3 Joint = HeadPosition.w > 0 ? HeadPosition.xyz : HeadOrigin;
+    float4 Center = float4(mul(Basis, mul(Model.localToWorld, float4(FaceCenter, 1)).xyz) * 100, 1);
+    float3 Origin = mul(Basis, mul(Model.localToWorld, float4(Joint, 1)).xyz) * 100;
+    float3 Forward = RotateByBone(HeadForwardLocal, HeadRotation);
+    float4 HeadUp = float4(normalize(mul(Rotation, RotateByBone(HeadUpLocal, HeadRotation))), Origin.x);
+    float4 HeadForward = float4(normalize(mul(Rotation, Forward)), Origin.y);
+    float4 HeadSide = float4(normalize(mul(Rotation, RotateByBone(HeadSideLocal, HeadRotation))), Origin.z);
     float4 KeyEnergy = float4(Key.color * Key.intensity, 0);
     float4 KeyDirection = float4(mul(Basis, Key.direction), 0);
     // The material light override is stored relative to the live key direction.
     float4 Q = normalize(FaceLightRotation);
     float3 Adjusted = KeyDirection.xyz + 2 * cross(Q.xyz, cross(Q.xyz, KeyDirection.xyz) + Q.w * KeyDirection.xyz);
+    // Animated heads use the socket relative to the head joint. Static
+    // captures with no socket retain the captured world-space rotation.
+    if (any(SDFDirectionLocator != 0))
+    {
+        Adjusted = normalize(HeadUp.xyz * SDFDirectionLocator.x + HeadForward.xyz * SDFDirectionLocator.y
+                             + HeadSide.xyz * SDFDirectionLocator.z);
+    }
     float4 LightDirection = float4(DirectionControl.x, Adjusted);
 
     float4 Animation = float4(View.sampleIndex, 0, 0, 0);
     float4 Projection = 0;
-    float W = 1 / max(SurfaceViewDepth(Input.position.z) * 100, 1e-6);
-    float4 Screen = float4(Input.position.xy, W * 2, W);
-    float DeviceDepth = Screen.z;
-    if (scenePass.sceneDepthTextureIndex != 0xffffffffu)
-    {
-        Texture2D<float> Depth = ResourceDescriptorHeap[scenePass.sceneDepthTextureIndex];
-        float Z = Depth.Load(int3(Input.position.xy, 0));
-        DeviceDepth = Z > 0 ? 0.02 / SurfaceViewDepth(Z) : Screen.z;
-    }
+    float DeviceDepth;
+    float4 Screen = GetFaceScreen(Input, DeviceDepth);
     float4 Visibility = float4(1, 0, 1, DeviceDepth);
     // Specialized source pixel program, with shared material and scene bindings.
     float _2052 = 0;
@@ -170,8 +209,9 @@ float4 PSMain(VertexOutput Input) : SV_Target0
     float _120 = _119 * Normal.x;
     float _121 = _119 * Normal.y;
     float _122 = _119 * Normal.z;
-    float4 _132 = MouthMasks.SampleBias(anisotropicClamp, float2(UVPair.xy), MaterialMipBias());
-    float _141 = max(_132.w + (-0.0399999991f), 0.0f) * 1.04166675f;
+    FFaceChannels Channels = GetFaceChannels(Input);
+    float4 _132 = Channels.Mouth;
+    float _141 = Channels.Mask;
     float _143 = _120 * _121;
     float _144 = _121 * _122;
     float _145 = _122 * _122;
@@ -181,17 +221,9 @@ float4 PSMain(VertexOutput Input) : SV_Target0
     float _169 = max(0.0f, (dot(float4(0.0134451333f, -0.0262067579f, 0.0113478582f, 0.0342088193f), float4(_143, _144, _145, _146)) + _164) + dot(float4(0.0155272847f, -0.0542759113f, 0.10902898f, 0.222802296f), float4(_120, _121, _122, 1.0f))) * 1.10589826f;
     float _186 = max(0.0f, (dot(float4(0.0134534687f, -0.0261900853f, 0.0118170762f, 0.0342088193f), float4(_143, _144, _145, _146)) + _164) + dot(float4(0.0155173447f, -0.0542759113f, 0.1062456f, 0.224987492f), float4(_120, _121, _122, 1.0f))) * 1.20000005f;
     float _205 = max(0.0f, (dot(float4(0.013436798f, -0.0262067579f, 0.0117448894f, 0.0342088193f), float4(_143, _144, _145, _146)) + (_149 * 0.0175378546f)) + dot(float4(0.0155571066f, -0.0543156751f, 0.106643222f, 0.22473608f), float4(_120, _121, _122, 1.0f))) * 1.07552326f;
-    float4 _214 = BaseColorMap.SampleLevel(anisotropicClamp, float2(UVPair.xy), -1.0f);
-    float _219 = _214.w;
-    float4 _223 = TransparentMask.SampleBias(anisotropicClamp, float2(UVPair.xy), MaterialMipBias());
-    float _231 = FaceBase.x * _223.x;
-    float _235 = ((FaceBase.y + (-1.0f)) * _231) + 1.0f;
-    float _239 = ((FaceBase.z + (-1.0f)) * _231) + 1.0f;
-    float _243 = ((FaceBase.w + (-1.0f)) * _231) + 1.0f;
-    float _248 = FaceAccent.x * _223.y;
-    float _261 = (((FaceAccent.y - _235) * _248) + _235) * _214.x;
-    float _262 = (((FaceAccent.z - _239) * _248) + _239) * _214.y;
-    float _263 = (((FaceAccent.w - _243) * _248) + _243) * _214.z;
+    float _261 = Channels.BaseColor.x;
+    float _262 = Channels.BaseColor.y;
+    float _263 = Channels.BaseColor.z;
     precise float _268 = Visibility.x * Visibility.x;
     float _279;
     float _281;
@@ -669,31 +701,20 @@ float4 PSMain(VertexOutput Input) : SV_Target0
     float _1853 = _1852 * _338;
     float _1854 = _1852 * _340;
     float _1855 = _1852 * _342;
-    float _1981 = ((float(((uint(Animation.x + Screen.y) << 1u) + uint(Animation.x + Screen.x)) % 5u) + _869.x) * 0.166649997f) + _219;
-    if (((_1981 + (-0.833299994f)) + ((1.5f - _1981) * ((_219 < 0.99000001f) ? 0.0f : 1.0f))) < 0.0f)
-    {
-        discard;
-    }
-    if ((10.0f - abs((1.0f / ((Visibility.w * 0.5f) + 9.99999994e-09f)) - (1.0f / ((Screen.z * 0.5f) + 9.99999994e-09f)))) < 0.0f)
-    {
-        discard;
-    }
     Target.x = min(max((((_1605 + (((((_1343 - _1277) + (_1445 * (_1320 - _1343))) * _995) + _1277) * _1455)) + (((Reddening.x * _1605) - _1605) * _1636)) + (((((_371 * 0.429718465f) - _1853) * _1728) + _1853) * _1844)) + ((((((_781 * ((_378 - _338) + ((_382 - _378) * 0.200000003f))) + _338) * _994) * _980) * RimTint.x) * (((min(max(abs(_993 + (-3.0f)) + (-1.0f), 0.0f), 1.0f) + (-1.0f)) * _793) + 1.0f)), 0.0f), 32256.0f);
     Target.y = min(max((((_1608 + (((((_1345 - _1279) + (_1445 * (_1329 - _1345))) * _995) + _1279) * _1455)) + (((((_374 * 0.429718465f) - _1854) * _1728) + _1854) * _1844)) + (((Reddening.y * _1608) - _1608) * _1636)) + ((((((_781 * ((_380 - _340) + ((_382 - _380) * 0.200000003f))) + _340) * _994) * _980) * RimTint.y) * (((min(max(2.0f - abs(_993 + (-2.0f)), 0.0f), 1.0f) + (-1.0f)) * _793) + 1.0f)), 0.0f), 32256.0f);
     Target.z = min(max((((_1611 + (((((_1347 - _1281) + (_1445 * (_1338 - _1347))) * _995) + _1281) * _1455)) + (((((_377 * 0.429718465f) - _1855) * _1728) + _1855) * _1844)) + (((Reddening.z * _1611) - _1611) * _1636)) + ((((((_781 * ((_381 - _342) + ((_382 - _381) * 0.200000003f))) + _342) * _994) * _980) * RimTint.z) * (((min(max(2.0f - abs(_993 + (-4.0f)), 0.0f), 1.0f) + (-1.0f)) * _793) + 1.0f)), 0.0f), 32256.0f);
     Target.w = 0.0f;
-    if (scenePass.surfaceLayerPass == SurfaceLayerColor) { return SurfaceOutput(ApplySurfaceFog(Input, Target.rgb), 1); }
-    if (scenePass.surfaceLayerPass == SurfaceLayerBase) { Target.rgb = 0; }
-    // _261.._263 are the adjusted albedo channels. _141 is the coverage
-    // from the mouth atlas, shared by both the base pass and the spot pass.
+    if (scenePass.cartoonPass == CartoonBasePass) { return SurfaceOutput(ApplySurfaceFog(Input, Target.rgb), 1); }
     float3 N = normalize(Input.normal);
-    float3 V = GetPortraitView(Input);
-    float3 Albedo = saturate(float3(_261, _262, _263));
+    float3 V = GetSurfaceViewDirection(Input.worldPosition);
+    float3 Albedo = saturate(Channels.BaseColor);
     [loop] for (uint Index = View.directionalLightCount; Index < scenePass.lightCount; ++Index)
     {
         SceneLight Light = GetSceneLight(Index);
         if (Light.intensity <= 0) { continue; }
-        float Shadow = SampleFaceShadow(Input, normalize(mul((float3x3)Model.localToWorld, HeadForwardLocal)), Light, Index);
+        float Shadow = SampleFaceShadow(Input, normalize(mul((float3x3)Model.localToWorld, Forward)), Light, Index,
+                                        HeadRotation, Offset);
         Target.rgb += EvaluatePortraitLight(Index, Input, Light, N, V, Albedo, 0, 1,
             Input.tangent.xyz, 0, 4u, saturate(_141), Shadow);
     }

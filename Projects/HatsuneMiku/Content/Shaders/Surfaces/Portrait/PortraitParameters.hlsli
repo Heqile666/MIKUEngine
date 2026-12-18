@@ -1,4 +1,4 @@
-Texture2D BaseColorMap; // @group("Textures") @default(baseColor)
+Texture2D BaseColorMap; // @group("Textures")
 float3 ShadeTint = float3(0.62, 0.53, 0.62); // @group("Portrait lighting") @color @label("Shade tint")
 float AmbientStrength = 0.52; // @range(0, 2) @label("Ambient strength")
 float DiffuseStrength = 0.62; // @range(0, 2) @label("Diffuse strength")

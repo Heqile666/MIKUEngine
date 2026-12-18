@@ -114,42 +114,7 @@
         "roughnessFactor": 1.0
       },
       "extras": {
-        "mikuShader": "Shaders/StudioFloor.hlsl",
-        "mikuSurface": {
-          "parameters": {
-            "MarkingMap": "SourceData/texture_71530.dds",
-            "FloorMap": "SourceData/texture_71370.dds"
-          }
-        },
-        "mikuRenderState": {
-          "depthPrepass": true,
-          "depthCompare": "greaterOrEqual",
-          "depthWrite": true,
-          "prepassStencilReference": 5,
-          "stencil": {
-            "reference": 0,
-            "compare": "always",
-            "readMask": 255,
-            "writeMask": 32,
-            "pass": "replace",
-            "fail": "keep",
-            "depthFail": "keep"
-          },
-          "prepass": {
-            "depthCompare": "greaterOrEqual",
-            "depthWrite": true,
-            "stencil": {
-              "reference": 5,
-              "compare": "always",
-              "readMask": 255,
-              "writeMask": 255,
-              "pass": "replace",
-              "fail": "keep",
-              "depthFail": "keep"
-            },
-            "normalWrite": true
-          }
-        }
+        "mikuMaterial": "Materials/StudioFloor.mat"
       }
     }
   ],

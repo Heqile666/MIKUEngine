@@ -24,6 +24,13 @@ namespace MIKU
         std::vector<SphericalDeform> sphericalDeforms;
         std::vector<VertexBlock> blocks;
         std::vector<std::vector<std::uint32_t>> blocksByJoint;
+        struct BlockMorph
+        {
+            std::size_t target;
+            std::vector<MorphDelta> deltas;
+        };
+        std::vector<std::string> morphNames;
+        std::vector<std::vector<BlockMorph>> morphsByBlock;
         std::vector<glm::mat4> referenceGlobals;
         std::vector<JointTransform> referenceTransforms;
         std::vector<SceneVertex> referenceVertices;
@@ -40,7 +47,8 @@ namespace MIKU
                                           bool constraintsBaked = false) const;
         void UpdateLocalPose(const std::vector<BonePose>& previous, const std::vector<BonePose>& next,
                              std::vector<SceneVertex>& output, std::vector<Bounds>& bounds,
-                             std::vector<std::uint32_t>& changedBlocks, std::vector<glm::mat4>* modelTransforms = nullptr) const;
+                             std::vector<std::uint32_t>& changedBlocks, std::vector<glm::mat4>* modelTransforms = nullptr,
+                             const std::vector<float>& previousMorphs = {}, const std::vector<float>& nextMorphs = {}) const;
         Bounds GetBounds(std::uint32_t first, std::uint32_t count, const std::vector<SceneVertex>& vertices,
                          const std::vector<Bounds>& blockBounds) const;
     };

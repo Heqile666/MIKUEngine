@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "shader": "Shaders/Surfaces/Client/Character.hlsl",
+  "parameters": {
+    "BaseColorMap": "Characters/Cinderella/Client/Textures/T_AshleyWorld_Skin01_A_D.png",
+    "LightingMask": "Characters/Cinderella/Client/Textures/T_AshleyWorld_Skin01_A_LBMaskPS.png",
+    "NormalMap": "Characters/Cinderella/Client/Textures/T_AshleyWorld_Skin01_A_N.png",
+    "NormalStrength": 1.0,
+    "WetMask": "Characters/Cinderella/Client/Textures/T_AshleyWorld_Skin01_A_WetMaskSP.png",
+    "SkinEdgeLight": [
+      0.604167,
+      0.309,
+      0.198
+    ],
+    "SkinEdgeShade": [
+      0.5,
+      0.122074,
+      0.087719
+    ],
+    "SkinEdgeStrength": [
+      0.55,
+      0.6
+    ],
+    "SkinEdgeWidth": [
+      0.5,
+      0.6
+    ],
+    "SkinEdgeSmooth": [
+      0.4,
+      0.3
+    ],
+    "SkinTerminator": [
+      0.716,
+      0.488,
+      0.396755
+    ],
+    "SkinTransition": [
+      0.5,
+      0.265
+    ],
+    "MaterialMap": "Characters/Cinderella/Client/Textures/T_AshleyWorld_Skin01_A_MRA.png",
+    "UseMaterialMap": 1,
+    "SoftLighting": 1,
+    "Roughness": 0.75,
+    "Specular": 0.2
+  },
+  "doubleSided": false,
+  "alphaMode": "MASK",
+  "alphaCutoff": 0.3333
+}

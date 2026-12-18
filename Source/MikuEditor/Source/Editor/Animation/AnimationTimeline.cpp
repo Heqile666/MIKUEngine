@@ -156,6 +156,7 @@ namespace MIKU
         {
             const BonePose pose = hasTrack ? SampleBoneTrack(*track, time) : BonePose{};
             position = pose.translation;
+            localScale = pose.scale;
             eulerDegrees = glm::degrees(glm::eulerAngles(pose.rotation));
             fieldTime = moveTime = time;
         }
@@ -215,9 +216,11 @@ namespace MIKU
         bool editPose = ImGui::IsItemDeactivatedAfterEdit();
         ImGui::DragFloat3("Local rotation", glm::value_ptr(eulerDegrees), .25f, 0.f, 0.f, "%.2f°");
         editPose |= ImGui::IsItemDeactivatedAfterEdit();
+        ImGui::DragFloat3("Local scale", glm::value_ptr(localScale), .001f, 0.f, 0.f, "%.4f");
+        editPose |= ImGui::IsItemDeactivatedAfterEdit();
         if (editPose && atKey)
         {
-            key->pose = {position, glm::normalize(glm::quat(glm::radians(eulerDegrees)))};
+            key->pose = {position, glm::normalize(glm::quat(glm::radians(eulerDegrees))), localScale};
             PreviewEdits();
         }
         ImGui::SetNextItemWidth(ImGui::GetFontSize() * 7.f);

@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "shader": "Shaders/Surfaces/NightStage/SkySprite.hlsl",
+  "alphaMode": "BLEND",
+  "doubleSided": true,
+  "renderState": {
+    "translucencySortPriority": 35,
+    "depthCompare": "greaterOrEqual",
+    "depthWrite": false,
+    "blend": {
+      "enabled": true,
+      "color": {
+        "source": "srcAlpha",
+        "destination": "oneMinusSrcAlpha",
+        "operation": "add"
+      },
+      "alpha": {
+        "source": "zero",
+        "destination": "oneMinusSrcAlpha",
+        "operation": "add"
+      }
+    }
+  }
+}

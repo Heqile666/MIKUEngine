@@ -1,0 +1,120 @@
+{
+  "version": 1,
+  "shader": "Characters/Cinderella/Shaders/Generated/FloatingProps.hlsl",
+  "parameters": {
+    "BaseColorMap": "Characters/Cinderella/Textures/Props_BaseColor.dds",
+    "SurfaceMasks": "Characters/Cinderella/Textures/Props_SurfaceMasks.dds",
+    "NormalMap": "Characters/Cinderella/Textures/Props_Normal.dds",
+    "DitherNoise": "Characters/Cinderella/Textures/Shared_DitherNoise.dds",
+    "BlackMask": "Characters/Cinderella/Textures/Surface_BlackMask.dds",
+    "ProbeCenter": [
+      0.8515041,
+      0.2632083,
+      -1.4852958
+    ],
+    "SpotRadianceScale": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "SpotRimTint": [
+      1.0899229049682617,
+      0.9778783917427063,
+      0.9542828798294067
+    ],
+    "SpotRimBaseMix": 0.800000011920929,
+    "SpotRimLit": 2.756535768508911,
+    "SpotRimShade": 0.45942261815071106,
+    "SpotRimWidth": 1.0,
+    "SpotRimFalloff": 0.30000001192092896,
+    "SpotRimThreshold": 0.5,
+    "SpotRimSoftness": 1.0,
+    "ReflectionCenter": [
+      0.05469802014633107,
+      0.013368864626428278,
+      -1.8909111722998075
+    ],
+    "ReflectionRadius": 5.0,
+    "ReflectionOffset": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "ReflectionTint": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "ReflectionMip": 4.0,
+    "FogHeight": -0.008588595,
+    "ReflectionCube": "Environments/CinderellaStage/Textures/CinderellaProbe.dds",
+    "EnvironmentBRDF": "Environments/CinderellaStage/Textures/Water_EnvironmentBRDF.dds",
+    "LocalRadianceScale": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "LocalRimTint": [
+      0.5205024480819702,
+      0.5941638350486755,
+      1.5652507543563843
+    ],
+    "LocalRimBaseMix": 0.5,
+    "LocalRimLit": 2.000168021011317,
+    "LocalRimShade": 0.0,
+    "LocalRimWidth": 1.0,
+    "LocalRimFalloff": 0.800000011920929,
+    "LocalRimThreshold": 0.0,
+    "LocalRimSoftness": 0.5,
+    "CastBias": [
+      0.002852237925303313,
+      0.008556713986561841
+    ],
+    "DirectionalReception": 1
+  },
+  "renderState": {
+    "depthWrite": true,
+    "depthCompare": "greaterOrEqual",
+    "stencil": {
+      "reference": 1,
+      "readMask": 255,
+      "writeMask": 255,
+      "compare": "always",
+      "pass": "replace"
+    },
+    "castsDirectionalShadow": false,
+    "castsLocalShadow": false,
+    "directionalShadowMask": 9,
+    "depthPrepass": true,
+    "prepassPriority": 6,
+    "prepass": {
+      "depthCompare": "greaterOrEqual",
+      "depthWrite": true,
+      "normalWrite": true,
+      "stencil": {
+        "reference": 136,
+        "readMask": 255,
+        "writeMask": 254,
+        "compare": "always",
+        "pass": "replace"
+      }
+    },
+    "isolatedLayer": true,
+    "layerStencilMask": 8,
+    "layerPriority": 3,
+    "blend": {
+      "enabled": false,
+      "writeMask": 7,
+      "color": {
+        "source": "one",
+        "destination": "zero",
+        "operation": "add"
+      },
+      "alpha": {
+        "source": "one",
+        "destination": "zero",
+        "operation": "add"
+      }
+    }
+  }
+}

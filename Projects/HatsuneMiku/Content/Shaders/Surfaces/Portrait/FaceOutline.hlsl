@@ -1,4 +1,5 @@
 // @domain Surface
+// @pass CartoonOutline
 // @vertexModifier ModifySurfaceVertex
 // Generated from the outline pixel program. See Docs/CharacterMaterialPrograms.md.
 float3 OutlineSettings = float3(10, 0.001, 0.5); // @group("Outline")
@@ -10,7 +11,10 @@ float2 DirectionControl = float2(1, 0); // @group("Face") @label("Direction over
 // @vertexAttribute("CAPTURE_COLOR")
 float4 MaterialWeights = float4(1, 1, 1, 1);
 Texture2D MouthMasks; // @default(black)
-Texture2D BaseColorMap; // @default(baseColor)
+Texture2D BaseColorMap; // @srgb
+float4 HeadRotation = float4(0, 0, 0, 1); // @primitiveData
+float3 SDFDirectionLocator = float3(0, 0, 0); // @group("Face")
+#include "Lighting/BoneTransform.hlsli"
 Texture2D ShadingMasks; // @default(black)
 Texture2D SideMask; // @default(black)
 Texture2D DetailMask; // @default(black)
@@ -44,12 +48,17 @@ float4 PSMain(VertexOutput Input) : SV_Target0
     float _74 = P.Projection.w * 0.0f;
     // Transform the primitive head axes to the same basis as the live key.
     float3x3 HeadTransform = mul((float3x3)GetViewUniforms().worldToReference, (float3x3)GetDrawTransform(Input).localToWorld);
-    float3 HeadUp = normalize(mul(HeadTransform, HeadUpLocal));
-    float3 HeadForward = normalize(mul(HeadTransform, HeadForwardLocal));
-    float3 HeadSide = normalize(mul(HeadTransform, HeadSideLocal));
+    float3 HeadUp = normalize(mul(HeadTransform, RotateByBone(HeadUpLocal, HeadRotation)));
+    float3 HeadForward = normalize(mul(HeadTransform, RotateByBone(HeadForwardLocal, HeadRotation)));
+    float3 HeadSide = normalize(mul(HeadTransform, RotateByBone(HeadSideLocal, HeadRotation)));
     float4 Q = normalize(FaceLightRotation);
     float3 KeyVector = P.KeyDirection.xyz;
     float3 Adjusted = KeyVector + 2 * cross(Q.xyz, cross(Q.xyz, KeyVector) + Q.w * KeyVector);
+    if (any(SDFDirectionLocator != 0))
+    {
+        Adjusted = normalize(HeadUp * SDFDirectionLocator.x + HeadForward * SDFDirectionLocator.y
+                             + HeadSide * SDFDirectionLocator.z);
+    }
     float4 FaceDirection = float4(DirectionControl.x, Adjusted);
     float4 _87 = BaseColorMap.SampleLevel(anisotropicClamp, float2(P.UVPair.xy), -1.0f);
     float _90 = _87.x;

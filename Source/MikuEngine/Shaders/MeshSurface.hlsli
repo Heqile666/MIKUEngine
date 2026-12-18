@@ -22,13 +22,22 @@ ScenePassData GetScenePassData()
     return records[bindings.passIndex];
 }
 
+#ifdef MIKU_DEFERRED_LIGHTING
+// Screen-space lighting reconstructs the original draw for each covered pixel.
+static DrawData draw;
+#else
 static const DrawData draw = GetDrawData();
+#endif
 static const ScenePassData scenePass = GetScenePassData();
 
 uint LoadSurfaceWord(uint byteOffset)
 {
     ByteAddressBuffer parameters = ResourceDescriptorHeap[bindings.materialBuffer];
+#ifdef MIKU_VERTEX_MODIFIER
+    return parameters.Load(bindings.vertexMaterialOffset + byteOffset);
+#else
     return parameters.Load(bindings.materialOffset + byteOffset);
+#endif
 }
 
 #include "SceneSamplers.hlsli"
@@ -51,17 +60,20 @@ struct VertexOutput
 #endif
 };
 
-float4 SampleSurface(VertexOutput input)
+float4 ApplySurfaceTint(float4 sampleColor)
 {
-    Texture2D<float4> albedo = ResourceDescriptorHeap[draw.baseColorIndex];
-    float4 color = albedo.Sample(linearWrap, input.uv) * draw.baseColorFactor;
+    float4 color = sampleColor * draw.baseColorFactor;
     clip(color.a - draw.alphaThreshold);
     return color;
 }
 
+float4 SampleSurface(VertexOutput input, Texture2D<float4> albedo)
+{
+    return ApplySurfaceTint(albedo.Sample(linearWrap, input.uv));
+}
+
 float4 DefaultDepthNormals(VertexOutput input)
 {
-    SampleSurface(input);
     return float4(normalize(input.normal) * 0.5 + 0.5, 1.0);
 }
 
@@ -110,7 +122,7 @@ float4 DistortionVector(VertexOutput input, float2 uvOffset, float coverage)
 
 DrawTransform GetDrawTransform(VertexOutput input)
 {
-    StructuredBuffer<DrawTransform> transforms = ResourceDescriptorHeap[draw.transformsBufferIndex];
+    StructuredBuffer<DrawTransform> transforms = ResourceDescriptorHeap[NonUniformResourceIndex(draw.transformsBufferIndex)];
     DrawTransform transform = transforms[draw.transformIndex + input.instanceID];
     ViewUniforms view = GetViewUniforms();
     if (view.shadowDepthPass) { transform.localToClip = mul(view.worldToShadow, transform.localToWorld); }

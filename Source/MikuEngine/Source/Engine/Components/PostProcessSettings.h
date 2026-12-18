@@ -1,15 +1,26 @@
 #pragma once
 #include "Rendering/Renderer/View/ViewPostProcess.h"
-#include "Rendering/Shader/ShaderParameters.h"
+#include <string>
+#include <vector>
 #include <type_traits>
 
 namespace MIKU
 {
+    struct PostProcessMaterialEntry
+    {
+        std::string material;
+        float blendWeight = 1.f;
+        bool enabled = true;
+
+        bool operator==(const PostProcessMaterialEntry& other) const
+        { return material == other.material && blendWeight == other.blendWeight && enabled == other.enabled; }
+    };
+
     // Fields authored on one volume. Unset overrides inherit lower-priority values.
     struct PostProcessSettings : PostProcessValues
     {
-        std::string postProcessShader;
-        ShaderParameterValues postProcessParameters;
+        // Ordered effects accumulate across volumes independently of the scalar override mask.
+        std::vector<PostProcessMaterialEntry> postProcessMaterials;
 
         // A present map key also overrides when its value equals the engine default.
         // Direct C++ assignments of non-default values implicitly opt in.
@@ -31,7 +42,6 @@ namespace MIKU
             visit("outlineColor", &PostProcessSettings::outlineColor, 1u << 11);
             visit("outlineNormalThreshold", &PostProcessSettings::outlineNormalThreshold, 1u << 12);
             visit("outlineDepthThreshold", &PostProcessSettings::outlineDepthThreshold, 1u << 13);
-            visit("postProcessShader", &PostProcessSettings::postProcessShader, 1u << 14);
         }
 
         std::uint32_t OverrideMask() const
@@ -55,7 +65,7 @@ namespace MIKU
             return found;
         }
 
-        bool UsesHdr() const { return PostProcessValues::UsesHdr() || !postProcessShader.empty(); }
+        bool UsesHdr() const { return PostProcessValues::UsesHdr() || !postProcessMaterials.empty(); }
 
         bool operator==(const PostProcessSettings& other) const
         {
@@ -66,8 +76,7 @@ namespace MIKU
                    bloomMipCount == other.bloomMipCount && farDepthOfField == other.farDepthOfField &&
                    outlineWidth == other.outlineWidth && outlineColor == other.outlineColor &&
                    outlineNormalThreshold == other.outlineNormalThreshold &&
-                   outlineDepthThreshold == other.outlineDepthThreshold && postProcessShader == other.postProcessShader &&
-                   postProcessParameters == other.postProcessParameters;
+                   outlineDepthThreshold == other.outlineDepthThreshold && postProcessMaterials == other.postProcessMaterials;
         }
     };
 }

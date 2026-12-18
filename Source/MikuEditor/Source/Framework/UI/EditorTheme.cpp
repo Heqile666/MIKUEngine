@@ -1,4 +1,5 @@
 #include "EditorTheme.h"
+#include "EditorIcons.h"
 #include <imgui.h>
 #include <Windows.h>
 #include <filesystem>
@@ -9,6 +10,7 @@ namespace MIKU
 {
     static constexpr float EditorFontSize = 14.0f;
     static constexpr char HeadingFace[] = "Editor semibold";
+    static constexpr char CodeFace[] = "Editor monospace";
 
     ImVec2 GetWindowFramebufferScale()
     {
@@ -42,18 +44,23 @@ namespace MIKU
             if (!addFont(L"segoeui.ttf", false)) { io.Fonts->AddFontDefault(); }
             addCjk();
             if (addFont(L"seguisb.ttf", false, HeadingFace)) { addCjk(); }
+            if (addFont(L"consola.ttf", false, CodeFace)) { addCjk(); }
         }
         if (io.Fonts->Fonts.empty()) { io.Fonts->AddFontDefault(); }
+        EditorIcons::LoadSceneFont(*io.Fonts, EditorFontSize);
     }
 
-    ImFont* GetEditorHeadingFont()
+    static ImFont* FindFont(const char* face)
     {
         for (ImFont* const font : ImGui::GetIO().Fonts->Fonts)
         {
-            if (std::strcmp(font->GetDebugName(), HeadingFace) == 0) { return font; }
+            if (std::strcmp(font->GetDebugName(), face) == 0) { return font; }
         }
         return ImGui::GetFont();
     }
+
+    ImFont* GetEditorHeadingFont() { return FindFont(HeadingFace); }
+    ImFont* GetEditorCodeFont() { return FindFont(CodeFace); }
 
     static ImVec4 Rgb(unsigned hex, float alpha = 1.0f)
     {

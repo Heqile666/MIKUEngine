@@ -24,14 +24,11 @@ namespace MIKU
     bool LoadLightParameterLayout(const std::filesystem::path& file, ShaderParameterLayout& layout, std::string* error);
 
     std::optional<ShaderTarget> ReadShaderTarget(const std::filesystem::path& file);
-    std::string MeshVertexTranslationUnit(const ShaderLayout& layout, bool standalone, const std::filesystem::path& source,
+    std::string MeshVertexTranslationUnit(const ShaderLayout& layout, const std::filesystem::path& source,
                                           const std::filesystem::path& includes);
-    std::string SurfaceTranslationUnit(const ShaderLayout& layout, bool standalone, const std::filesystem::path& source,
+    std::string SurfaceTranslationUnit(const ShaderLayout& layout, const std::filesystem::path& source,
                                        const std::filesystem::path& includeDirectory);
 
     // The vertex modifier and pixel entries use the same packed primitive and instance fields.
     std::string MeshDataAssignments(const MeshInputLayout& inputs, std::string_view argument, std::string_view buffer);
-
-    // Shared by descriptor accessors and single-file HLSL globals.
-    std::string SurfaceParameterReadExpression(const ShaderParameter& parameter);
 }

@@ -29,8 +29,7 @@ namespace MIKU
         return true;
     }
 
-    // Mesh and slot edits can outlive a shader switch. Validate against the resource, not
-    // against the current program: a different layout may simply leave this value inactive.
+    // Resource dimensions are validated independently of which pass uses a parameter.
     bool AssetManager::ValidateResourceReferences(const ShaderParameterValues& values, std::string* error) const
     {
         for (const auto& [name, value] : values)
@@ -49,7 +48,7 @@ namespace MIKU
         for (const auto& item : values)
         {
             const auto* parameter = layout->Find(item.first);
-            if (!parameter) { continue; } // An override can be inactive after switching programs.
+            if (!parameter) { continue; } // A shared parameter block may serve several passes.
             if (IsShaderResourceParameter(parameter->defaultValue.type) && IsShaderResourceParameter(item.second.type) &&
                 !ValidateShaderResource(*parameter, item.second.resourceKey, error)) { return false; }
         }
@@ -92,7 +91,12 @@ namespace MIKU
     // A saved path has no descriptor dimension. Resolve its type even on cache hits.
     bool AssetManager::PrepareShaderResource(const fs::path& root, ShaderParameterValue& value, std::string* error)
     {
-        if (!RegisterShaderResource(root, value.resourceKey, error)) { return false; }
+        if (value.embeddedImage)
+        {
+            if (!HasShaderTexture(value.resourceKey) &&
+                !LoadTextureViews(root, value.resourceKey, value.embeddedImage.get(), error)) { return false; }
+        }
+        else if (!RegisterShaderResource(root, value.resourceKey, error)) { return false; }
         const auto type = FindResourceType(value.resourceKey);
         if (!type) { return Log::Error("Shader resource was not registered: " + value.resourceKey, error); }
         value.type = *type;
@@ -111,7 +115,7 @@ namespace MIKU
             if (upload && progress)
             {
                 if (!progress->Continue(error)) { return false; }
-                progress->Report(AssetLoadStage::UploadResource, value.resourceKey);
+                progress->Report(AssetLoadStage::UploadResource, value.embeddedImage ? name : value.resourceKey);
             }
             if (!PrepareShaderResource(root, value, error)) { return false; }
             if (!upload) { continue; }
@@ -125,9 +129,6 @@ namespace MIKU
     {
         if (error) { error->clear(); }
         if (key.empty() || BuiltinShaderResourceType(key)) { return true; }
-        if (shaderResources.buffers.count(key)) { return RegisterShaderResource(contentRoot, key, error, true); }
-        const bool linear = HasShaderTexture(key);
-        const bool srgb = modelTextures.count(key) != 0;
-        return (!linear && !srgb) || LoadTextureViews(contentRoot, key, linear, srgb, error);
+        return !HasShaderResource(key) || RegisterShaderResource(contentRoot, key, error, true);
     }
 }

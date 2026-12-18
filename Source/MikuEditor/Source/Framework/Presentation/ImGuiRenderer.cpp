@@ -2,6 +2,8 @@
 #include "Framework/UI/EditorTheme.h"
 #include "Rendering/Renderer/Renderer.h"
 #include "Rendering/Renderer/Resources/RenderTarget.h"
+#include "Rendering/Renderer/Resources/RenderResources.h"
+#include "Rendering/RenderGraph/RenderGraphResourcePool.h"
 #include "Rendering/RenderBackend/Interop/D3D12GraphicsInterop.h"
 #include <imgui.h>
 #include <backends/imgui_impl_dx12.h>
@@ -170,6 +172,17 @@ namespace MIKU
         return uploadedImages.back()->GetTexRef();
     }
 
+    ImTextureRef ImGuiRenderer::CreateTextureThumbnail(const TextureSource& source)
+    {
+        if (!ready || source.type != TextureDimension::Texture2D) { return {}; }
+        auto texture = renderer.GetResources().Texture("Texture thumbnail", source);
+        if (!texture) { return {}; }
+        const ImTextureRef reference(GetD3D12TextureSRV(*backend, texture->view->GetHandle()).ptr);
+        if (reference.GetTexID() == ImTextureID_Invalid) { return {}; }
+        textureThumbnails.emplace(reference.GetTexID(), std::move(texture));
+        return reference;
+    }
+
     ImTextureRef ImGuiRenderer::CreateMeshThumbnail(const MeshThumbnailGeometry& geometry, std::uint32_t size)
     {
         if (!ready) { return {}; }
@@ -190,7 +203,14 @@ namespace MIKU
     {
         if (!texture._TexData)
         {
-            const std::unordered_map<uint64, RenderBackendTextureHandle>::iterator found = renderedThumbnails.find(texture.GetTexID());
+            const auto thumbnail = textureThumbnails.find(texture.GetTexID());
+            if (thumbnail != textureThumbnails.end())
+            {
+                retiredImages.push_back({nullptr, std::nullopt, {}, std::move(thumbnail->second)});
+                textureThumbnails.erase(thumbnail);
+                return;
+            }
+            const auto found = renderedThumbnails.find(texture.GetTexID());
             if (found != renderedThumbnails.end())
             {
                 retiredImages.push_back({nullptr, std::nullopt, found->second});

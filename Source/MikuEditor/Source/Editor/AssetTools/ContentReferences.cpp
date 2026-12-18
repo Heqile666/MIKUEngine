@@ -1,6 +1,7 @@
 #include "ContentReferences.h"
 #include "ProjectContent.h"
 #include "MapAssetReferences.h"
+#include "AnimationHeader.h"
 #include "Engine/Animation/AnimationClip.h"
 #include "Engine/AssetManagement/AssetFileExtensions.h"
 #include "Engine/AssetManagement/AssetKey.h"
@@ -47,8 +48,8 @@ namespace MIKU::ContentReferences
         bool SourceDocument(const fs::path& file)
         {
             const std::string ext = Extension(file);
-            return AssetFileExtensions::IsGltf(ext) || ext == AssetFileExtensions::Json || ext == AnimationClipExtension ||
-                AssetFileExtensions::IsMap(ext) || AssetFileExtensions::IsShaderAssetFile(file);
+            return AssetFileExtensions::IsGltf(ext) || ext == AssetFileExtensions::Json || ext == AssetFileExtensions::Material || ext == AnimationClipExtension ||
+                ext == AssetFileExtensions::AudioLibrary || AssetFileExtensions::IsMap(ext) || AssetFileExtensions::IsShaderAssetFile(file);
         }
 
         struct GlbHeader
@@ -96,7 +97,7 @@ namespace MIKU::ContentReferences
             return uri;
         }
 
-        enum class GltfUri { BufferOrImage, Shader, SlotTexture, Skeleton };
+        enum class GltfUri { BufferOrImage, Material, Skeleton };
 
         template<typename Visitor>
         bool VisitGltfUris(Json& doc, const fs::path& file, Visitor&& visit, std::string& error)
@@ -123,13 +124,7 @@ namespace MIKU::ContentReferences
             {
                 if (!material.contains("extras")) { continue; }
                 Json& extras = material["extras"];
-                if (extras.contains("mikuShader") && !visit(extras["mikuShader"], GltfUri::Shader)) { return false; }
-                if (!extras.contains("mikuSurface")) { continue; }
-                Json& surface = extras["mikuSurface"];
-                if (!surface.is_object()) { return Log::Error("Invalid mikuSurface in " + file.u8string(), &error); }
-                if (!VisitParameterTextures(surface, "parameters", [&](const std::string&, Json& uri) {
-                        return visit(uri, GltfUri::SlotTexture);
-                    }, error)) { return false; }
+                if (extras.contains("mikuMaterial") && !visit(extras["mikuMaterial"], GltfUri::Material)) { return false; }
             }
             return true;
         }
@@ -141,11 +136,11 @@ namespace MIKU::ContentReferences
             if (!uri || uri->empty()) { return Log::Error("Expected a nonempty URI in " + file.u8string(), &error); }
             if (kind == GltfUri::BufferOrImage && uri->rfind("data:", 0) == 0) { return true; }
             fs::path relative;
-            if (!DecodeGltfFileUri(*uri, relative) || (kind == GltfUri::Shader && !AssetFileExtensions::IsShader(Extension(relative))) ||
+            if (!DecodeGltfFileUri(*uri, relative) || (kind == GltfUri::Material && Extension(relative) != AssetFileExtensions::Material) ||
                 (kind == GltfUri::Skeleton && Extension(relative) != AssetFileExtensions::Skeleton))
             { return Log::Error("Invalid model-relative URI in " + file.u8string() + ": " + *uri, &error); }
             const fs::path target = file.parent_path() / relative;
-            if (!loose || kind == GltfUri::SlotTexture) { dependency = ResolveContentPath(content, target, error); return !dependency.empty(); }
+            if (!loose) { dependency = ResolveContentPath(content, target, error); return !dependency.empty(); }
             std::error_code ec;
             dependency = fs::weakly_canonical(target, ec);
             return !ec || Log::Error("Cannot resolve " + *uri + " in " + file.u8string(), &error);
@@ -205,21 +200,19 @@ namespace MIKU::ContentReferences
         {
             const std::optional<ShaderAsset> shader = ShaderAsset::Load(file, &error);
             if (!shader) { return false; }
-            if (!shader->source.empty())
+            std::vector<fs::path> sources;
+            if (!CollectSurfaceShaderSources(*shader, content, shaderDirectory, sources, &error)) { return false; }
+            for (const fs::path& source : sources)
             {
-                std::vector<fs::path> sources;
-                if (!CollectSurfaceShaderSources(*shader, file, content, shaderDirectory, sources, &error)) { return false; }
-                for (const fs::path& source : sources)
-                {
-                    if (source != file && std::find(result.begin(), result.end(), source) == result.end())
-                    { result.push_back(source); }
-                }
+                if (source != file && std::find(result.begin(), result.end(), source) == result.end())
+                { result.push_back(source); }
             }
             return true;
         }
         Json doc;
-        if (!ReadDocument(file, doc, error)) { return false; }
         const std::string ext = Extension(file);
+        const bool packed = ext == AnimationClipExtension && TryReadAnimationHeader(file, doc) && doc["version"] == 3;
+        if (!packed && !ReadDocument(file, doc, error)) { return false; }
         if (ext == AnimationClipExtension)
         {
             return VisitAnimationPaths(doc, file, content, [&](Json&, const fs::path&, const fs::path& dep) {
@@ -238,7 +231,8 @@ namespace MIKU::ContentReferences
             }, error);
         }
         const bool isMap = AssetFileExtensions::IsMap(ext);
-        const fs::path base = isMap ? content : file.parent_path();
+        const bool projectKeys = isMap || ext == AssetFileExtensions::Material || ext == AssetFileExtensions::AudioLibrary;
+        const fs::path base = projectKeys ? content : file.parent_path();
         const auto add = [&](const Json& value) {
             if (!value.is_string()) { return Log::Error("Invalid file reference in " + file.u8string(), &error); }
             std::string reference = value.get<std::string>();
@@ -248,16 +242,17 @@ namespace MIKU::ContentReferences
             const fs::path ref = fs::u8path(reference);
             if (ref.has_root_path()) { return Log::Error("Expected a relative reference in " + file.u8string(), &error); }
             const fs::path path = fs::weakly_canonical(base / ref, ec);
-            if (ec || (isMap && !Inside(path, content)))
+            if (ec || (projectKeys && (!IsValidAssetKey(reference) || !Inside(path, content))))
             { return Log::Error("Cannot resolve " + reference + " in " + file.u8string(), &error); }
             if (std::find(result.begin(), result.end(), path) == result.end()) { result.push_back(path); }
             return true;
         };
+        const auto addField = [&](const Json& object, const char* key, bool) { return add(object.at(key)); };
+        if (ext == AssetFileExtensions::Material) { return VisitMaterialAssets(doc, addField, error); }
+        if (ext == AssetFileExtensions::AudioLibrary) { return VisitVoiceFiles(doc, addField, error); }
         if (isMap)
         {
-            if (!VisitMapAssets(doc, file, [&](const Json& object, const char* key, bool) {
-                return add(object.at(key));
-            }, error)) { return false; }
+            if (!VisitMapAssets(doc, file, addField, error)) { return false; }
         }
         else if (ext == AssetFileExtensions::Json && IsFbxSceneManifest(doc))
         {
@@ -289,7 +284,7 @@ namespace MIKU::ContentReferences
 
     namespace
     {
-        bool PrepareReferenceEdit(const fs::path& file, const fs::path& root, const fs::path& shaderDirectory,
+        bool PrepareReferenceEdit(const fs::path& file, const fs::path& root,
                                   const fs::path& from, const fs::path& to, std::vector<ReferenceEdit>& edits, std::string& error)
         {
             ReferenceEdit edit;
@@ -300,8 +295,8 @@ namespace MIKU::ContentReferences
             {
                 const auto shader = ShaderAsset::Load(file, &error);
                 if (!shader) { return false; }
-                if (!shader->standalone || shader->standalone->lightParameterFile.empty()) { return true; }
-                const auto& key = shader->standalone->lightParameterFile;
+                if (shader->hlsl.lightParameterFile.empty()) { return true; }
+                const auto& key = shader->hlsl.lightParameterFile;
                 const auto next = RemapPath(root / fs::u8path(key), from, to).lexically_relative(root);
                 if (!RebaseLightLayout(edit, key, next.generic_u8string(), error)) { return false; }
                 if (!edit.updated.empty()) { edits.push_back(std::move(edit)); }
@@ -366,30 +361,13 @@ namespace MIKU::ContentReferences
                     return true;
                 }, error)) { return false; }
             }
-            else if (AssetFileExtensions::IsShaderDescriptor(extension))
+            else if (extension == AssetFileExtensions::AudioLibrary)
             {
-                if (document.contains("source"))
-                {
-                    const std::string* source = document["source"].get_ptr<const std::string*>();
-                    if (!source || source->empty()) { return Log::Error("Invalid HLSL source in " + file.u8string(), &error); }
-                    const fs::path original = ResolveContentPath(root, file.parent_path() / fs::u8path(*source), error);
-                    if (original.empty()) { return false; }
-                    const fs::path moved = RemapPath(original, from, to);
-                    if (Extension(moved) != AssetFileExtensions::ShaderSource) { return Log::Error("Keep the .hlsl extension of the shader source", &error); }
-                    if (moved.parent_path() != original.parent_path())
-                    {
-                        std::vector<fs::path> dependencies;
-                        if (!CollectDependencies(file, root, shaderDirectory, dependencies, error)) { return false; }
-                        for (const fs::path& include : dependencies)
-                        {
-                            if (include != original && RemapPath(include, from, to).lexically_relative(moved.parent_path())
-                                != include.lexically_relative(original.parent_path()))
-                            { return Log::Error("Move the HLSL source and its included headers together: " + include.u8string(), &error); }
-                        }
-                    }
-                    const std::string relative = moved.lexically_relative(edit.fileAfterMove.parent_path()).generic_u8string();
-                    if (relative != *source) { document["source"] = relative; changed = true; }
-                }
+                if (!VisitVoiceFiles(document, remapField, error)) { return false; }
+            }
+            else if (extension == AssetFileExtensions::Material)
+            {
+                if (!VisitMaterialAssets(document, remapField, error)) { return false; }
             }
             else
             {
@@ -431,7 +409,7 @@ namespace MIKU::ContentReferences
         {
             if (!SourceDocument(file)) { continue; }
             if (AssetFileExtensions::IsMap(Extension(file)) || Extension(file) == AnimationClipExtension ||
-                AssetFileExtensions::IsShaderDescriptor(Extension(file)))
+                Extension(file) == AssetFileExtensions::Material || Extension(file) == AssetFileExtensions::AudioLibrary)
             {
                 documents.insert(file);
                 continue;
@@ -444,9 +422,9 @@ namespace MIKU::ContentReferences
             {
                 const auto shader = ShaderAsset::Load(file, &error);
                 if (!shader) { return false; }
-                if (shader->standalone && !shader->standalone->lightParameterFile.empty())
+                if (!shader->hlsl.lightParameterFile.empty())
                 {
-                    layout = root / fs::u8path(shader->standalone->lightParameterFile);
+                    layout = root / fs::u8path(shader->hlsl.lightParameterFile);
                     if (Inside(layout, from)) { documents.insert(file); }
                 }
             }
@@ -464,7 +442,7 @@ namespace MIKU::ContentReferences
         }
         for (const fs::path& document : documents)
         {
-            if (!PrepareReferenceEdit(document, root, shaderDirectory, from, to, edits, error)) { return false; }
+            if (!PrepareReferenceEdit(document, root, from, to, edits, error)) { return false; }
         }
         return true;
     }

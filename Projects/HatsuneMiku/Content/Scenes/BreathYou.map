@@ -1,10 +1,10 @@
 {
-  "version": 4,
+  "version": 6,
   "persistentLevel": {
     "worldSettings": {
       "activeCamera": 2
     },
-    "actors": [
+    "entities": [
       {
         "name": "Hatsune Miku · Breath You",
         "visible": true,

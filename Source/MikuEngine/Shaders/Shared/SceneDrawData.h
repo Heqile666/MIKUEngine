@@ -57,7 +57,6 @@ struct SceneShadowRegion
 struct DrawData
 {
     uint vertexBufferIndex;
-    uint baseColorIndex;
     uint firstVertex;
     uint transformsBufferIndex;
     uint transformIndex;
@@ -81,8 +80,7 @@ struct SceneOcclusionCapsule
     float strength;
 };
 
-static const uint SurfaceLayerBase = 1u;
-static const uint SurfaceLayerColor = 2u;
+static const uint CartoonBasePass = 1u;
 
 struct ScenePassData
 {
@@ -106,13 +104,14 @@ struct ScenePassData
     uint shadowRegionsIndex;
     uint customDepthTextureIndex;
     uint customStencilTextureIndex;
-    uint surfaceLayerPass;
+    uint cartoonPass;
     uint surfaceMaskTextureIndex;
     uint layerDepthTextureIndex;
     uint lightWrapTextureIndex;
     uint velocityDrawsIndex;
     uint previousTransformsIndex;
     uint previousPositionsIndex;
+    uint gBufferIndices[5];
 };
 
 struct ViewUniforms
@@ -157,9 +156,9 @@ struct ViewUniforms
     static_assert(sizeof(DrawTransform) == 256);
     static_assert(sizeof(SceneLight) == 204);
     static_assert(sizeof(SceneShadowRegion) == 84);
-    static_assert(sizeof(DrawData) == 68);
+    static_assert(sizeof(DrawData) == 64);
     static_assert(sizeof(SceneOcclusionCapsule) == 36);
-    static_assert(sizeof(ScenePassData) == 108);
+    static_assert(sizeof(ScenePassData) == 128);
     static_assert(sizeof(ViewUniforms) == 880);
 }
 #endif

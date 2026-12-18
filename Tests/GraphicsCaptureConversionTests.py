@@ -5,6 +5,7 @@ from pathlib import Path
 import sys
 from tempfile import TemporaryDirectory
 import unittest
+from urllib.parse import unquote
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'Tools/GraphicsCapture'))
@@ -30,10 +31,10 @@ class ConversionTests(unittest.TestCase):
         self.project = write(root / 'Sample/Sample.project', {'contentDirectory': 'Assets'})
         self.content = self.project.parent / 'Assets'
         self.map_file = write(self.content / 'Scenes/Studio.map', {
-            'version': 4, 'persistentLevel': {
+            'version': 6, 'persistentLevel': {
                 'worldSettings': {'activeCamera': 0},
-                'actors': [{'name': 'Camera', 'visible': True, 'components': {'camera': {'verticalFovDegrees': 32},
-                            'postProcessVolume': {'unbound': True, 'settings': {'postProcessParameters': {'DisplayNeighborWeight': 0.375}}},
+                'entities': [{'name': 'Camera', 'visible': True, 'components': {'camera': {'verticalFovDegrees': 32},
+                            'postProcessVolume': {'unbound': True, 'settings': {'postProcessMaterials': [{'material': 'Grade.mat', 'blendWeight': 0.375}]}},
                             'transform': {'position': [0, 0, 0], 'rotationDegrees': [0, 0, 0], 'scale': [1, 1, 1]}}}]}})
         self.rules = root / 'Capture/Conversion'
         self.profile = write(self.rules / 'Mesh.json', {
@@ -176,9 +177,13 @@ class ConversionTests(unittest.TestCase):
         self.assertNotIn('extras', mesh)
         self.assertNotIn('extras', mesh['meshes'][0]['primitives'][0])
         extras = mesh['materials'][0]['extras']
-        self.assertEqual(set(extras), {'mikuShader', 'mikuSurface'})
-        extras['mikuSurface']['parameters']['Strength'] = 0.2
-        write(self.mesh, mesh)
+        self.assertEqual(extras, {'mikuMaterial': 'Materials/Cloth.mat'})
+        path = self.mesh.parent / extras['mikuMaterial']
+        material = read_json(path)
+        self.assertEqual(material, {'version': 1, 'shader': 'Characters/Demo/Cloth.hlsl',
+                                    'parameters': {'Strength': 0.8}})
+        material['parameters']['Strength'] = 0.2
+        write(path, material)
         updated = b'edited geometry'
         (self.export / 'Meshes/Character.bin').write_bytes(updated)
         install(self.export, self.project, self.profile)
@@ -189,9 +194,37 @@ class ConversionTests(unittest.TestCase):
         install(self.export, self.project, named_profile)
         mesh['buffers'][0]['byteLength'] = len(updated)
         self.assertEqual(read_json(self.mesh), mesh)
+        self.assertEqual(read_json(path), material)
         self.assertEqual(self.map_file.read_bytes(), before)
         self.assertEqual(self.profile.read_bytes(), rules)
         self.assertEqual(list(self.project.parent.rglob('*.json')), [])
+
+    def test_material_dependencies_use_content_keys(self):
+        manifest = read_json(self.export / 'manifest.json')
+        manifest['textures'] = [{'resource': 'albedo', 'frameResource': False, 'preview': 'Cloth color.png'}]
+        manifest['selection']['draws'][0]['baseColorResource'] = 'albedo'
+        (self.export / 'Cloth color.png').write_bytes(b'image')
+        write(self.export / 'manifest.json', manifest)
+        report = read_json(self.report)
+        report['parameters'].update(BaseColorMap='Textures/Cloth%20color.dds',
+                                    Mask='Textures/Cloth%20color.png', Probe='white_cube')
+        write(self.report, report)
+        install(self.export, self.project, self.profile, [self.report])
+        material = read_json(self.mesh.parent / 'Materials/Cloth.mat')
+        self.assertEqual(set(material), {'version', 'shader', 'parameters'})
+        self.assertEqual(material['parameters']['BaseColorMap'], 'Characters/Demo/Textures/Cloth color.dds')
+        self.assertEqual(material['parameters']['Mask'], 'Characters/Demo/Textures/Cloth color.png')
+        self.assertEqual(material['parameters']['Probe'], 'white_cube')
+        self.assertTrue((self.content / material['parameters']['Mask']).is_file())
+        mesh = read_json(self.mesh)
+        self.assertEqual(mesh['materials'][0]['pbrMetallicRoughness']['baseColorTexture'], {'index': 0})
+        self.assertEqual(mesh['images'][0]['uri'], 'Textures/Cloth%20color.png')
+
+        report['parameters']['Mask'] = '../../../outside.png'
+        write(self.report, report)
+        with self.assertRaisesRegex(ValueError, 'inside'):
+            install(self.export, self.project, self.profile, [self.report])
+        self.assertEqual(read_json(self.mesh.parent / 'Materials/Cloth.mat'), material)
 
     def test_reject_project_work_files_and_legacy_scene_recipe(self):
         for folder in (self.content, self.project.parent / 'SourceAssets'):
@@ -245,18 +278,24 @@ class ConversionTests(unittest.TestCase):
         root = Path(__file__).resolve().parents[1] / 'Projects/HatsuneMiku/Content'
         if not root.exists():
             self.skipTest('Sample project not present')
-        # These portrait assets use translated DXIL programs per material slot.
-        # Only the programs actually referenced by the two meshes belong in Content.
+        # Follow imported slots through the external material to the authored surface program.
         programs = set()
-        for name in ('Cinderella', 'Feisi'):
-            folder = root / 'Characters' / name
-            for material in read_json(folder / (name + '.gltf'))['materials']:
-                shader = Path(material['extras']['mikuShader'])
-                if shader.parent == Path('Shaders/Generated'):
-                    programs.add(folder / shader)
+        for mesh in root.rglob('*.gltf'):
+            for slot in read_json(mesh).get('materials', []):
+                extras = slot.get('extras', {})
+                self.assertFalse({'mikuShader', 'mikuSurface', 'mikuRenderState'} & extras.keys())
+                if 'mikuMaterial' not in extras:
+                    continue
+                material = read_json(mesh.parent / unquote(extras['mikuMaterial']))
+                self.assertEqual(material['version'], 1)
+                if material['shader']:
+                    shader = root / material['shader']
+                    self.assertTrue(shader.is_file(), shader)
+                    if shader.parent.name == 'Generated':
+                        programs.add(shader)
         self.assertEqual(set(root.rglob('Generated/*.hlsl')), programs)
         for path in root.rglob('*'):
-            if path.suffix.lower() not in ('.map', '.gltf', '.hlsli', '.hlsl'):
+            if path.suffix.lower() not in ('.map', '.gltf', '.mat', '.hlsli', '.hlsl'):
                 continue
             with self.subTest(file=path.relative_to(root)):
                 text = path.read_text(encoding='utf-8-sig')
@@ -291,6 +330,19 @@ class ConversionTests(unittest.TestCase):
 
 
 class SampleAssetTests(unittest.TestCase):
+    def test_hair_color_uses_authored_texture_parameter(self):
+        root = Path(__file__).resolve().parents[1] / 'Projects/HatsuneMiku/Content'
+        if not root.is_dir():
+            self.skipTest('Sample project not present')
+        for character, filename in (('BreathYou', 'hair.png'), ('Cinderella', 'Hair_BaseColor.dds')):
+            with self.subTest(character=character):
+                directory = root / 'Characters' / character
+                material = read_json(directory / 'Materials/Hair.mat')
+                color = directory / 'Textures' / filename
+                self.assertEqual(material['parameters']['BaseColorMap'], color.relative_to(root).as_posix())
+                self.assertTrue(color.is_file())
+                self.assertNotIn('baseColorTexture', material)
+
     def test_hair_depth_matches_frame_6532(self):
         root = Path(__file__).resolve().parents[1]
         characters = root / 'Projects/HatsuneMiku/Content/Characters'
@@ -319,7 +371,7 @@ class SampleAssetTests(unittest.TestCase):
                     if material['name'].startswith('Hair'):
                         sections[material['name']] = {
                             'matrix': node['matrix'], 'indices': stream(primitive['indices']),
-                            'depth': material['extras']['mikuRenderState']['depthCompare'],
+                            'depth': read_json(path.parent / unquote(material['extras']['mikuMaterial']))['renderState']['depthCompare'],
                             **{k: stream(v) for k, v in primitive['attributes'].items()}}
             self.assertEqual(slots, list(range(len(mesh['materials']))))
         hair, back = sections['Hair'], sections['HairLayerBack']

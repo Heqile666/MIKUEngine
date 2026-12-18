@@ -257,11 +257,10 @@ namespace MIKU
                     if (parameter.defaultValue.type != ShaderParameterType::Texture2D ||
                         parameter.fallback != TextureFallback::White || !cursor.Take("("))
                     { error = "@default requires a single Texture2D fallback"; return false; }
-                    if (cursor.Take("baseColor")) { parameter.fallback = TextureFallback::BaseColor; }
-                    else if (cursor.Take("normal")) { parameter.fallback = TextureFallback::Normal; }
+                    if (cursor.Take("normal")) { parameter.fallback = TextureFallback::Normal; }
                     else if (cursor.Take("gray")) { parameter.fallback = TextureFallback::Gray; }
                     else if (cursor.Take("black")) { parameter.fallback = TextureFallback::Black; }
-                    else { error = "expected @default(baseColor), @default(normal), @default(gray) or @default(black)"; return false; }
+                    else { error = "expected @default(normal), @default(gray) or @default(black)"; return false; }
                     if (!cursor.Take(")")) { error = "expected ')' after texture fallback"; return false; }
                 }
                 else if (cursor.Peek() == "label" || cursor.Peek() == "group")
@@ -295,6 +294,24 @@ namespace MIKU
                 else { error = "unknown shader parameter annotation"; return false; }
             }
             return true;
+        }
+
+        std::string SurfaceParameterReadExpression(const ShaderParameter& parameter)
+        {
+            const ShaderParameterType type = parameter.defaultValue.type;
+            if (IsShaderResourceParameter(type))
+            {
+                return "ResourceDescriptorHeap[LoadSurfaceWord(" + std::to_string(parameter.byteOffset) + "u)]";
+            }
+            std::ostringstream code;
+            code << ShaderParameterTypeName(type) << '(';
+            for (std::uint32_t i = 0; i < ShaderParameterComponents(type); ++i)
+            {
+                if (i) { code << ", "; }
+                code << "asfloat(LoadSurfaceWord(" << parameter.byteOffset + 4 * i << "u))";
+            }
+            code << ')';
+            return code.str();
         }
 
         std::string BoundDeclaration(const ShaderParameter& parameter)
@@ -349,7 +366,7 @@ namespace MIKU
                 if (!layout.hasDepthNormalsEntry)
                 { code += "\nfloat4 DepthNormalsPSMain(VertexOutput v) : SV_Target0 { return DefaultDepthNormals(v); }\n"; }
                 if (!layout.hasShadowDepthEntry)
-                { code += "\nvoid ShadowDepthPSMain(VertexOutput v) { SampleSurface(v); }\n"; }
+                { code += "\nvoid ShadowDepthPSMain(VertexOutput v) {}\n"; }
             }
             const auto tokens = Tokenize(code);
             std::string result;
@@ -357,7 +374,8 @@ namespace MIKU
             for (TokenCursor cursor{tokens}; !cursor.Peek().empty(); ++cursor.index)
             {
                 const auto name = cursor.Peek();
-                if ((name != "PSMain" && name != "DepthNormalsPSMain" && name != "ShadowDepthPSMain" && name != "CustomDepthPSMain") ||
+                if ((name != "PSMain" && name != "GBufferPSMain" && name != "DepthNormalsPSMain" &&
+                     name != "ShadowDepthPSMain" && name != "CustomDepthPSMain") ||
                     !EntryDefinition(cursor, name)) { continue; }
                 std::string_view argument;
                 while (cursor.Peek() != "{")
@@ -414,6 +432,8 @@ namespace MIKU
                 }
                 if (source && !braces && !parentheses && token == "GetMaterialCoverage" && EntryDefinition(cursor, token))
                 { layout->hasCoverage = true; }
+                if (source && !braces && !parentheses && token == "GBufferPSMain" && EntryDefinition(cursor, token))
+                { layout->hasGBufferEntry = true; }
                 if (source && !braces && !parentheses && token == "DepthNormalsPSMain" && EntryDefinition(cursor, token))
                 { layout->hasDepthNormalsEntry = true; }
                 if (source && !braces && !parentheses && token == "ShadowDepthPSMain" && EntryDefinition(cursor, token))
@@ -424,6 +444,8 @@ namespace MIKU
                 { layout->hasColorGradingEntry = true; }
                 if (source && !braces && !parentheses && token == "LocalExposurePSMain" && EntryDefinition(cursor, token))
                 { layout->hasLocalExposureEntry = true; }
+                if (source && !braces && !parentheses && token == "AmbientOcclusionPSMain" && EntryDefinition(cursor, token))
+                { layout->hasAmbientOcclusion = true; }
                 if (source && !braces && !parentheses && token == "ScreenFogPSMain" && EntryDefinition(cursor, token))
                 { layout->hasScreenFog = true; }
                 if (source && !braces && !parentheses && token == "LightWrapSetupPSMain" && EntryDefinition(cursor, token))
@@ -474,8 +496,6 @@ namespace MIKU
                 MeshInputHint input;
                 if (!ReadHints(inputLine, parameter, error, &input) ||
                     !ReadHints(text.substr(end), parameter, error, &input)) { return false; }
-            if (parameter.fallback == TextureFallback::BaseColor && source->target != ShaderTarget::Surface)
-            { error = "@default(baseColor) requires a Surface shader"; return false; }
                 source->bindless.append(text.substr(copied, errorOffset - copied));
                 if (input.kind)
                 {
@@ -540,24 +560,6 @@ namespace MIKU
         return result;
     }
 
-    std::string SurfaceParameterReadExpression(const ShaderParameter& parameter)
-    {
-        const ShaderParameterType type = parameter.defaultValue.type;
-        if (IsShaderResourceParameter(type))
-        {
-            return "ResourceDescriptorHeap[LoadSurfaceWord(" + std::to_string(parameter.byteOffset) + "u)]";
-        }
-        std::ostringstream code;
-        code << ShaderParameterTypeName(type) << '(';
-        for (std::uint32_t i = 0; i < ShaderParameterComponents(type); ++i)
-        {
-            if (i) { code << ", "; }
-            code << "asfloat(LoadSurfaceWord(" << parameter.byteOffset + 4 * i << "u))";
-        }
-        code << ')';
-        return code.str();
-    }
-
     // One HLSL structured buffer element. Project fields live only in the shared include.
     bool LoadLightParameterLayout(const std::filesystem::path& file, ShaderParameterLayout& layout, std::string* error)
     {
@@ -598,7 +600,7 @@ namespace MIKU
     // Only leading line comments can supply metadata. Ignore strings, function bodies and includes.
     static bool ReadHeader(std::string_view text, ShaderTarget& result, std::size_t& offset, std::string& error, std::string* extension = nullptr, ShaderLayout* layout = nullptr)
     {
-        std::string_view domain, pass, lightParameters, grading, blend, twoSided, localExposure, surfaceMask, alignLightWrapMask, convolution, vertexModifier;
+        std::string_view domain, pass, gBuffer, lightParameters, grading, blend, twoSided, localExposure, surfaceMask, alignLightWrapMask, convolution, vertexModifier;
         for (std::size_t i = 0; i < text.size();)
         {
             const auto first = text.find_first_not_of(" \r\t\n", i);
@@ -621,6 +623,7 @@ namespace MIKU
             const auto key = line.substr(0, split);
             std::string_view* dest = nullptr;
             if (key == "@domain") { dest = &domain; }
+            else if (key == "@gbuffer") { dest = &gBuffer; }
             else if (key == "@pass") { dest = &pass; }
             else if (key == "@lightParameters") { dest = &lightParameters; }
             else if (key == "@colorGrading") { dest = &grading; }
@@ -638,11 +641,14 @@ namespace MIKU
             { error = "duplicate or empty " + std::string(key); return false; }
             *dest = line.substr(value, line.find_last_not_of(" \t\r") - value + 1);
         }
-        if ((domain.empty() || domain == "Surface") && pass.empty()) { result = ShaderTarget::Surface; }
+        if ((domain.empty() || domain == "Surface") &&
+            (pass.empty() || pass == "SingleLayerWater" || pass == "CartoonOutline")) { result = ShaderTarget::Surface; }
         else if (domain == "PostProcess" && pass.empty()) { result = ShaderTarget::PostProcess; }
         else if (domain == "ScreenPass" && pass == "SceneLighting") { result = ShaderTarget::SceneLighting; }
         else if (domain == "ScreenPass" && pass == "ShadingMask") { result = ShaderTarget::ShadingMask; }
-        else { error = "expected Surface, PostProcess or ScreenPass with @pass SceneLighting or ShadingMask"; return false; }
+        else { error = "invalid domain or pass (Surface: CartoonOutline/SingleLayerWater, ScreenPass: SceneLighting/ShadingMask, PostProcess: no pass)"; return false; }
+        if (!gBuffer.empty() && (result != ShaderTarget::Surface || gBuffer != "Layer"))
+        { error = "@gbuffer Layer requires a Surface shader"; return false; }
         if (!grading.empty() && (result != ShaderTarget::PostProcess || grading != "static"))
         { error = "@colorGrading static requires a PostProcess shader"; return false; }
         if (!vertexModifier.empty() && (result != ShaderTarget::Surface || vertexModifier != "ModifySurfaceVertex"))
@@ -665,8 +671,11 @@ namespace MIKU
         { error = "@twoSided expects true or false"; return false; }
         if (layout)
         {
+            layout->surfacePass = pass == "SingleLayerWater" ? SurfacePass::SingleLayerWater :
+                                  pass == "CartoonOutline" ? SurfacePass::CartoonOutline : SurfacePass::Default;
             layout->staticColorGrading = grading == "static";
             layout->vertexModifier = !vertexModifier.empty();
+            layout->gBufferRequiresLayer = gBuffer == "Layer";
             layout->readsSurfaceMask = surfaceMask == "true";
             layout->lightWrapMask = alignLightWrapMask == "pixelOffsets" ? LightWrapMaskMode::PixelOffsets :
                                     alignLightWrapMask == "true" ? LightWrapMaskMode::Aligned : LightWrapMaskMode::Native;
@@ -705,8 +714,14 @@ namespace MIKU
         if (ReadHeader(source.authored, source.target, offset, diagnostic, &source.lightParameterFile, &layout) &&
             Scan(source.authored, &source, &layout, offset, diagnostic))
         {
-            if ((layout.hasCoverage || layout.hasDepthNormalsEntry || layout.hasShadowDepthEntry || layout.hasCustomDepthEntry) && DomainOf(source.target) != ShaderDomain::Surface)
+            if (layout.hasGBufferEntry && source.target != ShaderTarget::Surface)
+            { diagnostic = "GBufferPSMain requires a Surface shader"; }
+            else if (layout.gBufferRequiresLayer && !layout.hasGBufferEntry)
+            { diagnostic = "@gbuffer Layer requires GBufferPSMain"; }
+            else if ((layout.hasCoverage || layout.hasDepthNormalsEntry || layout.hasShadowDepthEntry || layout.hasCustomDepthEntry) && DomainOf(source.target) != ShaderDomain::Surface)
             { diagnostic = "coverage, depth and shadow entries require a Surface shader"; }
+            else if (layout.hasAmbientOcclusion && source.target != ShaderTarget::ShadingMask)
+            { diagnostic = "AmbientOcclusionPSMain requires a ShadingMask shader"; }
             else if (layout.hasScreenFog && source.target != ShaderTarget::PostProcess)
             { diagnostic = "ScreenFogPSMain requires a PostProcess shader"; }
             else if (layout.hasLightWrapSetup != layout.hasLightWrapComposite ||

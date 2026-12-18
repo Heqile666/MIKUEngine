@@ -1,5 +1,7 @@
+#include "AudioTestClip.h"
 #include "Engine/AssetManagement/AssetFileExtensions.h"
-#include "Engine/AssetManagement/Importers/GltfRenderState.h"
+#include "Engine/AssetManagement/Importers/MaterialRenderState.h"
+#include "Engine/Materials/Material.h"
 #include "Engine/MikuEngineModule.h"
 #include "Engine/AssetManagement/ImageDecoder.h"
 #include "Engine/Animation/MeshSkinning.h"
@@ -9,6 +11,8 @@
 #include "mikupch.h"
 #include <fstream>
 #include <random>
+#include <chrono>
+#include <thread>
 
 namespace fs = std::filesystem;
 bool CheckAnimationClip(const std::filesystem::path& scratch);
@@ -64,15 +68,15 @@ static bool CheckRenderSettings()
           !caster.directionalShadowDoubleSided.value_or(true) &&
           !ReadSurfaceRenderState({{"directionalShadowDoubleSided", "false"}}, caster), "Invalid caster sidedness");
     SurfaceRenderState isolated;
-    CHECK(ReadSurfaceRenderState({{"isolatedLayer", true}, {"layerStencilMask", 32}, {"layerBase", true},
+    CHECK(ReadSurfaceRenderState({{"isolatedLayer", true}, {"layerStencilMask", 32},
                                   {"prepassPriority", -3}, {"layerPriority", 4}}, isolated) &&
-          isolated.isolatedLayer && isolated.layerBase && isolated.prepassPriority == -3 &&
+          isolated.isolatedLayer && isolated.prepassPriority == -3 &&
           isolated.layerPriority == 4 && isolated.layerStencilMask == 32, "Lost isolated surface settings");
     SurfaceRenderState regular;
     CHECK(!regular.isolatedLayer && regular.TranslucencySortGroup(false) != isolated.TranslucencySortGroup(false),
           "Layer sorting leaked into regular surfaces");
     for (const auto& invalid : {nlohmann::json{{"isolatedLayer", true}, {"layerStencilMask", 256}},
-                                nlohmann::json{{"layerBase", true}}, nlohmann::json{{"prepassPriority", 0.25}},
+                                nlohmann::json{{"layerStencilMask", 32}}, nlohmann::json{{"prepassPriority", 0.25}},
                                 nlohmann::json{{"isolatedLayer", true}, {"sampleSceneColor", true}}})
     {
         SurfaceRenderState state;
@@ -95,29 +99,42 @@ static bool CheckRenderSettings()
     CHECK(ReadPostProcessSettings(disabled, explicitDefaults) && WritePostProcessSettings(explicitDefaults) == disabled,
           "An explicit zero, false or null override did not round-trip");
     World layered("Layered volumes");
-    const auto lower = layered.SpawnActor("Base");
-    const auto upper = layered.SpawnActor("Overlay");
-    auto& low = *lower.AddComponent<PostProcessVolumeComponent>();
-    auto& high = *upper.AddComponent<PostProcessVolumeComponent>();
+    auto& registry = layered.GetEntityRegistry();
+    const auto lower = registry.CreateEntity("Base");
+    const auto upper = registry.CreateEntity("Overlay");
+    auto& low = registry.Add<PostProcessVolumeComponent>(lower);
+    auto& high = registry.Add<PostProcessVolumeComponent>(upper);
     low.unbound = high.unbound = true;
     low.blendWeight = 1.f;
     high.blendWeight = .25f;
     low.settings.toneMapping = true;
     low.settings.bloomIntensity = .4f;
-    low.settings.postProcessShader = high.settings.postProcessShader = "Test.hlsl";
-    low.settings.postProcessParameters["Gain"].numbers[0] = 2.f;
-    low.settings.postProcessParameters["Tint"].numbers[0] = .3f;
-    high.settings.postProcessParameters["Gain"].numbers[0] = 6.f;
+    low.settings.postProcessMaterials = {{"Base.mat"}, {"Off.mat", .6f, false}};
+    high.settings.postProcessMaterials = {{"Grade.mat", .5f}, {"Zero.mat", 0.f}, {"Film.mat"}};
+    const auto stored = WritePostProcessSettings(low.settings);
+    PostProcessSettings stack;
+    CHECK(ReadPostProcessSettings(stored, stack) && WritePostProcessSettings(stack) == stored &&
+          stack.postProcessMaterials.size() == 2 && !stack.postProcessMaterials.back().enabled, "Volume stack lost settings");
+    for (const auto& key : {"../Outside.mat", "Shader.hlsl", ""})
+    {
+        auto invalid = stored;
+        invalid["postProcessMaterials"][0]["material"] = key;
+        CHECK(!ReadPostProcessSettings(invalid, stack), "Invalid post-process reference accepted");
+    }
     layered.SyncScene();
     const auto blend = layered.ResolvePostProcess({});
-    CHECK(blend.toneMapping && blend.bloomIntensity == .4f && blend.postProcessParameters.at("Gain").numbers[0] == 3.f &&
-          blend.postProcessParameters.at("Tint").numbers[0] == .3f, "Same-program volume blend reset inherited values");
+    const auto& effects = blend.postProcessMaterials;
+    CHECK(blend.toneMapping && blend.bloomIntensity == .4f && effects.size() == 3 &&
+          effects[0].material == "Base.mat" && effects[0].blendWeight == 1.f &&
+          effects[1].material == "Grade.mat" && effects[1].blendWeight == .125f &&
+          effects[2].material == "Film.mat" && effects[2].blendWeight == .25f, "Volume order or effect weights were lost");
     high.settings = explicitDefaults;
     high.blendWeight = 1.f;
     layered.SyncScene();
     const auto off = layered.ResolvePostProcess({});
-    CHECK(!off.toneMapping && off.bloomIntensity == 0 && off.postProcessShader == "Test.hlsl",
-          "A zero override did not disable bloom or erased an unrelated shader");
+    CHECK(!off.toneMapping && off.bloomIntensity == 0 && off.postProcessMaterials.size() == 1 &&
+          off.postProcessMaterials[0].material == "Base.mat",
+          "A zero override did not disable bloom or erased an unrelated material");
     WorldEnvironmentSettings world;
     CHECK(!ReadWorldEnvironmentSettings(data, world) && !ReadWorldEnvironmentSettings({{"shadows", true}}, world),
           "World settings accepted volume or light properties");
@@ -156,13 +173,13 @@ static bool CheckRenderSettings()
 static bool CheckParticleEmitter()
 {
     using namespace MIKU;
-    ParticleEmitter emitter;
+    ParticleEmitterComponent emitter;
     emitter.particlesPerSource = 4;
     emitter.velocity = {1, 0, 0};
     emitter.acceleration = {0, -2, 0};
     emitter.spinDegreesPerSecond = 45;
     emitter.endScale = .5f;
-    CHECK(emitter.IsValid(2) && !emitter.IsValid(ParticleEmitter::MaxParticles / 4 + 1), "Invalid particle count limits");
+    CHECK(emitter.IsValid(2) && !emitter.IsValid(ParticleEmitterComponent::MaxParticles / 4 + 1), "Invalid particle count limits");
     const auto sample = emitter.Sample(0.0, 0);
     const float t = sample.state.x;
     CHECK(t >= 0 && t < .5f && emitter.Sample(0.0, 3).state.y >= .75f &&
@@ -276,36 +293,45 @@ static bool CheckPersistentLevel(const fs::path& directory)
 {
     using namespace MIKU;
     World world("Map test");
-    const Actor parent = world.SpawnActor("Rig");
-    const Actor child = world.SpawnActor("Camera");
-    parent.GetRootComponent()->position = {2, 0, 0};
-    child.GetRootComponent()->position = {0, 3, 0};
-    CHECK(child.AttachToActor(parent) && !parent.AttachToActor(child) &&
-          child.GetAttachParentActor().GetId() == parent.GetId() &&
-          glm::vec3(child.GetActorTransform()[3]) == glm::vec3(2, 3, 0), "Actor attachment or transform failed");
-    Actor expired;
+    auto& registry = world.GetEntityRegistry();
+    const SceneEntity parent = registry.CreateEntity("Rig");
+    const SceneEntity child = registry.CreateEntity("Camera");
+    registry.TryGet<TransformComponent>(parent)->position = {2, 0, 0};
+    registry.TryGet<TransformComponent>(child)->position = {0, 3, 0};
+    CHECK(!registry.TryGet<HierarchyComponent>(child) && !registry.TryGet<HierarchyComponent>(parent) &&
+          registry.SetParent(child, parent) && !registry.SetParent(parent, child) &&
+          registry.GetParent(child) == parent && !registry.TryGet<HierarchyComponent>(parent) &&
+          glm::vec3(registry.GetWorldTransform(child)[3]) == glm::vec3(2, 3, 0), "Entity attachment or transform failed");
+    registry.TryGet<VisibilityComponent>(parent)->visible = false;
+    CHECK(!registry.IsVisible(child) && registry.TryGet<VisibilityComponent>(child)->visible,
+          "Hiding a parent did not preserve the child's local visibility");
+    registry.TryGet<VisibilityComponent>(parent)->visible = true;
+    CHECK(registry.IsVisible(child), "Showing a parent did not restore the child");
+    SceneEntity expired;
     {
         World other("Preview");
-        expired = other.SpawnActor();
-        CHECK(!expired.AttachToActor(parent) && !world.DestroyActor(expired), "Cross-level actor reference accepted");
+        expired = other.GetEntityRegistry().CreateEntity();
+        CHECK(!other.GetEntityRegistry().SetParent(expired, parent) && !registry.DestroyEntity(expired), "Cross-world entity reference accepted");
     }
-    CHECK(!expired.IsValid() && !expired.GetRootComponent(), "Destroyed world left an accessible actor");
-    const Actor deleted = world.SpawnActor();
-    CHECK(world.DestroyActor(deleted) && world.SpawnActor().IsValid() && !deleted.IsValid() &&
-          !deleted.AddComponent<CameraComponent>(), "Recycled actor ID incorrectly revived a handle");
-    CHECK(child.AddComponent<CameraComponent>() && world.GetEntityRegistry().SetActiveCamera(child.GetId()), "Cannot set camera");
-    const Actor global = world.SpawnActor("Global");
-    auto& volume = *global.AddComponent<PostProcessVolumeComponent>();
+    CHECK(!registry.IsValid(expired) && !registry.TryGet<TransformComponent>(expired), "Destroyed world left an accessible entity");
+    const SceneEntity deleted = registry.CreateEntity();
+    CHECK(registry.DestroyEntity(deleted), "Cannot delete the entity before recycling");
+    const SceneEntity recycled = registry.CreateEntity();
+    CHECK(registry.IsValid(recycled) && !registry.IsValid(deleted) &&
+          !registry.TryAdd<CameraComponent>(deleted), "Recycled entity ID incorrectly revived a handle");
+    CHECK(registry.TryAdd<CameraComponent>(child) && registry.SetActiveCamera(child), "Cannot set camera");
+    const SceneEntity global = registry.CreateEntity("Global");
+    auto& volume = registry.Add<PostProcessVolumeComponent>(global);
     volume.unbound = true;
     volume.settings.exposure = 1.75f;
     volume.settings.bloomIntensity = .35f;
-    const Actor environment = world.SpawnActor("Environment");
-    auto& settings = environment.AddComponent<WorldEnvironmentComponent>()->settings;
+    const SceneEntity environment = registry.CreateEntity("Environment");
+    auto& settings = registry.Add<WorldEnvironmentComponent>(environment).settings;
     settings.worldToReference[3].x = 457.612345;
     settings.sceneColor = SceneColorFormat::R11G11B10Float;
     settings.separateTranslucency = true;
     settings.additiveDistortion = true;
-    CHECK(world.GetEntityRegistry().GetActiveEnvironment() == environment.GetId(), "Environment was not selected");
+    CHECK(registry.GetActiveEnvironment() == environment, "Environment was not selected");
     const auto& scene = world.SyncScene();
     CHECK(scene.GetEnvironment().separateTranslucency && scene.GetEnvironment().additiveDistortion,
           "Environment lost translucency settings during sync");
@@ -318,11 +344,11 @@ static bool CheckPersistentLevel(const fs::path& directory)
     CHECK(scene.GetRevision() == revision && world.ResolvePostProcess({}).exposure == 2.f,
           "Volume edit changed persistent render proxies or was not applied to the next view");
 
-    const Actor local = world.SpawnActor("Local");
-    local.GetRootComponent()->position = {3, 0, 0};
-    local.GetRootComponent()->rotationDegrees = {0, 0, 90};
-    local.GetRootComponent()->scale = {2, 1, 1};
-    auto& box = *local.AddComponent<PostProcessVolumeComponent>();
+    const SceneEntity local = registry.CreateEntity("Local");
+    registry.TryGet<TransformComponent>(local)->position = {3, 0, 0};
+    registry.TryGet<TransformComponent>(local)->rotationDegrees = {0, 0, 90};
+    registry.TryGet<TransformComponent>(local)->scale = {2, 1, 1};
+    auto& box = registry.Add<PostProcessVolumeComponent>(local);
     box.priority = 2;
     box.halfExtent = {2, 1, 1};
     box.blendRadius = 2;
@@ -334,19 +360,19 @@ static bool CheckPersistentLevel(const fs::path& directory)
     CHECK(world.ResolvePostProcess({3, 3, 0}).bloomIntensity == .35f, "Local exposure reset global bloom");
     const auto stableRevision = scene.GetRevision();
     CHECK(world.SyncScene().GetRevision() == stableRevision, "Stationary scene submitted redundant updates");
-    const auto backup = world.SpawnActor("Fallback");
-    backup.AddComponent<WorldEnvironmentComponent>()->settings.sceneColor = SceneColorFormat::RGBA16Float;
+    const auto backup = registry.CreateEntity("Fallback");
+    registry.Add<WorldEnvironmentComponent>(backup).settings.sceneColor = SceneColorFormat::RGBA16Float;
     CHECK(world.SyncScene().GetEnvironment().sceneColor == SceneColorFormat::R11G11B10Float,
           "Duplicating an environment replaced the active one");
-    environment.FindComponent<VisibilityComponent>()->visible = false;
+    registry.TryGet<VisibilityComponent>(environment)->visible = false;
     CHECK(world.SyncScene().GetEnvironment().sceneColor == SceneColorFormat::RGBA16Float,
           "A hidden environment still supplied the scene format");
-    CHECK(world.DestroyActor(backup) && !world.SyncScene().GetEnvironment().UsesHdr(),
+    CHECK(registry.DestroyEntity(backup) && !world.SyncScene().GetEnvironment().UsesHdr(),
           "A removed environment retained its settings");
-    environment.FindComponent<VisibilityComponent>()->visible = true;
+    registry.TryGet<VisibilityComponent>(environment)->visible = true;
     box.priority = -2;
     world.SyncScene();
-    CHECK(world.ResolvePostProcess({3, 0, 0}).exposure == 2, "Priority did not override actor order");
+    CHECK(world.ResolvePostProcess({3, 0, 0}).exposure == 2, "Priority did not override entity order");
     box.priority = 2;
     box.blendWeight = .25f;
     world.SyncScene();
@@ -355,19 +381,19 @@ static bool CheckPersistentLevel(const fs::path& directory)
     world.SyncScene();
     CHECK(world.ResolvePostProcess({3, 0, 0}).exposure == 2, "Disabled volume affected camera");
     box.enabled = true;
-    const Actor lights = world.SpawnActor("Lights");
-    auto& sun = *lights.AddComponent<DirectionalLightComponent>();
+    const SceneEntity lights = registry.CreateEntity("Lights");
+    auto& sun = registry.Add<DirectionalLightComponent>(lights);
     sun.castsShadow = false;
     sun.shadow.projection.emplace();
-    CHECK(lights.AttachToActor(child), "Cannot parent the directional light");
-    parent.GetRootComponent()->position.x = 4;
+    CHECK(registry.SetParent(lights, child), "Cannot parent the directional light");
+    registry.TryGet<TransformComponent>(parent)->position.x = 4;
     CHECK(glm::vec3(world.SyncScene().GetLights().front().shadow.projection->matrix[3]) == glm::vec3(-4, -3, 0),
           "Parent movement did not reach the light's local projection");
-    parent.GetRootComponent()->position.x = 2;
-    auto& point = *lights.AddComponent<PointLightComponent>();
+    registry.TryGet<TransformComponent>(parent)->position.x = 2;
+    auto& point = registry.Add<PointLightComponent>(lights);
     point.castsShadow = true;
     point.shadow.strength = .45f;
-    auto& spot = *lights.AddComponent<SpotLightComponent>();
+    auto& spot = registry.Add<SpotLightComponent>(lights);
     spot.castsShadow = true;
     spot.shadow.resolution = 1024;
     spot.shadow.filterRadius = 17.f;
@@ -386,23 +412,23 @@ static bool CheckPersistentLevel(const fs::path& directory)
     spot.shadow.borderTexels = 4;
     const fs::path file = directory / "Camera.map";
     EntityRegistry loaded;
-    CHECK(SaveMap(file, world.GetEntityRegistry()) && LoadMap(file, loaded), "Cannot round-trip actor map");
+    CHECK(SaveMap(file, world.GetEntityRegistry()) && LoadMap(file, loaded), "Cannot round-trip entity map");
     CHECK(loaded.GetActiveEnvironment() != NullSceneEntity &&
           loaded.GetRenderSettings().separateTranslucency && loaded.GetRenderSettings().additiveDistortion &&
           loaded.GetRenderSettings().worldToReference[3].x == 457.612345, "Environment or lighting basis lost on map reload");
     CHECK(!SaveMap(directory / "Camera.scene", loaded) && !SaveMap(directory / "Camera.mikuscene", loaded),
           "Obsolete scene suffix accepted");
-    const SceneEntity cameraId = child.GetId();
-    CHECK(world.ReplacePersistentLevel(std::move(loaded)) && !child.IsValid() && !parent.IsValid() &&
-          scene.GetGeneration() != generation, "Map swap did not invalidate handles and history");
+    const auto cameraId = loaded.GetActiveCamera();
+    CHECK(world.ReplacePersistentLevel(std::move(loaded)) && !registry.IsValid(child) && !registry.IsValid(parent) &&
+          !registry.IsValid(recycled) && scene.GetGeneration() != generation, "Map swap did not invalidate handles and history");
     world.SyncScene();
-    const Actor restored = world.GetPersistentLevel().GetActor(world.GetWorldSettings().activeCamera);
-    CHECK(restored.IsValid() && restored.GetId() == cameraId && restored.FindComponent<CameraComponent>() &&
-          glm::vec3(restored.GetActorTransform()[3]) == glm::vec3(2, 3, 0) &&
+    const SceneEntity restored = world.GetWorldSettings().activeCamera;
+    CHECK(registry.IsValid(restored) && restored == cameraId && registry.TryGet<CameraComponent>(restored) &&
+          glm::vec3(registry.GetWorldTransform(restored)[3]) == glm::vec3(2, 3, 0) &&
           world.ResolvePostProcess({}).exposure == 2.f, "Map lost components, attachments or world settings");
     CHECK(scene.GetLights().front().shadow.projection &&
           glm::vec3(scene.GetLights().front().shadow.projection->matrix[3]) == glm::vec3(-2, -3, 0),
-          "Relative shadow projection ignored the actor attachment");
+          "Relative shadow projection ignored the entity attachment");
     const auto& renderLights = scene.GetLights();
     CHECK(renderLights.size() == 3 && !renderLights[0].castsShadow && renderLights[0].shadow.projection &&
           renderLights[1].castsShadow && renderLights[1].shadow.strength == .45f &&
@@ -420,9 +446,9 @@ static bool CheckPersistentLevel(const fs::path& directory)
     rotated.sourceTangent = rotated.direction;
     CHECK(glm::length(glm::cross(rotated.direction, rotated.GetSourceTangent())) > .9999f,
           "Degenerate spotlight tangent lost the fallback orientation");
-    CHECK(restored.DetachFromActor() && !restored.GetAttachParentActor().IsValid() &&
-          restored.RemoveComponent<CameraComponent>() && world.GetWorldSettings().activeCamera == NullSceneEntity &&
-          !restored.RemoveComponent<TransformComponent>(), "Invalid root or active camera after component removal");
+    CHECK(registry.SetParent(restored, NullSceneEntity) && !registry.TryGet<HierarchyComponent>(restored) &&
+          registry.Remove<CameraComponent>(restored) && world.GetWorldSettings().activeCamera == NullSceneEntity &&
+          !registry.Remove<TransformComponent>(restored), "Invalid root or active camera after component removal");
     return true;
 }
 
@@ -438,7 +464,7 @@ static bool CheckLevelStreaming(const fs::path& directory)
     const auto studioMap = root / fs::u8path(entry.map);
     std::string error;
     {
-        // Both maps start at local actor zero and provide their own active camera.
+        // Both maps start at local entity zero and provide their own active camera.
         EntityRegistry main, studio;
         const auto camera = main.CreateEntity("Main camera");
         main.Add<CameraComponent>(camera);
@@ -459,39 +485,39 @@ static bool CheckLevelStreaming(const fs::path& directory)
 
     World world("Streaming test");
     auto& registry = world.GetEntityRegistry();
-    const Actor old = world.SpawnActor("Old map");
-    CHECK(world.OpenMap(mainMap, root, &error) && !old.IsValid() && world.GetPersistentLevel().GetActors().size() == 1,
+    const SceneEntity old = registry.CreateEntity("Old map");
+    CHECK(world.OpenMap(mainMap, root, &error) && !registry.IsValid(old) && world.GetPersistentLevel().GetEntities().size() == 1,
           "Opening the master map did not retire the previous world: " + error);
-    const Actor camera = world.GetPersistentLevel().GetActor(registry.GetActiveCamera());
-    CHECK(camera.IsValid() && !LoadMap(studioMap, registry, &error) && !error.empty() &&
-          camera.IsValid() && camera.FindComponent<NameComponent>()->name == "Main camera",
+    const SceneEntity camera = registry.GetActiveCamera();
+    CHECK(registry.IsValid(camera) && !LoadMap(studioMap, registry, &error) && !error.empty() &&
+          registry.IsValid(camera) && registry.TryGet<NameComponent>(camera)->name == "Main camera",
           "Low-level map parsing overwrote an active world");
     const auto unknownMap = root / "Unknown.map";
     auto unsupported = nlohmann::json::parse(std::ifstream(mainMap));
     unsupported["sublevels"] = {entry.map};
     std::ofstream(unknownMap) << unsupported;
-    CHECK(!world.OpenMap(unknownMap, root, &error) && !error.empty() && camera.IsValid(),
+    CHECK(!world.OpenMap(unknownMap, root, &error) && !error.empty() && registry.IsValid(camera),
           "Opening a map silently discarded unknown sublevel data");
     unsupported.erase("sublevels");
-    unsupported["persistentLevel"]["actors"][0]["components"]["custom"] = true;
+    unsupported["persistentLevel"]["entities"][0]["components"]["custom"] = true;
     std::ofstream(unknownMap) << unsupported;
-    CHECK(!world.OpenMap(unknownMap, root, &error) && !error.empty() && camera.IsValid(),
-          "Opening a map silently discarded an unsupported actor component");
+    CHECK(!world.OpenMap(unknownMap, root, &error) && !error.empty() && registry.IsValid(camera),
+          "Opening a map silently discarded an unsupported entity component");
     CHECK(world.AddStreamingLevel(entry, root, &error) && world.GetStreamingLevels().size() == 1,
           "Cannot attach the sublevel: " + error);
     const auto id = world.GetStreamingLevels().front().id;
-    CHECK(id != PersistentLevelId && world.GetLevel(id) && world.GetLevel(id)->GetActors().size() == 2 &&
-          registry.GetEntities().size() == 3 && world.GetPersistentLevel().GetActors().size() == 1,
-          "Sublevel actors were merged into the persistent level");
-    const Actor rig = world.GetLevel(id)->GetActor(world.GetLevel(id)->GetWorldSettings().activeCamera);
-    const Actor lamp = world.GetLevel(id)->GetActor(world.GetLevel(id)->GetActors().back());
-    CHECK(rig.IsValid() && lamp.IsValid() && rig.GetLevelId() == id && lamp.GetLevelId() == id &&
-          lamp.GetAttachParentActor().GetId() == rig.GetId() && registry.GetActiveCamera() == camera.GetId() &&
-          !world.GetPersistentLevel().GetActor(rig.GetId()).IsValid() && !world.GetLevel(id)->DestroyActor(camera),
+    CHECK(id != PersistentLevelId && world.GetLevel(id) && world.GetLevel(id)->GetEntities().size() == 2 &&
+          registry.GetEntities().size() == 3 && world.GetPersistentLevel().GetEntities().size() == 1,
+          "Sublevel entities were merged into the persistent level");
+    const SceneEntity rig = world.GetLevel(id)->GetWorldSettings().activeCamera;
+    const SceneEntity lamp = world.GetLevel(id)->GetEntities().back();
+    CHECK(registry.IsValid(rig) && registry.IsValid(lamp) && registry.GetLevelId(rig) == id && registry.GetLevelId(lamp) == id &&
+          registry.GetParent(lamp) == rig && registry.GetActiveCamera() == camera &&
+          registry.GetLevelId(camera) == PersistentLevelId && world.GetPersistentLevel().GetEntities().front() == camera,
           "Attachment, ownership or per-map camera was not remapped");
-    CHECK(!rig.AttachToActor(camera) && !world.MoveActorsToLevel({rig.GetId()}, PersistentLevelId, &error) &&
-          !world.MoveActorsToLevel({lamp.GetId()}, PersistentLevelId, &error) && rig.GetLevelId() == id &&
-          lamp.GetAttachParentActor().GetId() == rig.GetId(), "Cross-level attachment or partial hierarchy move succeeded");
+    CHECK(!registry.SetParent(rig, camera) && !world.MoveEntitiesToLevel({rig}, PersistentLevelId, &error) &&
+          !world.MoveEntitiesToLevel({lamp}, PersistentLevelId, &error) && registry.GetLevelId(rig) == id &&
+          registry.GetParent(lamp) == rig, "Cross-level attachment or partial hierarchy move succeeded");
     const auto studioVisible = [&]() {
         const auto& scene = world.SyncScene();
         return scene.GetLights().size() == 1 && scene.GetLights().front().position == glm::vec3(10, 2, 0) &&
@@ -503,18 +529,18 @@ static bool CheckLevelStreaming(const fs::path& directory)
                !scene.GetEnvironment().UsesHdr() && world.ResolvePostProcess({}).exposure == PostProcessSettings{}.exposure;
     };
     CHECK(studioVisible() && world.SetCurrentLevel(id), "The loaded level was not visible or editable");
-    const Actor first = world.SpawnActor("New parent"), second = world.SpawnActor("New child");
-    CHECK(first.IsValid() && second.IsValid() && first.GetLevelId() == id && second.AttachToActor(first) &&
-          world.MoveActorsToLevel({first.GetId(), second.GetId()}, PersistentLevelId, &error) &&
-          first.GetLevelId() == PersistentLevelId && second.GetAttachParentActor().GetId() == first.GetId() &&
-          world.MoveActorsToLevel({first.GetId(), second.GetId()}, id, &error) && second.GetLevelId() == id,
+    const SceneEntity first = registry.CreateEntity("New parent"), second = registry.CreateEntity("New child");
+    CHECK(registry.IsValid(first) && registry.IsValid(second) && registry.GetLevelId(first) == id && registry.SetParent(second, first) &&
+          world.MoveEntitiesToLevel({first, second}, PersistentLevelId, &error) &&
+          registry.GetLevelId(first) == PersistentLevelId && registry.GetParent(second) == first &&
+          world.MoveEntitiesToLevel({first, second}, id, &error) && registry.GetLevelId(second) == id,
           "Current level creation or moving an intact hierarchy failed: " + error);
     SceneCameraPose pose{};
     CHECK(world.SetLevelVisible(id, false, &error) && !world.SetCurrentLevel(id) &&
-          registry.GetCurrentLevelId() == PersistentLevelId && studioAbsent() && lamp.IsValid() &&
-          lamp.FindComponent<VisibilityComponent>()->visible && !registry.TryGetCameraPose(rig.GetId(), pose),
-          "Hiding the sublevel left scene state behind or changed actor data");
-    CHECK(world.SetLevelVisible(id, true, &error) && studioVisible() && registry.TryGetCameraPose(rig.GetId(), pose),
+          registry.GetCurrentLevelId() == PersistentLevelId && studioAbsent() && registry.IsValid(lamp) &&
+          registry.TryGet<VisibilityComponent>(lamp)->visible && !registry.TryGetCameraPose(rig, pose),
+          "Hiding the sublevel left scene state behind or changed entity data");
+    CHECK(world.SetLevelVisible(id, true, &error) && studioVisible() && registry.TryGetCameraPose(rig, pose),
           "Restoring level visibility did not restore its contributions");
     const auto* originalLevel = world.GetLevel(id);
     LevelStreaming sibling = entry;
@@ -524,27 +550,27 @@ static bool CheckLevelStreaming(const fs::path& directory)
     CHECK(world.AddStreamingLevel(sibling, root, &error) && world.GetStreamingLevels().size() == 2 && studioVisible(),
           "A second, initially hidden level changed the first level");
     const auto siblingId = world.GetStreamingLevels().back().id;
-    CHECK(originalLevel == world.GetLevel(id) && siblingId != id && world.GetLevel(siblingId) && world.GetLevel(siblingId)->GetActors().size() == 2,
+    CHECK(originalLevel == world.GetLevel(id) && siblingId != id && world.GetLevel(siblingId) && world.GetLevel(siblingId)->GetEntities().size() == 2,
           "The second level reused another level's identity");
-    const Actor other = world.GetLevel(siblingId)->GetActor(world.GetLevel(siblingId)->GetActors().back());
-    CHECK(other.IsValid() && other.GetId() != lamp.GetId() && world.SetLevelVisible(siblingId, true, &error) &&
+    const SceneEntity other = world.GetLevel(siblingId)->GetEntities().back();
+    CHECK(registry.IsValid(other) && other != lamp && world.SetLevelVisible(siblingId, true, &error) &&
           world.SyncScene().GetLights().size() == 2 && world.RemoveStreamingLevel(siblingId, &error) &&
-          !other.IsValid() && lamp.IsValid() && studioVisible(), "Two streamed maps shared actors or visibility");
+          !registry.IsValid(other) && registry.IsValid(lamp) && studioVisible(), "Two streamed maps shared entities or visibility");
     LevelStreaming missing = entry;
     missing.map = "Maps/Missing.map";
     CHECK(!world.AddStreamingLevel(missing, root, &error) && !world.AddStreamingLevel(entry, root, &error) &&
           !world.OpenMap(studioMap, root, &error, [](EntityRegistry&) { return false; }) &&
           !world.OpenMap(root / "Missing.map", root, &error) && !error.empty() && world.GetStreamingLevels().size() == 1 &&
-          camera.IsValid() && lamp.IsValid() && first.IsValid() && studioVisible(), "A failed load damaged the active world");
-    CHECK(!IsLevelSaved(registry, id, &error) && world.DestroyActor(second) && world.DestroyActor(first) &&
+          registry.IsValid(camera) && registry.IsValid(lamp) && registry.IsValid(first) && studioVisible(), "A failed load damaged the active world");
+    CHECK(!IsLevelSaved(registry, id, &error) && registry.DestroyEntity(second) && registry.DestroyEntity(first) &&
           IsLevelSaved(registry, id, &error), "Undoing the added hierarchy left the sublevel dirty: " + error);
     CHECK(world.SetCurrentLevel(id) && world.UnloadStreamLevel(id, &error) && !world.GetLevel(id) && studioAbsent() &&
-          registry.FindStreamingLevel(id) && !registry.FindStreamingLevel(id)->loaded && camera.IsValid() &&
-          !rig.IsValid() && !lamp.IsValid() && !first.IsValid() && !second.IsValid() &&
+          registry.FindStreamingLevel(id) && !registry.FindStreamingLevel(id)->loaded && registry.IsValid(camera) &&
+          !registry.IsValid(rig) && !registry.IsValid(lamp) && !registry.IsValid(first) && !registry.IsValid(second) &&
           registry.GetCurrentLevelId() == PersistentLevelId && registry.GetEntities().size() == 1,
-          "Unloading left stale actors, settings or an invalid current level");
+          "Unloading left stale entities, settings or an invalid current level");
     CHECK(world.LoadStreamLevel(id, root, &error) && (registry.IsLevelVisible(id) || world.SetLevelVisible(id, true, &error)) &&
-          world.GetLevel(id) && world.GetLevel(id)->GetActors().size() == 2 && !lamp.IsValid() && camera.IsValid() && studioVisible(),
+          world.GetLevel(id) && world.GetLevel(id)->GetEntities().size() == 2 && !registry.IsValid(lamp) && registry.IsValid(camera) && studioVisible(),
           "Reload did not reconstruct the file or resurrected stale handles: " + error);
     const LevelStreamingVolume bounds{{10.f, 0.f, 0.f}, {2.f, 1.f, 3.f}};
     const glm::vec3 outside{0.f}, edge{12.f, 0.f, 0.f};
@@ -571,19 +597,19 @@ static bool CheckLevelStreaming(const fs::path& directory)
           childFile.TryGet<NameComponent>(childFile.GetActiveCamera())->name == "Edited studio camera",
           "Sublevel edits were not saved in the referenced map");
     World reopened("Reopened world");
-    CHECK(reopened.OpenMap(mainMap, root, &error) && reopened.GetPersistentLevel().GetActors().size() == 1 &&
+    CHECK(reopened.OpenMap(mainMap, root, &error) && reopened.GetPersistentLevel().GetEntities().size() == 1 &&
           reopened.GetStreamingLevels().size() == 1 && reopened.GetStreamingLevels().front().alwaysLoaded &&
           reopened.GetStreamingLevels().front().map == entry.map && reopened.GetEntityRegistry().GetEntities().size() == 3 &&
-          reopened.SyncScene().GetLights().size() == 1, "Opening a saved world lost the reference or duplicated its actors: " + error);
+          reopened.SyncScene().GetLights().size() == 1, "Opening a saved world lost the reference or duplicated its entities: " + error);
     const auto movedFile = root / "Moved.map";
     fs::rename(studioMap, movedFile);
     const bool rejected = !world.OpenMap(mainMap, root, &error);
     fs::rename(movedFile, studioMap);
-    CHECK(rejected && !error.empty() && camera.IsValid() && registry.IsValid(editedCamera) && studioVisible(),
+    CHECK(rejected && !error.empty() && registry.IsValid(camera) && registry.IsValid(editedCamera) && studioVisible(),
           "Opening a map with a missing required sublevel partially replaced the current world");
     CHECK(world.SetLevelAlwaysLoaded(id, false, &error) && world.RemoveStreamingLevel(id, &error) &&
-          world.GetStreamingLevels().empty() && !world.GetLevel(id) && studioAbsent() && camera.IsValid() &&
-          fs::is_regular_file(studioMap), "Removing a reference deleted the map or retained its actors");
+          world.GetStreamingLevels().empty() && !world.GetLevel(id) && studioAbsent() && registry.IsValid(camera) &&
+          fs::is_regular_file(studioMap), "Removing a reference deleted the map or retained its entities");
     return true;
 }
 
@@ -628,7 +654,7 @@ static bool CheckAttachmentRules()
           "Detaching from a rotated, scaled rig moved the child");
     transform.scale.x = 0.f;
     CHECK(!registry.SetParent(child, rig, AttachmentRule::KeepWorld) && registry.GetParent(child) == NullSceneEntity &&
-          matches(moved), "Singular parent left a partially attached actor");
+          matches(moved), "Singular parent left a partially attached entity");
     transform.scale = {2.f, 3.f, .5f};
     const auto before = registry.GetWorldTransform(copy);
     const auto forward = registry.GetWorldRotation(copy) * glm::vec3(0, 0, -1);
@@ -636,7 +662,7 @@ static bool CheckAttachmentRules()
     const auto after = registry.GetWorldTransform(copy);
     CHECK(glm::length(before[3] - after[3]) < 1.e-4f &&
           glm::length(registry.GetWorldRotation(copy) * glm::vec3(0, 0, -1) - forward) < 1.e-4f,
-          "Removing a scaled parent changed the actor position or orientation");
+          "Removing a scaled parent changed the entity position or orientation");
     for (int i = 0; i < 3; ++i)
     {
         CHECK(std::abs(glm::length(before[i]) - glm::length(after[i])) < 1.e-4f, "Removing a scaled parent changed axis length");
@@ -724,13 +750,15 @@ public:
 static bool CheckShaderParameters(const fs::path& directory)
 {
     using namespace MIKU;
-    const fs::path file = directory / "Test.shader";
-    std::ofstream(file) << R"({"version":3,"source":"../shared/Surface.hlsl","parameters":[
-        {"name":"Progress","type":"float","default":0.5,"range":[0,1]},
-        {"name":"UvScale","type":"float2","default":[1,2]},
-        {"name":"Light","type":"float3","color":true},
-        {"name":"Tint","type":"float4","default":[1,0,0.5,1]},
-        {"name":"Mask","type":"Texture2D"}]})";
+    const fs::path file = directory / "Test.hlsl";
+    std::ofstream(file) << R"hlsl(
+        float Progress = 0.5; // @range(0, 1)
+        float2 UvScale = float2(1, 2);
+        float3 Light; // @color
+        float4 Tint = float4(1, 0, 0.5, 1);
+        Texture2D Mask;
+        float4 PSMain(VertexOutput input) : SV_Target { return Tint; }
+    )hlsl";
     std::string error;
     const std::optional<ShaderAsset> shader = ShaderAsset::Load(file, &error);
     CHECK(shader && shader->entry == "PSMain" && shader->layout.parameters.size() == 5 &&
@@ -744,15 +772,14 @@ static bool CheckShaderParameters(const fs::path& directory)
     CHECK(parameters[0].defaultValue.numbers[0] == .5f && parameters[0].range && (*parameters[0].range)[1] == 1 &&
           parameters[1].defaultValue.numbers[1] == 2 && parameters[2].color &&
           parameters[3].defaultValue.numbers[2] == .5f && parameters[4].defaultValue.resourceKey == ShaderDefaultWhiteTexture,
-          "Shader descriptor lost its defaults or editor hints");
+          "Shader lost its defaults or editor hints");
     const char* invalid[] = {
-        R"([{"name":"A","type":"float"},{"name":"A","type":"float4"}])",
-        R"([{"name":"a/b","type":"float"}])", R"([{"name":"A","type":"float2","default":[1,2,3]}])",
-        R"([{"name":"A","type":"Texture2D","default":0}])", R"([{"name":"A","type":"float","range":[5,1]}])"
+        "float A; float4 A;", "float a/b;", "float2 A = float2(1,2,3);",
+        "Texture2D A = 0;", "float A; // @range(5, 1)"
     };
     for (const char* declarations : invalid)
     {
-        std::ofstream(file) << R"({"version":3,"source":"Surface.hlsl","parameters":)" << declarations << "}";
+        std::ofstream(file) << declarations << "\nfloat4 PSMain(VertexOutput v) : SV_Target { return 1; }\n";
         CHECK(!ShaderAsset::Load(file, &error) && !error.empty(), "Malformed shader parameters were accepted");
     }
 
@@ -804,16 +831,16 @@ static bool CheckShaderParameters(const fs::path& directory)
         CHECK(!ShaderAsset::Load(standalone, &error) && !error.empty(), "Invalid surface metadata was accepted");
     }
     const auto shared = directory / "SharedParameters.hlsli";
-    std::ofstream(shared) << "Texture2D Albedo; // @group(\"Textures\") @default(baseColor)\n"
+    std::ofstream(shared) << "Texture2D Albedo; // @group(\"Textures\") @srgb\n"
                          << "Texture2D Detail; // @default(normal)\n";
     std::ofstream(standalone) << "#include \"SharedParameters.hlsli\" // @parameters\n"
                               << "float4 PSMain(VertexOutput p) : SV_Target { return 1; }\n";
     const auto linked = ShaderAsset::Load(standalone, &error);
-    CHECK(linked && linked->standalone->parameterFiles.size() == 1 &&
+    CHECK(linked && linked->hlsl.parameterFiles.size() == 1 &&
           linked->layout.parameters.size() == 2 && linked->layout.parameters[0].group == "Textures" &&
-          linked->layout.parameters[0].fallback == TextureFallback::BaseColor &&
+          linked->layout.parameters[0].srgb && linked->layout.parameters[0].fallback == TextureFallback::White &&
           linked->layout.parameters[1].fallback == TextureFallback::Normal, "Shared parameter metadata lost: " + error);
-    for (const auto* invalidField : {"float x; // @default(gray)", "TextureCube T; // @default(baseColor)",
+    for (const auto* invalidField : {"float x; // @default(gray)", "Texture2D T; // @default(baseColor)", "TextureCube T; // @default(gray)",
         "Texture2D T; // @default(missing)", "Texture2D T; // @default(normal) @default(black)",
         "float x; // @group(3)", "float x; float x;", "#include \"SharedParameters.hlsli\""})
     {
@@ -828,7 +855,7 @@ static bool CheckShaderParameters(const fs::path& directory)
         "// @instanceData\nfloat2 Phase = float2(0.5,0.25); // @range(0, 1)\n"
         "float Gain = 2;\nfloat4 PSMain(VertexOutput input) : SV_Target { return float4(HitColor * input.Strength, Phase.x); }";
     const auto custom = ShaderAsset::Load(standalone, &error);
-    CHECK(custom && custom->standalone && custom->layout.parameters.size() == 1 && custom->layout.Find("Gain"),
+    CHECK(custom && custom->layout.parameters.size() == 1 && custom->layout.Find("Gain"),
         "Mesh inputs leaked into the material layout: " + error);
     // Bulk per-draw data is independent of vertex output register limits.
     {
@@ -845,10 +872,53 @@ static bool CheckShaderParameters(const fs::path& directory)
           inputs.fields[1].kind == MeshInputKind::PrimitiveData && inputs.fields[1].field.color &&
           inputs.fields[2].kind == MeshInputKind::InstanceData && inputs.fields[2].field.range &&
           inputs.fields[2].field.byteOffset == 0, "Inconsistent typed mesh input layout");
+    std::ofstream(standalone) << R"hlsl(
+        // @gbuffer Layer
+        float Offset; // @primitiveData
+        float Weight; // @instanceData
+        float GetMaterialCoverage(VertexOutput v) { return Weight + Offset; }
+        float4 PSMain(VertexOutput v) : SV_Target { return 1; }
+        struct Targets {
+            float4 A : SV_Target0; float4 B : SV_Target1; float4 C : SV_Target2;
+            float4 D : SV_Target3; uint2 E : SV_Target4;
+        };
+        Targets GBufferPSMain(VertexOutput Input, bool FrontFace : SV_IsFrontFace) { return (Targets)0; }
+    )hlsl";
+    const auto gBuffer = ShaderAsset::Load(standalone, &error);
+    CHECK(gBuffer && gBuffer->layout.hasGBufferEntry && gBuffer->layout.gBufferRequiresLayer && gBuffer->layout.parameters.empty(),
+          "Missing G-buffer entry or unexpected reflected fields: " + error);
+    for (const auto* source : {&gBuffer->hlsl.authored, &gBuffer->hlsl.bindless})
+    {
+        const auto start = source->find("Targets GBufferPSMain");
+        const auto offset = source->find("Offset = asfloat(", start);
+        const auto instance = source->find("Input.instanceID", offset);
+        const auto clip = source->find("clip(GetMaterialCoverage(Input))", instance);
+        CHECK(clip < source->find("return (Targets)0", start) && clip != std::string::npos,
+              "G-buffer did not initialize mesh data before shared coverage");
+    }
+    std::ofstream(standalone) << "float4 GBufferPSMain(VertexOutput v) : SV_Target;\n"
+        "// float4 GBufferPSMain(VertexOutput v) : SV_Target { return 0; }\n"
+        "float4 PSMain(VertexOutput v) : SV_Target { return 1; }\n";
+    const auto forwardOnly = ShaderAsset::Load(standalone, &error);
+    CHECK(forwardOnly && !forwardOnly->layout.hasGBufferEntry, "Prototype or comment enabled G-buffer rendering");
+    CHECK(forwardOnly->layout.surfacePass == SurfacePass::Default, "Untagged surface assigned a special pass");
+    for (const auto pass : {SurfacePass::CartoonOutline, SurfacePass::SingleLayerWater})
+    {
+        std::ofstream(standalone) << "// @domain Surface\n// @pass "
+            << (pass == SurfacePass::CartoonOutline ? "CartoonOutline" : "SingleLayerWater")
+            << "\nfloat4 PSMain(VertexOutput input) : SV_Target { return 1; }\n";
+        const auto surface = ShaderAsset::Load(standalone, &error);
+        CHECK(surface && surface->layout.surfacePass == pass && ReadShaderTarget(standalone) == ShaderTarget::Surface,
+              "Surface pass metadata changed the domain or was lost: " + error);
+    }
     for (const auto* header : {"// @instanceData\nuint Index;\n", "// @primitiveData\nTexture2D Map;\n", "// @instanceData\nfloat MyField;\nfloat MyField;\n",
+            "// @gbuffer Layer\n", "// @gbuffer Unknown\n",
+            "// @domain PostProcess\nfloat4 GBufferPSMain(VertexOutput v) : SV_Target { return 1; }\n",
+            "// @domain ScreenPass\n// @pass SceneLighting\nfloat4 GBufferPSMain(VertexOutput v) : SV_Target { return 1; }\n",
             "// @domain PostProcess\n// @vertexAttribute\nfloat Weight;\n", "float x; // @instanceData @primitiveData\n",
             "// @vertexAttribute(\"A\", positionFromOffset)\nfloat2 A;\n", "float uv; // @vertexAttribute\n",
             "float x; // @vertexAttribute(0)\n", "// @vertexAttribute(\"\")\nfloat A;\n",
+            "// @domain PostProcess\n// @pass SingleLayerWater\n", "// @domain ScreenPass\n// @pass CartoonOutline\n",
             "// @domain Surface\n// @pass SceneLighting\n", "// @domain ScreenPass\n",
             "// @domain ScreenPass\n// @pass Lighting\n", "// @domain PostProcess\n// @domain Surface\n",
             "// @domain Surface\n// @lightParameters Params.hlsli\n", "float A; // @srgb\n"})
@@ -858,8 +928,9 @@ static bool CheckShaderParameters(const fs::path& directory)
     }
     std::ofstream(standalone) << "// @domain ScreenPass\n// @pass ShadingMask\nfloat4 PSMain(VertexOutput p) : SV_Target { return 0; }";
     CHECK(ReadShaderTarget(standalone) == ShaderTarget::ShadingMask, "Screen pass target lost");
-    std::ofstream(file) << R"({"version":2,"program":"toon"})";
-    CHECK(!ShaderAsset::Load(file, &error), "Retired shader alias accepted");
+    const auto descriptor = directory / "Test.shader";
+    std::ofstream(descriptor) << R"({"version":3,"source":"Standalone.hlsl","parameters":[]})";
+    CHECK(!ShaderAsset::Load(descriptor, &error) && !error.empty(), "Retired shader descriptor accepted");
     const auto lights = directory / "Params.hlsli";
     ShaderParameterLayout fields;
     std::ofstream(lights) << "struct LightParameters { uint tag; float a; };";
@@ -867,6 +938,95 @@ static bool CheckShaderParameters(const fs::path& directory)
           fields.parameters[1].byteOffset == 4, "Per-light HLSL layout is not tightly packed");
     std::ofstream(lights) << "struct LightParameters { uint tag; float tag; };";
     CHECK(!LoadLightParameterLayout(lights, fields, &error) && fields.byteSize == 8, "Invalid layout replaced a working version");
+    return true;
+}
+
+static bool CheckAudio(const fs::path& directory)
+{
+    using namespace MIKU;
+    const auto file = directory / "source.map";
+    const auto wave = directory / "voice.wav";
+    CHECK(WriteAudioTestClip(wave), "Cannot write audio test clip");
+    std::ofstream(directory / "actor.voices") << R"({"clips":[
+        {"id":"line","name":"Hello","locale":"Chinese","file":"voice.wav"},
+        {"id":"alternate","file":"voice.wav"}]})";
+    std::string error;
+    AudioWave pcm;
+    CHECK(pcm.Load(directory, "voice.wav", &error) && pcm.sampleRate == 8000 && pcm.channels == 1 &&
+          pcm.Frames() == 16000 && pcm.samples[0] == -32768 && pcm.samples[1] == 32767, error);
+    std::ofstream(directory / "bad.wav") << "RIFF";
+    CHECK(!pcm.Load(directory, "bad.wav", &error) && !error.empty() && pcm.Frames() == 16000,
+          "Truncated wave replaced the previous clip");
+    AudioLibrary library;
+    CHECK(library.Load(directory, "voice.wav", &error) && library.clips.size() == 1 &&
+          library.Find("") && library.Find("")->file == "voice.wav", "Standalone WAV was not playable");
+    std::ofstream(directory / "bad.voices") << R"({"clips":[{"id":"a","file":"../voice.wav"}]})";
+    CHECK(!library.Load(directory, "bad.voices"), "Path traversal in audio library");
+    std::ofstream(directory / "bad.voices") << R"({"clips":[{"id":"a","file":"voice.wav"},{"id":"a","file":"voice.wav"}]})";
+    CHECK(!library.Load(directory, "bad.voices"), "Duplicate audio IDs were accepted");
+    EntityRegistry registry;
+    const auto entity = registry.CreateEntity("Voice");
+    const AudioSourceComponent settings{"actor.voices", "line", 0.f, true, false};
+    registry.Add<AudioSourceComponent>(entity) = settings;
+    EntityRegistry copy;
+    CHECK(registry.CloneTo(copy) && copy.TryGet<AudioSourceComponent>(entity) &&
+          *copy.TryGet<AudioSourceComponent>(entity) == settings, "Audio source lost in history snapshot");
+    CHECK(SaveMap(file, registry, &error), error);
+    registry.TryGet<AudioSourceComponent>(entity)->volume = 2.f;
+    CHECK(!SaveMap(directory / "invalid.map", registry), "Out-of-range volume accepted");
+    World world("Voice test");
+    CHECK(world.OpenMap(file, directory, &error), error);
+    auto& loaded = world.GetEntityRegistry();
+    const auto actor = loaded.GetEntities().front();
+    auto* audio = loaded.TryGet<AudioSourceComponent>(actor);
+    CHECK(audio && *audio == settings, "Audio source lost on map reload");
+    const auto* bank = world.GetAudioLibrary(actor, &error);
+    CHECK(bank && bank->clips.size() == 2 && bank->Find("line") && bank->Find("line")->locale == "Chinese" &&
+          bank->Find("line")->name == "Hello" && !bank->Find("missing"), "Audio library lookup failed");
+    audio->clip = "missing";
+    CHECK(!world.PlayAudio(actor, &error) && !error.empty(), "Unknown clip accepted");
+    audio->clip = "line";
+    audio->loop = false;
+
+    // Zero gain keeps the hardware check silent. Headless machines still run all PCM and map tests above.
+    if (!world.PlayAudio(actor, &error))
+    {
+        CHECK(error.find("Opening the default audio device") != std::string::npos, error);
+        std::cout << "Audio device unavailable, skipping output checks: " << error << std::endl;
+        return true;
+    }
+    world.Tick(0.f);
+    for (int i = 0; i < 100 && world.GetAudioPlayback(actor).seconds == 0.f; ++i)
+    { std::this_thread::sleep_for(std::chrono::milliseconds(10)); }
+    const auto state = world.GetAudioPlayback(actor);
+    CHECK(state.playing && state.seconds > 0.f && state.duration == 2.f, "Audio device did not consume PCM");
+    audio->loop = true;
+    world.UpdateAudio();
+    world.PauseAudio(actor);
+    CHECK(world.GetAudioPlayback(actor).paused && !world.GetAudioPlayback(actor).playing, "Pause failed");
+    audio->loop = false;
+    world.UpdateAudio();
+    CHECK(world.GetAudioPlayback(actor).paused, "Editing loop discarded paused samples");
+    CHECK(world.PlayAudio(actor) && world.GetAudioPlayback(actor).playing, "Resume failed");
+    audio->clip = "alternate";
+    CHECK(world.PlayAudio(actor), "Switching voice line failed");
+    world.Tick(0.f);
+    CHECK(world.GetAudioPlayback(actor).playing, "New clip was interrupted on tick");
+    world.StopAudio(actor);
+    CHECK(!world.GetAudioPlayback(actor).playing && !world.GetAudioPlayback(actor).paused, "Stop failed");
+    audio->autoplay = true;
+    world.Tick(0.f);
+    CHECK(world.GetAudioPlayback(actor).playing, "Autoplay did not start");
+    world.StopAudio(actor);
+    world.Tick(0.f);
+    CHECK(!world.GetAudioPlayback(actor).playing, "Autoplay restarted after Stop");
+    CHECK(world.PlayAudio(actor) && loaded.Remove<AudioSourceComponent>(actor) &&
+          !world.GetAudioPlayback(actor).playing, "A deleted source left its voice running");
+    loaded.Add<AudioSourceComponent>(actor) = {"voice.wav", "", 0.f};
+    CHECK(world.PlayAudio(actor), "Direct WAV playback failed");
+    world.NewMap();
+    CHECK(!world.GetAudioPlayback(actor).playing, "Voice survived a map change");
+    std::cout << "XAudio2 playback and lifecycle tests passed" << std::endl;
     return true;
 }
 
@@ -889,7 +1049,7 @@ static bool CheckMapFile(const fs::path& directory)
     authored.instances.resize(2);
     authored.instances[1].transform = {{1, 2, 3}, {-20, 40, 90}, {-1, 2, 1}};
     authored.instances[1].customData["Wind"] = {ShaderParameterType::Float2, {.1f, .8f}};
-    auto& emitter = authored.particleEmitter.emplace();
+    auto& emitter = source.Add<ParticleEmitterComponent>(model);
     emitter.particlesPerSource = 7;
     emitter.seed = 0xf1234567;
     emitter.velocitySpread = {.3f, .5f, 0};
@@ -898,7 +1058,7 @@ static bool CheckMapFile(const fs::path& directory)
     authored.slotOverrides["Lining"].shaderParameters["Progress"] = {ShaderParameterType::Float, {0.35f}, {}};
     authored.slotOverrides["Coat"].shaderParameters["Mask"] = {ShaderParameterType::Texture2D, {}, "Textures/Spots.png"};
     authored.slotOverrides["Coat"].shaderParameters["Glow"] = {ShaderParameterType::Float3, {0.25f, 1.5f, -0.5f}, {}};
-    authored.slotOverrides["Coat"].baseColorTexture = "Textures/衣料.png";
+    authored.slotOverrides["Coat"].shaderParameters["BaseColorMap"] = {ShaderParameterType::Texture2D, {}, "Textures/衣料.png"};
     authored.slotOverrides["Coat"].shaderParameters["ToonRamp"] = {ShaderParameterType::Texture2D, {}, "white"};
     source.Add<FolderComponent>(camera);
     CHECK(source.SetParent(model, camera), "Cannot attach a child to a later entity");
@@ -917,11 +1077,13 @@ static bool CheckMapFile(const fs::path& directory)
     const MeshComponent* restored = loaded.GetMesh(entities.front());
     CHECK(restored && restored->shadowOnly && restored->occlusionCapsules == authored.occlusionCapsules &&
           restored->primitiveData == authored.primitiveData && restored->instances == authored.instances &&
-          restored->slotOverrides == authored.slotOverrides && restored->particleEmitter == authored.particleEmitter,
+          restored->slotOverrides == authored.slotOverrides &&
+          loaded.TryGet<ParticleEmitterComponent>(entities.front()) &&
+          *loaded.TryGet<ParticleEmitterComponent>(entities.front()) == emitter,
         "Primitive data, instances or slot overrides did not survive scene reload");
     emitter.lifetime = 0.f;
     CHECK(!SaveMap(file, source), "An invalid particle lifetime was saved");
-    authored.particleEmitter.reset();
+    source.Remove<ParticleEmitterComponent>(model);
     authored.occlusionCapsules[0].radius = -1.f;
     CHECK(!SaveMap(file, source), "A negative capsule radius was saved");
     authored.occlusionCapsules.clear();
@@ -965,8 +1127,8 @@ static bool CheckMapFile(const fs::path& directory)
 
     for (const char* invalid : {R"({"version":3,"entities":[],"activeCamera":null})",
                                 R"({"version":2,"entities":[],"activeCamera":null})",
-                                R"({"version":4,"persistentLevel":{"worldSettings":{"activeCamera":0},"actors":[]}})",
-                                R"({"version":4,"persistentLevel":{"worldSettings":{"activeCamera":null},"actors":[{}]}})",
+                                R"({"version":6,"persistentLevel":{"worldSettings":{"activeCamera":0},"entities":[]}})",
+                                R"({"version":6,"persistentLevel":{"worldSettings":{"activeCamera":null},"entities":[{}]}})",
                                 R"({"version":1,"entities":[],"activeCamera":0})", "{ damaged"})
     {
         std::ofstream(file) << invalid;
@@ -978,13 +1140,13 @@ static bool CheckMapFile(const fs::path& directory)
     for (const fs::directory_entry& entry : fs::directory_iterator(directory))
     { CHECK(entry.path().extension() != ".tmp", "Failed scene replacement left a temporary file"); }
 
-    std::ofstream(file) << R"({"version":4,"persistentLevel":{"worldSettings":{"activeCamera":null},"actors":[{"name":"Legacy","visible":true,"components":{
+    std::ofstream(file) << R"({"version":6,"persistentLevel":{"worldSettings":{"activeCamera":null},"entities":[{"name":"Legacy","visible":true,"components":{
         "transform":{"position":[0,0,0],"rotationDegrees":[0,0,0],"scale":[1,1,1]},"staticMesh":{"sectionIndex":0}}}]}})";
     EntityRegistry explicitMesh;
     CHECK(!LoadMap(file, explicitMesh, &error) && !error.empty(), "Map accepted a missing mesh key");
     auto& mesh = explicitMesh.Add<StaticMeshComponent>(explicitMesh.CreateEntity("Model"));
     CHECK(!SaveMap(file, explicitMesh, &error) && !error.empty(), "Map wrote an anonymous mesh");
-    std::ofstream(file) << R"({"version":4,"persistentLevel":{"worldSettings":{"activeCamera":null},"actors":[{"name":"Empty","visible":true,"components":{
+    std::ofstream(file) << R"({"version":6,"persistentLevel":{"worldSettings":{"activeCamera":null},"entities":[{"name":"Empty","visible":true,"components":{
         "transform":{"position":[0,0,0],"rotationDegrees":[0,0,0],"scale":[1,1,1]},"staticMesh":{"asset":"","sectionIndex":"all"}}}]}})";
     CHECK(!LoadMap(file, explicitMesh, &error) && explicitMesh.GetEntities().size() == 1, "Map guessed a model for an empty key");
     mesh = {StaticMeshComponent::AllSections, "Props/Second.gltf"};
@@ -1003,44 +1165,62 @@ static bool CheckMapFile(const fs::path& directory)
         mesh.asset = unsafe;
         CHECK(!SaveMap(file, explicitMesh, &error) && !error.empty(), "A non-project-relative mesh key was saved");
     }
-    std::ofstream(file) << R"({"version":4,"persistentLevel":{"worldSettings":{"activeCamera":null},"actors":[{"name":"Invalid","visible":true,"components":{
+    std::ofstream(file) << R"({"version":6,"persistentLevel":{"worldSettings":{"activeCamera":null},"entities":[{"name":"Invalid","visible":true,"components":{
         "transform":{"position":[0,0,0],"rotationDegrees":[0,0,0],"scale":[1,1,1]},
         "staticMesh":{"asset":"../outside.gltf","sectionIndex":"all"}}}]}})";
     CHECK(!LoadMap(file, external, &error) && !error.empty() && external.TryGet<StaticMeshComponent>(external.GetEntities().front())->asset == "Props/Second.gltf",
           "An escaping asset key replaced the loaded world");
     EntityRegistry pose;
-    const SceneEntity actor = pose.CreateEntity("Rig");
-    SkeletalMeshComponent& rig = pose.Add<SkeletalMeshComponent>(actor);
+    const SceneEntity modelEntity = pose.CreateEntity("Rig");
+    SkeletalMeshComponent& rig = pose.Add<SkeletalMeshComponent>(modelEntity);
     rig.asset = "Model/Rig.gltf";
     rig.boneRotations["Palm"] = {10, 20, -30};
-    rig.slotOverrides["Silk"] = {"Shaders/Cloth.shader", {0.25f, 0.5f, 1.f, 1.f}, false};
+    rig.boneRotationInputs["PalmOrientation"] = "Palm";
+    rig.bonePositionInputs["PalmPosition"] = "Palm";
+    rig.slotOverrides["Silk"].shaderAsset = "Shaders/Cloth.hlsl";
+    rig.slotOverrides["Silk"].tint = {0.25f, 0.5f, 1.f, 1.f};
+    rig.slotOverrides["Silk"].visible = false;
     rig.slotOverrides["Silk"].shaderParameters["SphereMap"] = {ShaderParameterType::Texture2D, {}, "Textures/Silk.png"};
     rig.slotOverrides["Inherited"] = {};
     CHECK(SaveMap(file, pose, &error) && LoadMap(file, external, &error), error);
     const SkeletalMeshComponent* savedRig = external.TryGet<SkeletalMeshComponent>(external.GetEntities().front());
-    CHECK(savedRig && savedRig->boneRotations == rig.boneRotations && savedRig->slotOverrides.size() == 1 &&
-          savedRig->slotOverrides.at("Silk").shaderAsset == "Shaders/Cloth.shader" &&
+    CHECK(savedRig && savedRig->boneRotations == rig.boneRotations && savedRig->boneRotationInputs == rig.boneRotationInputs &&
+          savedRig->bonePositionInputs == rig.bonePositionInputs && savedRig->slotOverrides.size() == 1 &&
+          savedRig->slotOverrides.at("Silk").shaderAsset == "Shaders/Cloth.hlsl" &&
           savedRig->slotOverrides.at("Silk").tint == rig.slotOverrides.at("Silk").tint &&
           !savedRig->slotOverrides.at("Silk").visible &&
           savedRig->slotOverrides.at("Silk").shaderParameters == rig.slotOverrides.at("Silk").shaderParameters,
           "Skeletal mesh pose or named material slot did not round-trip");
-    const std::string entity = R"({"version":4,"persistentLevel":{"worldSettings":{"activeCamera":null},"actors":[{"name":"Rig","visible":true,"components":{
+    rig.bonePositionInputs["PalmOrientation"] = "Wrist";
+    CHECK(!SaveMap(file, pose, &error) && !error.empty(), "A rotation and position shared a primitive input name");
+    rig.bonePositionInputs.erase("PalmOrientation");
+    const std::string entity = R"({"version":6,"persistentLevel":{"worldSettings":{"activeCamera":null},"entities":[{"name":"Rig","visible":true,"components":{
       "transform":{"position":[0,0,0],"rotationDegrees":[0,0,0],"scale":[1,1,1]},"skeletalMesh":{"asset":"Model/Rig.gltf")";
     for (const char* field : {R"("shaderAsset":"Shaders/Cloth.hlsl")", R"("shaderParameters":{"Energy":1})",
                               R"("occlusionCapsules":[{"start":[0,0,0],"end":[0,1,0],"radius":-1}])",
                               R"("slotOverrides":[])", R"("slotOverrides":{"":{"visible":false}})",
           R"("slotOverrides":{"Silk":{"visible":1}})", R"("slotOverrides":{"Silk":{"unknown":1}})",
-          R"("slotOverrides":{"Silk":{"tint":[0,2,0,1]}})", R"("slotOverrides":{"Silk":{"shaderAsset":"../bad.shader"}})",
+          R"("slotOverrides":{"Silk":{"tint":[0,2,0,1]}})", R"("slotOverrides":{"Silk":{"shaderAsset":"../bad.hlsl"}})",
+          R"("slotOverrides":{"Silk":{"shaderAsset":"Shaders/Cloth.shader"}})",
           R"("slotOverrides":{"Silk":{"baseColorTexture":"../bad.png"}})",
           R"("slotOverrides":{"Silk":{"textures":{"toonRamp":1}}})",
           R"("slotOverrides":{"Silk":{"textures":{"unknown":""}}})",
           R"("slotOverrides":{"Silk":{"textures":[]}})",
+          R"("boneRotationInputs":{"Bad Input":"Palm"})", R"("boneRotationInputs":{"PalmOrientation":0})",
+          R"("boneRotationInputs":{"PalmOrientation":""})", R"("boneRotationInputs":["Palm"])",
+          R"("bonePositionInputs":{"Bad Input":"Palm"})", R"("bonePositionInputs":{"PalmPosition":0})",
+          R"("bonePositionInputs":{"PalmPosition":""})", R"("bonePositionInputs":["Palm"])",
+          R"("boneRotationInputs":{"Joint":"Palm"},"bonePositionInputs":{"Joint":"Wrist"})",
           R"("boneRotations":{"Palm":[0,1]})", R"("boneRotations":["Palm"])", R"("sectionIndex":null)"})
     {
         std::ofstream(file) << entity << ',' << field << "}}}]}}";
         CHECK(!LoadMap(file, external, &error) && !error.empty() && external.GetEntities().size() == 1 &&
               external.TryGet<SkeletalMeshComponent>(external.GetEntities().front()) == savedRig, "Invalid material or pose replaced a live scene");
     }
+    auto staticEntity = entity;
+    staticEntity.replace(staticEntity.find("skeletalMesh"), sizeof("skeletalMesh") - 1, "staticMesh");
+    std::ofstream(file) << staticEntity << R"(,"bonePositionInputs":{"Joint":"Palm"}}}}]}})";
+    CHECK(!LoadMap(file, external, &error) && !error.empty(), "A static mesh accepted bone position inputs");
     std::ofstream(file) << entity << "}}}]}}";
     CHECK(LoadMap(file, external) && external.GetMesh(external.GetEntities().front())->sectionIndex == MeshComponent::AllSections,
           "Omitted sectionIndex did not select the whole mesh");
@@ -1193,24 +1373,35 @@ static bool CheckGltfImport(const fs::path& project)
           attributes.at("TEXCOORD_2").components == 2 &&
           attributes.at("TEXCOORD_2").values == std::vector<float>({.3f,.4f, .1f,.2f, .5f,.6f}) &&
           v.color.a == 1 && v.uv1 != v.uv && v.color != glm::vec4(1), "Mirrored glTF vertex lost semantic inputs");
-    const MIKU::MeshSlot& material = asset.slots.at(asset.sections[0].slotIndex);
-    CHECK(material.baseColorFactor == glm::vec4(0.25f,0.5f,1,1) && material.embeddedBaseColor &&
+    const Material& material = asset.slots.at(asset.sections[0].slotIndex).material;
+    CHECK(material.baseColorFactor == glm::vec4(0.25f,0.5f,1,1) && material.parameters.at("BaseColorMap").embeddedImage &&
           material.renderState.alphaMode == SurfaceBlendMode::Mask && material.renderState.alphaCutoff == 0.35f, "glTF material is incomplete");
-    const DecodedImage pixel(material.embeddedBaseColor->data(), material.embeddedBaseColor->size());
+    const DecodedImage pixel(material.parameters.at("BaseColorMap").embeddedImage->data(), material.parameters.at("BaseColorMap").embeddedImage->size());
     CHECK(pixel.Data() && pixel.GetWidth() == 1 && pixel.GetHeight() == 1 && pixel.Data()[0] == 32 && pixel.Data()[1] == 64 &&
           pixel.Data()[2] == 128 && pixel.Data()[3] == 255, "Embedded glTF PNG decoded incorrectly");
     std::ofstream(project / "Fixture.project") << R"({"version":1,"name":"Slot fixture","contentDirectory":"Content","editorStartupMap":"triangle.gltf"})";
-    writeTriangle(R"({"mikuSurface":{"parameters":{"Env":"white_cube","Fog":"white_volume","Data":"zero_buffer","Mask":"white"}}})");
+    const fs::path mat = directory / "Materials" / "Test surface.mat";
+    fs::create_directory(mat.parent_path());
+    writeTriangle(R"({"mikuMaterial":"Materials/Test%20surface.mat"})");
+    std::ofstream(mat) << R"({"version":1,"shader":"Shaders/Toon.hlsl",
+        "parameters":{"Env":"white_cube","Fog":"white_volume","Data":"zero_buffer","Mask":"white"}})";
     const auto defaults = SceneAsset::Load(path, &error);
     CHECK(defaults && !defaults->slots.empty(), "Built-in shader resources were treated as external files: " + error);
-    const auto& values = defaults->slots[0].shaderParameters;
+    const auto& defaultMaterial = defaults->slots[0].material;
+    CHECK(defaultMaterial.asset == "Materials/Test surface.mat" && defaultMaterial.shader == "Shaders/Toon.hlsl" &&
+          !defaultMaterial.parameters.count("BaseColorMap") &&
+          defaultMaterial.baseColorFactor == glm::vec4(1.f) && defaultMaterial.renderState.alphaMode == SurfaceBlendMode::Opaque &&
+          !defaultMaterial.renderState.doubleSided, "An external material inherited the embedded glTF surface");
+    const auto& values = defaultMaterial.parameters;
     CHECK(values.at("Env").type == ShaderParameterType::TextureCube && values.at("Fog").type == ShaderParameterType::Texture3D &&
           values.at("Data").type == ShaderParameterType::ByteAddressBuffer && values.at("Mask").type == ShaderParameterType::Texture2D,
           "Imported defaults lost their resource dimensions");
-    writeTriangle(R"({"mikuSurface":{"parameters":{"Weights":"Data/Rig.BUFFER"}}})");
+    CHECK(defaultMaterial.ParametersFor("Shaders/Toon.hlsl") == values &&
+          defaultMaterial.ParametersFor("Shaders/Lit.hlsl").empty(), "Material defaults crossed shader boundaries");
+    std::ofstream(mat) << R"({"version":1,"shader":"Shaders/Weights.hlsl","parameters":{"Weights":"Data/Rig.BUFFER"}})";
     const auto rawBuffer = SceneAsset::Load(path, &error);
-    CHECK(rawBuffer && rawBuffer->slots[0].shaderParameters.at("Weights").type == ShaderParameterType::ByteAddressBuffer &&
-          rawBuffer->slots[0].shaderParameters.at("Weights").resourceKey == "Data/Rig.BUFFER",
+    CHECK(rawBuffer && rawBuffer->slots[0].material.parameters.at("Weights").type == ShaderParameterType::ByteAddressBuffer &&
+          rawBuffer->slots[0].material.parameters.at("Weights").resourceKey == "Data/Rig.BUFFER",
           "A file-backed buffer was interpreted as a texture in the CPU importer");
     const auto sampleManifest = directory / "Asset.JSON";
     std::ofstream(sampleManifest) << R"({"materials":[],"meshes":[]})";
@@ -1223,18 +1414,53 @@ static bool CheckGltfImport(const fs::path& project)
     CHECK(!SceneAsset::Load(other, &error) && error.find("Unsupported mesh") != std::string::npos,
           "A file of an unknown format reached the FBX manifest loader");
 
-    writeTriangle(R"({"mikuShader":"Shaders/Toon.hlsl","mikuSurface":{"parameters":{"ToonRamp":"Maps/Cool%20ramp.png","SphereMap":"Maps/Jade.png","SphereMode":1}}})");
+    const auto color = directory / "Base color.png";
+    std::ofstream(color, std::ios::binary).write(reinterpret_cast<const char*>(material.parameters.at("BaseColorMap").embeddedImage->data()),
+                                                static_cast<std::streamsize>(material.parameters.at("BaseColorMap").embeddedImage->size()));
+    std::ofstream(mat) << R"({"version":1,"shader":"Shaders/Toon.hlsl",
+        "baseColorFactor":[1,0.25,0.5,1],"alphaMode":"BLEND","alphaCutoff":0.3,"doubleSided":true,
+        "renderState":{"beforeFog":true},"parameters":{"BaseColorMap":"Base color.png","ToonRamp":"Maps/Cool ramp.png","SphereMap":"Maps/Jade.png","SphereMode":1}})";
     const std::optional<SceneAsset> surface = SceneAsset::Load(path, &error);
-    CHECK(surface && surface->slots[0].defaultShader == "Shaders/Toon.hlsl" &&
-          surface->slots[0].shaderParameters.at("ToonRamp").resourceKey == "Maps/Cool ramp.png" &&
-          surface->slots[0].shaderParameters.at("SphereMap").resourceKey == "Maps/Jade.png" && surface->slots[0].shaderParameters.at("SphereMode").numbers[0] == 1,
-          "glTF did not resolve the program and slot-owned texture URIs independently");
-    for (const char* invalid : {R"({"rampTexture":"%2e%2e/outside.png"})", R"({"sphereTexture":"map.png"})",
-                                R"({"sphereTexture":"map.png","sphereMode":"unknown"})", R"({"rampTexture":"data:text/plain,invalid"})",
-                                R"({"rampTexture":"Maps/%ZZ.png"})", R"({"rampTexture":"Maps/cut%00here.png"})"})
+    CHECK(surface && !surface->slots.empty(), "Cannot load authored material: " + error);
+    const auto& external = surface->slots[0].material;
+    CHECK(external.shader == "Shaders/Toon.hlsl" && external.parameters.at("BaseColorMap").resourceKey == "Base color.png" &&
+          external.baseColorFactor == glm::vec4(1, .25f, .5f, 1) && !external.parameters.at("BaseColorMap").embeddedImage &&
+          external.renderState.alphaMode == SurfaceBlendMode::Blend && external.renderState.doubleSided &&
+          external.renderState.beforeFog && external.renderState.alphaCutoff == .3f &&
+          external.parameters.at("ToonRamp").resourceKey == "Maps/Cool ramp.png" &&
+          external.parameters.at("SphereMap").resourceKey == "Maps/Jade.png" && external.parameters.at("SphereMode").numbers[0] == 1,
+          "Material lost its shader, textures, render state or named parameters");
+    std::ofstream(mat) << R"({"version":1,"domain":"PostProcess","stage":"BeforeBloom","shader":"Shaders/Grade.hlsl"})";
+    const auto post = Material::Load(directory, "Materials/Test surface.mat", &error);
+    CHECK(post && post->domain == MaterialDomain::PostProcess && post->stage == PostProcessStage::BeforeBloom &&
+          !SceneAsset::Load(path, &error), "Post-process material domain was lost or accepted on a mesh");
+    for (const auto* fields : {R"("domain":"Decal")", R"("stage":"BeforeBloom")",
+                               R"("domain":"PostProcess","stage":"Unknown")", R"("domain":"PostProcess","alphaMode":"BLEND")"})
     {
-        writeTriangle(std::string(R"({"mikuSurface":)") + invalid + "}");
-        CHECK(!SceneAsset::Load(path, &error) && !error.empty(), "Invalid model slot input was accepted");
+        std::ofstream(mat) << R"({"version":1,"shader":"Shaders/Grade.hlsl",)" << fields << "}";
+        CHECK(!Material::Load(directory, "Materials/Test surface.mat", &error), "Invalid domain, stage or state accepted");
+    }
+    std::ofstream(mat) << R"({"version":1,"shader":""})";
+    CHECK(Material::Load(directory, "Materials/Test surface.mat", &error), "Built-in Lit material was rejected");
+    for (const char* invalid : {R"({"mikuMaterial":"%2e%2e/outside.mat"})", R"({"mikuMaterial":"Maps/%ZZ.mat"})",
+                                R"({"mikuMaterial":"Maps/cut%00here.mat"})", R"({"mikuMaterial":"missing.mat"})",
+                                R"({"mikuShader":"Surface.hlsl"})", R"({"mikuSurface":{}})", R"({"mikuRenderState":{}})"})
+    {
+        writeTriangle(invalid);
+        CHECK(!SceneAsset::Load(path, &error) && !error.empty(), "Invalid glTF material reference was accepted");
+    }
+    for (const char* invalid : {R"({"version":2,"shader":""})", R"({"version":1})", R"({"version":1,"shader":"Old.shader"})",
+                                 R"({"version":1,"shader":"../outside.hlsl"})", R"({"version":1,"shader":"","alphaMode":"BLENDED"})",
+                                 R"({"version":1,"shader":"","parameters":{"Bad":"../outside.png"}})",
+                                 R"({"version":1,"shader":"","baseColorTexture":"Base color.png"})",
+                                 R"({"version":1,"shader":"","parameters":{"BaseColorMap":"../outside.png"}})",
+                                 R"({"version":1,"shader":"","baseColorFactor":[1,2]})",
+                                 R"({"version":1,"shader":"","renderState":{"beforeFog":true}})",
+                                 R"({"version":1,"shader":"","rampTexture":"legacy.png"})"})
+    {
+        std::ofstream(mat) << invalid;
+        CHECK(!Material::Load(directory, "Materials/Test surface.mat", &error) && !error.empty(),
+              "An invalid material was accepted");
     }
     writeTriangle("{}");
     fs::resize_file(buffer, sizeof(geometry));
@@ -1276,6 +1502,79 @@ static bool CheckSphericalSkinning()
           "An ordinary linear-blend vertex changed deformation modes");
     skin.UpdateLocalPose(pose, {}, result, bounds, changed);
     CHECK(glm::distance(result[0].position, corner.position) < 1e-5f, "Clearing a pose did not restore SDEF geometry");
+    return true;
+}
+
+static bool CheckMorphImport(const fs::path& directory, nlohmann::json rig)
+{
+    using namespace MIKU;
+    const fs::path binary = directory / "expressions.bin", file = directory / "expressions.gltf";
+    // Two sparse offsets. Each source vertex occurs twice, with a degenerate face in between.
+    const std::uint8_t sparse[] = {0, 2, 0, 0};
+    const float offsets[] = {1,2,3, -1,0,2};
+    const std::uint8_t indices[] = {0,1,2, 2,2,2, 2,1,0, 0,0,0};
+    {
+        std::ofstream output(binary, std::ios::binary);
+        output.write(reinterpret_cast<const char*>(sparse), sizeof(sparse));
+        output.write(reinterpret_cast<const char*>(offsets), sizeof(offsets));
+        output.write(reinterpret_cast<const char*>(indices), sizeof(indices));
+    }
+    rig["buffers"].push_back({{"uri", "expressions.bin"}, {"byteLength", 40}});
+    auto& views = rig["bufferViews"];
+    views.push_back({{"buffer",1}, {"byteLength",2}});
+    views.push_back({{"buffer",1}, {"byteOffset",4}, {"byteLength",24}});
+    views.push_back({{"buffer",1}, {"byteOffset",28}, {"byteLength",9}});
+    auto& accessors = rig["accessors"];
+    accessors.push_back(nlohmann::json::parse(R"({"componentType":5126,"count":3,"type":"VEC3",
+        "sparse":{"count":2,"indices":{"bufferView":4,"componentType":5121},"values":{"bufferView":5}}})"));
+    accessors.push_back({{"bufferView",6}, {"componentType",5121}, {"count",9}, {"type","SCALAR"}});
+    accessors.push_back({{"componentType",5126}, {"count",3}, {"type","VEC3"}});
+    auto& mesh = rig["meshes"][0];
+    mesh["extras"]["targetNames"] = {"Smile", "Blink"};
+    for (auto& primitive : mesh["primitives"])
+    {
+        primitive["indices"] = 5;
+        primitive["targets"] = {{{"POSITION",4}}, {{"POSITION",0}}};
+    }
+    mesh["primitives"][1]["targets"][1]["POSITION"] = 6; // Zero placeholder
+    const auto second = rig["nodes"][4];
+    rig["nodes"].push_back(second);
+    rig["scenes"][0]["nodes"].push_back(5);
+
+    std::string error;
+    RuntimeAssetDatabase cache;
+    accessors[4]["type"] = "VEC2";
+    std::ofstream(file) << rig;
+    CHECK(!cache.ImportAsset(file, &error) && !error.empty(), "Accepted an invalid expression type");
+    accessors[4]["type"] = "VEC3";
+    std::ofstream(file) << rig;
+    const SceneAsset* asset = cache.ImportAsset(file, &error);
+    CHECK(asset && asset->skeleton && asset->vertices.size() == 24 && asset->morphTargets.size() == 2 &&
+          cache.ImportAsset(file) == asset, "Missing named glTF expressions after mesh import and cache lookup");
+    const auto& smile = asset->morphTargets[0];
+    const auto& blink = asset->morphTargets[1];
+    CHECK(smile.name == "Smile" && smile.deltas.size() == 16 && blink.name == "Blink" && blink.deltas.size() == 8 &&
+          blink.deltas.front().vertex == 1 && blink.deltas.back().vertex == 16 &&
+          blink.deltas.back().position == glm::vec3(1,0,0), "Dense deltas or zero placeholders were expanded incorrectly");
+    for (std::size_t i = 0; i < smile.deltas.size(); ++i)
+    {
+        const std::uint32_t corners[] = {0,2,3,5};
+        const MorphDelta& delta = smile.deltas[i];
+        CHECK(delta.vertex == i / 4 * 6 + corners[i % 4] &&
+              delta.position == (i % 4 == 0 || i % 4 == 3 ? glm::vec3(1,2,3) : glm::vec3(-1,0,2)),
+              "Sparse expression lost corners, section offsets or bind space");
+    }
+    // Without a skin the node's linear transform applies to the offset, never its translation.
+    rig["scenes"][0]["nodes"] = {4};
+    rig["nodes"][4].erase("skin");
+    rig["nodes"][4]["scale"] = {-2,1,3};
+    std::ofstream(file) << rig;
+    const auto mirrored = SceneAsset::Load(file, &error);
+    CHECK(mirrored && !mirrored->morphTargets.empty() && !mirrored->morphTargets[0].deltas.empty() &&
+          mirrored->morphTargets[0].deltas.front().vertex == 1 &&
+          mirrored->morphTargets[0].deltas.front().position == glm::vec3(-2,2,9), "Mirrored expression is misaligned");
+    std::fstream(binary, std::ios::binary | std::ios::in | std::ios::out).put(2);
+    CHECK(!SceneAsset::Load(file, &error) && !error.empty(), "Duplicate sparse expression indices were accepted");
     return true;
 }
 
@@ -1341,6 +1640,7 @@ static bool CheckSkinImport(const fs::path& directory)
               asset->skinWeights[1].joints.x == 1 && std::abs(asset->skinWeights[2].weights.y - 128.f/255.f) < 1e-6f &&
               asset->skinWeights[2].joints == asset->skinWeights[5].joints, "Flattened geometry and skin weights disagree");
     }
+    if (!CheckMorphImport(directory, nlohmann::json::parse(json))) { return false; }
     const fs::path project = directory / "SkeletonTest";
     const fs::path content = project / "Content";
     fs::create_directories(content);
@@ -1444,6 +1744,7 @@ static bool RunTests(int argc, char** argv)
             !CheckShaderParameters(temporary.CreateDirectory("parameters")) ||
             !CheckPersistentLevel(temporary.CreateDirectory("level")) ||
             !CheckLevelStreaming(temporary.CreateDirectory("streaming")) ||
+            !CheckAudio(temporary.CreateDirectory("audio")) ||
             !CheckMapFile(temporary.CreateDirectory("world"))) { return false; }
     }
     CHECK(!fs::exists(scratch), "Test fixture cleanup failed");
@@ -1460,7 +1761,7 @@ static bool RunTests(int argc, char** argv)
     {
         CHECK(std::size_t(section.firstVertex) + section.vertexCount <= asset.vertices.size(), "Section range out of bounds");
         CHECK(section.vertexCount > 0 && section.vertexCount % 3 == 0 && section.slotIndex < asset.slots.size(), "Invalid section");
-        const MIKU::MeshSlot& material = asset.slots[section.slotIndex];
+        const auto& slot = asset.slots[section.slotIndex];
         size_t nondegenerate = 0;
         for (size_t i = section.firstVertex; i < section.firstVertex + section.vertexCount; i += 3)
         {
@@ -1474,14 +1775,16 @@ static bool RunTests(int argc, char** argv)
             }
         }
         CHECK(nondegenerate > 0, "Section contains only degenerate triangles");
-        if (material.outlineOnly)
+        if (slot.outlineOnly)
         {
             continue;
         }
         triangles += section.vertexCount / 3;
-        if (!material.baseColor.empty())
+        const auto& material = slot.material;
+        for (const auto& [name, value] : material.parameters)
         {
-            CHECK(std::filesystem::exists(material.baseColor), "Material texture missing");
+            if (!MIKU::IsShaderTextureParameter(value.type) || value.embeddedImage || MIKU::BuiltinShaderResourceType(value.resourceKey)) { continue; }
+            CHECK(std::filesystem::exists(asset.contentRoot / std::filesystem::u8path(value.resourceKey)), "Material texture missing: " + name);
         }
         CHECK(glm::all(glm::isfinite(material.baseColorFactor)), "Non-finite material base color");
     }

@@ -92,7 +92,8 @@ void CheckEditorHistory()
     const SceneEntity child = sparse.CreateEntity("Child");
     StaticMeshComponent& material = sparse.Add<StaticMeshComponent>(child);
     material.meshTint = {0.1f, 0.2f, 0.3f, 0.4f};
-    material.SetSlotShader("Body", "Shaders/Blue.shader");
+    material.SetSlotMaterial("Body", "Materials/Cloth.mat");
+    material.SetSlotShader("Body", "Shaders/Blue.hlsl");
     sparse.SetParent(child, parent);
     sparse.Add<PostProcessVolumeComponent>(child).settings.exposure = 2.5f;
     sparse.Add<WorldEnvironmentComponent>(parent).settings.sceneColor = SceneColorFormat::RGBA16Float;

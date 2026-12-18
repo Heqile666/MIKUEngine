@@ -1,0 +1,117 @@
+{
+  "version": 1,
+  "shader": "Shaders/Surfaces/Client/Hair.hlsl",
+  "parameters": {
+    "BaseColorMap": "Characters/Cinderella/Client/Textures/T_AshleyNPC_Hair01_A_D.png",
+    "LightingMask": "Characters/Cinderella/Client/Textures/T_AshleyNPC_Hair01_A_LBMaskPS.png",
+    "NormalMap": "Characters/Cinderella/Client/Textures/T_AshleyNPC_Hair01_A_N.png",
+    "NormalStrength": 1.5,
+    "WetMask": "Characters/Cinderella/Client/Textures/T_AshleyNPC_Hair01_A_WetMaskSP.png",
+    "HighlightMask": "Characters/Cinderella/Client/Textures/T_AshleyNPC_Hair01_A_AnisoMaskPS.png",
+    "HighlightTint": [
+      0.404623,
+      0.44407,
+      0.6875
+    ],
+    "HairMask": "Characters/Cinderella/Client/Textures/T_AshleyNPC_Hair01_A_PromMask.png",
+    "HairShadow": "Characters/Cinderella/Client/Textures/T_AshleyNPC_Hair01_A_OSMaskPS.png",
+    "StrandLines": "Characters/Cinderella/Client/Textures/T_Line_01.png",
+    "StrandNoise": "Characters/Cinderella/Client/Textures/T_Jitter_04_N.png",
+    "StrandNoise2": "Characters/Cinderella/Client/Textures/T_Jitter_03_N.png",
+    "StrandTint": [
+      0.609375,
+      0.317383,
+      0.369381
+    ],
+    "StrandShift1": -0.072,
+    "StrandRoughness1": 0.6,
+    "StrandShift2": -0.54,
+    "StrandRoughness2": 0.55,
+    "LineScale": [
+      45.0,
+      1.0
+    ],
+    "StrandStrength": 1.03,
+    "ShadeTint": [
+      0.63,
+      0.37,
+      0.59
+    ],
+    "AmbientStrength": 0.46,
+    "DiffuseStrength": 0.67,
+    "ShadowInfluence": 0.82,
+    "EdgeLight": 0.52,
+    "CastContact": 0.68,
+    "ContourInfluence": 0.76,
+    "LineTint": [
+      0.049439,
+      0.012207,
+      0.260417
+    ],
+    "StrandEdge": [
+      0.234375,
+      0.155029,
+      0.189413
+    ],
+    "RimStrength": 0.7,
+    "RimWidth": 0.9,
+    "ScatterTint": [
+      1,
+      1,
+      1
+    ],
+    "ScatterStrength": 0,
+    "Band1": [
+      0.460003,
+      5.0
+    ],
+    "JitterUV11": [
+      6.513594,
+      1.0,
+      0.0,
+      0.0
+    ],
+    "JitterUV12": [
+      4.960144,
+      1.0,
+      0.0,
+      0.0
+    ],
+    "JitterStrength1": [
+      1.5,
+      5.0
+    ],
+    "Band2": [
+      0.208,
+      1.228003
+    ],
+    "JitterUV21": [
+      1.105491,
+      1.0,
+      0.0,
+      0.0
+    ],
+    "JitterUV22": [
+      4.055876,
+      1.0,
+      0.0,
+      0.0
+    ],
+    "JitterStrength2": [
+      0.5,
+      1.5
+    ],
+    "BandInner": [
+      0.299199,
+      4.0
+    ],
+    "LineBand": [
+      -0.184,
+      0.2,
+      2.3
+    ]
+  },
+  "doubleSided": false,
+  "alphaMode": "MASK",
+  "alphaCutoff": 0.3333
+}

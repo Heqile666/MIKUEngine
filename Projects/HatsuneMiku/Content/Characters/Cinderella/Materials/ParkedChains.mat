@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "shader": "Characters/Cinderella/Shaders/Gilding.hlsl",
+  "parameters": {
+    "BaseColorMap": "Characters/Cinderella/Textures/Chains_BaseColor.dds",
+    "NormalMap": "Characters/Cinderella/Textures/Chains_Normal.dds",
+    "SurfaceMasks": "Characters/Cinderella/Textures/Chains_SurfaceMasks.dds",
+    "HighlightMatCap": "Characters/Cinderella/Textures/Surface_HighlightMatCap.dds",
+    "MetalTint": [
+      0.53,
+      0.56,
+      0.59
+    ],
+    "SpecularStrength": 0.36,
+    "RampStrength": 0,
+    "EmberStrength": 0.74,
+    "RimStrength": 0.6,
+    "AmbientStrength": 0.5,
+    "DiffuseStrength": 0.47,
+    "ContourInfluence": 0.58
+  }
+}

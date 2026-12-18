@@ -14,12 +14,12 @@ namespace MIKU
     struct SceneShadowData;
     struct PrimitiveSceneProxy;
 
-    // Within a pass, each surface resolves to exactly one program entry. Offsets are
-    // local to this pass so a depth-only entry never imports a color-only texture.
+    // One shadow atlas can use both a material entry and a built-in entry for a
+    // surface. Keep their parameter ranges independent when filtering resources.
     struct MeshPassBindings
     {
         RenderGraphParameters block;
-        std::map<uint64, uint32> offsets;
+        std::map<std::pair<uint64, bool>, uint32> offsets;
 
         bool Bind(RenderGraph& graph, const SurfaceBinding& surface, MeshDrawCommand* draw, uint32 instances);
     };

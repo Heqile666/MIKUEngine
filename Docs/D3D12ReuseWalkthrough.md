@@ -547,11 +547,11 @@ commandList->GetID3D12GraphicsCommandList6()->SetGraphicsRootSignature(
 
 Root Signature 带有 `CBV_SRV_UAV_HEAP_DIRECTLY_INDEXED` 标志，使 SM 6.6 Shader 可以直接索引当前绑定的资源 Heap。[绑定代码](../Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/D3D12Commands.cpp#L961)、[Root Signature 标志](../Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/D3D12Device.cpp#L437)
 
-网格渲染把顶点缓冲和材质纹理登记到 [DrawData 参数记录](../Source/MikuEngine/Source/Rendering/Renderer/Mesh/MeshViewData.cpp#L103) 的不同偏移。图执行时，[ResolveParameterBuffers](../Source/MikuEngine/Source/Rendering/RenderGraph/RenderGraph.cpp#L192) 将图资源解析成真实描述符下标，再上传记录。
+网格渲染在 [DrawData](../Source/MikuEngine/Source/Rendering/Renderer/Mesh/MeshViewData.cpp) 中登记顶点缓冲，在 [AppendShaderParameters](../Source/MikuEngine/Source/Rendering/Renderer/Resources/ShaderArguments.cpp) 中按材质参数偏移登记纹理。图执行时，[ResolveParameterBuffers](../Source/MikuEngine/Source/Rendering/RenderGraph/RenderGraph.cpp#L192) 将图资源解析成真实描述符下标，再上传记录。
 
-[Renderer](../Source/MikuEngine/Source/Rendering/Renderer/Mesh/MeshDrawCommand.cpp#L16) 调用 [ShaderArguments::Resolve](../Source/MikuEngine/Source/Rendering/Renderer/Resources/ShaderArguments.cpp#L43) 填写 `ShaderRoot`。这八个 DWORD 分别指定视图、Pass、绘制记录、材质参数缓冲以及各自的下标或偏移。后端在 `PrepareForDraw()` 中调用 `SetGraphicsRoot32BitConstants()`。见 [Root constants 录制](../Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/D3D12Commands.cpp#L738)。
+[Renderer](../Source/MikuEngine/Source/Rendering/Renderer/Mesh/MeshDrawCommand.cpp#L16) 调用 [ShaderArguments::Resolve](../Source/MikuEngine/Source/Rendering/Renderer/Resources/ShaderArguments.cpp#L43) 填写 `ShaderRoot`。这九个 DWORD 指定视图、Pass、绘制记录、材质参数缓冲以及各自的下标或偏移。后端在 `PrepareForDraw()` 中调用 `SetGraphicsRoot32BitConstants()`。见 [Root constants 录制](../Source/MikuEngine/Source/Rendering/RenderBackend/Direct3D12RenderBackend/D3D12Commands.cpp#L738)。
 
-Renderer 将 [ShaderRoot](../Source/MikuEngine/Shaders/Shared/ShaderRoot.h) 放入根常量。DWORD 4、5 指定绘制缓冲的 SRV 和元素下标。顶点和底色纹理的 SRV 下标位于这条 `DrawData` 记录。后端的 `PrepareForDraw()` 通过 `SetGraphicsRoot32BitConstants()` 录入命令列表。下面的 `draw` 由 [GetDrawData](../Source/MikuEngine/Shaders/MeshSurface.hlsli) 读取。
+Renderer 将 [ShaderRoot](../Source/MikuEngine/Shaders/Shared/ShaderRoot.h) 放入根常量。DWORD 4、5 指定绘制缓冲的 SRV 和元素下标。`DrawData` 保存顶点缓冲的 SRV 下标。DWORD 6、7 定位材质参数缓冲和像素阶段使用的字节偏移。DWORD 8 保存顶点修改程序所需的参数块起点。下面的 `draw` 由 [GetDrawData](../Source/MikuEngine/Shaders/MeshSurface.hlsli) 读取。
 
 ```hlsl
 StructuredBuffer<Vertex> vertices = ResourceDescriptorHeap[draw.vertexBufferIndex];
@@ -561,11 +561,12 @@ Vertex vertex = vertices[draw.firstVertex + vertexID];
 ```hlsl
 StructuredBuffer<DrawData> records = ResourceDescriptorHeap[bindings.drawBuffer];
 DrawData draw = records[bindings.drawIndex];
-Texture2D<float4> albedo = ResourceDescriptorHeap[draw.baseColorIndex];
+// Example layout with BaseColorMap as its first parameter.
+Texture2D<float4> albedo = ResourceDescriptorHeap[LoadSurfaceWord(0u)];
 float4 color = albedo.Sample(linearWrap, input.uv) * draw.baseColorFactor;
 ```
 
-当 `draw.baseColorIndex` 为 23 时，GPU 读取当前可见堆的第 23 号资源描述符。CPU 维护的 `freeList`、`buffers` 和 `handleRepresentations` 仅用于管理对象。见 [绘制记录](../Source/MikuEngine/Shaders/MeshSurface.hlsli#L8) 和 [实际 Shader](../Source/MikuEngine/Shaders/MeshSurface.hlsli#L48)。
+示例材质的第一个参数为 `BaseColorMap`，所以字节偏移为 0。实际偏移由编译器根据参数声明计算。当 `LoadSurfaceWord(0u)` 为 23 时，GPU 读取当前可见堆的第 23 号资源描述符。CPU 维护的 `freeList`、`buffers` 和 `handleRepresentations` 仅用于管理对象。见 [绘制记录](../Source/MikuEngine/Shaders/MeshSurface.hlsli#L8) 和 [材质参数读取函数](../Source/MikuEngine/Shaders/MeshSurface.hlsli)。
 
 此场景 Shader 的 `linearWrap` 是 `s103` 静态采样器；不能从资源使用 Bindless 推导出这一次采样也使用了动态 Sampler 下标。
 

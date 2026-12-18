@@ -4,6 +4,19 @@
 
 namespace MIKU
 {
+    bool MeshComponent::SetSlotMaterial(const std::string& slot, const std::string& asset)
+    {
+        if (slot.empty()) { return false; }
+        const auto* previous = FindSlotOverride(slot);
+        MeshSlotOverrides replacement;
+        replacement.materialAsset = asset;
+        if (previous) { replacement.visible = previous->visible; }
+        if (previous ? *previous == replacement : replacement.IsDefault()) { return false; }
+        if (replacement.IsDefault()) { slotOverrides.erase(slot); }
+        else { slotOverrides[slot] = std::move(replacement); }
+        return true;
+    }
+
     bool MeshComponent::UsesSlot(const MeshAssetInfo& info, size_t index) const
     {
         if (sectionIndex != MeshComponent::AllSections)
