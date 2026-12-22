@@ -7,7 +7,7 @@
 | 场景 | 选择哪个实体 | 默认表现 | 语音和音效 |
 | --- | --- | --- | ---: |
 | [Alf.map](../../Projects/HatsuneMiku/Content/Scenes/Alf.map) | 阿芙 | 展示脸和步枪配套播放六秒循环，提供 Showcase、Full body 和 Portrait 三个机位 | 294 |
-| [Cinderella.map](../../Projects/HatsuneMiku/Content/Scenes/Cinderella.map) | 灰姑娘 → Body | 背后刀链随主体播放 `Showcase.anim`，手持剑同步播放 `ShowcaseSword.anim` | 547 |
+| [Cinderella.map](../../Projects/HatsuneMiku/Content/Scenes/Cinderella.map) | 灰姑娘 → Body | 麦克风和背后刀链随主体播放 `Showcase.anim`，可切换到 `Handheld close-up` 检查握持 | 547 |
 | [Feisi.map](../../Projects/HatsuneMiku/Content/Scenes/Feisi.map) | 菲斯 | 在原舞台循环播放 `Idle.anim` | 244 |
 
 ## 换动作
@@ -16,7 +16,7 @@
 
 灰姑娘和菲斯的眼部等附加网格开启 **Follow parent pose**，共用主体姿势。`SkinPortraits.py` 按三角形顶点和 UV 对应关系迁移权重。灰姑娘使用原展示动作匹配截帧，菲斯使用拟合姿势。生成的 `*-Skeletal.gltf` 复用原网格的材质和自定义顶点数据。少数无法对应的附件使用刚性跟随。原帧中的布料变形保留在网格中，未重建实时布料模拟和表情曲线驱动。
 
-灰姑娘的背后武器和可见锁链使用 `SK_AshleyDefault_C_Sword01` 原始绑定位置和权重。`sword0_*` 对应原帧单独存放的备用链条，默认隐藏。手持剑 `Hand sword` 使用 `SK_AshleyDefault_C_Sword02` 的独立骨架。恢复截帧姿势时，在主体选择 `Capture.anim`，手持剑选择 `CaptureSword.anim`。
+灰姑娘的背后武器和可见锁链使用 `SK_AshleyDefault_C_Sword01` 原始绑定位置和权重。`sword0_*` 对应原帧单独存放的备用链条，默认隐藏。手持剑 `Hand sword` 使用 `SK_AshleyDefault_C_Sword02` 的独立骨架。恢复截帧姿势时，隐藏 [Handheld microphone](../../Docs/CharacterRendering.md#灰姑娘的手持麦克风)，显示 `Hand sword`，在主体选择 `Capture.anim`，手持剑选择 `CaptureSword.anim`。
 
 [模型与材质](Materials.md)列出各版本和骨架。[动作说明](Animations.md)记录 2,932 个动作库片段、格式和[未导入原因](AnimationExclusions.csv)。另有 12 个常用动作、6 个展示动作和 3 个截帧姿势。
 

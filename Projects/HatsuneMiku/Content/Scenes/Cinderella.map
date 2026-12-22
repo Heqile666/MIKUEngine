@@ -23434,7 +23434,7 @@
       },
       {
         "name": "Hand sword",
-        "visible": true,
+        "visible": false,
         "components": {
           "transform": {
             "position": [
@@ -23491,6 +23491,39 @@
           }
         },
         "parent": 1
+      },
+      {
+        "name": "Handheld microphone",
+        "visible": true,
+        "components": {
+          "transform": {
+            "position": [0, 0, 0],
+            "rotationDegrees": [0, 0, 0],
+            "scale": [1, 1, 1]
+          },
+          "skeletalMesh": {
+            "asset": "Characters/Cinderella/Microphone/Microphone-Skeletal.gltf",
+            "followParentPose": true
+          }
+        },
+        "parent": 1
+      },
+      {
+        "name": "Handheld close-up",
+        "visible": true,
+        "components": {
+          "transform": {
+            "position": [-0.438, 1.041, 0.701],
+            "rotationDegrees": [5.96, -8.70, 10],
+            "scale": [1, 1, 1]
+          },
+          "camera": {
+            "nearClip": 0.02,
+            "farClip": 180,
+            "verticalFovDegrees": 26,
+            "infiniteFarPlane": true
+          }
+        }
       }
     ]
   }

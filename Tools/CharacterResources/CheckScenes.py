@@ -178,7 +178,18 @@ def inspect(name, scene):
         assert rig["animation"]["clip"] == "Characters/Cinderella/Animations/Showcase.anim"
         hand, = [e for e in entities if e["components"].get("skeletalMesh", {}).get("asset") ==
                  "Characters/Cinderella/CinderellaHandSword-Skeletal.gltf"]
-        assert hand["parent"] == leader and hand["visible"]
+        mic, = [e for e in entities if e["components"].get("skeletalMesh", {}).get("asset") ==
+                "Characters/Cinderella/Microphone/Microphone-Skeletal.gltf"]
+        assert hand["parent"] == leader and not hand["visible"]
+        assert mic["parent"] == leader and mic["visible"] and mic["components"]["skeletalMesh"]["followParentPose"]
+        assert any(e["name"] == "Handheld close-up" and "camera" in e["components"] for e in entities)
+        mic_path = CONTENT / mic["components"]["skeletalMesh"]["asset"]
+        prop = read(mic_path)
+        for slot in prop["materials"]:
+            material = read(mic_path.parent / slot["extras"]["mikuMaterial"])
+            assert material["shader"] == "Characters/Cinderella/Shaders/Gilding.hlsl"
+            for key in ("BaseColorMap", "NormalMap", "SurfaceMasks", "HighlightMatCap"):
+                assert (CONTENT / material["parameters"][key]).is_file()
         sword = hand["components"]["skeletalMesh"]
         playback = sword["animation"]
         assert playback["autoPlay"] and playback["loop"] and not sword.get("followParentPose")
@@ -194,7 +205,7 @@ def inspect(name, scene):
         assert rig["animation"]["clip"] == "Characters/Feisi/Animations/Idle.anim"
     if name in ("Cinderella", "Feisi"):
         followers = [e for e in entities if e["components"].get("skeletalMesh", {}).get("followParentPose")]
-        assert len(followers) == (2 if name == "Cinderella" else 1)
+        assert len(followers) == (3 if name == "Cinderella" else 1)
         for overlay in followers:
             assert overlay["parent"] == leader
             assert "animation" not in overlay["components"]["skeletalMesh"]

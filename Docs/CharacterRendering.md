@@ -28,6 +28,18 @@
 | [Cinderella](../Projects/HatsuneMiku/Content/Scenes/Cinderella.map) | [灰姑娘与火焰](../Projects/HatsuneMiku/Content/Characters/Cinderella/MODEL-NOTICE.md) | [CinderellaStage](../Projects/HatsuneMiku/Content/Environments/CinderellaStage/MODEL-NOTICE.md) | `Reserve chains` 保留了原帧地面下的链条 |
 | [Feisi](../Projects/HatsuneMiku/Content/Scenes/Feisi.map) | [菲斯与气泡](../Projects/HatsuneMiku/Content/Characters/Feisi/MODEL-NOTICE.md) | [FeisiStage](../Projects/HatsuneMiku/Content/Environments/FeisiStage/MODEL-NOTICE.md) | `Accessory case` 仅参与局部光投影 |
 
+### 灰姑娘的手持麦克风
+
+打开 `Scenes/Cinderella.map`，切换到 `Handheld close-up` 查看右手握持效果。`Body` 的子实体 `Handheld microphone` 使用 [Microphone-Skeletal.gltf](../Projects/HatsuneMiku/Content/Characters/Cinderella/Microphone/Microphone-Skeletal.gltf)。所有顶点绑定到 `hand_r`，通过 **Follow parent pose** 跟随主体动画。要恢复原武器，隐藏 `Handheld microphone`，再显示 `Hand sword`。
+
+[独立模型](../Projects/HatsuneMiku/Content/Characters/Cinderella/Microphone/Microphone.gltf)的原点在握心，沿本地 +Y 指向网头。两个版本共用 [8 个材质](../Projects/HatsuneMiku/Content/Characters/Cinderella/Microphone/Materials/)、角色的 [Gilding.hlsl](../Projects/HatsuneMiku/Content/Characters/Cinderella/Shaders/Gilding.hlsl) 和 `Surface_HighlightMatCap.dds`。引擎用 sRGB 格式的 `BaseColor.dds`，glTF 预览用 `BaseColor.png`。法线贴图只影响编织网。`SurfaceMasks.png` 的红、绿、蓝通道分别控制金属度、粗糙度和发光遮罩。
+
+用 Blender 5.2 打开 [Microphone.blend](../Projects/HatsuneMiku/SourceAssets/Characters/Cinderella/Microphone.blend) 编辑握柄、金饰、网头和尾盖。保留根对象、材质名与打包贴图，保存后可在仓库根目录运行以下命令，重新导出两版网格、贴图和材质。绑定版会读取灰姑娘的骨架、`Cinderella-Skeletal.gltf` 和 `Capture.anim` 计算握持位置。
+
+```powershell
+blender -b --python-exit-code 1 -P Projects/HatsuneMiku/SourceAssets/Characters/Cinderella/export_microphone.py
+```
+
 ### 调整材质和灯光
 
 - glTF 的每个分段通过材质索引选择槽位。槽内的 `extras.mikuMaterial` 使用相对模型的 URI，例如 `Materials/Hair.mat`。未指定外部材质的标准 glTF 由导入器根据 PBR 数据创建内嵌材质。

@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "shader": "Characters/Cinderella/Shaders/Gilding.hlsl",
+  "parameters": {
+    "BaseColorMap": "Characters/Cinderella/Microphone/BaseColor.dds",
+    "SurfaceMasks": "Characters/Cinderella/Microphone/SurfaceMasks.png",
+    "HighlightMatCap": "Characters/Cinderella/Textures/Surface_HighlightMatCap.dds",
+    "NormalMap": "Characters/Cinderella/Microphone/Normal.png",
+    "NormalStrength": 0,
+    "MetalTint": [
+      0.86,
+      0.65,
+      0.56
+    ],
+    "DiffuseMetal": 0.86,
+    "SpecularStrength": 0.1,
+    "GlintPower": 84,
+    "PolishedGlint": 0,
+    "RimStrength": 0.06,
+    "EmberStrength": 0,
+    "AmbientStrength": 0.55,
+    "DiffuseStrength": 0.37,
+    "ContourInfluence": 0.66,
+    "CastContact": 0.7
+  }
+}
