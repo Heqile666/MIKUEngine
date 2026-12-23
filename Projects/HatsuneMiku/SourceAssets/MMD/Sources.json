@@ -1,0 +1,447 @@
+{
+  "checked": "2026-12-21",
+  "links": {
+    "tevy": "https://tevy.dev/models/concert-stage",
+    "grab": "https://grab3d.com/models/buildings/concert-stage/",
+    "gene": "https://github.com/mmdagent-ex/gene/tree/c7eace43dffaccff6ad0597433ef85fa57c91e03",
+    "mmd": "https://github.com/mrdoob/three.js/tree/r171/examples/models/mmd",
+    "vpvp": "https://sites.google.com/view/evpvp/",
+    "tomo": "https://tomozo-music.net/vocaloid/",
+    "piapro": "https://piapro.net/intl/en_for_creators.html",
+    "nac": "https://nac.sakura.ne.jp/wp/",
+    "sync": "https://github.com/mrdoob/three.js/blob/r171/examples/webgl_loader_mmd_audio.html",
+    "electro": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1200079",
+    "freely": "https://www.nicovideo.jp/watch/sm15172108",
+    "pcl": "https://piapro.jp/license/pcl/summary",
+    "character_guideline": "https://piapro.jp/license/character_guideline",
+    "wavefile_short": "https://piapro.jp/t/T2Ol",
+    "lamazep": "https://piapro.jp/shine_longer",
+    "freely_artist": "https://mitchie-m.com/",
+    "freely_terms": "https://ssl.form-mailer.jp/fms/f58084e3215162",
+    "oyabun": "https://uu.getuploader.com/oyabun_no_souko/download/83",
+    "kuraudo": "https://bowlroll.net/file/2573",
+    "shion": "https://bowlroll.net/file/348137",
+    "shion_conditions": "https://ameblo.jp/dbxxj222/entry-12891118549.html",
+    "omoi_original": "https://www.nicovideo.jp/watch/sm33480697",
+    "omoi_inst": "https://goo.gl/1127jk",
+    "omoi_youtube": "https://youtu.be/XSLhsjepelI",
+    "niconico_masters": "https://qa.nicovideo.jp/faq/show/23194?site_domain=default",
+    "niconico_39": "https://license-search.nicovideo.jp/song?action=find&type=all&query=39%20sasakure",
+    "applause_600": "https://bigsoundbank.com/applause-600-people-s0021.html"
+  },
+  "packages": [
+    {
+      "folder": "Open/Stages/TevyArena/",
+      "title": "Concert Stage",
+      "credit": "tevy",
+      "usage": "CC0-1.0",
+      "source": "https://tevy.dev/models/concert-stage",
+      "downloaded_sha256": "9ea5cbb4c0d51f316931eef7646b10818a2f9d6f2970d8c3369b306b68332157",
+      "changes": "原 GLB 保留。PMX、贴图解码、移动灯骨骼。"
+    },
+    {
+      "folder": "Open/Stages/Grab3DConcert/",
+      "title": "Concert Stage",
+      "credit": "Grab3D",
+      "usage": "CC0-1.0",
+      "source": "https://grab3d.com/models/buildings/concert-stage/",
+      "downloaded_sha256": "e78de44989e3c63ba5063479ff8d5ead08142ba31f742959ea8dfb06c55db6b8",
+      "changes": "原 GLB 保留。转 PMX 并提取 JPEG。"
+    },
+    {
+      "folder": "Open/Animations/Gene/",
+      "title": "Gene VMD",
+      "credit": "CG-CA Gene (c) 2023 by Nagoya Institute of Technology, Moonshot R&D Goal 1 Avatar Symbiotic Society",
+      "usage": "CC BY 4.0，仅动作文件。角色设计和商标另有要求。",
+      "source": "https://github.com/mmdagent-ex/gene/tree/c7eace43dffaccff6ad0597433ef85fa57c91e03",
+      "downloaded_sha256": "3d103ebcd509bc173586fda13feb8f50de89b34a92e824253c7dc94d61bca95c",
+      "changes": "保留 40 份原始 VMD 及英日说明，附索引。"
+    },
+    {
+      "folder": "Open/Music/Electrodoodle/",
+      "title": "Electrodoodle",
+      "credit": "Kevin MacLeod (incompetech.com)",
+      "usage": "CC BY 4.0",
+      "source": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1200079",
+      "downloaded_sha256": "75227ad153780ee0c57ae529caa7f8a891877a46596ff8800a16c90b34b6d18c",
+      "changes": "保留 MP3，另转 PCM WAV。器乐曲，无初音人声。"
+    },
+    {
+      "folder": "LocalUse/Characters/AnimasaMikuV23/",
+      "title": "初音ミク Ver 2.3",
+      "credit": "あにまさ / Crypton Future Media, INC.",
+      "usage": "个人非营利视频按模型、MMD 及角色条款使用。原始模型和附件保留本地。",
+      "source": "https://github.com/mrdoob/three.js/tree/r171/examples/models/mmd/miku",
+      "downloaded_sha256": "miku-miku_v2.pmd 45a5a2fb897266a1b371b30cf53ed9435d375ddea9fce7f095bba2739b9bdae5 | miku-eyeM2.bmp a318f2d5bd22e3ac3a5b8cab4021fd68e25042e7730e8c04720cee68e3548565",
+      "changes": "原 PMD 和配套眼纹理保留。导出骨骼、IK、蒙皮、刚体和关节。"
+    },
+    {
+      "folder": "LocalUse/Characters/AnimasaMikuV23/toon01.bmp",
+      "title": "MMD toon01",
+      "credit": "MMD / VPVP",
+      "usage": "个人非营利视频按模型、MMD 及角色条款使用。原始模型和附件保留本地。",
+      "source": "https://sites.google.com/view/evpvp/",
+      "downloaded_sha256": "556966ab7f2f55391466140158f6e5b3c6cc2caaff78807fa3e7e16bed19e0cb",
+      "changes": "从 MMD 9.32 x64 的 Data 目录提取 PMD 材质实际用到的色阶。"
+    },
+    {
+      "folder": "LocalUse/Characters/AnimasaMikuV23/toon02.bmp",
+      "title": "MMD toon02",
+      "credit": "MMD / VPVP",
+      "usage": "个人非营利视频按模型、MMD 及角色条款使用。原始模型和附件保留本地。",
+      "source": "https://sites.google.com/view/evpvp/",
+      "downloaded_sha256": "556966ab7f2f55391466140158f6e5b3c6cc2caaff78807fa3e7e16bed19e0cb",
+      "changes": "从 MMD 9.32 x64 的 Data 目录提取 PMD 材质实际用到的色阶。"
+    },
+    {
+      "folder": "LocalUse/Characters/AnimasaMikuV23/toon03.bmp",
+      "title": "MMD toon03",
+      "credit": "MMD / VPVP",
+      "usage": "个人非营利视频按模型、MMD 及角色条款使用。原始模型和附件保留本地。",
+      "source": "https://sites.google.com/view/evpvp/",
+      "downloaded_sha256": "556966ab7f2f55391466140158f6e5b3c6cc2caaff78807fa3e7e16bed19e0cb",
+      "changes": "从 MMD 9.32 x64 的 Data 目录提取 PMD 材质实际用到的色阶。"
+    },
+    {
+      "folder": "LocalUse/Poses/KEITEL/",
+      "title": "普通の撮影ポーズ",
+      "credit": "KEITEL",
+      "usage": "非商用。作者允许修改和再配布。",
+      "source": "https://github.com/mrdoob/three.js/tree/r171/examples/models/mmd/vpds",
+      "downloaded_sha256": "vpds-01.vpd 5b956a674b3eaf04fe85c33d5ceb3ace0a083f4c54c40f5cb86a1aa018732f32 | vpds-02.vpd b567a1ba7832b37ec7c250182cb7898b3e1e948d15eaad90fdab1644b2db3b66 | vpds-03.vpd c53bf99a256a4cf42f49e0299d6d4599a7258c3e4bc67cd4a72bf630539b1d3b | vpds-04.vpd f730f85d842dfec2b843bc66b0b8a9c5b81ee85b3b028973eb6ea8e1fd4528bf | vpds-05.vpd 4124b8b7bd06e500d79c6c8156a3ef5db62300b2d5d0107584c3f6f75f757172 | vpds-06.vpd 0ce47985687ad7eaa0d5c5f2f0d434bf6dd1e87cc4a7e9c7d6a5d788fb2cfe69 | vpds-07.vpd 76d7b8c214b5e33f746bf2dc7dbe7a2c00797e5520f92dfcc8823f9b07fbed03 | vpds-08.vpd 06640442018f15556f7efa3306bb92cb2412b67c24f875298726a97d1c43df0c | vpds-09.vpd c24abdaed29aaeceada7bf6fcd2ef8313c5750638387c43942cb8c39c59d892d | vpds-10.vpd 8541c6cbdbccceb99f2d6abd18df7584463e46b1a507df383111e66067b53759 | vpds-11.vpd 13ec2c577a31ed7e061ed3f8947fbfc44294aa8fd6bfb2097061559edcc94950",
+      "changes": "原始 VPD"
+    },
+    {
+      "folder": "LocalUse/Performances/WAVEFILE_Short/",
+      "title": "WAVEFILE short",
+      "credit": "ラマーズP / かんな＠むーみん / hino / doramata / takahiro",
+      "usage": "短版歌曲限非营利。动作和镜头按附带说明使用，镜头禁止 R-18 用途及原样再配布。",
+      "source": "https://github.com/mrdoob/three.js/tree/r171/examples/models/mmd",
+      "downloaded_sha256": "vmds-wavefile_v2.vmd 9cf9264ccbefcc2c4c10175bbc66270b1de2a392a08d11bd0b3d233b6b737cbf | vmds-wavefile_camera.vmd 43f6bf0279daff148f53495b6fa7b511e5913196c8b0725e1bc4866ceba3c8c1 | audios-wavefile_short.mp3 27d04461d22693b0f574e84766ffc76bc3224048be842a66251f1689c7650f1c",
+      "changes": "保留原动作、镜头和 MP3，另附 PCM WAV 及 160 帧前置静音版。"
+    },
+    {
+      "folder": "LocalUse/Pending/39/",
+      "title": "39",
+      "credit": "なつき / sasakure.UK × DECO*27 / 愛川こずえ",
+      "usage": "动作及镜头按说明用于个人非商用视频，尊重原曲与舞者权利。此动作包不授予录音使用权。",
+      "source": "https://nac.sakura.ne.jp/updown/updown2.cgi?mode=download&id=48",
+      "downloaded_sha256": "001906319b08c82ef143fb54f9c1e24179aad71731408065120d8587a3312e27",
+      "changes": "动作、镜头和原说明保留，另配おやぶん式 1.23d 和 tevy 舞台。已核实的两个版本均只有 Niconico 投稿依据，不符合多平台收录条件。"
+    },
+    {
+      "folder": "LocalUse/Pending/HandInHand/",
+      "title": "Hand in Hand",
+      "credit": "なつき / kz (livetune) / 叶夢",
+      "usage": "动作及镜头按说明用于个人非商用视频，尊重原曲与舞者权利。此动作包不授予录音使用权。",
+      "source": "https://nac.sakura.ne.jp/updown/updown2.cgi?mode=download&id=39",
+      "downloaded_sha256": "956a8966bf947abddde6e1c7f15a1a0ec70f0bfb2b84380879e233bd9bd0f195",
+      "changes": "动作、镜头和原说明保留，另配おやぶん式 1.23d 和 tevy 舞台。未核实 2015 年对应录音的多平台非商用投稿许可。"
+    },
+    {
+      "folder": "LocalUse/Performances/GreenlightsSerenade/",
+      "title": "Greenlights Serenade",
+      "credit": "なつき / Omoi / 足太ぺんた / しらす+",
+      "usage": "动作及镜头按说明用于个人非商用视频，尊重原曲与舞者权利。此动作包不授予录音使用权。",
+      "source": "https://nac.sakura.ne.jp/updown/updown2.cgi?mode=download&id=67",
+      "downloaded_sha256": "6c08a88e10fda382e6b41d2439606237a85fc0310ff5534f8ba295eddd9d335c",
+      "changes": "原始舞蹈和镜头保留。另配おやぶん式 1.23d、tevy 舞台与 Omoi 原调纯伴奏。"
+    },
+    {
+      "folder": "LocalUse/Performances/GreenlightsSerenade_Live/",
+      "title": "Greenlights Serenade · 现场编舞配伴奏",
+      "credit": "なつき / Omoi / 足太ぺんた / しらす+",
+      "usage": "动作及镜头按说明用于个人非商用视频，尊重原曲与舞者权利。此动作包不授予录音使用权。",
+      "source": "https://nac.sakura.ne.jp/updown/updown2.cgi?mode=download&id=67",
+      "downloaded_sha256": "6c08a88e10fda382e6b41d2439606237a85fc0310ff5534f8ba295eddd9d335c",
+      "changes": "保留现场编舞版动作、镜头和原说明。配おやぶん式 1.23d、tevy 舞台和按动作时间线剪辑的官方伴奏，未使用现场录音。"
+    },
+    {
+      "folder": "LocalUse/Music/Tomozo/Miku_SnowMagicOfVisions.wav",
+      "title": "Snow Magic of Visions",
+      "credit": "井上ヒロコ、友蔵",
+      "usage": "作者允许作品中使用、加工及商用。未把原始素材再配布视为获准。",
+      "source": "https://tomozo-music.net/music/vocaloid/m3.wav",
+      "downloaded_sha256": "59fbbff5eefe24e832213c348aabd25836dfda5b2b6900c13e2e195a61a06036",
+      "changes": "原 WAV。目录和作品页见授权说明。"
+    },
+    {
+      "folder": "LocalUse/Music/Tomozo/Miku_UntilDawn.wav",
+      "title": "夜が明けるまで",
+      "credit": "友蔵",
+      "usage": "作者允许作品中使用、加工及商用。未把原始素材再配布视为获准。",
+      "source": "https://tomozo-music.net/music/vocaloid/m14.wav",
+      "downloaded_sha256": "3a3d48f6195e067b34d6225f1f13a58b04a1a20ab25d20e54cbc7c2e23d5fdbc",
+      "changes": "原 WAV。目录和作品页见授权说明。"
+    },
+    {
+      "folder": "LocalUse/Music/Tomozo/Miku_CyberMaiden.wav",
+      "title": "電脳乙女",
+      "credit": "井上ヒロコ、友蔵",
+      "usage": "作者允许作品中使用、加工及商用。未把原始素材再配布视为获准。",
+      "source": "https://tomozo-music.net/music/vocaloid/m24.wav",
+      "downloaded_sha256": "48e7e19b5c02daf9e95f59bd54788e52905e69033b899495fae19d18415047fe",
+      "changes": "原 WAV。目录和作品页见授权说明。"
+    },
+    {
+      "folder": "LocalUse/Performances/FreelyTomorrow/",
+      "title": "FREELY TOMORROW · 舞蹈、表情和镜头",
+      "credit": "内藤蔵人（蔵人P）",
+      "usage": "个人非商用，须尊重原曲与编舞权利。",
+      "source": "https://bowlroll.net/file/2573",
+      "downloaded_sha256": "1c8777941f9d00ee93848dd3400992dbfe1a830e821304461699e0f8a71a0160",
+      "changes": "仅按用途重命名，VMD 内容保持原样。另配模型、音乐与舞台。"
+    },
+    {
+      "folder": "LocalUse/Performances/FreelyTomorrow/Character/",
+      "title": "おやぶん式 初音ミク Ver.1.23d Normal",
+      "credit": "おやぶん / ヒノイ / Masazai · Crypton Future Media, Inc.",
+      "usage": "个人免费非商用视频，保留署名与条款，禁止转载原包。",
+      "source": "https://uu.getuploader.com/oyabun_no_souko/download/83",
+      "downloaded_sha256": "096cc3fd65b6b90586c887bea5fa330c43545ed59550c3f1bd12141aeaf1d7b0",
+      "changes": "选用 Normal 版与对应贴图。保留模型原件，另附骨骼、蒙皮权重和物理数据。其他四组使用相同文件。"
+    },
+    {
+      "folder": "LocalUse/Sources/FreelyTomorrow/Shion/",
+      "title": "FREELY TOMORROW · 备用镜头及面部轨道",
+      "credit": "紫音美菜 / 柳未亜(@mia)",
+      "usage": "个人非商用，限作者指定平台，须署名。详见 Shion/README.md。",
+      "source": "https://bowlroll.net/file/348137",
+      "downloaded_sha256": "d2f23703da92c7ed775a933ace0a30d5a3287c35575cd1930c9427f7debada25",
+      "changes": "分开保留三份原 VMD，按用途重命名，规约原链接收录在 README.md。"
+    },
+    {
+      "folder": "LocalUse/Performances/FreelyTomorrow/Music/",
+      "title": "FREELY TOMORROW · 音源",
+      "credit": "Mitchie M feat. 初音ミク（共作词 ЯIRE）",
+      "usage": "Mitchie M 允许个人非营利视频投稿。观众免费观看，表演者不收报酬，不用于政治或宗教活动。",
+      "source": "https://www.nicovideo.jp/watch/sm15172108",
+      "downloaded_sha256": "4bd6fa5db89784780d2024900b41866d5b839f7e1ebf0e22ddea358c4d1249d3",
+      "changes": "原投稿存档音轨转封装 M4A 后解码为 WAV。额外生成前置 3 帧静音的 WAV。使用依据见 https://ssl.form-mailer.jp/fms/f58084e3215162"
+    },
+    {
+      "folder": "LocalUse/Performances/GreenlightsSerenade/Music/",
+      "title": "Greenlights Serenade · 官方原调伴奏",
+      "credit": "Omoi",
+      "usage": "Omoi 原调纯伴奏，限本库个人非营利视频使用。YouTube 注明本家链接，Niconico 登记创作树。未确认 B 站。",
+      "source": "https://goo.gl/1127jk",
+      "downloaded_sha256": "2fcb11ce9cb9f9a613575733255af3b7b55a81749802a113c5352e320233bf00",
+      "changes": "保留作者原调 Inst MP3 及原说明，解码 WAV。另附略去起始 37 帧的对齐版，导唱仅作为同步参考。"
+    },
+    {
+      "folder": "LocalUse/Performances/GreenlightsSerenade_Live/Music/",
+      "title": "Greenlights Serenade · 现场编舞配伴奏",
+      "credit": "Omoi",
+      "usage": "Omoi 原调伴奏按现场编舞剪辑，无主唱。YouTube 注明原作链接，Niconico 登记创作树。未核实 B 站。",
+      "source": "https://goo.gl/1127jk",
+      "downloaded_sha256": "2fcb11ce9cb9f9a613575733255af3b7b55a81749802a113c5352e320233bf00",
+      "changes": "第 0 帧版按时间线延长过门和尾奏，另保留原 MP3、完整 PCM 和无掌声音轨。"
+    },
+    {
+      "folder": "LocalUse/Performances/GreenlightsSerenade_Live/Music/",
+      "file": "LocalUse/Performances/GreenlightsSerenade_Live/Music/Applause600_JosephSardin_CC0.wav",
+      "title": "Applause: 600 People",
+      "credit": "Joseph SARDIN",
+      "usage": "CC0 1.0",
+      "source": "https://bigsoundbank.com/applause-600-people-s0021.html",
+      "downloaded_sha256": "b3299662a9dce6d73e22ab299659a7196ab05bd73ecefe9bd7d55e9a88380fe1",
+      "changes": "原 WAV 未改，另在含掌声版以 1/8 增益混入。"
+    }
+  ],
+  "recordings": {
+    "criteria": "仅收录明确允许个人非商用视频跨平台投稿的音源。接受适用于视频投稿且不限定平台的通用许可，或明确覆盖至少两个不同平台的许可。单一平台许可和授权范围不明的录音不收录。",
+    "files": "LocalUse/Music/VideoAudio.csv",
+    "tracks": [
+      {
+        "title": "FREELY TOMORROW",
+        "scope": "个人视频使用说明",
+        "license_page": "https://ssl.form-mailer.jp/fms/f58084e3215162",
+        "condition": "Mitchie M 允许个人非营利视频投稿。观众免费观看，表演者不收报酬，不用于政治或宗教活动。",
+        "primary_wav": "LocalUse/Performances/FreelyTomorrow/Music/FreelyTomorrow.wav",
+        "platform_scope": "general",
+        "named_platforms": [],
+        "platform_basis": "Mitchie M 明确允许符合条件的个人视频投稿，未限定发布网站。",
+        "evidence": "https://ssl.form-mailer.jp/fms/f58084e3215162"
+      },
+      {
+        "title": "WAVEFILE 短版",
+        "scope": "非营利投稿",
+        "license_page": "https://piapro.jp/t/T2Ol",
+        "condition": "仅非营利用途。建议保留作者、曲名和原作链接。",
+        "primary_wav": "LocalUse/Performances/WAVEFILE_Short/Music/WAVEFILE_Short.wav",
+        "platform_scope": "general",
+        "named_platforms": [],
+        "platform_basis": "ラマーズP 允许非营利使用。随包 Music.txt 和作品页均有说明，未限定发布网站。",
+        "evidence": "https://piapro.jp/shine_longer"
+      },
+      {
+        "title": "Greenlights Serenade · 官方原调伴奏",
+        "scope": "官方原调伴奏 · 无演唱",
+        "license_page": "https://goo.gl/1127jk",
+        "terms_file": "LocalUse/Performances/GreenlightsSerenade/Music/Omoi_Readme_v02.jp.txt",
+        "condition": "Omoi 原调纯伴奏，限本库个人非营利视频使用。YouTube 注明本家链接，Niconico 登记创作树。未确认 B 站。",
+        "primary_wav": "LocalUse/Performances/GreenlightsSerenade/Music/GreenlightsSerenade_Inst.wav",
+        "platform_scope": "named",
+        "named_platforms": [
+          "Niconico",
+          "YouTube"
+        ],
+        "platform_basis": "Omoi 随包说明分别列出 Niconico 和 YouTube 投稿条件。",
+        "evidence": "LocalUse/Performances/GreenlightsSerenade/Music/Omoi_Readme_v02.jp.txt"
+      },
+      {
+        "title": "Greenlights Serenade · 现场编舞配伴奏",
+        "scope": "现场编舞用伴奏剪辑 · 带谢幕音效，无演唱",
+        "license_page": "https://goo.gl/1127jk",
+        "terms_file": "LocalUse/Performances/GreenlightsSerenade_Live/Music/Omoi_Readme_v02.jp.txt",
+        "condition": "Omoi 原调伴奏按现场编舞剪辑，无主唱。YouTube 注明原作链接，Niconico 登记创作树。未核实 B 站。",
+        "primary_wav": "LocalUse/Performances/GreenlightsSerenade_Live/Music/GreenlightsSerenade_LiveDance_Frame0.wav",
+        "clean_wav": "LocalUse/Performances/GreenlightsSerenade_Live/Music/GreenlightsSerenade_LiveDance_Inst_Frame0.wav",
+        "effect": "LocalUse/Performances/GreenlightsSerenade_Live/Music/Applause600_JosephSardin_CC0.wav",
+        "effect_source": "https://bigsoundbank.com/applause-600-people-s0021.html",
+        "platform_scope": "named",
+        "named_platforms": [
+          "Niconico",
+          "YouTube"
+        ],
+        "platform_basis": "Omoi 随包说明分别列出 Niconico 和 YouTube 投稿条件。",
+        "evidence": "LocalUse/Performances/GreenlightsSerenade_Live/Music/Omoi_Readme_v02.jp.txt"
+      },
+      {
+        "title": "Snow Magic of Visions",
+        "scope": "作者允许视频使用",
+        "license_page": "https://tomozo-music.net/vocaloid/",
+        "condition": "可用于视频及加工，不强制署名。",
+        "primary_wav": "LocalUse/Music/Tomozo/Miku_SnowMagicOfVisions.wav",
+        "platform_scope": "general",
+        "named_platforms": [],
+        "platform_basis": "友蔵保管庫允许将音源用于视频和直播，允许加工，未限定发布网站。",
+        "evidence": "https://tomozo-music.net/vocaloid/"
+      },
+      {
+        "title": "夜が明けるまで",
+        "scope": "作者允许视频使用",
+        "license_page": "https://tomozo-music.net/vocaloid/",
+        "condition": "可用于视频及加工，不强制署名。",
+        "primary_wav": "LocalUse/Music/Tomozo/Miku_UntilDawn.wav",
+        "platform_scope": "general",
+        "named_platforms": [],
+        "platform_basis": "友蔵保管庫允许将音源用于视频和直播，允许加工，未限定发布网站。",
+        "evidence": "https://tomozo-music.net/vocaloid/"
+      },
+      {
+        "title": "電脳乙女",
+        "scope": "作者允许视频使用",
+        "license_page": "https://tomozo-music.net/vocaloid/",
+        "condition": "可用于视频及加工，不强制署名。",
+        "primary_wav": "LocalUse/Music/Tomozo/Miku_CyberMaiden.wav",
+        "platform_scope": "general",
+        "named_platforms": [],
+        "platform_basis": "友蔵保管庫允许将音源用于视频和直播，允许加工，未限定发布网站。",
+        "evidence": "https://tomozo-music.net/vocaloid/"
+      },
+      {
+        "title": "Electrodoodle",
+        "scope": "CC BY 4.0",
+        "license_page": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1200079",
+        "condition": "视频须署名，附来源和许可链接，说明改动。",
+        "primary_wav": "Open/Music/Electrodoodle/Electrodoodle.wav",
+        "platform_scope": "general",
+        "named_platforms": [],
+        "platform_basis": "CC BY 4.0 允许跨媒介分享和改编，须署名并说明修改。",
+        "evidence": "https://creativecommons.org/licenses/by/4.0/"
+      }
+    ],
+    "scope_guide": {
+      "general": "通用视频使用许可，不单列平台。",
+      "named": "明确列出的平台至少两个。其他平台需另行核实。"
+    }
+  },
+  "motion_sources": {
+    "FREELY TOMORROW": {
+      "index": "LocalUse/Sources/FreelyTomorrow/Distribution.csv",
+      "status": "蔵人P 为默认套件。另收录 SAUGU 动作和配套的黎雨沫曦镜头，人物映射、音频起点与构图需另核。",
+      "main": "LocalUse/Performances/FreelyTomorrow/Set.json",
+      "motion_and_camera": "https://bowlroll.net/file/2573",
+      "alternate": "LocalUse/Sources/FreelyTomorrow/Shion/Tracks.json",
+      "alternate_source": "https://bowlroll.net/file/348137",
+      "alternate_body_received": true,
+      "audio_included": true,
+      "camera_review": "2026-12-22",
+      "selected_alternate_camera": "LocalUse/Performances/FreelyTomorrow/Camera_LiYuMoXi.vmd",
+      "selected_alternate_source": "https://www.aplaybox.com/details/motion/U3APdG6GvIJQ",
+      "selected_alternate_demo": "https://www.bilibili.com/video/BV1DscfzNEL9/",
+      "selected_alternate_credit": "LocalUse/Performances/FreelyTomorrow/VideoCredits_LiYuMoXi.txt",
+      "alternate_body": "LocalUse/Performances/FreelyTomorrow/Motion_SAUGU.vmd",
+      "alternate_body_source": "https://bowlroll.net/file/347978",
+      "alternate_body_credit": "SAUGU, 危機",
+      "alternate_body_tracks": "LocalUse/Performances/FreelyTomorrow/Tracks_SAUGU.json",
+      "alternate_pair_credit": "LocalUse/Performances/FreelyTomorrow/VideoCredits_SAUGU_LiYuMoXi.txt",
+      "alternate_archive_sha256": "ca7b6766697572cdc5cbec0dd97c65fe85cfb2ba3ec05ae2add916cd84e9c13e"
+    }
+  },
+  "sets": {
+    "complete": [
+      {
+        "id": "FreelyTomorrow",
+        "title": "FREELY TOMORROW",
+        "status": "complete",
+        "entry": "LocalUse/Performances/FreelyTomorrow/Set.json",
+        "audio_platform_scope": "general",
+        "audio_usage_documented_for": []
+      },
+      {
+        "id": "WAVEFILE_Short",
+        "title": "WAVEFILE 短版",
+        "status": "complete",
+        "entry": "LocalUse/Performances/WAVEFILE_Short/Set.json",
+        "audio_platform_scope": "general",
+        "audio_usage_documented_for": []
+      },
+      {
+        "id": "GreenlightsSerenade",
+        "title": "Greenlights Serenade · 官方原调伴奏",
+        "status": "complete",
+        "entry": "LocalUse/Performances/GreenlightsSerenade/Set.json",
+        "audio_kind": "instrumental",
+        "has_lead_vocal": false,
+        "audio_platform_scope": "named",
+        "audio_usage_documented_for": [
+          "Niconico",
+          "YouTube"
+        ]
+      },
+      {
+        "id": "GreenlightsSerenade_Live",
+        "title": "Greenlights Serenade · 现场编舞配伴奏",
+        "status": "complete",
+        "entry": "LocalUse/Performances/GreenlightsSerenade_Live/Set.json",
+        "audio_kind": "instrumental",
+        "has_lead_vocal": false,
+        "original_concert_recording": false,
+        "timeline_mode": "edited_accompaniment",
+        "audio_platform_scope": "named",
+        "audio_usage_documented_for": [
+          "Niconico",
+          "YouTube"
+        ]
+      }
+    ],
+    "pending": [
+      {
+        "id": "39",
+        "title": "39",
+        "status": "pending_audio",
+        "entry": "LocalUse/Pending/39/Set.json",
+        "note": "已核实的两个版本均只有 Niconico 投稿依据，不符合多平台收录条件。"
+      },
+      {
+        "id": "HandInHand",
+        "title": "Hand in Hand",
+        "status": "pending_audio",
+        "entry": "LocalUse/Pending/HandInHand/Set.json",
+        "note": "未核实 2015 年对应录音的多平台非商用投稿许可。"
+      }
+    ]
+  }
+}

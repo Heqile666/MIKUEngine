@@ -1,0 +1,64 @@
+{
+  "complete": [
+    {
+      "id": "FreelyTomorrow",
+      "title": "FREELY TOMORROW",
+      "status": "complete",
+      "entry": "LocalUse/Performances/FreelyTomorrow/Set.json",
+      "audio_platform_scope": "general",
+      "audio_usage_documented_for": []
+    },
+    {
+      "id": "WAVEFILE_Short",
+      "title": "WAVEFILE 短版",
+      "status": "complete",
+      "entry": "LocalUse/Performances/WAVEFILE_Short/Set.json",
+      "audio_platform_scope": "general",
+      "audio_usage_documented_for": []
+    },
+    {
+      "id": "GreenlightsSerenade",
+      "title": "Greenlights Serenade · 官方原调伴奏",
+      "status": "complete",
+      "entry": "LocalUse/Performances/GreenlightsSerenade/Set.json",
+      "audio_kind": "instrumental",
+      "has_lead_vocal": false,
+      "audio_platform_scope": "named",
+      "audio_usage_documented_for": [
+        "Niconico",
+        "YouTube"
+      ]
+    },
+    {
+      "id": "GreenlightsSerenade_Live",
+      "title": "Greenlights Serenade · 现场编舞配伴奏",
+      "status": "complete",
+      "entry": "LocalUse/Performances/GreenlightsSerenade_Live/Set.json",
+      "audio_kind": "instrumental",
+      "has_lead_vocal": false,
+      "original_concert_recording": false,
+      "timeline_mode": "edited_accompaniment",
+      "audio_platform_scope": "named",
+      "audio_usage_documented_for": [
+        "Niconico",
+        "YouTube"
+      ]
+    }
+  ],
+  "pending": [
+    {
+      "id": "39",
+      "title": "39",
+      "status": "pending_audio",
+      "entry": "LocalUse/Pending/39/Set.json",
+      "note": "已核实的两个版本均只有 Niconico 投稿依据，不符合多平台收录条件。"
+    },
+    {
+      "id": "HandInHand",
+      "title": "Hand in Hand",
+      "status": "pending_audio",
+      "entry": "LocalUse/Pending/HandInHand/Set.json",
+      "note": "未核实 2015 年对应录音的多平台非商用投稿许可。"
+    }
+  ]
+}

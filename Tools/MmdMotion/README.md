@@ -14,6 +14,26 @@ Build/Tools/MmdMotionImporter.exe --model $pmx --motion "Projects/HatsuneMiku/So
 
 工具会报告匹配的轨道数、骨骼数、IK 链数、单位比例和动画时长。成功时原子替换输出文件，失败时返回非零退出码并向标准错误输出诊断。编辑器调用同一个可执行文件。项目内的 VMD、PMX 和目标网格按项目相对路径写入动作，外部源文件保存绝对路径。直接调用工具时，传入示例中的项目根和内容目录可以生成可迁移的引用。不指定项目时，三个来源使用绝对路径。
 
+## 导出 PMD 骨架清单
+
+使用 pymeshio 3.0.1 读取 PMD 的骨骼、IK 和表情信息。下列命令在模型旁生成清单，保留原始坐标和骨骼顺序。
+
+```powershell
+python Tools/MmdMotion/ExportPmdSkeleton.py --model Character/Model.pmd --output Character/Skeleton/Bones.json
+```
+
+表情的 `vertex_count` 取自实际读取的顶点索引条目数，并核对位移数组长度。PMD 的基础顶点表不计入表情。更新已有套件时，还需同步其 `Set.json` 和 `Catalog.csv` 中的校验值。素材库的 `VerifySets.py` 会直接读取 PMD 对照表情名称、类型和顶点数。
+
+## 对照模型与 VMD 轨道
+
+使用同一 Python 环境运行以下命令。可传入一个 PMD 或 PMX 2.0 人物模型，以及一个或多个 VMD 0002 动作文件。工具只读取文件并输出 JSON。
+
+```powershell
+python Tools/MmdMotion/CheckVmdModel.py --model Character/Model.pmd --motion Motion.vmd
+```
+
+工具按 CP932 原始字节比对 20 字节模型名和 15 字节轨道名。`header_match` 为 `prefix` 时，模型名字段已占满，只能核对前缀。骨骼统计平移或四元数 xyz 分量绝对值超过 0.000001 的轨道，表情统计权重绝对值超过同一阈值的轨道。截断后重名的项目单列为 `ambiguous`。名称匹配不能确认模型版本、关节朝向或物理效果。
+
 ## 在编辑器里重新导入
 
 选择有骨骼的角色，在动画面板用 **Import VMD** 创建动作。旁边的下拉菜单可以选择 PMX 和烘焙帧率。在内容浏览器右键这个动作，选择 **Reimport from source**，编辑器会根据动作记录的来源和帧率重新求解。动画面板的动作右键菜单也提供此操作。多个角色使用同一动作时，成功的重导入会更新这些实例。

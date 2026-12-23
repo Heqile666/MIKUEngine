@@ -50,3 +50,6 @@ Projects/HatsuneMiku/Content/Environments/CinderellaStage/**/*.gltf text eol=lf
 Projects/HatsuneMiku/Content/Environments/CinderellaStage/**/*.md text eol=lf
 Projects/HatsuneMiku/Content/Environments/FeisiStage/**/*.gltf text eol=lf
 Projects/HatsuneMiku/Content/Environments/FeisiStage/**/*.md text eol=lf
+
+# Preserve the file checksums recorded in the MMD source catalog.
+Projects/HatsuneMiku/SourceAssets/MMD/** -text
