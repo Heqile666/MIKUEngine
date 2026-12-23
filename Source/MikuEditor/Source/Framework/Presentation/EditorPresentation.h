@@ -26,6 +26,7 @@ namespace MIKU
         uint32 GetWidth() const { return width; }
         uint32 GetHeight() const { return height; }
         bool HasVisibleSecondaryWindow() const;
+        bool WaitForSceneFrames() const;
         bool BeginFrame();
         bool DrawUi();
         bool CopyScene(const RenderTarget& scene);

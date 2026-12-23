@@ -65,7 +65,11 @@ namespace MIKU
     void World::SetAnimationTime(SceneEntity entity, float seconds)
     {
         AnimationPlayer* player = ResolvePlayer(entity);
-        if (player && std::isfinite(seconds)) { player->seconds = std::clamp(seconds, 0.f, player->clip->Duration()); }
+        if (player && std::isfinite(seconds))
+        {
+            player->seconds = std::clamp(seconds, 0.f, player->clip->Duration());
+            if (GetPoseSource(entity) == entity) { SeekMotion(entity); }
+        }
     }
 
     void World::SetAnimationPlaying(SceneEntity entity, bool playing)
@@ -107,7 +111,10 @@ namespace MIKU
             if (!GetEntityRegistry().IsLevelVisible(GetEntityRegistry().GetLevelId(entity))) { continue; }
             if (GetPoseSource(entity) != entity) { continue; }
             AnimationPlayer* player = ResolvePlayer(entity);
-            if (!player || !player->playing) { continue; }
+            if (!player) { continue; }
+            player->tickStart = player->seconds;
+            player->advanced = player->playing;
+            if (!player->playing) { continue; }
             const float duration = player->clip->Duration();
             const double next = static_cast<double>(player->seconds) + deltaSeconds;
             if (next < duration) { player->seconds = static_cast<float>(next); continue; }

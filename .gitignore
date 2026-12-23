@@ -41,3 +41,7 @@ Projects/**/Content/**/__*
 *.dmp
 *.tmp
 *.dxil
+
+# Local MMD bakes and temporary hair parameter sweeps.
+/Projects/HatsuneMiku/Content/Characters/Cinderella/Animations/FreelyTomorrow*.anim
+/Projects/HatsuneMiku/Content/Scenes/CinderellaHair[0-9][0-9][0-9].map

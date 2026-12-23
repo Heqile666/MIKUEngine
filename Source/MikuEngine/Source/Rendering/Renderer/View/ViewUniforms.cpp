@@ -16,11 +16,14 @@ namespace MIKU
         SceneShader::ViewUniforms viewData{};
         if (worldToClipOverride)
         {
-            viewData.shadowDepthPass = 1;
+            // Authored clip-space offsets belong to the matching atlas crop.
+            // A fitted frustum has a different depth span on each pose.
+            viewData.shadowDepthPass = pass == ViewUniformPass::FittedDirectionalDepth ? 2u : 1u;
             viewData.worldToShadow = *worldToClipOverride;
         }
         viewData.cameraPosition = glm::vec4(view.GetCameraPosition(), 1.0f);
-        const bool displayPass = pass == ViewUniformPass::Display;
+        const bool selection = pass == ViewUniformPass::Selection;
+        const bool displayPass = pass == ViewUniformPass::Display || selection;
         viewData.customDepthPass = pass == ViewUniformPass::CustomDepth;
         const uint32 width = displayPass ? view.displayWidth : view.renderWidth;
         const uint32 height = displayPass ? view.displayHeight : view.renderHeight;
@@ -30,7 +33,7 @@ namespace MIKU
         viewData.linearOutput = view.UsesHdr();
         viewData.additiveDistortion = view.GetScene()->GetEnvironment().additiveDistortion;
         viewData.worldTimeSeconds = view.worldTimeSeconds;
-        viewData.sampleIndex = view.GetViewState() ? view.GetViewState()->GetSampleIndex() : 0;
+        viewData.sampleIndex = !selection && view.GetViewState() ? view.GetViewState()->GetSampleIndex() : 0;
         const auto* tonemapper = view.GetReplacingTonemapper();
         viewData.hasScreenFog = tonemapper && tonemapper->bindings.shader->screenFog;
         viewData.bloomIntensity = view.GetPostProcessSettings().bloomIntensity;
@@ -40,16 +43,18 @@ namespace MIKU
         viewData.shadowFilterScaleX = viewData.shadowFilterScaleY = 1.f;
         viewData.worldToView = view.GetViewMatrix();
         viewData.viewToWorld = glm::inverse(viewData.worldToView);
-        viewData.viewToClip = view.GetProjectionMatrix();
+        // Selection clips geometry on the display grid. Cancelling jitter via a shifted
+        // viewport happens after clip-space clipping and can lose the last row or column.
+        viewData.viewToClip = selection ? view.GetUnjitteredProjectionMatrix() : view.GetProjectionMatrix();
         viewData.clipToView = glm::inverse(viewData.viewToClip);
-        viewData.worldToClip = view.GetWorldToClipMatrix();
+        viewData.worldToClip = selection ? view.GetUnjitteredWorldToClipMatrix() : view.GetWorldToClipMatrix();
         viewData.clipToWorld = glm::inverse(viewData.worldToClip);
         viewData.unjitteredWorldToClip = view.GetUnjitteredWorldToClipMatrix();
         viewData.unjitteredClipToWorld = glm::inverse(viewData.unjitteredWorldToClip);
-        const glm::mat4& projection = view.GetProjectionMatrix();
+        const glm::mat4& projection = viewData.viewToClip;
         viewData.depthReconstruction = {1.f / projection[3][2], projection[2][2] / projection[3][2],
             projection[3][2] / (1.f + projection[2][2]), projection[2][2] != 0.f ? projection[3][2] / projection[2][2] : 0.f};
-        const glm::vec2 jitter = view.sampleOffset;
+        const glm::vec2 jitter = selection ? glm::vec2(0.f) : view.sampleOffset;
         viewData.temporalJitter = {jitter.x, jitter.y, jitter.x / width, jitter.y / height};
         if (shadows && shadows->primaryDirectional != UINT32_MAX)
         {

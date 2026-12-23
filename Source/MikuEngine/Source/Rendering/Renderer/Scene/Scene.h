@@ -4,6 +4,7 @@
 #include "PrimitiveSceneProxy.h"
 #include "LightSceneProxy.h"
 #include <list>
+#include <map>
 #include <unordered_map>
 
 namespace MIKU
@@ -33,7 +34,9 @@ namespace MIKU
             PrimitiveId id;
             GeometryRef deformation;
             std::vector<std::pair<glm::vec3, glm::vec3>> sectionBounds;
-            std::vector<std::pair<std::string, glm::vec4>> primitiveVectors;
+            using PrimitiveVectors = std::vector<std::pair<std::string, glm::vec4>>;
+            PrimitiveVectors primitiveVectors;
+            std::map<uint32, PrimitiveVectors> sectionPrimitiveVectors;
         };
         std::vector<PrimitiveId> removed;
         std::vector<PrimitiveSceneInfo> addedOrChanged;

@@ -1,6 +1,7 @@
 #ifndef MIKU_DISK_LIGHTING
 #define MIKU_DISK_LIGHTING
 #include "Lighting/Portrait/PortraitIrradiance.hlsli"
+#include "Lighting/DiskShadow.hlsli"
 
 // Direct BRDF for a directional disk. Solve for the point on the disk
 // nearest the specular lobe, then normalize its energy for the solid angle.
@@ -66,10 +67,10 @@ float3 EvaluateDiskLighting(VertexOutput Input, float3 N, float3 Albedo, float S
         float3 L;
         float Attenuation;
         EvaluateLight(Light, Input.worldPosition, L, Attenuation);
-        if (IsKey)
-        {
-            Attenuation *= saturate(KeyLightWeight) * SampleSceneShadow(Input.worldPosition, N, Index);
-        }
+        if (IsKey) { Attenuation *= saturate(KeyLightWeight); }
+        // The stage disk can own a fitted projection even if the portrait
+        // light uses a separate atlas crop and contributes no stage radiance.
+        Attenuation *= DiskShadowVisibility(Light, Input.worldPosition, N, DiskSine);
         float Diffuse = saturate(dot(N, L)) * (1.0 / 3.14159265);
         Gloss += Light.color * Light.intensity * Light.specularScale * Attenuation
                * DiskSpecular(N, V, L, Roughness, 0.64 * Specular);

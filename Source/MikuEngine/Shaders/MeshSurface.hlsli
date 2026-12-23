@@ -126,6 +126,9 @@ DrawTransform GetDrawTransform(VertexOutput input)
     DrawTransform transform = transforms[draw.transformIndex + input.instanceID];
     ViewUniforms view = GetViewUniforms();
     if (view.shadowDepthPass) { transform.localToClip = mul(view.worldToShadow, transform.localToWorld); }
+    // The shared instance transform already contains the scene's temporal jitter.
+    // Selection uses the unjittered view for both built-in and material vertex shaders.
+    else if (bindings.selectionDepthPass) { transform.localToClip = mul(view.worldToClip, transform.localToWorld); }
     return transform;
 }
 
@@ -202,6 +205,7 @@ float SampleSceneShadowRegion(float3 worldPosition, float3 normal, SceneLight li
 
 float SampleSceneShadow(float3 worldPosition, float3 normal, uint lightIndex)
 {
+    if (draw.skipShadowMaps) { return 1.0; }
     SceneLight light = GetSceneLight(lightIndex);
     if (light.shadowStrength <= 0.0 || scenePass.shadowTextureIndex == 0xffffffffu) { return 1.0; }
     float visibility = 1;

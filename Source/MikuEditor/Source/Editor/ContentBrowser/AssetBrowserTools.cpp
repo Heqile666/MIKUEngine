@@ -164,7 +164,8 @@ namespace MIKU
             if (ImGui::MenuItem("All types", nullptr, kindFilter < 0)) { kindFilter = -1; }
             for (const AssetFileKind type : {AssetFileKind::Folder, AssetFileKind::Mesh, AssetFileKind::FbxSource, AssetFileKind::Texture, AssetFileKind::Buffer,
                  AssetFileKind::Material, AssetFileKind::PostProcessMaterial, AssetFileKind::Shader, AssetFileKind::PostProcessShader,
-                 AssetFileKind::AudioLibrary, AssetFileKind::Wave, AssetFileKind::Skeleton, AssetFileKind::Animation, AssetFileKind::MmdMotion, AssetFileKind::Map, AssetFileKind::Json, AssetFileKind::Text, AssetFileKind::File})
+                 AssetFileKind::AudioLibrary, AssetFileKind::Wave, AssetFileKind::Skeleton, AssetFileKind::Animation, AssetFileKind::SecondaryMotion,
+                 AssetFileKind::MmdMotion, AssetFileKind::Map, AssetFileKind::Json, AssetFileKind::Text, AssetFileKind::File})
             {
                 if (ImGui::MenuItem(GetAssetAppearance(type).label, nullptr, int(type) == kindFilter)) { kindFilter = int(type); }
             }

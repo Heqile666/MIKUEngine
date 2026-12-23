@@ -69,7 +69,27 @@ namespace MIKU
         {
             const std::map<std::string, Bone>::const_iterator found = target.bones.find(source.first);
             if (found == target.bones.end()) { return "Missing skeleton bone: " + source.first; }
-            if (source.second.parent != found->second.parent)
+            // A mesh can subdivide a shared segment with unanimated,
+            // translation-only intermediate joints. Their bind transforms
+            // must compose back to exactly the original local frame. Never
+            // skip another shared joint or reinterpret the root hierarchy.
+            auto bind = found->second.localBind;
+            const auto* parent = &found->second.parent;
+            if (!source.second.parent.empty() && *parent != source.second.parent)
+            {
+                std::set<std::string> visited;
+                while (!parent->empty() && !bones.count(*parent) && visited.insert(*parent).second)
+                {
+                    const auto extra = target.bones.find(*parent);
+                    if (extra == target.bones.end()) { break; }
+                    const auto& step = extra->second.localBind;
+                    if (step[0] != glm::vec4(1,0,0,0) || step[1] != glm::vec4(0,1,0,0) ||
+                        step[2] != glm::vec4(0,0,1,0) || step[3].w != 1.f) { break; }
+                    bind = step * bind;
+                    parent = &extra->second.parent;
+                }
+            }
+            if (source.second.parent != *parent)
             {
                 return "Different parent for bone " + source.first + " (expected " +
                     (source.second.parent.empty() ? "<root>" : source.second.parent) + ", got " +
@@ -79,7 +99,7 @@ namespace MIKU
             {
                 for (int row = 0; row < 4; ++row)
                 {
-                    if (!Close(source.second.localBind[column][row], found->second.localBind[column][row]))
+                    if (!Close(source.second.localBind[column][row], bind[column][row]))
                     { return "Different local reference pose for bone " + source.first; }
                 }
             }

@@ -343,6 +343,8 @@ def save_mesh(mesh, model, pairs, matrices, names, *, weapon=False):
                 updated[key] = append(values)
             streams[pos] = updated
         attributes.update(streams[pos])
+        if mesh.name(section) in ("DressTrain", "DressTrainOutline"):
+            section.setdefault("extras", {})["mikuSourceCorners"] = True
 
     skeleton = model.path.with_suffix(".skeleton").relative_to(mesh.path.parent).as_posix()
     data["skins"] = [{"inverseBindMatrices": append(inverse), "joints": skin["joints"],

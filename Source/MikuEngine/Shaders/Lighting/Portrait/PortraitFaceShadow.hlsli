@@ -11,7 +11,7 @@
 float SampleFaceShadow(VertexOutput Input, float3 Forward, SceneLight Light, uint LightIndex,
                        float4 Rotation, float3 Offset)
 {
-    if (Light.shadowStrength <= 0 || scenePass.shadowTextureIndex == 0xffffffffu) { return 1; }
+    if (draw.skipShadowMaps || Light.shadowStrength <= 0 || scenePass.shadowTextureIndex == 0xffffffffu) { return 1; }
 #ifdef MIKU_DEFERRED_LIGHTING
     if (style.FaceShadowAnchors == 0xffffffffu) { return SampleSceneShadow(Input.worldPosition, Input.normal, LightIndex); }
     Texture2D<float4> FaceShadowAnchors = ResourceDescriptorHeap[NonUniformResourceIndex(style.FaceShadowAnchors)];

@@ -6,7 +6,9 @@
 void ModifyCasterVertex(inout VertexOutput Input)
 {
     ViewUniforms View = GetViewUniforms();
-    if (!View.shadowDepthPass || any(View.worldToShadow[3].xyz != 0)) { return; }
+    // A fitted directional pass (2) uses receiver bias. Applying a portrait
+    // crop's normalized displacement there would lift feet off the floor.
+    if (View.shadowDepthPass != 1u || any(View.worldToShadow[3].xyz != 0)) { return; }
     float3 Axis = normalize(View.worldToShadow[2].xyz);
     float Cosine = saturate(abs(dot(Input.normal, Axis)));
     float Slope = Cosine > 0 ? saturate(sqrt(saturate(1 - Cosine * Cosine)) / Cosine) : 1;

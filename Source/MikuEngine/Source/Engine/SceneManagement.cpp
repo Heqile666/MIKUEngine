@@ -55,8 +55,14 @@ namespace MIKU
     {
         if (pose.pendingUpload.Empty()) { return true; }
         auto* resources = assetManager.GetRenderResources();
-        if (!resources || !resources->UpdateDynamicGeometry(pose.geometry, pose.vertices,
-                pose.pendingUpload.GetRanges(pose.asset->skin->blocks))) { return false; }
+        const auto ranges = pose.pendingUpload.GetRanges(pose.asset->skin->blocks);
+        const bool initial = !pose.geometry;
+        if (!resources || !resources->UpdateDynamicGeometry(pose.geometry, pose.vertices, ranges)) { return false; }
+        pose.uploadBytes = initial ? pose.vertices.size() * sizeof(SceneVertex) : 0;
+        if (!initial)
+        {
+            for (const auto& range : ranges) { pose.uploadBytes += range.count * sizeof(SceneVertex); }
+        }
         pose.pendingUpload.Clear();
         return true;
     }
@@ -123,7 +129,8 @@ namespace MIKU
             batch.BindInputs(asset.sections[batch.sectionIndex].attributes, mesh.primitiveData, instanceData);
             if (pose)
             {
-                for (const auto& [input, value] : pose->primitiveVectors) { batch.UpdatePrimitiveVector(input, value); }
+                for (const auto& [input, value] : pose->PrimitiveVectorsForSection(batch.sectionIndex))
+                { batch.UpdatePrimitiveVector(input, value); }
             }
         }
         if (cpuParticles) { proxy.ApplyInstanceFrame(SampleParticles(mesh, *emitter, worldTimeSeconds)); }
@@ -138,9 +145,11 @@ namespace MIKU
         const uint64 poseBuffer = pose && pose->geometry ? pose->geometry->id : 0;
         const uint64 poseInputLayout = pose ? pose->inputLayout : 0;
         const uint64 poseRevision = poseBuffer || poseInputLayout ? pose->revision : 0;
+        // A seek or teleport starts a new velocity history, including on follower meshes.
+        const uint64 motionEpoch = pose ? pose->motionEpoch : 0;
         const bool emitterChanged = UpdateComponent(previous.emitter, registry.TryGet<ParticleEmitterComponent>(entity));
         if (renderResourcesDirty || previous.meshAsset != &asset || emitterChanged || !previous.mesh.HasSameRenderState(mesh) ||
-            previous.poseBuffer != poseBuffer || previous.poseInputLayout != poseInputLayout ||
+            previous.poseBuffer != poseBuffer || previous.poseInputLayout != poseInputLayout || previous.motionEpoch != motionEpoch ||
             MaterialBindings::SurfaceBindingsChanged(assetManager, asset, mesh))
         {
             PrimitiveSceneInfo info{id, {}};
@@ -169,7 +178,10 @@ namespace MIKU
             if (previous.localToWorld != localToWorld) { updates.transforms.push_back({id, localToWorld}); }
             if (previous.visible != visible) { updates.visibility.push_back({id, visible}); }
             if (pose && previous.poseRevision != poseRevision)
-            { updates.dynamicData.push_back({id, pose->geometry, pose->sectionBounds, pose->primitiveVectors}); }
+            {
+                updates.dynamicData.push_back({id, pose->geometry, pose->sectionBounds, pose->primitiveVectors,
+                                               pose->sectionPrimitiveVectors});
+            }
         }
         previous.lastSeen = collectionIndex;
         previous.localToWorld = localToWorld;
@@ -177,6 +189,7 @@ namespace MIKU
         previous.poseBuffer = poseBuffer;
         previous.poseInputLayout = poseInputLayout;
         previous.poseRevision = poseRevision;
+        previous.motionEpoch = motionEpoch;
     }
 
     void World::CollectParticleUpdates(SceneUpdateBatch& updates)

@@ -10,6 +10,7 @@ namespace MIKU
 {
     void ScenePanels::SelectEntity(SceneEntity entity)
     {
+        meshSection.reset();
         selection.clear();
         AddToSelection(entity);
         anchor = entity;
@@ -18,6 +19,7 @@ namespace MIKU
     void ScenePanels::SelectFromViewport(SceneEntity entity, bool additive, bool toggle)
     {
         if (entity == NullSceneEntity) { return; }
+        meshSection.reset();
         if (toggle && std::find(selection.begin(), selection.end(), entity) != selection.end())
         {
             ToggleSelection(entity);
@@ -46,12 +48,12 @@ namespace MIKU
         propertyClipboard = std::monostate{};
         pendingMesh = {};
         animationTarget = NullSceneEntity;
-        animationDrop.clear();
         postProcessDraft = {};
         pendingLighting = {};
         pendingShader = {};
         pendingParameter = {};
         selectedBone.clear();
+        motionResponse = {};
         lightDirectionDrag = {};
         focusName = false;
         SelectEntity(NullSceneEntity);
@@ -88,6 +90,18 @@ namespace MIKU
             }
         }
         return result;
+    }
+
+    std::optional<PrimitiveSectionSelection> ScenePanels::GetOutlineSection(const EntityRegistry& registry) const
+    {
+        if (!meshSection) { return {}; }
+        const auto& section = *meshSection;
+        if (section.owner != InspectedEntity() || !registry.IsValid(section.owner) ||
+            !registry.IsLevelVisible(registry.GetLevelId(section.owner))) { return {}; }
+        const auto* mesh = registry.GetMesh(section.owner);
+        if (!mesh || mesh->asset != section.asset || mesh->sectionIndex != section.componentSection ||
+            (registry.TryGet<SkeletalMeshComponent>(section.owner) != nullptr) != section.skeletal) { return {}; }
+        return PrimitiveSectionSelection{entt::to_integral(section.owner), section.section};
     }
 
     std::vector<SceneEntity> ScenePanels::GetSelectedHierarchy(const EntityRegistry& registry) const
@@ -142,6 +156,7 @@ namespace MIKU
 
     void ScenePanels::SetSelection(const std::vector<SceneEntity>& entities)
     {
+        meshSection.reset();
         std::vector<SceneEntity> restored;
         for (const SceneEntity entity : entities)
         {
@@ -155,6 +170,7 @@ namespace MIKU
     void ScenePanels::AddToSelection(SceneEntity entity)
     {
         if (entity == NullSceneEntity) { return; }
+        meshSection.reset();
         selection.erase(std::remove(selection.begin(), selection.end(), entity), selection.end());
         selection.push_back(entity);
         anchor = entity;
@@ -165,7 +181,7 @@ namespace MIKU
     {
         const std::vector<SceneEntity>::iterator found = std::find(selection.begin(), selection.end(), entity);
         if (found == selection.end()) { AddToSelection(entity); }
-        else { selection.erase(found); anchor = GetSelectedEntity(); }
+        else { meshSection.reset(); selection.erase(found); anchor = GetSelectedEntity(); }
     }
 
     void ScenePanels::SelectRange(const std::vector<SceneEntity>& visible, SceneEntity target, bool additive)
@@ -278,6 +294,7 @@ namespace MIKU
         selection.erase(std::remove_if(selection.begin(), selection.end(), unavailable), selection.end());
         if (unavailable(anchor)) { anchor = GetSelectedEntity(); }
         if (unavailable(locked)) { locked = NullSceneEntity; }
+        if (meshSection && !GetOutlineSection(registry)) { meshSection.reset(); }
         if (unavailable(viewportCamera) || !registry.TryGet<CameraComponent>(viewportCamera)) { viewportCamera = NullSceneEntity; }
         if (selection.empty()) { focusName = false; }
     }
@@ -301,9 +318,20 @@ namespace MIKU
         {
             const auto entity = InspectedEntity();
             const auto* primitive = entity != NullSceneEntity && findPrimitive ? findPrimitive(entity) : nullptr;
-            edited |= DrawDetails(registry, models, {layouts, thumbnails, reveal, textures, assetPicker, assets, lightLayout, primitive, world});
+            const auto outline = GetOutlineSection(registry);
+            edited |= DrawDetails(registry, models, {layouts, thumbnails, reveal, textures, assetPicker, assets, lightLayout,
+                primitive, world, outline ? std::optional<uint32>(outline->sectionIndex) : std::nullopt,
+                [&, entity](uint32 section) {
+                    if (entity != InspectedEntity()) { return; }
+                    if (const auto* mesh = registry.GetMesh(entity))
+                    {
+                        meshSection = MeshSectionSelection{entity, mesh->asset, mesh->sectionIndex, section,
+                                                           registry.TryGet<SkeletalMeshComponent>(entity) != nullptr};
+                    }
+                }});
         }
         ImGui::End();
+        if (meshSection && !GetOutlineSection(registry)) { meshSection.reset(); }
         // Both panels borrow entity and mesh data. Finish drawing before streaming can invalidate it.
         if (levels.document && action.execute)
         {

@@ -68,6 +68,8 @@ FPortraitInputs GetPortraitViewInputs(VertexOutput Input, bool FrontFace, float 
 // materials project the undeformed surface, others sample the raster pixel.
 float SamplePortraitVisibility(VertexOutput Input, bool ProjectSurface)
 {
+    // Expanded outlines can project onto a different receiver in the visibility pass.
+    if (draw.skipShadowMaps) { return 1; }
     if (scenePass.sceneShadingMaskTextureIndex == 0xffffffffu)
     {
         if (!GetViewUniforms().hasShadows) { return 1; }

@@ -36,10 +36,10 @@ runtimeLibrary("MikuRendering", "Rendering")
 runtimeLibrary("MikuEngine", "Engine")
     files { "Source/Miku.h", thirdpartypath("ozz-animation/src/**.cc") }
     includedirs {
-        thirdpartypath("ufbx"), thirdpartypath("stb"),
+        thirdpartypath("ufbx"), thirdpartypath("stb"), IncludeDir.Bullet,
         thirdpartypath("ozz-animation/include"), thirdpartypath("ozz-animation/src"), thirdpartydir,
     }
-    links { "MikuFoundation", "MikuRendering", "ufbx" }
+    links { "MikuFoundation", "MikuRendering", "ufbx", "Bullet" }
     filter "files:**.cc"
         flags { "NoPCH" }
     filter { "configurations:Debug", "files:Source/Engine/Animation/MeshSkinning.cpp" }

@@ -108,6 +108,7 @@
     ]
   },
   "renderState": {
+    "receivesShadowMaps": false,
     "depthCompare": "equal",
     "depthWrite": false,
     "depthPrepass": true,

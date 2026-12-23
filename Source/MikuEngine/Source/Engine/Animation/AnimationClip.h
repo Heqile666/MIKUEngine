@@ -78,6 +78,7 @@ namespace MIKU
         static std::shared_ptr<const CompiledAnimation> BuildCached(const AnimationClip& clip,
             const std::vector<std::string>& boneNames, const std::filesystem::path& cacheDirectory, std::string* error = nullptr);
         float Duration() const;
+        const std::string& PoseKey() const;
         bool HasBakedConstraints() const;
         // Different parts sharing a skeleton may have different facial targets.
         std::vector<float> SampleMorphs(const std::vector<std::string>& targets, float seconds) const;

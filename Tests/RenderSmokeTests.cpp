@@ -40,6 +40,8 @@ static void Check(bool value, const char* message)
     }
 }
 
+#include "MeshSectionMaterialPreviewCases.h"
+
 static void WaitFor(Window& window, const std::function<bool()>& ready)
 {
     const std::chrono::steady_clock::time_point deadline = std::chrono::steady_clock::now() + std::chrono::seconds(5);
@@ -88,6 +90,112 @@ struct EngineShutdown
 {
     ~EngineShutdown() { ShutdownEngine(); }
 };
+
+static void CheckSelectionEdges(MikuEngine& engine, Renderer& renderer)
+{
+    // Both bars extend past the camera frustum. Each display edge must show exactly
+    // two real silhouette crossings, with no orange seam across the selected interior.
+    World world("Selection edges", renderer.GetResources());
+    SceneAsset cross{};
+    const auto bar = [&](float x, float y) {
+        cross.vertices.insert(cross.vertices.end(), {
+            {{-x, -y, 0}, {0, 0, 1}, {}}, {{x, -y, 0}, {0, 0, 1}, {}}, {{x, y, 0}, {0, 0, 1}, {}},
+            {{-x, -y, 0}, {0, 0, 1}, {}}, {{x, y, 0}, {0, 0, 1}, {}}, {{-x, y, 0}, {0, 0, 1}, {}}
+        });
+    };
+    bar(.25f, 2.f);
+    bar(2.f, .25f);
+    cross.sections = {{0, 6, 0, "Vertical bar"}, {6, 6, 0, "Horizontal bar"}};
+    cross.slots = {{"Bars", {}}};
+    const std::string model = "SelectionEdges.gltf";
+    Check(world.GetAssetManager().RegisterMeshAsset(model, cross), "Cannot create selection test mesh");
+    auto& registry = world.GetEntityRegistry();
+    const auto entity = registry.CreateEntity("Selected cross");
+    registry.Add<StaticMeshComponent>(entity).SetModel(model);
+
+    constexpr uint32 size = 144;
+    RenderTarget target;
+    FinalPostProcessSettings settings;
+    settings.antiAliasing = true;
+    auto& taa = settings.temporalAA.emplace();
+    taa.renderScale = 4.f / 9.f;
+    taa.sampleCount = 41;
+    for (uint32 frame = 0; frame < taa.sampleCount; ++frame)
+    {
+        Check(engine.BeginFrame() && renderer.ResizeSceneTarget(target, size, size, "SelectionEdges"),
+              "Cannot prepare selection edge target");
+        SceneViewDescription desc{};
+        desc.cameraPosition = {0, 0, 3};
+        desc.orthographicHeight = 2.f;
+        desc.selectedPrimitives = {entt::to_integral(entity)};
+        desc.SetRenderTarget(target);
+        SceneViewFamily family(world.SyncScene());
+        family.AddView(desc, settings);
+        Check(renderer.RenderViewFamily(family) && family.GetViews().front().renderWidth == 64 &&
+              desc.viewState->GetFrameIndex() == frame + 1, "Selection test did not advance temporal upscaling");
+        void* data = nullptr;
+        renderer.GetRenderBackend()->GetTextureReadbackData(target.GetHandle(), &data, RenderBackendResourceState::ShaderResource);
+        Check(data != nullptr, "Cannot read selection outline");
+        const auto orange = [&](uint32 x, uint32 y) {
+            const uint8* pixel = static_cast<const uint8*>(data) + (y * size + x) * 4;
+            return pixel[0] >= 252 && std::abs(pixel[1] - 164) <= 3 && std::abs(pixel[2] - 48) <= 3;
+        };
+        for (uint32 edge : {0u, size - 1})
+        {
+            constexpr uint32 first = size * 3 / 8, end = size * 5 / 8;
+            for (uint32 i = first; i < end; ++i)
+            {
+                Check(!orange(i, edge) && !orange(edge, i), "Selection outline flashed across a clipped viewport edge");
+            }
+            Check(orange(first - 1, edge) && orange(end, edge) && orange(edge, first - 1) && orange(edge, end),
+                  "The selection silhouette did not reach the viewport edge");
+        }
+        Check(engine.EndFrame(), "Cannot fence selection edge frame");
+    }
+    MIKU_CORE_INFO("Verified selection outline at all four viewport edges over {} temporal samples", taa.sampleCount);
+
+    // Both batches use one material slot. Outlining one source section must not
+    // outline the other batch or remove it from the ordinary scene rendering.
+    for (const uint32 section : {1u, 2u})
+    {
+        Check(engine.BeginFrame() && renderer.ResizeSceneTarget(target, size, size, "SelectionEdges"),
+              "Cannot prepare section selection target");
+        SceneViewDescription desc{};
+        desc.cameraPosition = {0, 0, 3};
+        desc.orthographicHeight = 2.f;
+        desc.viewMode = SceneViewMode::Unlit;
+        desc.selectedSection = PrimitiveSectionSelection{entt::to_integral(entity), section};
+        if (section == 2) { desc.selectedPrimitives = {entt::to_integral(entity)}; } // A missing section must not fall back.
+        desc.SetRenderTarget(target);
+        SceneViewFamily family(world.SyncScene());
+        family.AddView(desc);
+        Check(renderer.RenderViewFamily(family), "Cannot render a section-only selection");
+        void* data = nullptr;
+        renderer.GetRenderBackend()->GetTextureReadbackData(target.GetHandle(), &data, RenderBackendResourceState::ShaderResource);
+        Check(data != nullptr, "Cannot read section selection");
+        const auto pixel = [&](uint32 x, uint32 y) { return static_cast<const uint8*>(data) + (y * size + x) * 4; };
+        const auto orange = [&](uint32 x, uint32 y) {
+            const auto* p = pixel(x, y);
+            return p[0] >= 252 && std::abs(p[1] - 164) <= 3 && std::abs(p[2] - 48) <= 3;
+        };
+        for (const uint32 edge : {0u, size - 1})
+        {
+            for (uint32 i = 0; i < size; ++i)
+            {
+                Check(!orange(i, edge), "The unselected vertical batch leaked into the outline");
+                if (section == 2) { Check(!orange(edge, i), "A missing batch fell back to the whole mesh"); }
+            }
+            if (section == 1)
+            {
+                Check(orange(edge, size * 3 / 8 - 1) && orange(edge, size * 5 / 8),
+                      "The chosen horizontal batch did not produce both section edges");
+            }
+        }
+        Check(std::memcmp(pixel(size / 2, size * 3 / 4), pixel(size / 8, size * 3 / 4), 3) != 0,
+              "Section selection removed the unselected batch from the scene");
+        Check(engine.EndFrame(), "Cannot fence section selection frame");
+    }
+}
 
 static void CheckBatchPreview(PrimitiveSceneProxy source, const RenderTarget& target)
 {
@@ -1460,8 +1568,16 @@ static void CheckProjectBindings(MikuEngine& engine, Renderer& renderer, const s
 int wmain(int argc, wchar_t** argv)
 {
     Log::Init();
+    if (argc == 2 && std::wstring(argv[1]) == L"--selection-edges")
     {
-        Check(argc >= 2 && argc <= 4, "Usage: RenderSmokeTests <new-evidence-directory> [project-root [pose-probe-bone-name]]");
+        Check(InitializeEngine("Build/Shaders", false), "Cannot initialize headless selection test");
+        EngineShutdown shutdown;
+        auto& engine = *MikuEngine::GetInstance();
+        CheckSelectionEdges(engine, *engine.GetSubsystem<Renderer>());
+        return EXIT_SUCCESS;
+    }
+    {
+        Check(argc >= 2 && argc <= 4, "Usage: RenderSmokeTests --selection-edges | <new-evidence-directory> [project-root [pose-probe-bone-name]]");
         const std::filesystem::path root = argc >= 3 ? std::filesystem::path(argv[2]) : std::filesystem::current_path();
         const std::string probe = argc == 4 ? std::filesystem::path(argv[3]).u8string() : std::string{};
         const std::filesystem::path output(argv[1]);
@@ -1524,6 +1640,8 @@ int wmain(int argc, wchar_t** argv)
         Check(engine->EndFrame(), "Cannot close a ray tracing test frame");
         CheckFrameUploads(*engine, *renderer, DefaultFramesInFlight);
         CheckGBufferShader(*engine, *renderer, output);
+        CheckMeshSectionMaterialPreview(*engine, *renderer, output);
+        CheckSelectionEdges(*engine, *renderer);
         RenderBackendSwapChainHandle swapChain = backend->CreateSwapChain(&swapDesc);
         Check(swapChain, "Cannot create smoke test swap chain");
         RenderTarget display;

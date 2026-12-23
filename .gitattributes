@@ -25,6 +25,7 @@ Projects/HatsuneMiku/Content/Environments/Studio*/**/*.png filter=lfs diff=lfs m
 Projects/HatsuneMiku/Content/Characters/Cinderella/**/*.bin filter=lfs diff=lfs merge=lfs -text
 Projects/HatsuneMiku/Content/Characters/Cinderella/**/*.dds filter=lfs diff=lfs merge=lfs -text
 Projects/HatsuneMiku/Content/Characters/Cinderella/**/*.png filter=lfs diff=lfs merge=lfs -text
+Projects/HatsuneMiku/SourceAssets/Characters/Cinderella/Microphone.blend filter=lfs diff=lfs merge=lfs -text
 Projects/HatsuneMiku/Content/Characters/Feisi/**/*.bin filter=lfs diff=lfs merge=lfs -text
 Projects/HatsuneMiku/Content/Characters/Feisi/**/*.dds filter=lfs diff=lfs merge=lfs -text
 Projects/HatsuneMiku/Content/Characters/Feisi/**/*.png filter=lfs diff=lfs merge=lfs -text

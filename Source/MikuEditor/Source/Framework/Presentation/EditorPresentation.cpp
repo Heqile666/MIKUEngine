@@ -42,12 +42,14 @@ namespace MIKU
     {
         if (!swapChain) { return; }
         // Both the main compositor and detached platform windows use the graphics queue.
-        backend.FlushRenderDevices();
+        WaitForSceneFrames();
         ui.reset();
         backend.DestroySwapChain(swapChain);
     }
 
     EditorImages* EditorPresentation::GetImages() const { return ui.get(); }
+
+    bool EditorPresentation::WaitForSceneFrames() const { return backend.FlushRenderDevices(); }
 
     bool EditorPresentation::HasVisibleSecondaryWindow() const
     {

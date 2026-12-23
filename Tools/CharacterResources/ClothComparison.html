@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MIKUEngine · 布料实测对照</title>
+<style>
+*{box-sizing:border-box}
+body{max-width:1328px;margin:20px auto;background:#10151e;color:#ecf2fa;font:16px/1.55 system-ui,"Microsoft Yahei",sans-serif;padding:0 20px}
+header,footer,nav{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+h1{font-size:24px;margin:0}p,small{color:#b2c2d9}
+select,button{background:#202e42;border:1px solid #465971;color:inherit;font:inherit;padding:6px 13px;border-radius:6px;cursor:pointer}
+select:hover,button:hover{border-color:#65e3cd}
+main{position:relative;aspect-ratio:16/9;overflow:hidden;background:#060a0f;margin-top:14px}
+img{position:absolute;inset:0;width:100%}
+b{position:absolute;top:12px;left:12px;background:#091526db;padding:4px 12px;border-radius:6px}
+b:last-of-type{left:auto;right:12px;color:#7aeeda}
+i{position:absolute;top:0;bottom:0;width:2px;background:#7aeeda}
+input{width:100%;accent-color:#7aeeda;margin:2px 0;cursor:ew-resize}
+a{color:#7aeeda}
+</style>
+<header><div><h1>角色布料对照</h1><small>1280 × 720　·　固定 60 fps　·　第 22 帧</small></div>
+<select id="choice" aria-label="测试场景"></select></header>
+<main><img id="on" alt="启用后"><img id="off" alt="原动画"><i id="line"></i><b id="before">原动画</b><b id="after">启用后</b></main>
+<input type="range" id="split" min="0" max="100" value="50" aria-label="对照分界线">
+<footer><nav><button id="left">原动画</button><button id="both">左右对照</button><button id="right">启用后</button></nav>
+<a href="hashes.json">截图校验值</a></footer>
+<p id="comment"></p>
+<small>拖动滑块可以移动分界线，也可用按钮原位切换。图片来自同一机位的引擎截图。</small>
+<script>
+const pairs=[
+ ['MotionStudy · 近景','SkirtOff','SkirtNear','只开启裙摆。左侧角色换重心，右侧角色挥手。灯光投影已在两组临时场景开启。'],
+ ['MotionStudy · 中景','SkirtOff','SkirtMedium','在同一机位强制中景档，裙网每个子步做两轮约束。'],
+ ['MotionStudy · 远景','SkirtOff','SkirtFar','强制远景档，停算后回到原动画。两张截图应相同。'],
+ ['Cinderella · 攻击','AttackOff','AttackNear','只切换拖尾代理布。可观察转身时衣片轮廓和投影的变化。'],
+ ['Cinderella · 展示','ShowcaseOff','ShowcaseNear','拖尾保留捕获的衣褶。动作较小时，位移也较小。'],
+ ['Miku · 骨骼副本','MikuOff','MikuOn','同一份骨骼版场景播放 WeightShift，对比头发和裙摆同时启用的效果。']]
+const el=id=>document.getElementById(id)
+function split(x){
+ el('split').value=x
+ el('off').style.clipPath='inset(0 '+(100-x)+'% 0 0)'
+ el('line').style.left=x+'%'
+ el('line').hidden=x==0||x==100
+ el('before').hidden=x<20
+ el('after').hidden=x>80
+}
+function show(){
+ const [,a,b,note]=pairs[el('choice').selectedIndex]
+ el('off').src=a+'.png'
+ el('on').src=b+'.png'
+ el('comment').textContent=note
+}
+pairs.forEach(p=>el('choice').add(new Option(p[0])))
+el('choice').onchange=show
+el('split').oninput=e=>split(e.target.value)
+el('left').onclick=()=>split(100)
+el('right').onclick=()=>split(0)
+el('both').onclick=()=>split(50)
+show()
+split(50)
+</script></html>

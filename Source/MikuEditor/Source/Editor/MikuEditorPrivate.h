@@ -15,9 +15,11 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <vector>
 
 namespace MIKU
 {
+    namespace Video { class Encoder; }
     class Window;
     struct WindowCreateInfo;
     class ProjectBrowser;
@@ -136,6 +138,21 @@ namespace MIKU
         std::filesystem::path pipelineCacheDirectory;
         std::filesystem::path capturePath;
         std::filesystem::path uiCapturePath;
+        std::filesystem::path captureSequenceDirectory;
+        std::unique_ptr<Video::Encoder> videoCapture;
+        struct CameraKey
+        {
+            glm::vec3 position, rotationDegrees;
+            float verticalFovDegrees;
+            bool cut = false;
+        };
+        bool LoadCameraTrack(const std::filesystem::path& path);
+        bool ApplyCameraKey();
+        std::vector<CameraKey> cameraTrack;
+        uint32 cameraFrameIndex = 0;
+        std::string garmentOverride;
+        bool bakeGarment = false;
+        uint32 capturedFrames = 0;
         uint32 frameLimit = 0;
         float fixedDeltaSeconds = 1.f / 60.f;
         uint32 requestedRenderWidth = 0;

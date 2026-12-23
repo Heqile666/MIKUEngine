@@ -28,6 +28,14 @@
 | [Cinderella](../Projects/HatsuneMiku/Content/Scenes/Cinderella.map) | [灰姑娘与火焰](../Projects/HatsuneMiku/Content/Characters/Cinderella/MODEL-NOTICE.md) | [CinderellaStage](../Projects/HatsuneMiku/Content/Environments/CinderellaStage/MODEL-NOTICE.md) | `Reserve chains` 保留了原帧地面下的链条 |
 | [Feisi](../Projects/HatsuneMiku/Content/Scenes/Feisi.map) | [菲斯与气泡](../Projects/HatsuneMiku/Content/Characters/Feisi/MODEL-NOTICE.md) | [FeisiStage](../Projects/HatsuneMiku/Content/Environments/FeisiStage/MODEL-NOTICE.md) | `Accessory case` 仅参与局部光投影 |
 
+### 灰姑娘的地面投影
+
+灰姑娘的展示和舞蹈场景用 `Moonlight` 生成 4096 × 4096 的方向光阴影图。角色移动时，投影区域随投影物的包围盒调整。光源方向固定在世界空间，所以在正面镜头里影子落在身后偏右，转到侧面或绕到背后时屏幕方向会变化。
+
+[沙滩材质](../Projects/HatsuneMiku/Content/Environments/CinderellaStage/Materials/StageFloor.mat) 的 `DiskSine` 控制光源角半径的正弦值。[软阴影采样](../Source/MikuEngine/Shaders/Lighting/DiskShadow.hlsli) 先用 17 个位置搜索遮挡物，再根据遮挡物到接收面的深度差计算半影，用 32 次比较采样过滤。鞋跟接触处边缘较清晰，远离地面的头发和裙摆投影更软。
+
+材质的 `renderState.receivesShadowMaps` 默认为 `true`，与 `castsDirectionalShadow` 分开控制。灰姑娘的脸、眼睛、头发、刘海和对应描边关闭阴影图接收，保留原有面部着色。检查时同时查看脚下、远端发梢投影及转头近景。禁止接收阴影图也会屏蔽其他物体通过阴影图投到这些材质上的阴影。
+
 ### 调整材质和灯光
 
 - glTF 的每个分段通过材质索引选择槽位。槽内的 `extras.mikuMaterial` 使用相对模型的 URI，例如 `Materials/Hair.mat`。未指定外部材质的标准 glTF 由导入器根据 PBR 数据创建内嵌材质。

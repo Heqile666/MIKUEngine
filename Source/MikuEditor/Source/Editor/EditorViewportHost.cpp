@@ -267,17 +267,29 @@ namespace MIKU
         const SceneViewMode mode = studio ? viewportTools.viewMode : SceneViewMode::Lit;
         const bool useHistory = (studio && viewportTools.realtime) || !presentation->HasUi();
         std::vector<PrimitiveId> selectedPrimitives;
+        std::optional<PrimitiveSectionSelection> selectedSection;
         if (studio && !viewportTools.gameView && scenePanels)
         {
-            for (SceneEntity entity : scenePanels->GetOutlineMeshes(*world))
+            selectedSection = scenePanels->GetOutlineSection(registry);
+            if (!selectedSection)
             {
-                selectedPrimitives.push_back(entt::to_integral(entity));
+                for (SceneEntity entity : scenePanels->GetOutlineMeshes(*world))
+                {
+                    selectedPrimitives.push_back(entt::to_integral(entity));
+                }
             }
         }
         const auto view = viewport.Draw(*renderer, *world, displayTexture,
                                         useSceneCamera ? &camera : nullptr, mode, environment, useHistory,
-                                        studio ? &lastViewportDrawCalls : nullptr, !studio || viewportTools.realtime, cameraCut, selectedPrimitives);
+                                        studio ? &lastViewportDrawCalls : nullptr, !studio || viewportTools.realtime, cameraCut,
+                                        selectedPrimitives, selectedSection);
         if (!view) { return false; }
+        if (videoCapture && !capturedFrames)
+        {
+            // A 4K file alone does not establish the input resolution of temporal AA.
+            MIKU_CORE_INFO("Video capture: scene RT {}x{}, display {}x{}",
+                           view->renderWidth, view->renderHeight, view->displayWidth, view->displayHeight);
+        }
         previousViewportCamera = useSceneCamera ? selectedCamera : NullSceneEntity;
         hadViewportHistory = useHistory;
         if (rotation)

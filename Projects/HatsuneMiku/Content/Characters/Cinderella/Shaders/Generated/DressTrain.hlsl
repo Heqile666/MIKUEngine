@@ -852,7 +852,11 @@ float3 EvaluateBody(FPortraitInputs P)
         float _1337 = _1333 + _1336;
         float _1338 = _1299 * _1337;
         float _1339 = _1338 * _1338;
-        float _1343 = 0.0253299996f / (((_1319 * 1.25f) * _1322) * _1339);
+        // A folded panel can turn the half vector below the shaded surface.
+        // Its clamped N.H and both fiber projections then approach zero.
+        // Fade both cloth lobes at the horizon and bound their peak response.
+        float fiberVisibility = smoothstep(0.0f, 0.12f, _1294);
+        float _1343 = fiberVisibility * 0.0253299996f / max((_1319 * 1.25f) * _1322 * _1339, 0.005f);
         float _1346 = max(max(_1305, _1309), _1314);
         float _1348 = 1.0f / max(_1346, 0.00100000005f);
         float _1350 = (_1346 < 0.00100000005f) ? 0.0f : 1.0f;
@@ -937,7 +941,8 @@ float3 EvaluateBody(FPortraitInputs P)
         float _1444 = _1440 + _1443;
         float _1445 = _1373 * _1444;
         float _1446 = _1445 * _1445;
-        float _1450 = 0.0253302958f / (((_1420 * 1.10000002f) * _1423) * _1446);
+        float _1450 = smoothstep(0.0f, 0.12f, _1372) * 0.0253302958f /
+                      max((_1420 * 1.10000002f) * _1423 * _1446, 0.005f);
         float _1453 = max(max(_1405, _1410), _1415);
         float _1455 = 1.0f / max(_1453, 0.00100000005f);
         float _1457 = (_1453 < 0.00100000005f) ? 0.0f : 1.0f;

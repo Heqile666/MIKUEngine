@@ -1,0 +1,967 @@
+{
+  "version": 6,
+  "persistentLevel": {
+    "worldSettings": {
+      "activeCamera": 4
+    },
+    "entities": [
+      {
+        "name": "灰姑娘",
+        "visible": true,
+        "components": {
+          "transform": {
+            "position": [
+              0.28365993,
+              -0.01636142,
+              -2.31280994
+            ],
+            "rotationDegrees": [
+              0,
+              -10,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          }
+        }
+      },
+      {
+        "name": "Body",
+        "visible": true,
+        "components": {
+          "transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotationDegrees": [
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "skeletalMesh": {
+            "asset": "Characters/Cinderella/Cinderella-Skeletal.gltf",
+            "animation": {
+              "clip": "Characters/Cinderella/Animations/FreelyTomorrowStudy.anim",
+              "autoPlay": true,
+              "loop": false
+            },
+            "secondaryMotion": {
+              "asset": "Characters/Cinderella/Cinderella-Skeletal.secondarymotion",
+              "enabled": true,
+              "debug": false,
+              "quality": "Near",
+              "solver": "VBD",
+              "fittedTissue": true,
+              "chainDynamics": false,
+              "garment": "Realtime",
+              "clothOverrides": {
+                "frequency": 1.08,
+                "limit": 0.412,
+                "damping": 2.35,
+                "gravityScale": 0.315,
+                "friction": 0.28,
+                "gain": 0.94,
+                "thickness": 0.004,
+                "foldSupport": 0.68
+              },
+              "garmentDrive": "Replace",
+              "fabric": "Satin",
+              "hair": {
+                "damping": 0.6,
+                "limits": [
+                  0.91,
+                  0.008,
+                  0.001
+                ],
+                "gain": 1.8,
+                "weight": 1,
+                "frequency": 0.8,
+                "mode": "Replace",
+                "enabled": true
+              },
+              "skirt": {
+                "enabled": true,
+                "frequency": 2.45,
+                "damping": 0.45,
+                "gain": 0.77,
+                "mode": "Blend"
+              },
+              "train": {
+                "enabled": true,
+                "mode": "Blend",
+                "frequency": 2.1,
+                "damping": 0.36,
+                "gain": 1.25,
+                "limits": [
+                  0.13,
+                  0.008,
+                  0.025
+                ]
+              },
+              "chest": {
+                "enabled": true,
+                "mode": "Replace",
+                "frequency": 3.2,
+                "damping": 0.073,
+                "gain": 0.51,
+                "limits": [
+                  0.033,
+                  0.016,
+                  0.021
+                ]
+              },
+              "thigh": {
+                "enabled": true,
+                "mode": "Replace",
+                "frequency": 3.85,
+                "damping": 0.135,
+                "gain": 0.43,
+                "limits": [
+                  0.026,
+                  0.02,
+                  0.02
+                ]
+              },
+              "hairPhysics": {
+                "solver": "Hybrid",
+                "constraintScale": 0.5,
+                "surfaceGap": 0.003,
+                "motionAir": 0.9,
+                "gravityScale": 1.0,
+                "twist": 0.59,
+                "drag": 1.05,
+                "shapeMemory": 0.6,
+                "friction": 0.17,
+                "cohesion": 0.43,
+                "responseTime": 0.085,
+                "sheetStrength": 0.3,
+                "shearDamping": 0.65,
+                "flowShelter": 0.91,
+                "flowLift": 0.0,
+                "selfCollision": true,
+                "surfaceCollision": true
+              }
+            }
+          }
+        },
+        "parent": 0
+      },
+      {
+        "name": "Eye and Glow",
+        "visible": true,
+        "components": {
+          "transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotationDegrees": [
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "skeletalMesh": {
+            "asset": "Characters/Cinderella/CinderellaEffects-Skeletal.gltf",
+            "castsShadow": false,
+            "includeInSceneBounds": false,
+            "slotOverrides": {
+              "FlameParticles": {
+                "visible": false
+              },
+              "FireBursts": {
+                "visible": false
+              },
+              "EmberGlow": {
+                "visible": false
+              },
+              "Sparks": {
+                "visible": false
+              }
+            },
+            "followParentPose": true
+          }
+        },
+        "parent": 1
+      },
+      {
+        "name": "Reserve chains",
+        "visible": false,
+        "components": {
+          "transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotationDegrees": [
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "staticMesh": {
+            "asset": "Characters/Cinderella/CinderellaChainReserve.gltf",
+            "includeInSceneBounds": false,
+            "castsShadow": false
+          }
+        },
+        "parent": 0
+      },
+      {
+        "name": "Capture view",
+        "visible": true,
+        "components": {
+          "transform": {
+            "position": [
+              0.28365993,
+              0.97363858,
+              2.60719006
+            ],
+            "rotationDegrees": [
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "camera": {
+            "nearClip": 0.02,
+            "farClip": 180,
+            "verticalFovDegrees": 26,
+            "infiniteFarPlane": true
+          }
+        }
+      },
+      {
+        "name": "Full body",
+        "visible": true,
+        "components": {
+          "transform": {
+            "position": [
+              0.38365993,
+              0.90363858,
+              2.66719006
+            ],
+            "rotationDegrees": [
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "camera": {
+            "nearClip": 0.02,
+            "farClip": 180,
+            "verticalFovDegrees": 25,
+            "infiniteFarPlane": true
+          }
+        }
+      },
+      {
+        "name": "Portrait",
+        "visible": true,
+        "components": {
+          "transform": {
+            "position": [
+              0.35365993,
+              1.53363858,
+              -0.90280994
+            ],
+            "rotationDegrees": [
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "camera": {
+            "nearClip": 0.02,
+            "farClip": 180,
+            "verticalFovDegrees": 26,
+            "infiniteFarPlane": true
+          }
+        }
+      },
+      {
+        "name": "Shore and water",
+        "visible": true,
+        "components": {
+          "transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotationDegrees": [
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "staticMesh": {
+            "asset": "Environments/CinderellaStage/CinderellaStage.gltf",
+            "includeInSceneBounds": false,
+            "castsShadow": false
+          }
+        }
+      },
+      {
+        "name": "Backdrop panels",
+        "visible": true,
+        "components": {
+          "transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotationDegrees": [
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "staticMesh": {
+            "asset": "Environments/CinderellaStage/CinderellaBackdrop.gltf",
+            "includeInSceneBounds": false,
+            "castsShadow": false
+          }
+        },
+        "parent": 7
+      },
+      {
+        "name": "Night sky",
+        "visible": true,
+        "components": {
+          "transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotationDegrees": [
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "staticMesh": {
+            "asset": "Environments/CinderellaStage/CinderellaSky.gltf",
+            "castsShadow": false,
+            "includeInSceneBounds": false,
+            "slotOverrides": {
+              "SkyParticlesB": {
+                "visible": false
+              },
+              "SkyParticlesE": {
+                "visible": false
+              },
+              "SkyParticlesF": {
+                "visible": false
+              }
+            }
+          }
+        },
+        "parent": 7
+      },
+      {
+        "name": "Character key",
+        "visible": true,
+        "components": {
+          "transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotationDegrees": [
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "directionalLight": {
+            "direction": [
+              -0.174451798,
+              0.707106769,
+              0.685249269
+            ],
+            "color": [
+              1,
+              1,
+              1
+            ],
+            "intensity": 3,
+            "diffuseScale": 0.40666667,
+            "specularScale": 0.40666667,
+            "castsShadow": true,
+            "shadowResolution": 2048,
+            "shadowPriority": 1,
+            "shadowStrength": 1,
+            "receiverBias": 0,
+            "shadowBias": {
+              "depth": 0,
+              "slope": 0,
+              "normal": 0
+            },
+            "shadowProjection": {
+              "localToClip": [
+                -1.8977689315561216e-10,
+                1.1432827720757788,
+                -0.06724433042109013,
+                0,
+                -0.8508268176999866,
+                0.06751224786134097,
+                0.25367913767695427,
+                0,
+                0.45550749852107125,
+                0.12610378008683445,
+                0.4738385323435068,
+                0,
+                0.9319188203334834,
+                -0.2763861121043711,
+                0.3742467826700092,
+                1
+              ],
+              "atlasExtent": [
+                4242,
+                988
+              ],
+              "viewport": [
+                0,
+                0,
+                1170,
+                980
+              ],
+              "highPrecisionDepth": true,
+              "referenceDirection": [
+                -0.174451798,
+                0.707106769,
+                0.685249269
+              ],
+              "twoSidedCasters": false,
+              "regions": [
+                {
+                  "layer": 1,
+                  "center": [
+                    0.09955629038360087,
+                    1.0538326185677762,
+                    -0.3259476424000356
+                  ],
+                  "size": [
+                    1.8137504651472094,
+                    1.7511496182402604,
+                    1.846169370403864
+                  ],
+                  "rollDegrees": -5.113232994466878e-07,
+                  "viewport": [
+                    1170,
+                    0,
+                    1024,
+                    988
+                  ]
+                },
+                {
+                  "layer": 2,
+                  "center": [
+                    0.10925815943778985,
+                    0.790988918876802,
+                    0.05515134093359014
+                  ],
+                  "size": [
+                    1.9348708720048857,
+                    1.19842126303065,
+                    1.6703087580741902
+                  ],
+                  "rollDegrees": -3.80247192793261,
+                  "viewport": [
+                    2194,
+                    0,
+                    1024,
+                    634
+                  ]
+                },
+                {
+                  "layer": 3,
+                  "center": [
+                    -0.004735401906726243,
+                    0.8667452725546814,
+                    -0.05834646073658489
+                  ],
+                  "size": [
+                    1.1561772434980355,
+                    1.113090191808921,
+                    1.2477866553135828
+                  ],
+                  "rollDegrees": -7.188596524645834e-07,
+                  "viewport": [
+                    3218,
+                    0,
+                    1024,
+                    985
+                  ]
+                }
+              ]
+            },
+            "parameters": {
+              "excludeWater": 1
+            }
+          }
+        },
+        "parent": 0
+      },
+      {
+        "name": "Moonlight",
+        "visible": true,
+        "components": {
+          "transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotationDegrees": [
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "directionalLight": {
+            "direction": [
+              -0.38302222,
+              0.9063078,
+              -0.1786062
+            ],
+            "color": [
+              0.92158189,
+              0.8631572,
+              1
+            ],
+            "intensity": 3.5,
+            "castsShadow": false,
+            "specularScale": 0.5,
+            "parameters": {
+              "model": 2,
+              "angularRadiusSine": 0.004674847237765789
+            }
+          }
+        }
+      },
+      {
+        "name": "Amber point",
+        "visible": true,
+        "components": {
+          "transform": {
+            "position": [
+              0.34201236,
+              1.2977887,
+              -2.98650518
+            ],
+            "rotationDegrees": [
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "pointLight": {
+            "sourceRadius": 0,
+            "sourceLength": 0,
+            "range": 1,
+            "diffuseScale": 1,
+            "specularScale": 0,
+            "color": [
+              1,
+              0.359375,
+              0.06770833333333333
+            ],
+            "intensity": 1.498679369688034,
+            "inverseSquaredFalloff": false,
+            "castsShadow": false,
+            "falloffExponent": 3
+          }
+        }
+      },
+      {
+        "name": "Shore point",
+        "visible": true,
+        "components": {
+          "transform": {
+            "position": [
+              -0.13268006,
+              0.27505434,
+              0.27438005
+            ],
+            "rotationDegrees": [
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "pointLight": {
+            "sourceRadius": 0,
+            "sourceLength": 0,
+            "range": 2,
+            "diffuseScale": 1,
+            "specularScale": 1,
+            "color": [
+              1,
+              0.3610822060353798,
+              0.03954214360041623
+            ],
+            "intensity": 11.939238977618515,
+            "inverseSquaredFalloff": false,
+            "castsShadow": false,
+            "falloffExponent": 5,
+            "softSourceRadius": 0.5
+          }
+        }
+      },
+      {
+        "name": "Firelight",
+        "visible": true,
+        "components": {
+          "transform": {
+            "position": [
+              0.24538488,
+              1.18958558,
+              -2.96883884
+            ],
+            "rotationDegrees": [
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "pointLight": {
+            "sourceRadius": 0,
+            "sourceLength": 0,
+            "range": 2,
+            "diffuseScale": 1,
+            "specularScale": 1,
+            "color": [
+              1,
+              0.36354166666666665,
+              0.040625
+            ],
+            "intensity": 3.2977774143218994,
+            "inverseSquaredFalloff": false,
+            "castsShadow": false,
+            "falloffExponent": 5,
+            "softSourceRadius": 0.5
+          }
+        }
+      },
+      {
+        "name": "Night environment",
+        "visible": true,
+        "components": {
+          "transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotationDegrees": [
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "worldEnvironment": {
+            "sceneColor": "R11G11B10F",
+            "clearColor": [
+              0.002,
+              0.003,
+              0.006
+            ],
+            "lightingModel": "ContactShadows",
+            "shadowParameters": {
+              "ContactRadius": 0.1875,
+              "ContactStrength": 0.5,
+              "NoiseOffset": [
+                0.03875,
+                0.1175
+              ],
+              "HorizonNoise": "Textures/Lighting/HorizonRotation.dds"
+            },
+            "worldToReference": [
+              1,
+              0,
+              0,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              0,
+              0,
+              1
+            ],
+            "lightingDownsample": 1,
+            "lightingParameters": {
+              "ShadowWidth": 0.0095,
+              "ShadowOpacity": 0.213
+            },
+            "separateTranslucency": true,
+            "additiveDistortion": true
+          }
+        }
+      },
+      {
+        "name": "Post Process Volume",
+        "visible": true,
+        "components": {
+          "transform": {
+            "position": [
+              0,
+              0,
+              0
+            ],
+            "rotationDegrees": [
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "postProcessVolume": {
+            "enabled": true,
+            "unbound": true,
+            "priority": 0,
+            "blendWeight": 1,
+            "blendRadius": 0,
+            "halfExtent": [
+              5,
+              5,
+              5
+            ],
+            "settings": {
+              "toneMapping": true,
+              "exposure": 1,
+              "bloomIntensity": 0.15023964643478394,
+              "bloomThreshold": 0.41,
+              "bloomKnee": 0.5,
+              "bloomScatter": 0.89,
+              "bloomMipCount": 8,
+              "outlineWidth": 0,
+              "antiAliasing": true,
+              "temporalAA": {
+                "historyWeight": 0.9375,
+                "varianceGamma": 1.25,
+                "depthThreshold": 0.01,
+                "sampleCount": 41,
+                "renderScale": 1
+              },
+              "postProcessMaterials": [
+                {
+                  "material": "Materials/PostProcess/CinderellaPortraitFilm.mat",
+                  "enabled": true,
+                  "blendWeight": 1
+                }
+              ]
+            }
+          }
+        }
+      },
+      {
+        "name": "Portrait spotlight",
+        "visible": true,
+        "components": {
+          "transform": {
+            "position": [
+              -0.35656773,
+              2.08970544,
+              -2.47541309
+            ],
+            "rotationDegrees": [
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "spotLight": {
+            "color": [
+              1,
+              0.8979591836734694,
+              0.8759811616954474
+            ],
+            "intensity": 0.5441612910270691,
+            "range": 2,
+            "direction": [
+              0.6884477138519287,
+              -0.7245597839355469,
+              -0.03244851157069206
+            ],
+            "angleDegrees": 40,
+            "innerAngleDegrees": 0,
+            "sourceRadius": 0.3,
+            "sourceLength": 0.8,
+            "inverseSquaredFalloff": true,
+            "diffuseScale": 1,
+            "specularScale": 5,
+            "castsShadow": true,
+            "shadowResolution": 1024,
+            "shadowStrength": 1,
+            "parameters": {
+              "model": 1,
+              "spotDepthBias": 0.0030251347925513983,
+              "excludeWater": 1
+            },
+            "shadowBorderTexels": 4,
+            "softSourceRadius": 0.019999999552965164,
+            "sourceTangent": [
+              -0.5929969549179077,
+              -0.5880740284919739,
+              0.5500214099884033
+            ]
+          }
+        }
+      },
+      {
+        "name": "Warm side spot",
+        "visible": true,
+        "components": {
+          "transform": {
+            "position": [
+              1.49461497,
+              1.83703489,
+              -2.43576923
+            ],
+            "rotationDegrees": [
+              0,
+              0,
+              0
+            ],
+            "scale": [
+              1,
+              1,
+              1
+            ]
+          },
+          "spotLight": {
+            "sourceRadius": 0.3,
+            "sourceLength": 0.8,
+            "range": 2,
+            "diffuseScale": 1,
+            "specularScale": 2,
+            "angleDegrees": 44.00000593721461,
+            "innerAngleDegrees": 0,
+            "direction": [
+              -0.8357656002044678,
+              -0.547838032245636,
+              0.037005722522735596
+            ],
+            "color": [
+              1,
+              0.5773809523809523,
+              0.38571428571428573
+            ],
+            "intensity": 0.4999579982757569,
+            "inverseSquaredFalloff": true,
+            "castsShadow": false,
+            "softSourceRadius": 0.019999999552965164,
+            "sourceTangent": [
+              0.5446755290031433,
+              -0.8356921076774597,
+              -0.07033659517765045
+            ]
+          }
+        }
+      }
+    ]
+  }
+}

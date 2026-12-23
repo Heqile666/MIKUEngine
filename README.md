@@ -366,6 +366,16 @@ float4 PSMain(VertexOutput input) : SV_Target0
 
 ## 截图和验证
 
+选中主体骨骼网格，在 **Details → Animation Mesh Sections** 展开要调整的分区。没有预设时，选择 **Preset** 或点 **Use matching preset**，然后开启视口实时播放。参见[角色二次运动](Docs/SecondaryMotionValidation.md)、[裙摆与拖尾验证](Docs/ClothValidation.md)和[静态角色适配](Docs/StaticCharacterMotion.md)。
+
+单击分区可高亮、展开网格预览，双击或点 **View** 可单独查看。每个分区可单独保存预设、模拟开关、求解器、质量和绑定对应的参数。**Animation** 显示原动画，**Physics** 按 **Physics weight** 混合动画和模拟结果。表面与配对描边默认联动，取消 **Link outline** 后能分别设置。详见[分区物理设置](Docs/GarmentPipelines.md#分区物理设置)。
+
+在分区点 **Paint weights** 可以编辑[布料权重](Docs/GarmentPipelines.md#布料权重绘制)、[软体](Docs/JumpStudy.md#按分区绘制)、[发束](Docs/HairDynamics.md)和[链条](Docs/ChainDynamics.md)。**Mask** 下蓝色固定、红色放开，灰色区域未绑定。松开鼠标应用，保存地图保留修改。打开 **JumpStudy.map** 可直接查看贴体软组织、头发和腰链的实时效果。
+
+[MIKUEngine 与 Blender 的模拟方案对照](Docs/SimulationComparison.md)整理了头发、裙装、软组织、链饰与场景交互的求解路径，并给出同动作的验证方法。
+
+在常规 **Mesh Sections** 中，单击 Section 在整个人物上描边所选部分，双击在 **Asset Viewer** 单独预览。预览使用该 Section 的材质、Shader 和实例覆盖，但不会复刻整张地图的灯光与其它物体。
+
 在仓库根目录用 `-WithTests` 编译完整解决方案，再按需运行下列测试。每次运行创建新的证据目录，截图命令会拒绝覆盖已有文件。`--frames` 控制总帧数，`--frames-in-flight` 控制在途帧数，默认值为 3。
 
 ```powershell
@@ -375,9 +385,12 @@ $project = ".\Projects\HatsuneMiku\HatsuneMiku.project"
 $run = Join-Path "Build\Evidence" ([Guid]::NewGuid().ToString("N"))
 & "$bin\RenderGraphTests.exe"
 & "$bin\SceneAssetTests.exe" $project
+& "$bin\SecondaryMotionTests.exe" $project
 & "$bin\EditorScenePanelsTests.exe"
 & "$bin\EditorScenePanelsTests.exe" --capture-details $project "$run\details.png"
+& "$bin\EditorScenePanelsTests.exe" --capture-animation-sections $project "$run\animation-sections.png"
 & "$bin\EditorScenePanelsTests.exe" --capture-section $project "$run\section.png"
+& "$bin\EditorScenePanelsTests.exe" --capture-custom-section $project "$run\custom-section.png"
 & "$bin\RenderSmokeTests.exe" "$run\smoke" .
 & "$bin\EditorSceneDocumentTests.exe" $project Characters/BreathYou/BreathYou.gltf "$run\documents" Build/Shaders
 & "$bin\MikuEditorLauncher.exe" --project $project --frames 6 --frames-in-flight 2 --capture "$run\scene.png"

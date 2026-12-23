@@ -19,6 +19,7 @@
     "ScalarField": "Environments/CinderellaStage/Textures/Water_ScalarField.dds",
     "FineGrain": "Environments/CinderellaStage/Textures/Water_FineGrain.dds",
     "FogHeight": -0.008588595,
+    "ReflectionOutlierFilter": 1.0,
     "PhaseSeconds": 55.5323600769043,
     "ReflectionCenter": [
       0.05469802014633107,

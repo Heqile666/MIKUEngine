@@ -9,7 +9,7 @@ namespace MIKU
     const char* GetPostProcessStageLabel(PostProcessStage stage);
     void DrawPostProcessStagePicker(PostProcessStage& current, bool requiresToneMapper);
     enum class AssetFileKind { Folder, Mesh, FbxSource, Texture, Buffer, Material, Shader, Map, Json, Text, File, Animation, MmdMotion, Skeleton,
-        PostProcessShader, PostProcessMaterial, AudioLibrary, Wave };
+        PostProcessShader, PostProcessMaterial, AudioLibrary, Wave, SecondaryMotion };
 
     constexpr bool IsMaterialKind(AssetFileKind kind)
     {

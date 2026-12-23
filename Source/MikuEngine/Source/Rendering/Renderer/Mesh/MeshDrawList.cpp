@@ -88,9 +88,12 @@ namespace MIKU
         std::vector<MeshDrawCommand> translucentDepth;
         std::unordered_set<uint64> sortedGroups;
         std::unordered_set<const PrimitiveSceneProxy*> selected;
+        const auto& selectedSection = view.selectedSection;
+        const PrimitiveSceneProxy* sectionOwner = nullptr;
         if (!worldToClipOverride)
         {
-            for (const PrimitiveId id : view.selectedPrimitives)
+            if (selectedSection) { sectionOwner = view.GetScene()->FindPrimitive(selectedSection->primitive); }
+            else for (const PrimitiveId id : view.selectedPrimitives)
             {
                 if (const auto* primitive = view.GetScene()->FindPrimitive(id)) { selected.insert(primitive); }
             }
@@ -112,7 +115,9 @@ namespace MIKU
             const auto& state = batch.surface->renderState;
             if (worldToClipOverride && !(directionalShadow ? state.castsDirectionalShadow : state.castsLocalShadow)) { continue; }
             if (directionalShadow && !(layerMask & (1u << state.directionalShadowLayer))) { continue; }
-            const bool outline = !primitive->isSky && !selected.empty() && selected.count(primitive);
+            const bool outline = !primitive->isSky && (selectedSection
+                ? primitive == sectionOwner && batch.sectionIndex == selectedSection->sectionIndex
+                : !selected.empty() && selected.count(primitive));
             const bool blend = state.alphaMode == SurfaceBlendMode::Blend;
             // An ordered emitter is one sortable layer. The GPU prefix scan retains
             // source order and stable sorting keeps mirrored runs together.
@@ -265,7 +270,9 @@ namespace MIKU
         { std::stable_sort(depth.begin(), depth.end(), byPrepass); }
         if (!shared.records.words.empty() && !vertexShader) { return Log::Error("Missing scene vertex shader"); }
 
-        surfaceArguments.view = BuildViewUniforms(graph, view, shadows, worldToClipOverride, ViewUniformPass::Scene, rasterViewport);
+        const auto pass = directionalShadow && !shadowProjection ?
+            ViewUniformPass::FittedDirectionalDepth : ViewUniformPass::Scene;
+        surfaceArguments.view = BuildViewUniforms(graph, view, shadows, worldToClipOverride, pass, rasterViewport);
         if (worldToClipOverride && shared.shadowPass)
         {
             depthArguments.view = surfaceArguments.view;
@@ -294,7 +301,8 @@ namespace MIKU
         }
         if (!selectionDepth.empty())
         {
-            selectionArguments.view = surfaceArguments.view;
+            selectionArguments.view = BuildViewUniforms(graph, view, shadows, nullptr, ViewUniformPass::Selection);
+            selectionArguments.selectionDepthPass = true;
             selectionArguments.pass = depthArguments.pass;
             if (!selectionBindings.block.words.empty())
             { selectionArguments.parameters = graph.CreateParameterBuffer(std::move(selectionBindings.block), "SelectionParameters"); }

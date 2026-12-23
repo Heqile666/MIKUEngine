@@ -93,6 +93,7 @@
     ]
   },
   "renderState": {
+    "receivesShadowMaps": false,
     "translucencySortPriority": -93,
     "depthCompare": "greaterOrEqual",
     "depthWrite": false

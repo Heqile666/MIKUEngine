@@ -1,6 +1,7 @@
 #pragma once
 #include "Rendering/Renderer/Scene/OcclusionCapsule.h"
 #include "Engine/AssetManagement/MeshSlot.h"
+#include "Engine/Animation/SecondaryMotion.h"
 
 #include "LightComponents.h"
 #include "Engine/Components/WorldEnvironmentSettings.h"
@@ -13,6 +14,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <map>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -130,6 +132,15 @@ namespace MIKU
         }
     };
     struct StaticMeshComponent : MeshComponent {};
+
+    struct SectionPhysicsSettings
+    {
+        SecondaryMotionSettings settings;
+        std::uint32_t outline = MeshComponent::AllSections;
+        bool operator==(const SectionPhysicsSettings& other) const
+        { return outline == other.outline && settings == other.settings; }
+    };
+
     struct SkeletalMeshComponent : MeshComponent
     {
         // Sparse local Euler offsets in degrees, relative to the imported reference pose.
@@ -143,12 +154,38 @@ namespace MIKU
         bool animationAutoPlay = false;
         // Attachments such as eye layers can share the parent rig's evaluated animation.
         bool followParentPose = false;
+        // Existing maps supply shared defaults. An override owns a surface
+        // and optionally its outline so both use the same solver settings.
+        SecondaryMotionSettings secondaryMotion;
+        std::map<std::uint32_t, SectionPhysicsSettings> sectionPhysics;
+        std::uint32_t PhysicsSurface(std::uint32_t section) const
+        {
+            if (section != AllSections)
+            {
+                for (const auto& [surface, physics] : sectionPhysics)
+                { if (physics.outline == section) { return surface; } }
+            }
+            return section;
+        }
+        const SecondaryMotionSettings& PhysicsSettings(std::uint32_t section) const
+        {
+            const auto it = sectionPhysics.find(PhysicsSurface(section));
+            return it == sectionPhysics.end() ? secondaryMotion : it->second.settings;
+        }
+
+        // Mix the final deformation with authored skinning per draw section.
+        // Missing weights are 1. Animation-only sections ignore but retain their weight.
+        std::set<std::uint32_t> animationOnlySections;
+        std::map<std::uint32_t, float> sectionMotionWeights;
         bool operator==(const SkeletalMeshComponent& other) const
         {
             return MeshComponent::operator==(other) && boneRotations == other.boneRotations &&
                    boneRotationInputs == other.boneRotationInputs && bonePositionInputs == other.bonePositionInputs &&
                    animationClip == other.animationClip && animationLoop == other.animationLoop &&
-                   animationAutoPlay == other.animationAutoPlay && followParentPose == other.followParentPose;
+                   animationAutoPlay == other.animationAutoPlay && followParentPose == other.followParentPose &&
+                   secondaryMotion == other.secondaryMotion && sectionPhysics == other.sectionPhysics &&
+                   animationOnlySections == other.animationOnlySections &&
+                   sectionMotionWeights == other.sectionMotionWeights;
         }
     };
 

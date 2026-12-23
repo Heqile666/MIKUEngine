@@ -31,15 +31,69 @@ namespace MIKU
         scene.ApplyUpdates(std::move(setup));
     }
 
-    bool PreviewScene::SetMeshBatch(const PrimitiveSceneProxy& source, size_t index, glm::vec3& center, float& radius)
+    static SurfaceRef MakeBatchPreviewSurface(const SurfaceRef& source, SceneViewMode mode, bool isSky)
+    {
+        const auto& original = source->renderState;
+        auto state = original;
+        if (mode != SceneViewMode::Lit)
+        {
+            // Diagnostic modes keep the source vertex program but don't depend on the material's
+            // color pass (for example a distortion shader with no directly visible color).
+            state = {};
+            state.doubleSided = original.doubleSided || mode == SceneViewMode::Wireframe;
+            if (mode == SceneViewMode::Unlit)
+            {
+                state.alphaMode = original.alphaMode;
+                state.alphaCutoff = original.alphaCutoff;
+            }
+        }
+        else
+        {
+            // Other sections won't fill the depth or stencil buffers. Keep the shader, pass,
+            // blending and stencil writes, but let this section establish its own coverage.
+            const auto isolateDepth = [](SurfaceDepthStencil& depth) {
+                depth.stencilCompare = SurfaceCompareOp::Always;
+                if (depth.depthCompareFunction != SurfaceCompareOp::Always)
+                { depth.depthCompareFunction = SurfaceCompareOp::GreaterOrEqual; }
+            };
+            if (state.depthStencil) { isolateDepth(*state.depthStencil); }
+            if (state.prepassDepthStencil) { isolateDepth(*state.prepassDepthStencil); }
+            if (state.customDepth) { isolateDepth(state.customDepth->depthStencil); }
+            if (state.isolatedLayer && !isSky)
+            {
+                // Layer shaders (including their G-buffer entry) still run in the cartoon pass.
+                // Its composite needs matching scene and layer depth, but not another draw's stencil.
+                state.layerStencilMask = 0;
+                state.depthPrepass = true;
+                if (state.prepassDepthStencil) { state.prepassDepthStencil->depthWriteEnable = true; }
+                if (state.depthStencil) { state.depthStencil->depthWriteEnable = true; }
+                else if (state.alphaMode == SurfaceBlendMode::Blend)
+                {
+                    // The isolated color pass has its own empty depth buffer.
+                    state.depthStencil.emplace().depthWriteEnable = true;
+                }
+            }
+        }
+        if (state == original) { return source; }
+        auto preview = std::make_shared<SurfaceBinding>();
+        preview->baseColorFactor = source->baseColorFactor;
+        preview->renderState = state;
+        preview->parameters = source->parameters;
+        return preview;
+    }
+
+    bool PreviewScene::SetMeshBatch(const PrimitiveSceneProxy& source, size_t index, glm::vec3& center, float& radius,
+                                   SceneViewMode mode, const SceneEnvironmentProxy* environment)
     {
         if (index >= source.meshBatches.size()) { return false; }
         const MeshBatch& batch = source.meshBatches[index];
+        if (!batch.geometry || !batch.surface || !batch.vertexCount) { return false; }
         PrimitiveSceneInfo preview{0, {}};
         auto& proxy = preview.proxy;
         proxy.meshBatches.push_back(batch);
         proxy.meshTint = source.meshTint;
         proxy.castsShadow = source.castsShadow;
+        proxy.isSky = source.isSky && mode == SceneViewMode::Lit;
         proxy.cameraFacing = source.cameraFacing;
         proxy.preserveParticleOrder = source.preserveParticleOrder;
         proxy.gpuEmitter = source.gpuEmitter;
@@ -91,15 +145,57 @@ namespace MIKU
         radius = glm::length((maximum - minimum) * .5f) + spriteRadius;
         if (!(radius > 0.f) || !std::isfinite(radius)) { return false; }
 
+        if (sourceSurface == batch.surface && batchMode == mode && batchIsSky == source.isSky)
+        {
+            proxy.meshBatches.front().surface = scene.FindPrimitive(preview.id)->meshBatches.front().surface;
+        }
+        else { proxy.meshBatches.front().surface = MakeBatchPreviewSurface(batch.surface, mode, proxy.isSky); }
+        sourceSurface = batch.surface;
+        batchMode = mode;
+        batchIsSky = source.isSky;
+        batchEnvironment = {};
+        if (environment)
+        {
+            // Studio lights/background remain independent, but keep the actual shader's output
+            // format, distortion convention and mapping from component space to reference space.
+            const glm::dmat4 transform(source.localToWorld);
+            if (glm::determinant(transform) != 0.0)
+            { batchEnvironment.worldToReference = environment->worldToReference * transform; }
+            batchEnvironment.sceneColor = environment->sceneColor;
+            if (batchEnvironment.sceneColor == SceneColorFormat::Automatic && environment->UsesHdr())
+            { batchEnvironment.sceneColor = SceneColorFormat::RGBA16Float; }
+            batchEnvironment.additiveDistortion = environment->additiveDistortion;
+            batchEnvironment.separateTranslucency = environment->separateTranslucency;
+        }
         SceneUpdateBatch updates;
+        updates.environment = mode == SceneViewMode::Lit ? batchEnvironment : SceneEnvironmentProxy{};
         updates.addedOrChanged.push_back(std::move(preview));
         scene.ApplyUpdates(std::move(updates));
         return true;
     }
 
+    void PreviewScene::SetMeshBatchViewMode(SceneViewMode mode)
+    {
+        if (!sourceSurface || batchMode == mode) { return; }
+        PrimitiveSceneInfo preview{0, *scene.FindPrimitive(0)};
+        auto& proxy = preview.proxy;
+        proxy.isSky = batchIsSky && mode == SceneViewMode::Lit;
+        proxy.meshBatches.front().surface = MakeBatchPreviewSurface(sourceSurface, mode, proxy.isSky);
+        SceneUpdateBatch updates;
+        updates.environment = mode == SceneViewMode::Lit ? batchEnvironment : SceneEnvironmentProxy{};
+        updates.addedOrChanged.push_back(std::move(preview));
+        scene.ApplyUpdates(std::move(updates));
+        batchMode = mode;
+    }
+
     SceneViewFamily PreviewScene::BuildView(const World& world, SceneEntity mesh, const SceneViewDescription& view)
     {
         SceneUpdateBatch updates;
+        if (sourceSurface)
+        {
+            sourceSurface.reset();
+            updates.environment.emplace();
+        }
         PrimitiveSceneInfo preview{0, {}};
         if (mesh != NullSceneEntity && world.BuildMeshPreviewProxy(mesh, preview.proxy))
         { updates.addedOrChanged.push_back(std::move(preview)); }

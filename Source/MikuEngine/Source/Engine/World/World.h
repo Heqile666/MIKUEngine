@@ -1,4 +1,5 @@
 #pragma once
+#include "Engine/Animation/ClothCollision.h"
 #include "Engine/AssetManagement/AssetManager.h"
 #include "Engine/Audio/AudioDevice.h"
 #include "EntityRegistry.h"
@@ -14,6 +15,16 @@
 namespace MIKU
 {
     struct SkeletalMeshPose;
+    struct SecondaryMotionInstance;
+    struct GarmentStatus;
+    struct HairStatus;
+    struct SectionPhysicsProfile;
+
+    struct PoseStats
+    {
+        size_t dirtyBlocks = 0, uploadBytes = 0;
+        double skinMs = 0;
+    };
     class AssetLoadProgress;
     class SceneViewFamily;
     struct SceneViewDescription;
@@ -31,6 +42,9 @@ namespace MIKU
     {
         const std::vector<MeshBone>* bones = nullptr;
         const std::vector<glm::mat4>* modelTransforms = nullptr;
+        // The same post-cloth, model-space corners used by picking and rendering.
+        const std::vector<SceneVertex>* vertices = nullptr;
+        const std::vector<ClothContactPoint>* clothContacts = nullptr;
     };
 
     class World
@@ -81,6 +95,7 @@ namespace MIKU
         PostProcessSettings ResolvePostProcess(const glm::vec3& camera) const;
         SceneViewFamily BuildViewFamily(std::initializer_list<SceneViewDescription> views) const;
         const Scene& GetScene() const;
+        float GetWorldTimeSeconds() const { return static_cast<float>(worldTimeSeconds); }
         // Last synchronized proxy, borrowed until the next scene update.
         const PrimitiveSceneProxy* FindPrimitiveSceneProxy(SceneEntity entity) const;
         // Populate a single model-space proxy using this entity's current pose and slot overrides.
@@ -88,6 +103,16 @@ namespace MIKU
         // Borrowed for immediate use, until the next change to the entity or its pose.
         SceneEntity GetPoseSource(SceneEntity entity) const;
         SkeletonPoseView GetSkeletonPose(SceneEntity entity) const;
+        PoseStats GetPoseStats(SceneEntity entity) const;
+        const SecondaryMotionDebug* GetSecondaryMotionDebug(SceneEntity entity, std::uint32_t section = MeshComponent::AllSections) const;
+        void ResetSecondaryMotion(SceneEntity entity, std::uint32_t section = MeshComponent::AllSections);
+        GarmentStatus GetGarmentStatus(SceneEntity entity, std::uint32_t section = MeshComponent::AllSections) const;
+        HairStatus GetHairStatus(SceneEntity entity, std::uint32_t section = MeshComponent::AllSections) const;
+        const SectionPhysicsProfile* GetSectionPhysicsProfile(SceneEntity entity, std::uint32_t section = MeshComponent::AllSections) const;
+        bool BakeGarment(SceneEntity entity, std::string& error, std::uint32_t section = MeshComponent::AllSections);
+        void CancelGarmentBake(SceneEntity entity, std::uint32_t section = MeshComponent::AllSections);
+        // The primary view selects one quality per pose source before Tick. Previews reuse it.
+        void SetMotionView(std::optional<glm::vec3> position) { motionView = position; }
         void Tick(float deltaSeconds);
         void SetAudioContentRoot(const std::filesystem::path& contentRoot);
         std::vector<std::string> GetAudioAssetKeys() const;
@@ -139,6 +164,7 @@ namespace MIKU
                        AssetLoadProgress* progress = nullptr);
 
     private:
+        void BindRegistry();
         void BindAudioSources();
         void RemoveAudioSource(entt::registry&, SceneEntity entity);
         std::filesystem::path audioContentRoot;
@@ -153,6 +179,8 @@ namespace MIKU
             bool preview = false, playing = false;
             float seconds = 0.f;
             std::optional<bool> previewLoop;
+            float tickStart = 0.f;
+            bool advanced = false;
         };
         std::shared_ptr<const CompiledAnimation> BindClip(const MeshAsset& mesh, const std::string& key,
                                                           std::string* error = nullptr) const;
@@ -166,6 +194,21 @@ namespace MIKU
         mutable std::map<SceneEntity, AnimationPlayer> players;
 
         mutable std::map<SceneEntity, std::unique_ptr<SkeletalMeshPose>> poses;
+        // Inherited sections share one state. Each edited surface and its outline share a local state.
+        using MotionInstances = std::map<std::uint32_t, std::unique_ptr<SecondaryMotionInstance>>;
+        mutable std::map<SceneEntity, MotionInstances> secondaryMotion;
+        SecondaryMotionInstance* FindMotion(SceneEntity entity, const SkeletalMeshComponent& component,
+                                            std::uint32_t section) const;
+        SecondaryMotionInstance& BindMotion(SceneEntity entity, const SkeletalMeshComponent& component,
+                                          const MeshAsset& asset, const AnimationPlayer* player, std::uint32_t section) const;
+        SecondaryMotionInstance* GarmentSource(SceneEntity entity, std::uint32_t section) const;
+        void SeekMotion(SceneEntity entity);
+        std::uint64_t motionRevision = 0;
+        std::optional<glm::vec3> motionView;
+        void AdvanceSecondaryMotion(float deltaSeconds);
+        void RemoveSkeletalMesh(entt::registry&, SceneEntity entity);
+        const SecondaryMotionInstance* GetMotionPose(SceneEntity source, const SkeletalMeshComponent& component,
+                                                    const AnimationPlayer* player, std::uint32_t section) const;
         SkeletalMeshPose* GetPose(SceneEntity entity, const MeshAsset& asset) const;
         bool GetBounds(const MeshComponent& mesh, const MeshAsset& asset, const SkeletalMeshPose* pose,
                        const ParticleEmitterComponent* emitter, glm::vec3& minimum, glm::vec3& maximum) const;
@@ -189,7 +232,7 @@ namespace MIKU
             MeshComponent mesh;
             std::unique_ptr<ParticleEmitterComponent> emitter;
             glm::mat4 localToWorld{1.f};
-            std::uint64_t lastSeen = 0, poseRevision = 0, poseInputLayout = 0;
+            std::uint64_t lastSeen = 0, poseRevision = 0, poseInputLayout = 0, motionEpoch = 0;
             bool visible = false;
             uint64 poseBuffer = 0;
             double sampledParticleTime = 0.0;

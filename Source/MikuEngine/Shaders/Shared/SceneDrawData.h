@@ -64,7 +64,10 @@ struct DrawData
     float4 baseColorFactor;
     float alphaThreshold;
     uint blendAlpha;
-    uint isSky;
+    // Shared C++ and HLSL 2021 bit fields keep the draw record at 64 bytes.
+    uint isSky : 1;
+    uint skipShadowMaps : 1;
+    uint reservedFlags : 30;
     uint firstInstance;
     uint meshInputBufferIndex;
     uint meshInputOffset;

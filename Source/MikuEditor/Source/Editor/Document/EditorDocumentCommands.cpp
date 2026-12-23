@@ -116,10 +116,11 @@ namespace MIKU
         const auto request = std::move(*queuedMap);
         queuedMap.reset();
         const std::string name = request.file.filename().u8string();
+        mapLoadError.clear();
         if (!LoadSceneWithProgress(request.file, false))
         {
             sceneFileStatus = "Could not open " + name;
-            mapLoadError = sceneFileStatus + "\n" + document->GetLastError();
+            if (mapLoadError.empty()) { mapLoadError = sceneFileStatus + "\n" + document->GetLastError(); }
             return;
         }
         if (!ResetSceneSession(true))

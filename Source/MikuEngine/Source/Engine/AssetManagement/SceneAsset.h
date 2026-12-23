@@ -24,6 +24,14 @@ namespace MIKU
         std::vector<float> values;
     };
 
+    // Keep the source point for every emitted corner. An outline may use a different
+    // triangle order while sharing the node, POSITION accessor and skin.
+    struct SkinCornerMap
+    {
+        std::uint32_t node, position;
+        std::vector<std::uint32_t> indices;
+    };
+
     struct SceneMeshSection
     {
         unsigned int firstVertex;
@@ -31,6 +39,7 @@ namespace MIKU
         unsigned int slotIndex;
         std::string name;
         std::map<std::string, MeshAttribute> attributes;
+        std::shared_ptr<const SkinCornerMap> sourceCorners;
     };
 
     struct MeshBone

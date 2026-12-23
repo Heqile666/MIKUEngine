@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <cmath>
 #include <map>
+#include <set>
 #include "Foundation/Log/Log.h"
 #include "Foundation/Mathematics/MathUtility.h"
 
@@ -175,6 +176,20 @@ namespace MIKU
         for (const std::string& key : world.GetAssetManager().GetShaderAssetKeys()) { files.push_back(root / fs::u8path(key)); }
         for (const std::string& key : world.GetAudioAssetKeys()) { files.push_back(root / fs::u8path(key)); }
         for (const std::string& key : world.GetAnimationClipKeys()) { files.push_back(root / fs::u8path(key)); }
+        const auto& registry = world.GetEntityRegistry();
+        std::set<std::string> presets;
+        for (SceneEntity entity : registry.GetEntities())
+        {
+            const auto* rig = registry.TryGet<SkeletalMeshComponent>(entity);
+            if (!rig) { continue; }
+            if (!rig->secondaryMotion.asset.empty()) { presets.insert(rig->secondaryMotion.asset); }
+            for (const auto& entry : rig->sectionPhysics)
+            {
+                const auto& key = entry.second.settings.asset;
+                if (!key.empty()) { presets.insert(key); }
+            }
+        }
+        for (const auto& key : presets) { files.push_back(root / fs::u8path(key)); }
         for (const std::string& key : world.GetAssetManager().GetShaderResourceKeys()) { files.push_back(root / fs::u8path(key)); }
         for (const auto& level : world.GetStreamingLevels()) { files.push_back(root / fs::u8path(level.map)); }
         if (!worldPath.empty()) { files.push_back(worldPath); }
@@ -409,6 +424,10 @@ namespace MIKU
                     skeletal->boneRotationInputs.clear();
                     skeletal->bonePositionInputs.clear();
                     skeletal->animationClip.clear();
+                    skeletal->secondaryMotion = {};
+                    skeletal->sectionPhysics.clear();
+                    skeletal->animationOnlySections.clear();
+                    skeletal->sectionMotionWeights.clear();
                     world.ClearAnimationPreview(entity);
                 }
             }

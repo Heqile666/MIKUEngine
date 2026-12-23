@@ -1,5 +1,6 @@
 #pragma once
 #include "Editor/Details/DetailsTypes.h"
+#include "Rendering/Renderer/View/SceneView.h"
 #include <utility>
 #include <variant>
 
@@ -41,13 +42,13 @@ namespace MIKU
         void UpdateLevelStreamingPreview(World& world, const glm::vec3& viewpoint);
         MeshAssignment TakeMeshAssignment() { return std::exchange(pendingMesh, {}); }
         SceneEntity TakeAnimationEditorTarget() { return std::exchange(animationTarget, NullSceneEntity); }
-        std::string TakeAnimationDrop() { return std::exchange(animationDrop, {}); }
         PostProcessMaterialDraft& GetPostProcessDraft() { return postProcessDraft; }
         LightingModelAssignment TakeLightingModelAssignment() { return std::exchange(pendingLighting, {}); }
         ShaderAssignment TakeShaderAssignment() { return std::exchange(pendingShader, {}); }
         ShaderParameterEdit TakeShaderParameterEdit() { return std::exchange(pendingParameter, {}); }
         std::vector<SceneEntity> GetSelectedMeshes(const EntityRegistry& registry) const;
         std::vector<SceneEntity> GetOutlineMeshes(const World& world) const;
+        std::optional<PrimitiveSectionSelection> GetOutlineSection(const EntityRegistry& registry) const;
         bool HideUnselected(EntityRegistry& registry) const;
         bool ShowAll(EntityRegistry& registry) const;
         const std::vector<SceneEntity>& GetSelection() const { return selection; }
@@ -73,6 +74,14 @@ namespace MIKU
         SceneEntity InspectedEntity() const { return locked != NullSceneEntity ? locked : GetSelectedEntity(); }
         void SelectRange(const std::vector<SceneEntity>& visible, SceneEntity target, bool additive);
         void SelectCopies(EntityRegistry& registry, const std::vector<SceneEntity>& copies);
+        struct MeshSectionSelection
+        {
+            SceneEntity owner;
+            std::string asset;
+            uint32 componentSection, section;
+            bool skeletal;
+        };
+        std::optional<MeshSectionSelection> meshSection;
         std::vector<SceneEntity> selection;
         SceneEntity anchor = NullSceneEntity;
         SceneEntity pendingOutlinerReveal = NullSceneEntity;
@@ -86,10 +95,10 @@ namespace MIKU
         std::string audioFilter, audioError;
         SceneEntity audioTarget = NullSceneEntity;
         std::string selectedBone;
+        SectionMotionHistory motionResponse;
         LightDirectionDrag lightDirectionDrag;
         MeshAssignment pendingMesh;
         SceneEntity animationTarget = NullSceneEntity;
-        std::string animationDrop;
         PostProcessMaterialDraft postProcessDraft;
         LightingModelAssignment pendingLighting;
         ShaderAssignment pendingShader;

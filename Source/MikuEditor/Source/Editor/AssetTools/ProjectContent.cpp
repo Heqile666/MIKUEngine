@@ -219,13 +219,14 @@ namespace MIKU
         const bool shader = AssetFileExtensions::IsShaderAssetFile(file);
         const bool material = ext == AssetFileExtensions::Material;
         const bool animation = ext == AnimationClipExtension;
+        const bool motionPreset = ext == AssetFileExtensions::SecondaryMotion;
         const bool skeleton = ext == AssetFileExtensions::Skeleton;
         const bool buffer = ext == AssetFileExtensions::Buffer;
         const bool library = ext == AssetFileExtensions::AudioLibrary;
         const bool wave = ext == AssetFileExtensions::Wave;
-        if (!mesh && !shader && !material && !animation && !skeleton && !buffer && !library && !wave &&
+        if (!mesh && !shader && !material && !animation && !motionPreset && !skeleton && !buffer && !library && !wave &&
             ext != AssetFileExtensions::MmdMotion && !AssetFileExtensions::IsTexture(ext))
-        { return Log::Error("Choose a model, skeleton, animation clip, VMD, material, shader, buffer, image, WAV or voice library", &error); }
+        { return Log::Error("Choose a model, skeleton, motion preset, animation clip, VMD, material, shader, buffer, image, WAV or voice library", &error); }
         fs::path sourceRoot = file.parent_path();
         std::optional<ProjectDescriptor> owner;
         if (mesh || shader || material || library)
@@ -375,6 +376,17 @@ namespace MIKU
         else if (animation)
         {
             if (!PrepareImportedAnimation(file, stagedModel, root, error)) { return false; }
+        }
+        else if (motionPreset)
+        {
+            // Preset references use the destination Content root, like animation bindings.
+            std::vector<fs::path> dependencies;
+            if (!CollectDependencies(stagedModel, root, shaderDirectory, dependencies, error)) { return false; }
+            for (const auto& reference : dependencies)
+            {
+                if (!fs::is_regular_file(reference, ec))
+                { return Log::Error("Import the preset dependency first: " + reference.u8string(), &error); }
+            }
         }
         else if (buffer)
         {
@@ -594,7 +606,8 @@ namespace MIKU
             {
                 const std::string ext = Extension(reference);
                 const bool canRewrite = AssetFileExtensions::IsMap(ext) || AssetFileExtensions::IsGltf(ext) ||
-                    ext == AssetFileExtensions::Material || ext == AssetFileExtensions::AudioLibrary || ext == AnimationClipExtension;
+                    ext == AssetFileExtensions::Material || ext == AssetFileExtensions::AudioLibrary ||
+                    ext == AssetFileExtensions::SecondaryMotion || ext == AnimationClipExtension;
                 if (operation == ContentChange::Delete || !canRewrite)
                 { return Log::Error("Referenced by " + reference.u8string(), &error); }
                 if (std::find(inUse.begin(), inUse.end(), reference) != inUse.end())

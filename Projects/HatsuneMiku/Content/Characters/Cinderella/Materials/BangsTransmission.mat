@@ -113,6 +113,7 @@
     "PhaseSeconds": 55.53236
   },
   "renderState": {
+    "receivesShadowMaps": false,
     "translucencySortPriority": -1,
     "depthCompare": "greaterOrEqual",
     "depthWrite": true,

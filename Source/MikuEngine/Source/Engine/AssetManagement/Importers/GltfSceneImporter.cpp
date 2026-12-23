@@ -444,9 +444,15 @@ namespace MIKU
             if (!ReadSphericalDeforms(primitive, indices, weights, scene.sphericalDeforms, error)) { return false; }
 
             SceneMeshSection section{};
+            bool keepSources = false;
+            if (node.skin && primitive.extras.data)
+            {
+                const auto extras = nlohmann::json::parse(primitive.extras.data, nullptr, false);
+                keepSources = extras.contains("mikuSourceCorners") && extras["mikuSourceCorners"] == true;
+            }
             // The same corner order must survive winding changes and skipped degenerate faces.
-            std::vector<std::uint32_t> morphCorners;
-            if (node.mesh->target_names_count) { morphCorners.reserve(3 * triangles); }
+            std::vector<std::uint32_t> sourceCorners;
+            if (keepSources || node.mesh->target_names_count) { sourceCorners.reserve(3 * triangles); }
             std::vector<std::pair<const MeshAttribute*, MeshAttribute*>> streams;
             for (const auto& [name, input] : attributes)
             {
@@ -505,7 +511,7 @@ namespace MIKU
                 }
                 const glm::vec3 flat = glm::cross(face[1].position - face[0].position, face[2].position - face[0].position);
                 if (glm::dot(flat, flat) == 0.0f) { continue; }
-                if (node.mesh->target_names_count) { morphCorners.insert(morphCorners.end(), corners.begin(), corners.end()); }
+                if (keepSources || node.mesh->target_names_count) { sourceCorners.insert(sourceCorners.end(), corners.begin(), corners.end()); }
                 for (const auto& [input, output] : streams)
                 {
                     for (const auto index : corners)
@@ -534,9 +540,15 @@ namespace MIKU
                 }
             }
             section.vertexCount = static_cast<unsigned>(scene.vertices.size()) - section.firstVertex;
-            if (!morphCorners.empty() &&
-                !AppendMorphTargets(scene, *node.mesh, primitive, glm::mat3(world), position->count, morphCorners, error))
+            if (node.mesh->target_names_count && !sourceCorners.empty() &&
+                !AppendMorphTargets(scene, *node.mesh, primitive, glm::mat3(world), position->count, sourceCorners, error))
             { return false; }
+            if (keepSources && section.vertexCount)
+            {
+                section.sourceCorners = std::make_shared<SkinCornerMap>(SkinCornerMap{
+                    static_cast<std::uint32_t>(&node - data.nodes), static_cast<std::uint32_t>(position - data.accessors),
+                    std::move(sourceCorners)});
+            }
             if (section.vertexCount) { scene.sections.push_back(std::move(section)); }
             return true;
         }

@@ -16,6 +16,7 @@ float FogHeight = 0; // @label("Base height (m)")
 float3 SkyIntensity = float3(1.2, 1.1058983, 1.0755233); // @color
 float MipBias = 0; // @range(-3, 1)
 float2 WaveOrigin = float2(0, 0); // @label("Wave field origin in local XZ (m)")
+float ReflectionOutlierFilter = 0; // @range(0, 1) @label("Isolated reflection rejection")
 
 #include "Lighting/SphereProbe.hlsli"
 #include "Lighting/Portrait/PortraitIrradiance.hlsli"
@@ -23,6 +24,7 @@ float2 WaveOrigin = float2(0, 0); // @label("Wave field origin in local XZ (m)")
 #include "../../Common/Surface/MaterialSampling.hlsli"
 #include "WaveField.hlsli"
 #include "WaterLighting.hlsli"
+#include "Lighting/DiskShadow.hlsli"
 
 // Apply the same view-space displacement to reflection depth and color.
 // In reverse Z, moving a crest away can only reduce its device depth.
@@ -138,6 +140,7 @@ float4 PSMain(VertexOutput Input, out float Depth : SV_Depth) : SV_Target0
         }
         float Facing = WaterNoL(dot(N, L), Horizon);
         if (Facing <= 0) { continue; }
+        if (!Local) { Attenuation *= DiskShadowVisibility(Light, Input.worldPosition, N, Radius); }
         float3 Radiance = Light.color * Light.intensity * Attenuation;
         float3 Diffuse = Albedo * Light.diffuseScale * (1.0 / 3.14159265);
         float Glint = WaterSpecular(N, V, L, Roughness, Specular, Radius, Facing);
@@ -156,6 +159,25 @@ float4 PSMain(VertexOutput Input, out float Depth : SV_Depth) : SV_Target0
     {
         Texture2D<float4> Reflections = ResourceDescriptorHeap[scenePass.sceneReflectionTextureIndex];
         float4 Hit = Reflections.Load(int3(Input.position.xy, 0));
+        // A jittered screen-space ray can hit an unrelated bright silhouette.
+        // Only reduce confidence on unsupported highlights, leaving coherent
+        // reflections sharp and filling rejected hits with the local probe.
+        if (ReflectionOutlierFilter > 0 && Hit.a > 0)
+        {
+            const float3 Luma = float3(0.2126, 0.7152, 0.0722);
+            float Peak = dot(Hit.rgb, Luma);
+            float Support = 0;
+            [unroll] for (int y = -1; y <= 1; ++y)
+            [unroll] for (int x = -1; x <= 1; ++x)
+            {
+                if (x == 0 && y == 0) { continue; }
+                float4 Neighbor = Reflections.Load(int3(int2(Input.position.xy) + int2(x, y), 0));
+                float Confidence = saturate(Neighbor.a / max(Hit.a, 1e-4));
+                Support += Confidence * saturate(1.5 * dot(Neighbor.rgb, Luma) / max(Peak, 1e-5));
+            }
+            float Reject = (1 - smoothstep(2.5, 5.5, Support)) * smoothstep(0.01, 0.06, Peak);
+            Hit.a *= 1 - saturate(ReflectionOutlierFilter) * Reject;
+        }
         float2 Response = EnvironmentBRDF.SampleLevel(linearClamp, float2(saturate(dot(StoredN, V)), StoredR), 0).rg;
         float Factor = Response.x * F0 + saturate(F0 * 50) * Response.y;
         Environment = lerp(Environment, Factor * Hit.rgb, Hit.a * SSR);

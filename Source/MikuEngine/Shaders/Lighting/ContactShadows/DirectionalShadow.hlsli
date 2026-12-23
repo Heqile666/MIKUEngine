@@ -50,7 +50,7 @@ float PortraitRegionPCF(float3 Position, SceneShadowRegion Region, float Transit
 
 float PortraitDirectionalMask(VertexOutput Input, SceneLight Key, uint ReceiverMask, bool HasMaterial)
 {
-    if (Key.shadowStrength <= 0 || scenePass.shadowTextureIndex == 0xffffffffu) { return 1; }
+    if (ReceiverMask == 0 || Key.shadowStrength <= 0 || scenePass.shadowTextureIndex == 0xffffffffu) { return 1; }
     // The unlit outline has no GBuffer normal. The source keeps the
     // unmodulated transition and evaluates all directional regions there.
     float Transition = 500;

@@ -39,6 +39,7 @@ namespace MIKU
 
     struct CompiledAnimation::Data
     {
+        std::string poseKey;
         float duration = 0.f;
         bool constraintsBaked = false;
         std::size_t boneCount = 0;
@@ -50,6 +51,7 @@ namespace MIKU
     CompiledAnimation::CompiledAnimation(std::shared_ptr<const Data> compiled) : data(std::move(compiled)) {}
 
     float CompiledAnimation::Duration() const { return data->duration; }
+    const std::string& CompiledAnimation::PoseKey() const { return data->poseKey; }
     bool CompiledAnimation::HasBakedConstraints() const { return data->constraintsBaked; }
     std::vector<float> CompiledAnimation::SampleMorphs(const std::vector<std::string>& targets, float seconds) const
     {
@@ -116,10 +118,10 @@ namespace MIKU
             compiled->targetBones.push_back(joint->second);
         }
         std::filesystem::path cacheFile;
-        std::string key;
+        compiled->poseKey = AnimationDerivedData::Key(clip, boneNames);
+        const auto& key = compiled->poseKey;
         if (!cacheDirectory.empty() && !clip.tracks.empty())
         {
-            key = AnimationDerivedData::Key(clip, boneNames);
             if (!key.empty())
             {
                 cacheFile = cacheDirectory / (key + ".ozzcache");

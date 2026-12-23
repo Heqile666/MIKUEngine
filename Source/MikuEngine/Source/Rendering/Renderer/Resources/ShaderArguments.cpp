@@ -47,7 +47,7 @@ namespace MIKU
             return handle ? registry.GetBufferSRVBindlessResourceDescriptorIndex(handle) : UINT32_MAX;
         };
         const SceneShader::ShaderRoot root{descriptor(view), 0, descriptor(pass), 0,
-            descriptor(draw), drawIndex, descriptor(parameters), parameterOffset, vertexParameterOffset};
+            descriptor(draw), drawIndex, descriptor(parameters), parameterOffset, vertexParameterOffset, selectionDepthPass};
         RenderBackendPushConstantValues result{};
         static_assert(sizeof(root) <= sizeof(result.data));
         std::memcpy(result.data, &root, sizeof(root));

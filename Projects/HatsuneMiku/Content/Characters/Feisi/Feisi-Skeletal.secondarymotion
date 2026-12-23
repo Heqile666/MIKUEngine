@@ -1,0 +1,52 @@
+{
+  "version": 1,
+  "skeleton": "Characters/Feisi/Client/Default/Feisi.skeleton",
+  "chains": [
+    {"joints": ["dyn_hair_back_d_01_l", "dyn_hair_back_d_02_l", "dyn_hair_back_d_03_l", "dyn_hair_back_d_04_l", "dyn_hair_back_d_05_l", "dyn_hair_back_d_06_l", "dyn_hair_back_d_07_l", "dyn_hair_back_d_08_l_end"], "mask": 3},
+    {"joints": ["dyn_hair_back_d_01_r", "dyn_hair_back_d_02_r", "dyn_hair_back_d_03_r", "dyn_hair_back_d_04_r", "dyn_hair_back_d_05_r", "dyn_hair_back_d_06_r", "dyn_hair_back_d_07_r", "dyn_hair_back_d_08_r_end"], "mask": 3},
+    {"joints": ["dyn_hair_front_c_03_l", "dyn_hair_front_c_04_l", "dyn_hair_front_c_05_l_end"], "weight": 0.28},
+    {"joints": ["dyn_hair_front_c_03_r", "dyn_hair_front_c_04_r", "dyn_hair_front_c_05_r_end"], "weight": 0.28},
+    {"joints": ["dyn_hair_front_a_02_r", "dyn_hair_front_a_03_r", "dyn_hair_front_a_04_r_end"], "weight": 0.28},
+    {"joints": ["dyn_hair_front_b_02_m", "dyn_hair_front_b_03_m", "dyn_hair_front_b_04_m_end"], "weight": 0.28},
+    {"joints": ["dyn_hair_front_a_02_m", "dyn_hair_front_a_03_m", "dyn_hair_front_a_04_m_end"], "weight": 0.28},
+    {"joints": ["dyn_hair_back_b_01_l", "dyn_hair_back_b_02_l", "dyn_hair_back_b_03_l_end"], "weight": 0.56},
+    {"joints": ["dyn_hair_back_a_01_l", "dyn_hair_back_a_02_l", "dyn_hair_back_a_03_l_end"], "weight": 0.56},
+    {"joints": ["dyn_hair_back_a_01_r", "dyn_hair_back_a_02_r", "dyn_hair_back_a_03_r_end"], "weight": 0.56},
+    {"joints": ["dyn_hair_back_b_01_r", "dyn_hair_back_b_02_r", "dyn_hair_back_b_03_r_end"], "weight": 0.56},
+    {"joints": ["dyn_hair_back_c_01_r", "dyn_hair_back_c_02_r", "dyn_hair_back_c_03_r", "dyn_hair_back_c_04_r_end"], "weight": 0.56},
+    {"joints": ["dyn_hair_back_c_01_l", "dyn_hair_back_c_02_l", "dyn_hair_back_c_03_l", "dyn_hair_back_c_04_l_end"], "weight": 0.56}
+  ],
+  "colliders": [
+    {"a": "head", "b": "head", "offsetA": [0.036, 0, 0], "offsetB": [0.118, 0, 0], "radius": 0.067},
+    {"a": "upperarm_r", "b": "upperarm_l", "radius": 0.03},
+    {"a": "spine_03", "b": "neck_01", "radius": 0.068},
+    {"a": "pelvis", "b": "spine_03", "radius": 0.082, "mask": 2},
+    {"a": "thigh_l", "b": "calf_l", "offsetA": [0.0005, 0, 0.02], "offsetB": [0.0013, 0, 0.02], "radius": 0.05, "mask": 2},
+    {"a": "thigh_r", "b": "calf_r", "offsetA": [-0.0005, 0, -0.02], "offsetB": [-0.0013, 0, -0.02], "radius": 0.05, "mask": 2}
+  ],
+  "skirt": {
+    "mask": 2,
+    "weight": 0.85,
+    "mass": [10.0, 5.0, 2.0, 1.0],
+    "swing": [0.070, 0.175, 0.315, 0.49],
+    "rows": [
+      ["dyn_skirt_front_01_l", "dyn_skirt_side_01_l", "dyn_skirt_back_01_l", "dyn_skirt_back_01_r", "dyn_skirt_side_01_r", "dyn_skirt_front_01_r"],
+      ["dyn_skirt_front_02_l", "dyn_skirt_side_02_l", "dyn_skirt_back_02_l", "dyn_skirt_back_02_r", "dyn_skirt_side_02_r", "dyn_skirt_front_02_r"],
+      ["dyn_skirt_front_03_l", "dyn_skirt_side_03_l", "dyn_skirt_back_03_l", "dyn_skirt_back_03_r", "dyn_skirt_side_03_r", "dyn_skirt_front_03_r"],
+      ["dyn_skirt_front_04_l", "dyn_skirt_side_04_l", "dyn_skirt_back_04_l", "dyn_skirt_back_04_r", "dyn_skirt_side_04_r", "dyn_skirt_front_04_r"],
+      ["dyn_skirt_front_05_l_end", "dyn_skirt_side_05_l_end", "dyn_skirt_back_05_l", "dyn_skirt_back_05_r", "dyn_skirt_side_05_r_end", "dyn_skirt_front_05_r_end"]
+    ],
+    "links": [
+      [0, 1, 2, 3, 4, 5],
+      [0, 1, 2, 3, 4, 5],
+      [0, 1, 2, 3, 4, 5],
+      [0, 1, 2, 3, 4, 5]
+    ]
+  },
+  "springs": [
+    {"group": "chest", "write": "breast_01_l", "sample": "breast_02_l", "axisStart": "spine_03", "axisEnd": "neck_01", "sideStart": "breast_01_l", "sideEnd": "breast_01_r", "guards": ["breast_03_l_end", "breast_add_01_l", "breast_add_01_l_end"]},
+    {"group": "chest", "write": "breast_01_r", "sample": "breast_02_r", "axisStart": "spine_03", "axisEnd": "neck_01", "sideStart": "breast_01_l", "sideEnd": "breast_01_r", "guards": ["breast_03_r_end", "breast_add_01_r", "breast_add_01_r_end"]},
+    {"group": "thigh", "write": "dyn_body_thigh01_l", "sample": "dyn_body_thigh01_l", "axisStart": "calf_l", "axisEnd": "thigh_l", "sideStart": "thigh_l", "sideEnd": "thigh_r"},
+    {"group": "thigh", "write": "dyn_body_thigh01_r", "sample": "dyn_body_thigh01_r", "axisStart": "calf_r", "axisEnd": "thigh_r", "sideStart": "thigh_l", "sideEnd": "thigh_r"}
+  ]
+}

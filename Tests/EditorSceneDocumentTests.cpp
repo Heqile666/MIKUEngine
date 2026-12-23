@@ -1089,6 +1089,14 @@ static void CheckSkeletalEditing(const ProjectDescriptor& project, const fs::pat
     std::vector<SceneEntity> selected{entity};
     EditorSceneHistory history;
     Check(history.Reset(registry, selected, true), "Cannot snapshot the reference pose");
+    const auto savedMotion = registry.TryGet<SkeletalMeshComponent>(entity)->secondaryMotion;
+    auto editedMotion = savedMotion;
+    editedMotion.thigh.enabled = !savedMotion.thigh.enabled;
+    registry.TryGet<SkeletalMeshComponent>(entity)->secondaryMotion = editedMotion;
+    history.NotifyEdit();
+    Check(history.Undo(world, selected) && registry.TryGet<SkeletalMeshComponent>(entity)->secondaryMotion == savedMotion &&
+          history.Redo(world, selected) && registry.TryGet<SkeletalMeshComponent>(entity)->secondaryMotion == editedMotion &&
+          history.Undo(world, selected), "Motion-only property edits did not undo and redo");
     registry.TryGet<SkeletalMeshComponent>(entity)->boneRotations[bone] = {0.f, 0.f, 24.f};
     history.NotifyEdit();
     Check(history.Commit(registry, selected), "Cannot record pose edit");
@@ -1102,6 +1110,18 @@ static void CheckSkeletalEditing(const ProjectDescriptor& project, const fs::pat
     const SceneEntity another = document.AddModel(fs::u8path(assetKey), {4,0,0});
     Check(another != NullSceneEntity && registry.TryGet<SkeletalMeshComponent>(another) &&
           registry.TryGet<SkeletalMeshComponent>(another)->boneRotations.empty(), "A new copy inherited another instance's pose");
+    registry.TryGet<SkeletalMeshComponent>(another)->sectionPhysics[0].settings.asset = "Local.secondarymotion";
+    const auto files = document.ReferencedFiles();
+    Check(std::find(files.begin(), files.end(), document.GetContentRoot() / "Local.secondarymotion") != files.end(),
+          "Live section preset omitted from editor references");
+    Check(document.AssignModel(fs::u8path(assetKey), {another}) &&
+          registry.TryGet<SkeletalMeshComponent>(another)->sectionPhysics.count(0),
+          "Reassigning the same mesh lost section settings");
+    // Simulate recovering a reference to a missing model. Its old section IDs are no longer meaningful.
+    registry.GetMesh(another)->asset = "Missing.gltf";
+    Check(document.AssignModel(fs::u8path(assetKey), {another}) &&
+          registry.TryGet<SkeletalMeshComponent>(another)->sectionPhysics.empty(),
+          "A replacement mesh inherited stale section settings");
     Check(!document.AssignSlotShader({}, {entity}, "__absent_material_slot__"), "Unknown slot was accepted");
     CheckSkeletalMotion(document, world, assets, entity, bone, output, viewport);
     std::cout << "Verified one skinned instance with " << info->boneNames.size() << " bones, "
@@ -1514,6 +1534,55 @@ static void CheckAudioReferences(const fs::path& fixture)
     expected["clips"][0]["file"] = "../Source/Japanese/Greet.wav";
     WriteJson(movedBank, expected);
     Check(!browser.Dependencies(movedBank, files, error) && !error.empty(), "Accepted a WAV outside Content");
+}
+
+static void CheckMotionReferences(const fs::path& root)
+{
+    const fs::path actor = root / "Actor";
+    Check(fs::create_directories(actor), "Cannot create the motion preset fixture");
+    const auto preset = actor / "Body.secondarymotion", map = actor / "Main.map";
+    const auto clip = actor / "Turn.anim", skeleton = actor / "Rig.skeleton";
+    WriteJson(clip, Json::object());
+    WriteJson(skeleton, Json::object());
+    const auto source = root.parent_path() / "Body.secondarymotion";
+    WriteJson(source, Json::parse(R"({"version":1,"skeleton":"Actor/Rig.skeleton","clips":[{"clip":"Actor/Missing.anim"}]})"));
+    std::string error;
+    ProjectContent content(root);
+    fs::path imported;
+    Check(!content.Import(source, actor, imported, error) && !Exists(preset), "Accepted a preset with an unresolved clip");
+    WriteJson(source, Json::parse(R"({"version":1,"skeleton":"Actor/Rig.skeleton","clips":[{"clip":"Actor/Turn.anim","hair":"Replace"}]})"));
+    Check(content.Import(source, actor, imported, error) && imported == preset, error);
+    EntityRegistry scene;
+    auto& rig = scene.Add<SkeletalMeshComponent>(scene.CreateEntity("Body"));
+    rig.asset = "Actor/Rig.gltf";
+    WriteJson(actor / "Rig.gltf", Json::object());
+    rig.secondaryMotion.asset = "Actor/Body.secondarymotion";
+    rig.secondaryMotion.enabled = true;
+    const auto local = actor / "Local.secondarymotion";
+    WriteJson(local, ReadJson(preset));
+    rig.sectionPhysics[1] = {rig.secondaryMotion, 4};
+    rig.sectionPhysics[1].settings.asset = "Actor/Local.secondarymotion";
+    Check(SaveMap(map, scene, &error), error);
+    std::vector<fs::path> refs;
+    Check(GetAssetFileKind(preset) == AssetFileKind::SecondaryMotion &&
+          content.Referencers(preset, refs, error) && refs == std::vector<fs::path>{map} &&
+          content.Referencers(local, refs, error) && refs == std::vector<fs::path>{map} &&
+          !content.Change(ContentChange::Delete, local, {}, {}, error) &&
+          !content.Change(ContentChange::Delete, preset, {}, {}, error) &&
+          !content.Change(ContentChange::Delete, skeleton, {}, {}, error),
+          "A referenced secondary motion asset was not protected");
+    Check(content.Change(ContentChange::Move, local, actor / "Silk.secondarymotion", {}, error) &&
+          content.Change(ContentChange::Move, clip, actor / "Walk.anim", {}, error) &&
+          content.Change(ContentChange::Copy, actor, root / "Copy", {}, error), error);
+    const auto copy = ReadJson(root / "Copy/Body.secondarymotion");
+    Check(copy["skeleton"] == "Copy/Rig.skeleton" && copy["clips"][0]["clip"] == "Copy/Walk.anim" &&
+          copy["clips"][0]["hair"] == "Replace", "Preset lost an override during relocation");
+    EntityRegistry duplicate;
+    Check(LoadMap(root / "Copy/Main.map", duplicate, &error), error);
+    const auto* copied = duplicate.TryGet<SkeletalMeshComponent>(duplicate.GetEntities().front());
+    Check(copied && copied->secondaryMotion.asset == "Copy/Body.secondarymotion" &&
+          copied->PhysicsSettings(1).asset == "Copy/Silk.secondarymotion" && copied->PhysicsSurface(4) == 1,
+          "Map copy kept the original mesh or section motion preset");
 }
 
 static void CheckStreamingLevelReferences(const fs::path& root)
@@ -2529,7 +2598,7 @@ static void CheckDirectSurfaceBinding(const fs::path& content, RenderFixture& vi
     data["materials"].push_back({{"name", "Unused"}});
     WriteTestMaterial(content / folder / "Front.mat", data["materials"][0], {
         {"shader", authored}, {"parameters", {{"Energy", .7}}}, {"alphaMode", "MASK"}, {"alphaCutoff", .3},
-        {"renderState", {{"translucencySortPriority", 2}, {"castsDirectionalShadow", false},
+        {"renderState", {{"translucencySortPriority", 2}, {"castsDirectionalShadow", false}, {"receivesShadowMaps", false},
                          {"directionalShadowLayer", 2}, {"directionalShadowMask", 5}, {"depthPrepass", false}}}});
     WriteTestMaterial(content / folder / "Back.mat", data["materials"][1], {
         {"shader", ""}, {"renderState", {{"translucencySortPriority", 5}, {"castsLocalShadow", false}}}});
@@ -2596,6 +2665,8 @@ float4 PSMain(VertexOutput input) : SV_Target
     Check(!inherited->renderState.castsDirectionalShadow && inherited->renderState.castsLocalShadow &&
           binding(world, 1)->renderState.castsDirectionalShadow && !binding(world, 1)->renderState.castsLocalShadow,
           "Per-section shadow participation leaked between materials");
+    Check(!inherited->renderState.receivesShadowMaps && binding(world, 1)->renderState.receivesShadowMaps,
+          "Shadow reception must be independent of local and directional casting");
     Check(inherited->renderState.alphaMode == SurfaceBlendMode::Mask && inherited->renderState.alphaCutoff == .3f &&
           inherited->renderState.depthPrepass == false, "Missing shader state did not inherit the source slot");
     Check(doc.AssignSlotShader(compatible, selection, "Front"), doc.GetLastError());
@@ -2607,6 +2678,8 @@ float4 PSMain(VertexOutput input) : SV_Target
           "The shadow layer did not survive a shader change or affected other sections");
     Check(!same->renderState.castsDirectionalShadow && same->renderState.castsLocalShadow,
           "Changing the color blend mode reset shadow participation");
+    Check(!same->renderState.receivesShadowMaps && binding(world, 1)->renderState.receivesShadowMaps,
+          "Changing the color blend mode reset shadow reception or affected another section");
     const auto alternate = capture(world);
     const auto* energyDefault = same->parameters.shader->layout.Find("Energy");
     Check(same->renderState.alphaMode == SurfaceBlendMode::Opaque && !same->renderState.depthPrepass &&
@@ -3248,6 +3321,7 @@ static void Run(const fs::path& descriptor, const std::string& primaryKey, std::
 
     CheckOfflineShaderDependencies(output / "ShaderSource", shaders);
     CheckAudioReferences(output / "AudioReferences");
+    CheckMotionReferences(output / "MotionReferences");
     CheckStreamingLevelReferences(output / "StreamingReferences");
     Check(InitializeEngine(shaders, true, 2), "Cannot initialize renderer");
     struct Shutdown { ~Shutdown() { ShutdownEngine(); } } shutdown;

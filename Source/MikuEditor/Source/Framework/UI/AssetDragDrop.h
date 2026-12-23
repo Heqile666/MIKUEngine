@@ -13,6 +13,7 @@ namespace MIKU
     inline constexpr char TextureAssetPayloadType[] = "MIKU_TEXTURE_ASSET";
     inline constexpr char AudioAssetPayloadType[] = "MIKU_AUDIO_ASSET";
     inline constexpr char AnimationAssetPayloadType[] = "MIKU_ANIMATION_ASSET";
+    inline constexpr char MotionPresetPayloadType[] = "MIKU_MOTION_PRESET";
 
     inline void DrawAssetDragSource(const char* type, const std::string& key, const char* label)
     {

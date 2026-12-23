@@ -20,10 +20,12 @@ struct ShaderRoot
     uint materialBuffer;
     uint materialOffset;
     uint vertexMaterialOffset;
+    // Older hosts zero the remaining push constants. Keep the view buffer stride unchanged.
+    uint selectionDepthPass;
 };
 
 #ifdef __cplusplus
-    static_assert(sizeof(ShaderRoot) == 36);
+    static_assert(sizeof(ShaderRoot) == 40 && offsetof(ShaderRoot, selectionDepthPass) == 36);
     static_assert(offsetof(ShaderRoot, passBuffer) == 8 && offsetof(ShaderRoot, drawBuffer) == 16);
     static_assert(offsetof(ShaderRoot, materialBuffer) == 24 && offsetof(ShaderRoot, materialOffset) == 28);
 }

@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "skeleton": "Characters/Alf/Client/Default/Alf.skeleton",
+  "chains": [
+    {"joints": ["dyn_hairback_01_r", "dyn_hairback_02_r", "dyn_hairback_03_r_end"], "weight": 0.4, "mask": 4},
+    {"joints": ["dyn_hairbackside_01_r", "dyn_hairbackside_02_r", "dyn_hairbackside_03_r_end"], "weight": 0.4, "mask": 4},
+    {"joints": ["dyn_hairback_01_m", "dyn_hairback_02_m", "dyn_hairback_03_m_end"], "weight": 0.4, "mask": 4},
+    {"joints": ["dyn_hairback_01_l", "dyn_hairback_02_l", "dyn_hairback_03_l_end"], "weight": 0.4, "mask": 4},
+    {"joints": ["dyn_hairbackside_01_l", "dyn_hairbackside_02_l", "dyn_hairbackside_03_l_end"], "weight": 0.4, "mask": 4},
+    {"joints": ["dyn_hairside_01_dn_r", "dyn_hairside_02_dn_r", "dyn_hairside_03_dn_r", "dyn_hairside_04_dn_r_end"], "weight": 0.4, "mask": 4},
+    {"joints": ["dyn_pigtail_01_r", "dyn_pigtail_02_r", "dyn_pigtail_03_r", "dyn_pigtail_04_r_end"], "weight": 0.85, "mask": 5},
+    {"joints": ["dyn_hairfront2_01_m", "dyn_hairfront2_02_m", "dyn_hairfront2_03_m_end"], "weight": 0.26, "mask": 4},
+    {"joints": ["dyn_pigtail_01_l", "dyn_pigtail_02_l", "dyn_pigtail_03_l", "dyn_pigtail_04_l_end"], "weight": 0.85, "mask": 5},
+    {"joints": ["dyn_hairside_01_r", "dyn_hairside_02_r", "dyn_hairside_03_r", "dyn_hairside_04_r_end"], "weight": 0.4, "mask": 4},
+    {"joints": ["dyn_hairtop_01_m", "dyn_hairtop_02_m", "dyn_hairtop_03_m", "dyn_hairtop_04_m_end"], "weight": 0.4, "mask": 4},
+    {"joints": ["dyn_hairtop_01_r", "dyn_hairtop_02_r", "dyn_hairtop_03_r", "dyn_hairtop_04_r_end"], "weight": 0.4, "mask": 4},
+    {"joints": ["dyn_hair_01_r", "dyn_hair_02_r", "dyn_hair_03_r_end"], "weight": 0.4, "mask": 4},
+    {"joints": ["dyn_hair_01_l", "dyn_hair_02_l", "dyn_hair_03_l_end"], "weight": 0.4, "mask": 4},
+    {"joints": ["dyn_hairside_01_l", "dyn_hairside_02_l", "dyn_hairside_03_l", "dyn_hairside_04_l_end"], "weight": 0.4, "mask": 4},
+    {"joints": ["dyn_hairfrontside_01_r", "dyn_hairfrontside_02_r", "dyn_hairfrontside_03_r", "dyn_hairfrontside_04_r_end"], "weight": 0.26, "mask": 4},
+    {"joints": ["dyn_hairside_01_dn_l", "dyn_hairside_02_dn_l", "dyn_hairside_03_dn_l", "dyn_hairside_04_dn_l_end"], "weight": 0.4, "mask": 4},
+    {"joints": ["dyn_hairfrontside_01_l", "dyn_hairfrontside_02_l", "dyn_hairfrontside_03_l", "dyn_hairfrontside_04_l_end"], "weight": 0.26, "mask": 4},
+    {"joints": ["dyn_hairfront_01_m", "dyn_hairfront_02_m", "dyn_hairfront_03_m_end"], "weight": 0.26, "mask": 4}
+  ],
+  "colliders": [
+    {"a": "head", "b": "head", "offsetA": [0.036, 0, 0], "offsetB": [0.118, 0, 0], "radius": 0.064, "mask": 4},
+    {"a": "upperarm_r", "b": "upperarm_l", "radius": 0.032},
+    {"a": "spine_03", "b": "neck_01", "radius": 0.056},
+    {"a": "pelvis", "b": "spine_03", "radius": 0.066},
+    {"a": "thigh_l", "b": "calf_l", "radius": 0.055},
+    {"a": "thigh_r", "b": "calf_r", "radius": 0.055}
+  ],
+  "springs": [
+    {"group": "chest", "write": "chest_1_l", "sample": "chest_2_l", "axisStart": "spine_03", "axisEnd": "neck_01", "sideStart": "chest_1_l", "sideEnd": "chest_1_r", "guards": ["chest_3_l_end"], "weight": 0.58},
+    {"group": "chest", "write": "chest_1_r", "sample": "chest_2_r", "axisStart": "spine_03", "axisEnd": "neck_01", "sideStart": "chest_1_l", "sideEnd": "chest_1_r", "guards": ["chest_3_r_end"], "weight": 0.58},
+    {"group": "thigh", "write": "dyn_body_thigh01_l", "sample": "dyn_body_thigh01_l", "axisStart": "calf_l", "axisEnd": "thigh_l", "sideStart": "thigh_l", "sideEnd": "thigh_r", "weight": 0.36},
+    {"group": "thigh", "write": "dyn_body_thigh01_r", "sample": "dyn_body_thigh01_r", "axisStart": "calf_r", "axisEnd": "thigh_r", "sideStart": "thigh_l", "sideEnd": "thigh_r", "weight": 0.36}
+  ]
+}

@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>小跳 · 物理模拟对比</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#10131a;color:#eef2fa;font:15px/1.55 system-ui,"Microsoft YaHei",sans-serif}
+main{max-width:1330px;margin:auto;padding:18px 3vw 26px}header,.row{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+header{justify-content:space-between;margin-bottom:15px}h1{font-size:24px;margin:0}small,p{color:#b0bdce;font-size:14px;margin:7px 0}
+.grid{display:grid;grid-template-columns:minmax(370px,1fr) minmax(395px,1fr);gap:24px}
+#stage{width:100%;display:block;cursor:ew-resize;touch-action:none;border-radius:8px}
+.viewer{position:relative;align-self:start;border:1px solid #384250;border-radius:8px;overflow:hidden}
+label,.legend{color:#b9c7d9}button,select{font:inherit;color:inherit;cursor:pointer;background:#1b2331;border:1px solid #435064;border-radius:6px;padding:7px 12px}
+button:hover,select:hover{border-color:#85daca}button[aria-pressed=true],#play{color:#091b19;background:#76e6cc;border-color:#76e6cc;font-weight:600}
+strong{font-size:21px;font-variant-numeric:tabular-nums}input{width:100%;accent-color:#71dfc7;cursor:pointer;margin:14px 0}
+.chart{margin-top:16px;border:1px solid #333d4b;border-radius:8px;background:#171d27;padding:12px 15px 5px}
+.chart .row{justify-content:space-between}.chart canvas{width:100%;height:112px;display:block;cursor:crosshair;touch-action:none}
+#time{margin-left:auto;color:#a9ebd8;font-variant-numeric:tabular-nums}a{color:#91e9d4}
+@media(max-width:860px){.grid{display:block}.viewer{max-width:510px;margin:0 auto 20px}main{padding:15px}button,select{padding:6px 9px}}
+</style>
+<main>
+<header><h1>小跳 · 同帧物理对比</h1><small>JumpStudy　/　60 fps　/　128 帧</small></header>
+<div class="grid">
+<section class="viewer"><canvas id="stage" width="960" height="1080" aria-label="横向拖动以比较同一位置的两种结果"></canvas></section>
+<section>
+<div class="row"><button id="base">对照</button><button id="both">左右滑动</button><button id="active">模拟</button>
+<select id="zoom" aria-label="查看范围"><option value="0">全身</option><option value="1">上身与发束</option><option value="2">腰链与裙摆</option></select></div>
+<p>两侧共用原动作和实时布料。右侧启用软体、发束与腰链。拖动画面分界线，或按住空格暂看对照。</p>
+<div class="row"><button id="play">播放</button><button id="prev" aria-label="上一帧">−1</button><button id="next" aria-label="下一帧">+1</button>
+<select id="rate" aria-label="播放速率"><option value="1">原速</option><option value="0.333333" selected>1/3 慢放</option><option value="0.15">0.15 倍</option></select>
+<span id="time"></span></div>
+<input type="range" min="1" max="128" value="68" id="seek" aria-label="动画帧">
+<div class="row"><button data-f="48">腾空 48</button><button data-f="59">触地 59</button><button data-f="68">下沉 68</button><button data-f="95">回弹 95</button><button data-f="126">收尾 126</button></div>
+<div class="chart"><div class="row">软组织 · 皮肤竖向平均偏移<strong></strong></div><canvas></canvas></div>
+<div class="chart"><div class="row">头发 · 最远顶点偏移<strong></strong></div><canvas></canvas></div>
+<div class="chart"><div class="row">腰链 · 单段最大超长<strong></strong></div><canvas></canvas></div>
+<p>曲线来自同动作分项测试，点击可定位。皮肤取左侧采样区的加权均值，向上为正。发束取相对基础蒙皮的最大偏移。腰链浅灰线为单独布料驱动的结果。测试未覆盖的帧留空。</p>
+</section>
+</div>
+<video hidden playsinline muted preload="auto" id="source"></video>
+</main>
+<script>
+const data = /*DATA*/null
+const el = id => document.getElementById(id)
+const v=el('source'),stage=el('stage'),seek=el('seek'),ctx=stage.getContext('2d')
+let split=.5,frame=68,hold=false,loop=0
+const colors=['#71e3c7','#ffca7e','#9db9ff']
+const charts=Array.from(document.querySelectorAll('.chart'))
+function draw(){
+  if(v.readyState>=2){
+    const [x,y,w,h]=[[0,0,960,1080],[192,42,608,684],[242,280,496,558]][+el('zoom').value]
+    const s=hold?1:split
+    ctx.drawImage(v,960+x,y,w,h,0,0,960,1080)
+    if(s>0)ctx.drawImage(v,x,y,w*s,h,0,0,960*s,1080)
+    if(s>0&&s<1){ctx.fillStyle='#e9fffa';ctx.fillRect(960*s-1,0,2,1080);ctx.beginPath();ctx.arc(960*s,48,22,0,2*Math.PI);ctx.fill();ctx.fillStyle='#18332f';ctx.font='bold 25px sans-serif';ctx.fillText('↔',960*s-13,56)}
+    function label(txt,x,color){ctx.fillStyle='#0d1723d9';ctx.fillRect(x,18,115,48);ctx.fillStyle=color;ctx.font='25px sans-serif';ctx.fillText(txt,x+30,51)}
+    if(s>.16)label('对照',18,'#d4e1f3')
+    if(s<.84)label('模拟',827,'#7fefcf')
+  }
+  el('time').textContent='第 '+frame+' 帧'
+  seek.value=frame
+  charts.forEach((box,k)=>{
+    const c=box.querySelector('canvas'),g=c.getContext('2d')
+    const w=c.width=c.clientWidth*2,h=c.height=224
+    const a=data[k],hi=Math.max(...a,...(k===2?data[3]:[0])),lo=Math.min(0,...a)
+    const X=i=>12+(w-24)*i/127,Y=f=>14+(h-38)*(hi-f)/(hi-lo)
+    function line(x1,y1,x2,y2,color){g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.strokeStyle=color;g.lineWidth=2;g.stroke()}
+    line(12,Y(0),w-12,Y(0),'#40516b')
+    for(const f of [59,95])line(X(f-1),6,X(f-1),h-12,'#344152')
+    function trace(arr,color){g.beginPath();arr.forEach((n,i)=>i?g.lineTo(X(i),Y(n)):g.moveTo(X(i),Y(n)));g.strokeStyle=color;g.lineWidth=3;g.stroke()}
+    if(k===2)trace(data[3],'#a6acb9')
+    trace(a,colors[k]);const n=a[frame-1]
+    line(X(frame-1),4,X(frame-1),h-10,'#e3eaf6')
+    if(n!=null){g.fillStyle=colors[k];g.beginPath();g.arc(X(frame-1),Y(n),7,0,2*Math.PI);g.fill()}
+    const out=box.querySelector('strong');out.style.color=colors[k];out.textContent=n==null?'—':n.toFixed(2)+' mm'
+  })
+}
+function mode(f){split=f;['base','both','active'].forEach((name,i)=>el(name).setAttribute('aria-pressed',i===(f===1?0:f===0?2:1)));draw()}
+function go(n){v.pause();frame=Math.max(1,Math.min(128,n));v.currentTime=(frame-.75)/60;draw()}
+function update(){if(v.paused)return;let i=Math.min(128,Math.floor(v.currentTime*60)+1);if(frame!==i){frame=i;draw()}loop=requestAnimationFrame(update)}
+v.onloadedmetadata=()=>{v.playbackRate=+el('rate').value;go(frame)}
+v.onseeked=draw;v.onloadeddata=draw
+v.onplay=()=>{el('play').textContent='暂停';cancelAnimationFrame(loop);update()}
+v.onpause=()=>{el('play').textContent='播放';cancelAnimationFrame(loop);draw()}
+v.loop=true
+el('play').onclick=()=>v.paused?v.play():v.pause()
+el('prev').onclick=()=>go(frame-1);el('next').onclick=()=>go(frame+1)
+el('rate').onchange=e=>v.playbackRate=+e.target.value
+el('zoom').onchange=draw;seek.oninput=()=>go(+seek.value)
+el('base').onclick=()=>mode(1);el('both').onclick=()=>mode(.5);el('active').onclick=()=>mode(0)
+document.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>go(+b.dataset.f))
+function drag(c,fn){
+  const move=e=>fn(Math.min(1,Math.max(0,(e.clientX-c.getBoundingClientRect().left)/c.clientWidth)))
+  c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);move(e)}
+  c.onpointermove=e=>{if(c.hasPointerCapture(e.pointerId))move(e)}
+}
+drag(stage,mode);charts.forEach(box=>drag(box.querySelector('canvas'),x=>go(1+Math.round(x*127))))
+window.onkeydown=e=>{if(e.code==='Space'){e.preventDefault();hold=true;draw()}else if(e.code==='ArrowLeft'||e.code==='ArrowRight'){e.preventDefault();go(frame+(e.code==='ArrowLeft'?-1:1))}}
+window.onkeyup=e=>{if(e.code==='Space'){hold=false;draw()}}
+window.onblur=()=>{hold=false;draw()};window.onresize=draw
+mode(.5)
+v.src='data:video/mp4;base64,__MOVIE__'
+</script></html>

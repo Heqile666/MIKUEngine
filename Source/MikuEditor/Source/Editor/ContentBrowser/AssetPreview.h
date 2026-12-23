@@ -16,6 +16,7 @@ namespace MIKU
     class EditorImages;
     class Renderer;
     class AssetPreviewScene;
+    class World;
     struct PrimitiveSceneProxy;
     struct Material;
 
@@ -36,9 +37,12 @@ namespace MIKU
         void OpenEmbeddedTexture(const TextureThumbnailSource& source, const std::filesystem::path& model);
         TextureThumbnail GetMaterialThumbnail(const std::filesystem::path& root, const std::filesystem::path& path);
         void InvalidateMaterialThumbnails();
-        TextureThumbnail GetBatchThumbnail(const PrimitiveSceneProxy& primitive, size_t index);
+        TextureThumbnail GetBatchThumbnail(const PrimitiveSceneProxy& primitive, size_t index,
+                                           const World& source);
         void OpenBatch(const std::filesystem::path& model, const PrimitiveSceneProxy& primitive,
-                       size_t index, const std::string& section);
+                       size_t index, const std::string& section, World& source);
+        bool ConsumeSectionEdit() { const bool edited = sectionEdited; sectionEdited = false; return edited; }
+        void OpenClothPaint();
         void Clear();
         void Show() { open = true; focus = true; }
         bool IsOpen() const { return open; }
@@ -87,5 +91,6 @@ namespace MIKU
         bool open = false;
         bool focus = false;
         bool wrapText = false;
+        bool sectionEdited = false;
     };
 }

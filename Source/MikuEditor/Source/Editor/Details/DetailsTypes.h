@@ -4,9 +4,12 @@
 #include "Rendering/Shader/ShaderLayout.h"
 #include "Rendering/Shader/Shader.h"
 #include "Framework/UI/TextureThumbnail.h"
+#include <array>
 #include <cstdint>
+#include <deque>
 #include <filesystem>
 #include <functional>
+#include <map>
 #include <optional>
 #include <string>
 #include <utility>
@@ -40,6 +43,22 @@ namespace MIKU
         unsigned int activeField = 0;
         glm::vec3 value{};
     };
+
+    // Owned by one Details panel. Debug samples never enter the scene or its undo history.
+    struct MotionResponseHistory
+    {
+        static constexpr unsigned windowSteps = 240; // Two seconds of 120 Hz simulation.
+        struct Sample
+        {
+            std::uint64_t step;
+            std::array<float, 4> verticalMm{}; // Chest L/R, thigh L/R.
+        };
+        SceneEntity subject = NullSceneEntity;
+        unsigned channels = 0;
+        std::deque<Sample> samples;
+        void Update(SceneEntity entity, const SecondaryMotionDebug* debug);
+    };
+    using SectionMotionHistory = std::map<uint32, MotionResponseHistory>;
 
     // The copy exists only while the Save As dialog is open. No per-volume parameter overrides.
     struct PostProcessMaterialDraft
@@ -94,6 +113,9 @@ namespace MIKU
         std::function<const std::vector<std::filesystem::path>&()> listMaterials;
         const AssetManager* assetManager = nullptr;
         std::function<const std::vector<std::filesystem::path>&()> listVoiceLibraries;
+        std::function<const std::vector<std::filesystem::path>&()> listMotionPresets;
+        std::function<bool(SceneEntity)> drawAnimationAssignment;
+        std::function<void()> openClothPaint;
     };
 
     struct InspectorAssets
@@ -107,6 +129,8 @@ namespace MIKU
         const ShaderParameterLayout* lightLayout = nullptr;
         const PrimitiveSceneProxy* primitive = nullptr;
         World* world = nullptr;
+        std::optional<uint32> selectedMeshSection;
+        std::function<void(uint32)> selectMeshSection;
 
         const Material& ResolveMaterial(const MeshSlot& slot, const MeshSlotOverrides* overrides) const;
     };
