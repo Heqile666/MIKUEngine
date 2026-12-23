@@ -110,6 +110,11 @@ namespace MIKU
         if (!assetManager.RegisterModelShaderResources(asset, replacement.info, error)) { return false; }
 
         // Mesh storage keeps its address. Drop poses for the old skeleton and replace proxies in place.
+        for (const auto entity : registry.GetEntities())
+        {
+            const auto* mesh = registry.TryGet<SkeletalMeshComponent>(entity);
+            if (mesh && mesh->asset == key) { ResetSecondaryMotion(entity); }
+        }
         for (auto it = poses.begin(); it != poses.end();)
         {
             if (it->second->asset == &found->second) { it = poses.erase(it); }

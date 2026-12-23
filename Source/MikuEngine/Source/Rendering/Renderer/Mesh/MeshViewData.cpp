@@ -115,7 +115,9 @@ namespace MIKU
         data.blendAlpha = batch.surface->renderState.alphaMode == SurfaceBlendMode::Blend;
         data.viewMode = static_cast<uint32>(view.GetViewMode());
         data.isSky = primitive.isSky;
-        data.directionalShadowMask = batch.surface->renderState.directionalShadowMask;
+        const auto& state = batch.surface->renderState;
+        data.skipShadowMaps = !state.receivesShadowMaps;
+        data.directionalShadowMask = state.receivesShadowMaps ? state.directionalShadowMask : 0u;
         if (records.words.size() > (UINT32_MAX - sizeof(Data)) / sizeof(uint32))
         { return Log::Error("Draw records exceed buffer capacity"); }
         const uint32 start = static_cast<uint32>(records.words.size() * sizeof(uint32));

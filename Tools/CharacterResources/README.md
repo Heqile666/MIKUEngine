@@ -1,5 +1,7 @@
 # 角色资源接入
 
+二次运动可直接使用项目内的预设。更换 Cinderella 网格后用 `python Tools/CharacterResources/BuildTrainCloth.py` 重新提取拖尾，追加 `--check` 只校验。详见[布料验证与对照截图](../../Docs/ClothValidation.md)和[Miku 骨骼场景生成](../../Docs/StaticCharacterMotion.md)。
+
 在 `HatsuneMiku.project` 的内容浏览器打开 `Content/Scenes`。运行时所需文件都在项目内，原导出包和 Python 只在重建时使用。
 
 需要定位原始资源或补查缺失数据时，先看[《白银之城》PC 客户端资源获取与核对](SilverPalace.md)。下文的导入步骤从整理好的 `CharacterResources` 目录开始。

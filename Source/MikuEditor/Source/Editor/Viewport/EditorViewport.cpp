@@ -36,7 +36,7 @@ namespace MIKU
     EditorViewport::RenderedView::RenderedView(const SceneView& view, RenderBackendTextureHandle output)
         : scene(view.GetScene()), revision(scene->GetRevision()), target(output), width(view.displayWidth), height(view.displayHeight),
           mode(view.GetViewMode()), environment(view.environment), selectedPrimitives(view.selectedPrimitives),
-          position(view.GetCameraPosition()),
+          selectedSection(view.selectedSection), position(view.GetCameraPosition()),
           viewMatrix(view.GetViewMatrix()), projection(view.GetUnjitteredProjectionMatrix()), postProcess(view.GetPostProcessSettings())
     {
         for (const auto& pass : view.GetPostProcessSettings().materials) { materials.emplace_back(pass); }
@@ -47,6 +47,7 @@ namespace MIKU
         if (scene != view.GetScene() || revision != view.GetScene()->GetRevision() || target != output ||
             width != view.displayWidth || height != view.displayHeight || mode != view.GetViewMode() ||
             environment != view.environment || selectedPrimitives != view.selectedPrimitives ||
+            selectedSection != view.selectedSection ||
             position != view.GetCameraPosition() || viewMatrix != view.GetViewMatrix() ||
             projection != view.GetUnjitteredProjectionMatrix()) { return false; }
 
@@ -64,7 +65,8 @@ namespace MIKU
     std::optional<SceneView> EditorViewport::Draw(Renderer& renderer, const World& world, const RenderTarget& target,
                                                   const SceneCameraPose* sceneCamera, SceneViewMode mode, SceneViewEnvironment environment,
                                                   bool useHistory, uint64* drawCalls, bool realtime, bool cameraCut,
-                                                  const std::vector<PrimitiveId>& selectedPrimitives)
+                                                  const std::vector<PrimitiveId>& selectedPrimitives,
+                                                  std::optional<PrimitiveSectionSelection> selectedSection)
     {
         SceneViewDescription desc{};
         desc.cameraPosition = sceneCamera ? sceneCamera->position : camera.position;
@@ -80,6 +82,7 @@ namespace MIKU
         desc.viewMode = mode;
         desc.environment = environment;
         desc.selectedPrimitives = selectedPrimitives;
+        desc.selectedSection = selectedSection;
         desc.SetRenderTarget(target);
         desc.aspectRatio = float(desc.displayWidth) / desc.displayHeight;
         if (!useHistory) { desc.viewState = nullptr; }

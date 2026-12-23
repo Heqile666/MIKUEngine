@@ -125,6 +125,7 @@
     "StrandDepthMask": "Characters/Cinderella/Textures/Hair_DepthVertexMask.dds"
   },
   "renderState": {
+    "receivesShadowMaps": false,
     "depthWrite": true,
     "depthCompare": "greaterOrEqual",
     "stencil": {

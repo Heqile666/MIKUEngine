@@ -432,6 +432,7 @@ namespace MIKU
         {
         case AssetFileKind::AudioLibrary:
         case AssetFileKind::Wave: payload = AudioAssetPayloadType; break;
+        case AssetFileKind::SecondaryMotion: payload = MotionPresetPayloadType; break;
         case AssetFileKind::Animation:
         case AssetFileKind::MmdMotion: payload = AnimationAssetPayloadType; break;
         case AssetFileKind::Texture: payload = TextureAssetPayloadType; break;

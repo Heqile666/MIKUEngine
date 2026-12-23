@@ -1,6 +1,8 @@
 #include "MeshDetails.h"
+#include "Editor/SectionPhysicsTarget.h"
 #include "ShaderParameterDetails.h"
 #include "Engine/AssetManagement/MeshAsset.h"
+#include "Engine/World/World.h"
 #include "Framework/UI/AssetDragDrop.h"
 #include "Framework/UI/AssetFileKind.h"
 #include "Framework/UI/EditorTheme.h"
@@ -29,6 +31,8 @@ namespace MIKU::Inspector
             return effectiveShader.empty() ? "Built into the engine" : "Assigned on the material";
         }
 
+        enum class SectionList { Materials, Animation };
+
         struct SectionRow
         {
             size_t section;
@@ -48,11 +52,12 @@ namespace MIKU::Inspector
         }
 
         bool MatchesSection(const SectionRow& row, const MeshAssetInfo& info, const MeshComponent& mesh,
-                            const InspectorAssets& assets, const std::string& filter)
+                            const InspectorAssets& assets, const std::string& filter, SectionList list)
         {
             const auto& slot = info.slots[row.slot];
             if (Matches(slot.name.c_str(), filter) || Matches(SectionName(info, row.section).c_str(), filter)) { return true; }
             if (Matches(SectionLabel(row.section).c_str(), filter)) { return true; }
+            if (list == SectionList::Animation) { return false; }
             if (!row.batchIndex && Matches(SlotOverride(mesh, slot.name).visible ? "Pending" : "Hidden", filter)) { return true; }
             const auto* overrides = mesh.FindSlotOverride(slot.name);
             const auto& material = assets.ResolveMaterial(slot, overrides);
@@ -62,7 +67,8 @@ namespace MIKU::Inspector
         }
 
         std::vector<SectionRow> CollectSections(const MeshComponent& mesh, const MeshAssetInfo& info,
-                                             const InspectorAssets& assets, const std::string& filter)
+                                               const InspectorAssets& assets, const std::string& filter,
+                                               SectionList list = SectionList::Materials)
         {
             const auto* primitive = assets.primitive;
             // World::BuildMeshBatches publishes one batch per visible section. Hiding a section
@@ -77,45 +83,88 @@ namespace MIKU::Inspector
                 }
             }
 
-            const bool all = filter.empty() || Matches("Mesh Sections", filter) || Matches("Shader parameters", filter) ||
-                Matches("Materials", filter) || Matches("Shaders", filter) || Matches("Preview", filter) || Matches("Visible", filter) ||
-                Matches("Textures", filter) || Matches("Base color tint", filter) || Matches("Pass state", filter);
+            const bool all = filter.empty() || Matches("Preview", filter) || (list == SectionList::Animation ?
+                Matches("Animation Mesh Sections", filter) || Matches("Motion source", filter) || Matches(SectionPhysicsSearchTerms, filter) :
+                Matches("Mesh Sections", filter) || Matches("Shader parameters", filter) || Matches("Materials", filter) ||
+                Matches("Shaders", filter) || Matches("Visible", filter) || Matches("Textures", filter) ||
+                Matches("Base color tint", filter) || Matches("Pass state", filter));
             std::vector<size_t> uses(info.slots.size());
             std::vector<SectionRow> rows;
             for (size_t section = 0; section < info.sectionSlots.size(); ++section)
             {
                 const auto slot = info.sectionSlots[section];
-                if (slot >= info.slots.size() || !IncludesSection(mesh, section, info.slots[slot])) { continue; }
+                if (slot >= info.slots.size()) { continue; }
+                const bool included = list == SectionList::Animation ?
+                    mesh.sectionIndex == MeshComponent::AllSections || mesh.sectionIndex == section :
+                    IncludesSection(mesh, section, info.slots[slot]);
+                if (!included) { continue; }
                 ++uses[slot];
                 SectionRow row{section, slot, indices[section], 0};
                 if (!SlotOverride(mesh, info.slots[slot].name).visible) { row.batchIndex.reset(); }
-                if (all || MatchesSection(row, info, mesh, assets, filter)) { rows.push_back(row); }
+                if (all || MatchesSection(row, info, mesh, assets, filter, list)) { rows.push_back(row); }
             }
             for (auto& row : rows) { row.sharedSections = uses[row.slot]; }
             return rows;
         }
 
-        bool DrawSectionHeading(const SectionRow& row, const MeshAssetInfo& info, bool visible, const PrimitiveSceneProxy* primitive)
+        struct SectionHeading
+        {
+            bool open, clicked, doubleClicked;
+        };
+
+        SectionHeading DrawSectionHeading(const SectionRow& row, const MeshAssetInfo& info, bool visible,
+                                          const PrimitiveSceneProxy* primitive, bool selected, bool autoOpen,
+                                          SectionList list = SectionList::Materials)
         {
             const float font = ImGui::GetFontSize();
             const float gap = ImGui::GetStyle().ItemInnerSpacing.x;
             const float padding = font * .2f;
-            const float height = font * 3.5f;
+            const float height = list == SectionList::Animation ? ImGui::GetFrameHeight() : font * 3.5f;
+            const ImGuiID storageId = ImGui::GetID(autoOpen ? "##FilteredSection" : "##MeshSection");
+            if (autoOpen)
+            {
+                ImGui::SetNextItemStorageID(storageId);
+                ImGui::SetNextItemOpen(true, ImGuiCond_Once);
+            }
             ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, {padding, (height - font) * .5f});
-            const bool open = ImGui::TreeNodeEx("##MeshSection", ImGuiTreeNodeFlags_NoTreePushOnOpen |
-                ImGuiTreeNodeFlags_SpanAvailWidth | ImGuiTreeNodeFlags_FramePadding, "");
+            bool open = ImGui::TreeNodeEx("##MeshSection", ImGuiTreeNodeFlags_NoTreePushOnOpen |
+                ImGuiTreeNodeFlags_SpanAvailWidth | ImGuiTreeNodeFlags_FramePadding |
+                (selected ? ImGuiTreeNodeFlags_Selected : ImGuiTreeNodeFlags_None), "");
             const float offset = ImGui::GetTreeNodeToLabelSpacing();
             ImGui::PopStyleVar();
-            if (!ImGui::IsItemVisible()) { return open; }
+            const bool clicked = ImGui::IsItemClicked() && ImGui::IsItemActive();
+            const bool doubleClicked = clicked && selected && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left);
+            if (doubleClicked)
+            {
+                // The first click handles disclosure. The second opens View, without another toggle on release.
+                if (ImGui::IsItemToggledOpen()) // Arrow presses toggle on mouse down.
+                {
+                    open = !open;
+                    ImGui::TreeNodeSetOpen(storageId, open);
+                }
+                ImGui::ClearActiveID();
+            }
+            const SectionHeading headingState{open, clicked, doubleClicked};
+            if (!ImGui::IsItemVisible()) { return headingState; }
 
             const ImVec2 min = ImGui::GetItemRectMin(), max = ImGui::GetItemRectMax();
             const float x = min.x + offset;
             const float y = (min.y + max.y) * .5f;
             const float right = max.x - gap;
-            if (right <= x) { return open; }
+            if (right <= x) { return headingState; }
             ImDrawList* draw = ImGui::GetWindowDrawList();
             const auto& slot = info.slots[row.slot].name;
             const std::string label = SectionLabel(row.section);
+            if (list == SectionList::Animation)
+            {
+                // Keep the source picker and disclosure on one line, even in a narrow Details panel.
+                const auto name = slot.empty() ? SectionName(info, row.section) : slot;
+                const auto title = label + "  ·  " + name;
+                const auto text = ImGui::CalcTextSize(title.c_str()).x <= right - x ?
+                    title : "#" + std::to_string(row.section) + "  " + name;
+                ImGui::RenderTextEllipsis(draw, {x, y - font * .5f}, {right, max.y}, right, text.c_str(), nullptr, nullptr);
+                return headingState;
+            }
             ImGui::PushFont(GetEditorHeadingFont(), 0.f);
             const std::string title = label + "  ·  " + slot;
             const bool compact = ImGui::CalcTextSize(title.c_str()).x > right - x;
@@ -133,19 +182,46 @@ namespace MIKU::Inspector
             ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
             ImGui::RenderTextEllipsis(draw, {x, y + padding}, {right, max.y}, right, detail.c_str(), nullptr, nullptr);
             ImGui::PopStyleColor();
-            return open;
+            return headingState;
         }
 
-        void DrawSectionPreview(const MeshGroup& group, const MeshAssetInfo& info, const InspectorAssets& assets,
-                              const SectionRow& row, bool visible)
+        void OpenSectionView(const MeshComponent& mesh, const MeshAssetInfo& info, const InspectorAssets& assets,
+                             const SectionRow& row)
+        {
+            if (!row.batchIndex || !assets.selection.openBatch) { return; }
+            auto section = SectionName(info, row.section);
+            const auto& slot = info.slots[row.slot].name;
+            // Some importers give every surface the same character name.
+            if (section.empty()) { section = slot; }
+            else if (!slot.empty() && slot != section)
+            {
+                for (size_t i = 0; i < info.sectionNames.size(); ++i)
+                {
+                    if (i != row.section && SectionName(info, i) == section)
+                    { section = slot + "  /  " + section; break; }
+                }
+            }
+            assets.selection.openBatch(std::filesystem::u8path(mesh.asset), *assets.primitive, *row.batchIndex, section);
+        }
+
+        void HandleSectionClick(const SectionHeading& heading, const MeshComponent& mesh, const MeshAssetInfo& info,
+                                const InspectorAssets& assets, const SectionRow& row)
+        {
+            if (heading.clicked && assets.selectMeshSection) { assets.selectMeshSection(static_cast<uint32>(row.section)); }
+            if (heading.doubleClicked) { OpenSectionView(mesh, info, assets, row); }
+        }
+
+        void DrawSectionPreview(const MeshComponent& mesh, const MeshAssetInfo& info, const InspectorAssets& assets,
+                                const SectionRow& row, bool visible)
         {
             const auto* primitive = assets.primitive;
-            auto section = SectionName(info, row.section);
-            if (section.empty()) { section = info.slots[row.slot].name; }
             if (!row.batchIndex)
             {
+                auto section = SectionName(info, row.section);
+                if (section.empty()) { section = info.slots[row.slot].name; }
                 Property("Preview");
-                ImGui::TextWrapped("%s  ·  %s", section.c_str(), visible ? "Awaiting mesh sync" : "Hidden");
+                const bool excluded = mesh.sectionIndex == MeshComponent::AllSections && info.slots[row.slot].outlineOnly;
+                ImGui::TextWrapped("%s  ·  %s", section.c_str(), excluded ? "Outline only" : visible ? "Awaiting mesh sync" : "Hidden");
                 return;
             }
             const size_t index = *row.batchIndex;
@@ -176,14 +252,109 @@ namespace MIKU::Inspector
             if (assets.selection.openBatch)
             {
                 if (ImGui::GetContentRegionAvail().x > ImGui::GetFontSize() * 4.f) { ImGui::SameLine(); }
-                if (ImGui::SmallButton("View") || view)
-                { assets.selection.openBatch(std::filesystem::u8path(group.primary.asset), *primitive, index, section); }
+                if (ImGui::SmallButton("View") || view) { OpenSectionView(mesh, info, assets, row); }
             }
             ImGui::TextWrapped("%u triangles  ·  %zu instance%s", batch.vertexCount / 3,
                                primitive->DrawInstanceCapacity(), primitive->DrawInstanceCapacity() == 1 ? "" : "s");
             ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
             ImGui::TextWrapped("First vertex %u  ·  %u vertices", batch.firstVertex, batch.vertexCount);
             ImGui::PopStyleColor();
+        }
+
+        void DrawAnimationSection(InspectorGroup<SkeletalMeshComponent>& group, const MeshAssetInfo& info,
+                                  const InspectorAssets& assets, const SectionRow& row, const SectionMotionHistory& history)
+        {
+            auto& mesh = group.primary;
+            const auto section = static_cast<uint32>(row.section);
+            const auto& slot = info.slots[row.slot].name;
+            const bool visible = SlotOverride(mesh, slot).visible;
+            const bool autoOpen = !group.filter.empty() &&
+                (Matches(SectionPhysicsSearchTerms, group.filter) || Matches("Preview", group.filter));
+            ImGui::TableNextRow();
+            ImGui::TableSetColumnIndex(0);
+            const auto heading = DrawSectionHeading(row, info, visible, assets.primitive,
+                assets.selectedMeshSection == section, autoOpen, SectionList::Animation);
+            ImGui::TableSetBgColor(ImGuiTableBgTarget_RowBg0, ImGui::GetColorU32(ImGuiCol_ChildBg, heading.open ? 1.f : .55f));
+            if (ImGui::BeginItemTooltip())
+            {
+                ImGui::Text("%s  ·  %s", slot.c_str(), SectionName(info, section).c_str());
+                ImGui::TextUnformatted("Click to highlight and toggle settings.");
+                if (row.batchIndex) { ImGui::TextUnformatted("Double-click to open the mesh in Asset Viewer."); }
+                ImGui::EndTooltip();
+            }
+            HandleSectionClick(heading, mesh, info, assets, row);
+
+            ImGui::TableSetColumnIndex(1);
+            const auto& style = ImGui::GetStyle();
+            const float viewWidth = ImGui::CalcTextSize("View").x + 2.f * style.FramePadding.x + style.ItemSpacing.x;
+            const bool shortcut = !heading.open && row.batchIndex && assets.selection.openBatch &&
+                ImGui::GetContentRegionAvail().x > viewWidth + ImGui::GetFontSize() * 8.f;
+            ImGui::SetNextItemWidth(shortcut ? -viewWidth : -1.f);
+            const bool animation = mesh.animationOnlySections.count(section) != 0;
+            if (ImGui::BeginCombo("##SectionMotionSource", animation ? "Animation" : "Physics"))
+            {
+                for (bool animationOnly : {false, true})
+                {
+                    const bool current = animationOnly == animation;
+                    if (ImGui::Selectable(animationOnly ? "Animation" : "Physics", current) && !current)
+                    {
+                        SetSectionAnimationOnly(group, info, assets, section, animationOnly);
+                        group.edited = true;
+                    }
+                    if (current) { ImGui::SetItemDefaultFocus(); }
+                }
+                ImGui::EndCombo();
+            }
+            ImGui::SetItemTooltip("Animation uses the original clip pose. Physics applies the active secondary motion preset.");
+            if (shortcut)
+            {
+                ImGui::SameLine();
+                if (ImGui::Button("View")) { OpenSectionView(mesh, info, assets, row); }
+            }
+            if (!heading.open) { return; }
+            ImGui::Indent();
+            DrawSectionPreview(mesh, info, assets, row, visible);
+            if (assets.world && row.batchIndex && assets.selection.openBatch && assets.selection.openClothPaint)
+            {
+                const auto* profile = assets.world->GetSectionPhysicsProfile(group.targets.back(), section);
+                const auto* panel = FindClothSection(profile, info, section);
+                const auto& models = assets.world->GetAssetManager().GetMeshes();
+                const auto model = models.find(mesh.asset);
+                if (model != models.end() && model->second.skin)
+                {
+                    const auto surface = PaintSurfaces(&model->second, section, panel).surface;
+                    const bool hair = profile && surface < profile->groups.size() &&
+                                      (profile->groups[surface] & SectionPhysicsProfile::Hair);
+                    Property("Physics paint", hair ?
+                        "Use Hair > Motion weight to blend simulation per vertex, even along a single bone.\n"
+                        "0 uses the base pose before physics. Replace removes hair keys from that pose.\n"
+                        "1 uses the full simulation. Mask 0 or Attachment 1 retains the original animation." :
+                        "Paint a mask, anchors and material properties directly on this section.");
+                    if (ImGui::SmallButton("Paint weights"))
+                    {
+                        OpenSectionView(mesh, info, assets, row);
+                        assets.selection.openClothPaint();
+                    }
+                    if (hair) { ImGui::SetItemTooltip("Choose Hair > Motion weight to paint the simulation blend per vertex."); }
+                    const auto& settings = mesh.PhysicsSettings(section);
+                    const auto it = settings.physicsPaint.find(surface);
+                    const bool cloth = settings.clothPaint.count(surface) != 0;
+                    const char* label = cloth ? "Cloth" : "Automatic";
+                    if (it != settings.physicsPaint.end())
+                    {
+                        const auto kind = it->second.kind;
+                        if (kind == PhysicsKind::Hair) { label = it->second.motionWeight.empty() ? "Hair" : "Hair / Motion weight"; }
+                        else { label = kind == PhysicsKind::SoftBody ? "Soft body" : "Chain"; }
+                    }
+                    const char* prefix = cloth && it != settings.physicsPaint.end() ? "Cloth + " : "";
+                    const float width = ImGui::CalcTextSize(prefix).x + ImGui::CalcTextSize(label).x;
+                    if (ImGui::GetItemRectSize().x + style.ItemSpacing.x + width <= ImGui::GetContentRegionAvail().x)
+                    { ImGui::SameLine(); }
+                    ImGui::TextDisabled("%s%s", prefix, label);
+                }
+            }
+            DrawSectionPhysics(group, info, assets, section, history);
+            ImGui::Unindent();
         }
 
         void QueueAssignment(MeshGroup& group, const std::vector<SceneEntity>& targets, const std::string& slot,
@@ -275,14 +446,11 @@ namespace MIKU::Inspector
                 Matches("Base color tint", group.filter));
             const bool findTextures = search && Matches("Textures", group.filter);
             const bool findShader = search && (Matches("Shaders", group.filter) || Matches(effectiveShader.empty() ? "Built-in Lit" : effectiveShader.c_str(), group.filter));
-            if (findShader || findParameters || findTextures || (search && (Matches("Preview", group.filter) ||
-                Matches("Pass state", group.filter) || Matches("Visible", group.filter))))
-            {
-                ImGui::SetNextItemStorageID(ImGui::GetID("##FilteredSection"));
-                ImGui::SetNextItemOpen(true, ImGuiCond_Once);
-            }
-            const bool expanded = DrawSectionHeading(row, info, primary.visible, assets.primitive);
-            ImGui::TableSetBgColor(ImGuiTableBgTarget_RowBg0, ImGui::GetColorU32(ImGuiCol_ChildBg, expanded ? 1.f : .55f));
+            const bool autoOpen = findShader || findParameters || findTextures || (search && (Matches("Preview", group.filter) ||
+                Matches("Pass state", group.filter) || Matches("Visible", group.filter)));
+            const auto heading = DrawSectionHeading(row, info, primary.visible, assets.primitive,
+                                                    assets.selectedMeshSection == row.section, autoOpen);
+            ImGui::TableSetBgColor(ImGuiTableBgTarget_RowBg0, ImGui::GetColorU32(ImGuiCol_ChildBg, heading.open ? 1.f : .55f));
             ShaderAssignment request;
             const auto* payload = ImGui::GetDragDropPayload();
             request.material = payload && payload->IsDataType(MaterialAssetPayloadType);
@@ -291,15 +459,17 @@ namespace MIKU::Inspector
             if (ImGui::BeginItemTooltip())
             {
                 ImGui::Text("%s  ·  %s", slot.c_str(), SectionName(info, row.section).c_str());
-                ImGui::TextUnformatted("Expand for preview and settings, or drop a material or shader here.");
+                ImGui::TextUnformatted("Click to highlight and toggle settings. Double-click to open View.");
+                ImGui::TextUnformatted("Drop a material or shader here to assign it.");
                 if (row.sharedSections > 1) { ImGui::Text("Shared settings affect %zu sections.", row.sharedSections); }
                 ImGui::EndTooltip();
             }
-            if (!expanded) { ImGui::EndTable(); return; }
+            HandleSectionClick(heading, group.primary, info, assets, row);
+            if (!heading.open) { ImGui::EndTable(); return; }
 
             const float childIndent = ImGui::GetStyle().IndentSpacing;
             ImGui::Indent(childIndent);
-            DrawSectionPreview(group, info, assets, row, primary.visible);
+            DrawSectionPreview(group.primary, info, assets, row, primary.visible);
             if (row.sharedSections > 1)
             {
                 Property("Shared slot");
@@ -369,37 +539,62 @@ namespace MIKU::Inspector
                             const InspectorAssets& assets, const std::string& filter)
     {
         const MeshAssetInfo* info = FindModelInfo(models, mesh);
-        return info && !CollectSections(mesh, *info, assets, filter).empty();
+        if (!info) { return false; }
+        if (!CollectSections(mesh, *info, assets, filter).empty()) { return true; }
+        // A skeletal model can also expose outline-only sections in the animation list.
+        return !info->boneNames.empty() && !CollectSections(mesh, *info, assets, filter, SectionList::Animation).empty();
     }
 
-    void DrawMeshSections(MeshGroup& group, const std::vector<PanelMeshOption>& models,
+    void DrawAnimationMeshSections(InspectorGroup<SkeletalMeshComponent>& group, const MeshAssetInfo& info,
+                                   const InspectorAssets& assets, const SectionMotionHistory& history)
+    {
+        const auto rows = CollectSections(group.primary, info, assets, group.matchesSection ? "" : group.filter,
+                                          SectionList::Animation);
+        constexpr MeshGroupHeading heading{"Animation Section headings", "Animation Mesh Sections",
+            "Animation Mesh Sections", "Choose which sections use the animation pose and which receive secondary motion.",
+            false, "Motion source"};
+        if (rows.empty() || !BeginMeshGroup(heading, rows.size(), !group.filter.empty())) { return; }
+        ImGui::PushID(heading.id);
+        ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
+        ImGui::TextWrapped("Expand a section to preview its mesh. Edits apply to that section and its linked outline.");
+        ImGui::PopStyleColor();
+        if (BeginProperties("Animation section modes", ImGui::GetStyle().IndentSpacing))
+        {
+            for (const auto& row : rows)
+            {
+                ImGui::PushID(static_cast<int>(row.section));
+                DrawAnimationSection(group, info, assets, row, history);
+                ImGui::PopID();
+            }
+            ImGui::EndTable();
+        }
+        ImGui::PopID();
+        EndMeshGroup();
+    }
+
+    void DrawMeshSections(MeshGroup& group, const MeshAssetInfo& info,
                          const InspectorAssets& assets, ShaderAssignment& pendingShader,
                          ShaderParameterEdit& pendingParameter)
     {
-        const MeshAssetInfo* info = FindModelInfo(models, group.primary);
-        if (!info) { return; }
-        const auto rows = CollectSections(group.primary, *info, assets, group.matchesSection ? "" : group.filter);
+        const auto rows = CollectSections(group.primary, info, assets, group.matchesSection ? "" : group.filter);
         if (rows.empty()) { return; }
-        constexpr MeshGroupHeading heading{"Section headings", "Mesh Sections", "Mesh Sections",
-            "Section numbers follow the mesh, including hidden sections.", true, "Material"};
+        // Keep pose and animation controls within reach on characters with many materials.
+        const MeshGroupHeading heading{"Section headings", "Mesh Sections", "Mesh Sections",
+            "Section numbers follow the mesh, including hidden sections.", info.boneNames.empty(), "Material"};
         if (!BeginMeshGroup(heading, rows.size(), !group.filter.empty())) { return; }
         if (group.targets.size() > 1)
         {
             const auto* name = group.registry.TryGet<NameComponent>(group.targets.back());
             ImGui::TextDisabled("Sections for %s", name ? name->name.c_str() : "primary selection");
         }
-        // Indent individual sections under the group without moving the material column.
-        const float indent = ImGui::GetStyle().IndentSpacing;
-        ImGui::Indent(indent);
         ImGui::PushID(group.primary.asset.c_str());
         for (const SectionRow& row : rows)
         {
             ImGui::PushID(static_cast<int>(row.section));
-            DrawSection(group, *info, row, 2.f * indent, pendingShader, assets, pendingParameter);
+            DrawSection(group, info, row, ImGui::GetStyle().IndentSpacing, pendingShader, assets, pendingParameter);
             ImGui::PopID();
         }
         ImGui::PopID();
-        ImGui::Unindent(indent);
         EndMeshGroup();
     }
 }

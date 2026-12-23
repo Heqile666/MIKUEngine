@@ -6,10 +6,12 @@
 #include "mikupch.h"
 #include "Rendering/Renderer/Mesh/MeshVertexRange.h"
 #include "Rendering/Renderer/FrameScheduler.h"
+#include "Rendering/Renderer/Scene/Scene.h"
 #include "Foundation/Subsystem.h"
 #include "Foundation/Text/Unicode.h"
 #include <set>
 #include <cstdlib>
+#include <cstring>
 
 using namespace MIKU;
 
@@ -509,8 +511,53 @@ static void CheckGraphVersions()
     }
 }
 
+static void CheckSectionPoseShaderInputs()
+{
+    auto shader = std::make_shared<ShaderResource>();
+    ShaderParameter joint;
+    joint.name = "JointPosition";
+    joint.defaultValue.type = ShaderParameterType::Float4;
+    shader->layout.inputs.Append(MeshInputKind::PrimitiveData, joint, {});
+    auto surface = std::make_shared<SurfaceBinding>();
+    surface->parameters.Initialize(shader);
+    PrimitiveSceneInfo info{7, {}};
+    for (const uint32 section : {2, 5})
+    {
+        auto& batch = info.proxy.meshBatches.emplace_back();
+        batch.sectionIndex = section;
+        batch.surface = surface;
+        batch.BindInputs({}, {}, {});
+    }
+    Scene scene;
+    SceneUpdateBatch setup;
+    setup.addedOrChanged.push_back(std::move(info));
+    scene.ApplyUpdates(std::move(setup));
+
+    const glm::vec4 solved(1.f, 2.f, 3.f, 1.f), authored(-1.f, -2.f, -3.f, 1.f);
+    for (const uint32 section : {2, 5})
+    {
+        SceneUpdateBatch update;
+        SceneUpdateBatch::DynamicData pose{};
+        pose.id = 7;
+        pose.sectionBounds.assign(6, {glm::vec3(0.f), glm::vec3(1.f)});
+        pose.primitiveVectors.emplace_back(joint.name, solved);
+        pose.sectionPrimitiveVectors[section].emplace_back(joint.name, authored);
+        update.dynamicData.push_back(std::move(pose));
+        scene.ApplyUpdates(std::move(update));
+        for (const auto& batch : scene.FindPrimitive(7)->meshBatches)
+        {
+            Check(batch.meshInputs.words.size() >= 4, "Cannot bind the shader's pose input");
+            glm::vec4 result;
+            std::memcpy(&result.x, batch.meshInputs.words.data(), 4 * sizeof(float));
+            const auto expected = batch.sectionIndex == section ? authored : solved;
+            Check(result == expected, "A section's custom shader got the other pose's joint input");
+        }
+    }
+}
+
 int main()
 {
+    CheckSectionPoseShaderInputs();
     {
         auto shader = std::make_shared<ShaderResource>();
         ShaderParameter field;

@@ -1,5 +1,6 @@
 #include "mikupch.h"
 #include "Scene.h"
+#include <algorithm>
 
 namespace MIKU
 {
@@ -99,7 +100,9 @@ namespace MIKU
                 batch.deformation = change.deformation;
                 batch.localCenter = (bounds.first + bounds.second) * 0.5f;
                 batch.localExtent = (bounds.second - bounds.first) * 0.5f;
-                for (const auto& [input, value] : change.primitiveVectors) { batch.UpdatePrimitiveVector(input, value); }
+                const auto it = change.sectionPrimitiveVectors.find(batch.sectionIndex);
+                const auto& vectors = it == change.sectionPrimitiveVectors.end() ? change.primitiveVectors : it->second;
+                for (const auto& [input, value] : vectors) { batch.UpdatePrimitiveVector(input, value); }
             }
         }
         if (updates.lights)

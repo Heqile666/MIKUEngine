@@ -46,11 +46,13 @@ namespace MIKU
         void Refresh();
         void Reveal(const std::filesystem::path& file) { pendingReveal = file; }
         void ShowViewer();
-        TextureThumbnail GetBatchThumbnail(const PrimitiveSceneProxy& primitive, size_t index)
-        { return preview.GetBatchThumbnail(primitive, index); }
+        TextureThumbnail GetBatchThumbnail(const PrimitiveSceneProxy& primitive, size_t index, const World& source)
+        { return preview.GetBatchThumbnail(primitive, index, source); }
         void OpenBatch(const std::filesystem::path& model, const PrimitiveSceneProxy& primitive,
-                       size_t index, const std::string& section)
-        { preview.OpenBatch(root / model, primitive, index, section); }
+                       size_t index, const std::string& section, World& source)
+        { preview.OpenBatch(root / model, primitive, index, section, source); }
+        bool ConsumeSectionEdit() { return preview.ConsumeSectionEdit(); }
+        void OpenClothPaint() { preview.OpenClothPaint(); }
         void OpenEmbeddedTexture(const TextureThumbnailSource& source, const std::filesystem::path& model);
         const std::vector<std::filesystem::path>& GetAssets(AssetFileKind kind);
         const std::vector<std::filesystem::path>& GetTextureAssets() { return GetAssets(AssetFileKind::Texture); }

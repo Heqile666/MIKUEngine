@@ -10,6 +10,7 @@
 #include "Foundation/Mathematics/MathUtility.h"
 #include "mikupch.h"
 #include <fstream>
+#include <limits>
 #include <random>
 #include <chrono>
 #include <thread>
@@ -1177,6 +1178,77 @@ static bool CheckMapFile(const fs::path& directory)
     rig.boneRotations["Palm"] = {10, 20, -30};
     rig.boneRotationInputs["PalmOrientation"] = "Palm";
     rig.bonePositionInputs["PalmPosition"] = "Palm";
+    rig.secondaryMotion.asset = "Model/Rig.secondarymotion";
+    rig.secondaryMotion.enabled = true;
+    rig.secondaryMotion.debug = true;
+    rig.secondaryMotion.hair.mode = MotionMode::Blend;
+    rig.secondaryMotion.hair.weight = .35f;
+    rig.secondaryMotion.chest.mode = MotionMode::Replace;
+    rig.secondaryMotion.thigh.enabled = false;
+    rig.secondaryMotion.thigh.limits = {.002f, .004f, .007f};
+    rig.secondaryMotion.quality = MotionQuality::Medium;
+    rig.secondaryMotion.skirt.mode = MotionMode::Blend;
+    rig.secondaryMotion.skirt.gain = .72f;
+    rig.secondaryMotion.train.enabled = true;
+    rig.secondaryMotion.train.limits = {.035f, .008f, .012f};
+    rig.animationOnlySections = {4, 0, 7};
+    rig.sectionMotionWeights = {{2, .32f}, {4, .5f}, {5, 0.f}};
+    rig.secondaryMotion.clothSections[3] = {.01f, .123f, .75f, .55f};
+    rig.secondaryMotion.clothOverrides = {{"gravityScale", .27f}, {"density", .13f}, {"bending", .000021f}};
+    rig.sectionPhysics[3] = {rig.secondaryMotion, 6};
+    auto& silkMotion = rig.sectionPhysics.at(3).settings;
+    silkMotion.asset = "Model/Silk.secondarymotion";
+    silkMotion.solver = MotionSolver::XPBD;
+    silkMotion.garment = GarmentMode::Baked;
+    silkMotion.garmentDrive = GarmentDrive::Replace;
+    silkMotion.fabric = GarmentFabric::Chiffon;
+    silkMotion.hair.enabled = false;
+    silkMotion.hairPhysics = {HairSolver::Baked, .68f, 1.25f, .44f, .7f, false};
+    silkMotion.hairPhysics.cohesion = .73f;
+    silkMotion.hairPhysics.shapeMemory = 0.f;
+    silkMotion.hairPhysics.friction = 1.f;
+    silkMotion.hairPhysics.responseTime = .15f;
+    silkMotion.thigh.weight = .45f;
+    silkMotion.clothOverrides["gravityScale"] = .62f;
+    silkMotion.collision = {4, false, false, 13, .65f, .036f};
+    silkMotion.collisionDebug = true;
+    auto& painted = silkMotion.clothPaint[3];
+    painted.topology = 0xfedcba9876543210ULL;
+    painted.mask = {0.f, .5f, -1.f, -1.f, 1.f, -1.f};
+    painted.maxDistance = {-1.f, 0.f, .48f, .123f, -1.f, -1.f};
+    painted.pin = {-1.f, -1.f, -1.f, 1.f, 0.f, .45f};
+    painted.thickness = {.0001f, -1.f, -1.f, -1.f, -1.f, .05f};
+    rig.secondaryMotion.clothPaint[1] = {1, {}, {}, {.23f, -1.f, -1.f}, {}};
+    silkMotion.chainDynamics = true;
+    silkMotion.fittedTissue = true;
+    auto& links = silkMotion.physicsPaint[3];
+    links.kind = PhysicsKind::Chain;
+    links.topology = painted.topology;
+    links.angle = {1.f, .7f, -1.f, -1.f, 0.f, 2.f};
+    links.density = {.5f, -1.f, 1.5f, -1.f, -1.f, -1.f};
+    auto& hair = rig.secondaryMotion.physicsPaint[1];
+    hair.kind = PhysicsKind::Hair;
+    hair.topology = 123;
+    hair.inertia = {.2f, -1.f, 1.65f};
+    auto& hairSection = rig.sectionPhysics[8].settings;
+    hairSection.asset = rig.secondaryMotion.asset;
+    hairSection.enabled = true;
+    hairSection.hairPhysics.solver = HairSolver::Pmx;
+    auto& weightedHair = hairSection.physicsPaint[8];
+    weightedHair.kind = PhysicsKind::Hair;
+    weightedHair.topology = 456;
+    weightedHair.motionWeight = {0.f, .15f, ClothPaint::Unpainted, .9f, 1.f, ClothPaint::Unpainted};
+    rig.sectionPhysics[9] = {{}, 10};
+    auto& hybridSection = rig.sectionPhysics[9].settings;
+    hybridSection.asset = rig.secondaryMotion.asset;
+    hybridSection.enabled = true;
+    hybridSection.hairPhysics.solver = HairSolver::Hybrid;
+    hybridSection.hairPhysics.constraintScale = 0.f;
+    hybridSection.hairPhysics.sheetStrength = .81f;
+    hybridSection.hairPhysics.shearDamping = .42f;
+    hybridSection.hairPhysics.flowShelter = 1.f;
+    hybridSection.hairPhysics.flowLift = .23f;
+    rig.sectionPhysics[2] = {}; // Explicitly disable one section even though the inherited settings are enabled.
     rig.slotOverrides["Silk"].shaderAsset = "Shaders/Cloth.hlsl";
     rig.slotOverrides["Silk"].tint = {0.25f, 0.5f, 1.f, 1.f};
     rig.slotOverrides["Silk"].visible = false;
@@ -1184,19 +1256,345 @@ static bool CheckMapFile(const fs::path& directory)
     rig.slotOverrides["Inherited"] = {};
     CHECK(SaveMap(file, pose, &error) && LoadMap(file, external, &error), error);
     const SkeletalMeshComponent* savedRig = external.TryGet<SkeletalMeshComponent>(external.GetEntities().front());
-    CHECK(savedRig && savedRig->boneRotations == rig.boneRotations && savedRig->boneRotationInputs == rig.boneRotationInputs &&
+    CHECK(savedRig && savedRig->secondaryMotion == rig.secondaryMotion &&
+          savedRig->sectionPhysics == rig.sectionPhysics &&
+          savedRig->PhysicsSurface(6) == 3 && savedRig->PhysicsSurface(3) == 3 &&
+          savedRig->PhysicsSurface(MeshComponent::AllSections) == MeshComponent::AllSections &&
+          &savedRig->PhysicsSettings(6) == &savedRig->PhysicsSettings(3) && savedRig->PhysicsSettings(3) == silkMotion &&
+          !savedRig->PhysicsSettings(2).enabled && &savedRig->PhysicsSettings(1) == &savedRig->secondaryMotion &&
+          savedRig->animationOnlySections == rig.animationOnlySections &&
+          savedRig->sectionMotionWeights == rig.sectionMotionWeights &&
+          savedRig->boneRotations == rig.boneRotations && savedRig->boneRotationInputs == rig.boneRotationInputs &&
           savedRig->bonePositionInputs == rig.bonePositionInputs && savedRig->slotOverrides.size() == 1 &&
           savedRig->slotOverrides.at("Silk").shaderAsset == "Shaders/Cloth.hlsl" &&
           savedRig->slotOverrides.at("Silk").tint == rig.slotOverrides.at("Silk").tint &&
           !savedRig->slotOverrides.at("Silk").visible &&
           savedRig->slotOverrides.at("Silk").shaderParameters == rig.slotOverrides.at("Silk").shaderParameters,
           "Skeletal mesh pose or named material slot did not round-trip");
+    {
+        const nlohmann::json::json_pointer sectionsPath("/persistentLevel/entities/0/components/skeletalMesh/animationOnlySections");
+        const nlohmann::json::json_pointer motionPath("/persistentLevel/entities/0/components/skeletalMesh/secondaryMotion");
+        const nlohmann::json::json_pointer physicsPath("/persistentLevel/entities/0/components/skeletalMesh/sectionPhysics");
+        auto document = nlohmann::json::parse(std::ifstream(file));
+        const auto& physics = document.at(physicsPath);
+        CHECK(physics.size() == 4 && physics[0]["section"] == 2 && !physics[0].contains("outline") &&
+              physics[1]["section"] == 3 && physics[1]["outline"] == 6 &&
+              physics[1]["settings"]["asset"] == silkMotion.asset && physics[2]["section"] == 8,
+              "Section physics entries lost ordering, settings or outline links");
+        const auto& hairPaint = physics[2]["settings"]["physicsPaint"][0];
+        const auto& restoredHair = savedRig->PhysicsSettings(8).physicsPaint.at(8);
+        const nlohmann::json weights = {{0, 0.f, .15f}, {3, .9f, 1.f}};
+        const auto channel = std::find_if(std::begin(PhysicsPaintChannels), std::end(PhysicsPaintChannels),
+            [](const auto& c) { return c.values == &PhysicsPaint::motionWeight; });
+        CHECK(channel != std::end(PhysicsPaintChannels) && channel->Default(PhysicsKind::Hair) == 1.f &&
+              hairPaint.at("kind") == "Hair" && hairPaint.at("vertexCount") == 6 && hairPaint.at("motionWeight") == weights &&
+              restoredHair.motionWeight == weightedHair.motionWeight &&
+              restoredHair.Value(channel->values, 2, channel->Default(PhysicsKind::Hair)) == 1.f &&
+              !document.at(motionPath)["physicsPaint"][0].contains("motionWeight"),
+              "Hair motion weights lost sparse inheritance, section ownership or their default");
+        for (const char* patch : {R"({"kind":"SoftBody"})", R"({"kind":"Chain"})",
+                                  R"({"motionWeight":[[0,-0.01]]})", R"({"motionWeight":[[0,1.01]]})"})
+        {
+            auto bad = document;
+            bad.at(physicsPath)[2]["settings"]["physicsPaint"][0].update(nlohmann::json::parse(patch));
+            std::ofstream(file) << bad;
+            CHECK(!LoadMap(file, external, &error) && error.find("physicsPaint") != std::string::npos &&
+                  external.TryGet<SkeletalMeshComponent>(external.GetEntities().front()) == savedRig,
+                  std::string("Invalid hair motion weight replaced the loaded rig: ") + patch);
+        }
+        const auto& paint = physics[1]["settings"]["clothPaint"][0];
+        CHECK(paint.at("section") == 3 && paint.at("topology") == "fedcba9876543210" &&
+              paint.at("vertexCount") == 6 && paint.at("mask") == nlohmann::json::parse("[[0,0,0.5],[4,1]]") &&
+              !physics[0]["settings"].contains("clothPaint") && !document.at(motionPath)["clothPaint"][0].contains("mask") &&
+              document.at(motionPath)["clothPaint"][0]["topology"] == "0000000000000001",
+              "Sparse corner runs, inherited channels or the exact topology id were lost");
+        for (const char* patch : {
+                 R"({"kind":"Unknown"})", R"({"kind":"Hair"})", R"({"angle":[[0,3.15]]})",
+                 R"({"density":[[3,0]]})", R"({"mask":[[7,1]]})", R"({"volume":[[0,0.8]]})"})
+        {
+            auto bad = document;
+            bad.at(physicsPath)[1]["settings"]["physicsPaint"][0].update(nlohmann::json::parse(patch));
+            std::ofstream(file) << bad;
+            CHECK(!LoadMap(file, external, &error) && error.find("physicsPaint") != std::string::npos &&
+                  external.TryGet<SkeletalMeshComponent>(external.GetEntities().front()) == savedRig,
+                  std::string("Invalid dynamics paint replaced the loaded rig: ") + patch);
+        }
+        for (const char* patch : {
+                 R"({"section":4294967295})", R"({"topology":123})", R"({"topology":"0000000000000000"})",
+                 R"({"topology":"12345"})", R"({"topology":"fedcba987654321z"})",
+                 R"({"vertexCount":0})", R"({"vertexCount":5})", R"({"vertexCount":4194306})",
+                 R"({"extra":[]})", R"({"mask":[]})", R"({"mask":[[0]]})", R"({"mask":[[0,-1]]})",
+                 R"({"mask":[[-1,1]]})", R"({"mask":[[0.5,1]]})", R"({"mask":[[5,0,1]]})",
+                 R"({"mask":[[18446744073709551615,1]]})", R"({"mask":[[2,0,1],[3,1]]})",
+                 R"({"mask":[[3,0],[0,1]]})", R"({"mask":[[2,1.01]]})", R"({"mask":[[2,null]]})",
+                 R"({"maxDistance":[[0,0.481]]})", R"({"pin":[[1,-0.1]]})",
+                 R"({"thickness":[[2,0]]})", R"({"thickness":[[0,0.051]]})"})
+        {
+            auto bad = document;
+            bad.at(physicsPath)[1]["settings"]["clothPaint"][0].update(nlohmann::json::parse(patch));
+            std::ofstream(file) << bad;
+            CHECK(!LoadMap(file, external, &error) && error.find("clothPaint") != std::string::npos &&
+                  external.TryGet<SkeletalMeshComponent>(external.GetEntities().front()) == savedRig,
+                  std::string("Invalid cloth paint replaced the loaded rig or lacked a diagnostic: ") + patch);
+        }
+        {
+            auto bad = document;
+            auto& entries = bad.at(motionPath)["clothPaint"];
+            entries.push_back(paint);
+            entries.push_back(paint);
+            std::ofstream(file) << bad;
+            CHECK(!LoadMap(file, external, &error) && error.find("clothPaint") != std::string::npos,
+                  "Duplicate painted section was accepted");
+            for (std::size_t i = 0; i < entries.size(); ++i)
+            {
+                entries[i] = paint;
+                entries[i]["section"] = i;
+                entries[i]["vertexCount"] = 4194303;
+            }
+            std::ofstream(file) << bad;
+            CHECK(!LoadMap(file, external, &error) && error.find("clothPaint") != std::string::npos,
+                  "Sparse runs expanded beyond the map paint budget");
+        }
+        CHECK(document.at(sectionsPath) == nlohmann::json::array({0, 4, 7}),
+              "Per-section animation choices did not serialize as sorted indices");
+        CHECK(!document.at(motionPath).contains("solver") && savedRig->secondaryMotion.solver == MotionSolver::Legacy,
+              "Saving a legacy scene changed the solver or added a default field");
+        const auto& hairData = physics[1]["settings"].at("hairPhysics");
+        CHECK(IsLiveHair(HairSolver::Pmx) && IsLiveHair(HairSolver::Realtime) &&
+              !IsLiveHair(HairSolver::Legacy) && !IsLiveHair(HairSolver::Baked) &&
+              physics[2]["settings"].at("hairPhysics").at("solver") == "Pmx" &&
+              savedRig->PhysicsSettings(8).hairPhysics == hairSection.hairPhysics,
+              "PMX hair did not round-trip as an independent live section solver");
+        const auto& hybridData = physics[3]["settings"].at("hairPhysics");
+        CHECK(IsLiveHair(HairSolver::Hybrid) && hybridData.at("solver") == "Hybrid" &&
+              hybridData.at("constraintScale") == 0.f && !hairData.contains("constraintScale") &&
+              hybridData.at("sheetStrength") == .81f && hybridData.at("shearDamping") == .42f &&
+              hybridData.at("flowShelter") == 1.f && hybridData.at("flowLift") == .23f &&
+              savedRig->PhysicsSettings(10).hairPhysics == hybridSection.hairPhysics &&
+              !hairData.contains("sheetStrength") && !hairData.contains("shearDamping") &&
+              !hairData.contains("flowShelter") && !hairData.contains("flowLift"),
+              "Hybrid hair settings lost the linked outline or affected another section");
+        CHECK(!document.at(motionPath).contains("hairPhysics") &&
+              savedRig->secondaryMotion.hairPhysics == HairSettings{} && hairData["solver"] == "Baked" &&
+              hairData.at("cohesion") == .73f && hairData.at("shapeMemory") == 0.f &&
+              hairData.at("friction") == 1.f && hairData.at("responseTime") == .15f,
+              "Section hair solver changed the default Legacy hair settings");
+        for (const auto solver : {HairSolver::Realtime, HairSolver::Pmx, HairSolver::Hybrid})
+        {
+            auto realtime = document;
+            realtime.at(motionPath)["hairPhysics"] = {{"solver", HairSolverNames[static_cast<unsigned>(solver)]}};
+            std::ofstream(file) << realtime;
+            EntityRegistry restored;
+            CHECK(LoadMap(file, restored, &error), error);
+            auto expected = rig.secondaryMotion;
+            expected.hairPhysics.solver = solver;
+            const auto* loaded = restored.TryGet<SkeletalMeshComponent>(restored.GetEntities().front());
+            CHECK(loaded && loaded->secondaryMotion == expected &&
+                  !loaded->secondaryMotion.SameSimulation(rig.secondaryMotion) &&
+                  loaded->PhysicsSettings(6).hairPhysics == silkMotion.hairPhysics,
+                  "Sparse hair properties or per-section settings were not restored");
+            for (const auto field : {&HairSettings::cohesion, &HairSettings::shapeMemory,
+                                     &HairSettings::friction, &HairSettings::responseTime,
+                                     &HairSettings::sheetStrength, &HairSettings::shearDamping,
+                                     &HairSettings::flowShelter, &HairSettings::flowLift})
+            {
+                auto changed = expected;
+                changed.hairPhysics.*field = expected.hairPhysics.*field == 0.f ? .1f : 0.f;
+                CHECK(ValidHairSettings(changed.hairPhysics) && !changed.SameSimulation(expected),
+                      "A hair response edit did not invalidate the simulation");
+            }
+        }
+        CHECK(!document.at(motionPath).contains("garment") && !document.at(motionPath).contains("fabric") &&
+              !document.at(motionPath).contains("garmentDrive") && savedRig->secondaryMotion.garmentDrive == GarmentDrive::Groups &&
+              savedRig->secondaryMotion.garment == GarmentMode::Proxy && savedRig->secondaryMotion.fabric == GarmentFabric::Satin,
+              "A legacy scene switched garment pipelines or stored unnecessary fields");
+        for (const auto mode : {GarmentMode::Realtime, GarmentMode::Baked})
+        {
+            rig.secondaryMotion.garment = mode;
+            rig.secondaryMotion.garmentDrive = GarmentDrive::Replace;
+            rig.secondaryMotion.fabric = mode == GarmentMode::Realtime ? GarmentFabric::Chiffon : GarmentFabric::Denim;
+            EntityRegistry restored;
+            CHECK(SaveMap(file, pose, &error) && LoadMap(file, restored, &error), error);
+            CHECK(restored.TryGet<SkeletalMeshComponent>(restored.GetEntities().front())->secondaryMotion == rig.secondaryMotion,
+                  "The cloth pipeline, drive or fabric was not restored");
+            CHECK(nlohmann::json::parse(std::ifstream(file)).at(motionPath).at("garmentDrive") == "Replace",
+                  "Full garment Replace did not serialize");
+        }
+        rig.secondaryMotion.garment = GarmentMode::Proxy;
+        rig.secondaryMotion.garmentDrive = GarmentDrive::Groups;
+        rig.secondaryMotion.fabric = GarmentFabric::Satin;
+        for (const char* field : {"garment", "garmentDrive", "fabric"})
+        {
+            auto bad = document;
+            bad.at(motionPath)[field] = "invalid";
+            std::ofstream(file) << bad;
+            CHECK(!LoadMap(file, external, &error) && error.find(std::string("secondaryMotion.") + field) != std::string::npos &&
+                  external.TryGet<SkeletalMeshComponent>(external.GetEntities().front()) == savedRig,
+                  "An invalid cloth mode or fabric silently replaced a live scene");
+        }
+        const std::pair<const char*, MotionSolver> solvers[] = {
+            {"Legacy", MotionSolver::Legacy}, {"XPBD", MotionSolver::XPBD}, {"VBD", MotionSolver::VBD}
+        };
+        for (const auto& [name, solver] : solvers)
+        {
+            document.at(motionPath)["solver"] = name;
+            std::ofstream(file) << document;
+            EntityRegistry restored;
+            CHECK(LoadMap(file, restored, &error), error);
+            auto expected = rig.secondaryMotion;
+            expected.solver = solver;
+            const auto* loaded = restored.TryGet<SkeletalMeshComponent>(restored.GetEntities().front());
+            CHECK(loaded && loaded->secondaryMotion == expected && loaded->secondaryMotion.solver == solver,
+                  "A solver choice was lost or changed unrelated motion settings");
+            CHECK(SaveMap(file, restored, &error), error);
+            const auto saved = nlohmann::json::parse(std::ifstream(file)).at(motionPath);
+            CHECK(solver == MotionSolver::Legacy ? !saved.contains("solver") : saved.at("solver") == name,
+                  "The map did not store the expected secondaryMotion.solver name");
+        }
+        for (const auto& invalid : {nlohmann::json("PBD"), nlohmann::json(1), nlohmann::json(nullptr)})
+        {
+            document.at(motionPath)["solver"] = invalid;
+            std::ofstream(file) << document;
+            CHECK(!LoadMap(file, external, &error) && error.find("secondaryMotion.solver") != std::string::npos &&
+                  external.TryGet<SkeletalMeshComponent>(external.GetEntities().front()) == savedRig,
+                  "Invalid solver did not identify the field or replaced the loaded map");
+        }
+        rig.secondaryMotion.solver = static_cast<MotionSolver>(-1);
+        CHECK(!SaveMap(file, pose, &error) && !error.empty(), "Invalid solver index was saved");
+        rig.secondaryMotion.solver = MotionSolver::Legacy;
+    }
+    {
+        const auto original = painted;
+        painted.mask.front() = std::numeric_limits<float>::quiet_NaN();
+        CHECK(!SaveMap(file, pose, &error), "NaN paint was saved");
+        painted.mask = {1.f, 1.f, 1.f};
+        CHECK(!SaveMap(file, pose, &error), "Mismatched paint channel lengths were saved");
+        painted.mask.assign(6, ClothPaint::Unpainted);
+        CHECK(!ValidClothPaint(painted), "A redundant empty paint channel was accepted");
+        painted.Compact();
+        CHECK(painted.mask.empty() && painted.VertexCount() == 6 && ValidClothPaint(painted),
+              "Clearing mask lost the other painted channels");
+        painted = {};
+        CHECK(painted.Empty() && !SaveMap(file, pose, &error), "Empty paint was saved");
+        painted = original;
+    }
+    for (float invalid : {-.01f, 1.01f, std::numeric_limits<float>::quiet_NaN()})
+    {
+        weightedHair.motionWeight.front() = invalid;
+        CHECK(!SaveMap(file, pose, &error) && error.find("sectionPhysics") != std::string::npos,
+              "Invalid hair motion weight was saved");
+    }
+    weightedHair.motionWeight.front() = 0.f;
+    rig.sectionPhysics[6] = {};
+    CHECK(!SaveMap(file, pose, &error) && error.find("sectionPhysics") != std::string::npos,
+          "An outline also owned independent settings");
+    rig.sectionPhysics.erase(6);
+    rig.sectionPhysics[2].settings.enabled = true;
+    CHECK(!SaveMap(file, pose, &error) && error.find("sectionPhysics") != std::string::npos,
+          "Invalid section physics settings were saved");
+    rig.sectionPhysics.clear();
+    rig.secondaryMotion.clothSections[3].pin = .123f;
+    CHECK(!SaveMap(file, pose, &error) && !error.empty(), "Overlapping cloth pins were saved");
+    rig.secondaryMotion.clothSections.clear();
+    rig.secondaryMotion.clothOverrides["density"] = -1.f;
+    CHECK(!SaveMap(file, pose, &error) && !error.empty(), "Invalid material override was saved");
+    rig.secondaryMotion.clothOverrides.clear();
+    rig.secondaryMotion.hairPhysics.twist = 1.1f;
+    CHECK(!SaveMap(file, pose, &error) && !error.empty(), "Invalid hair twist was saved");
+    for (const auto field : {&HairSettings::cohesion, &HairSettings::shapeMemory,
+                             &HairSettings::friction, &HairSettings::responseTime,
+                             &HairSettings::sheetStrength, &HairSettings::shearDamping,
+                             &HairSettings::flowShelter, &HairSettings::flowLift})
+    {
+        rig.secondaryMotion.hairPhysics = {};
+        rig.secondaryMotion.hairPhysics.*field = std::numeric_limits<float>::quiet_NaN();
+        CHECK(!SaveMap(file, pose, &error) && !error.empty(), "Non-finite hair response was saved");
+    }
+    rig.secondaryMotion.hairPhysics = {};
+    rig.secondaryMotion.thigh.frequency = 0.f;
+    CHECK(!SaveMap(file, pose, &error) && !error.empty(), "Invalid spring tuning was saved");
+    rig.secondaryMotion = {};
     rig.bonePositionInputs["PalmOrientation"] = "Wrist";
     CHECK(!SaveMap(file, pose, &error) && !error.empty(), "A rotation and position shared a primitive input name");
     rig.bonePositionInputs.erase("PalmOrientation");
+    rig.animationOnlySections.insert(MeshComponent::AllSections);
+    CHECK(!SaveMap(file, pose, &error) && error.find("animationOnlySections") != std::string::npos,
+          "Animation choices accepted the all-sections sentinel");
+    rig.animationOnlySections.clear();
+    rig.sectionMotionWeights[4] = 1.1f;
+    CHECK(!SaveMap(file, pose, &error) && error.find("sectionMotionWeights") != std::string::npos,
+          "Invalid section weight was saved");
+    rig.sectionMotionWeights.clear();
+    CHECK(SaveMap(file, pose, &error), error);
+    const auto emptyRig = nlohmann::json::parse(std::ifstream(file)).at(
+        nlohmann::json::json_pointer("/persistentLevel/entities/0/components/skeletalMesh"));
+    CHECK(!emptyRig.contains("animationOnlySections") && !emptyRig.contains("sectionPhysics"),
+          "Empty section settings modified the default map format");
     const std::string entity = R"({"version":6,"persistentLevel":{"worldSettings":{"activeCamera":null},"entities":[{"name":"Rig","visible":true,"components":{
       "transform":{"position":[0,0,0],"rotationDegrees":[0,0,0],"scale":[1,1,1]},"skeletalMesh":{"asset":"Model/Rig.gltf")";
     for (const char* field : {R"("shaderAsset":"Shaders/Cloth.hlsl")", R"("shaderParameters":{"Energy":1})",
+          R"("secondaryMotion":{"asset":"../Outside.secondarymotion"})",
+          R"("secondaryMotion":{"asset":"Model/Wrong.anim"})",
+          R"("secondaryMotion":{"enabled":true})",
+          R"("secondaryMotion":{"hair":{"mode":"Unknown"}})",
+          R"("secondaryMotion":{"quality":"Ultra"})",
+          R"("secondaryMotion":{"skirt":{"frequency":0}})",
+          R"("secondaryMotion":{"train":{"limits":[-1,0,1]}})",
+          R"("secondaryMotion":{"train":{"mode":"Replace"}})",
+          R"("secondaryMotion":{"thigh":{"limits":[0,0.1,0.1]}})",
+          R"("secondaryMotion":{"clothOverrides":{"warp":-1}})",
+          R"("secondaryMotion":{"clothOverrides":{"bakedLimit":0.5}})",
+          R"("secondaryMotion":{"clothOverrides":{"invalidName":0}})",
+          R"("secondaryMotion":{"collision":{"iterations":0}})",
+          R"("secondaryMotion":{"collision":{"iterations":33}})",
+          R"("secondaryMotion":{"collision":{"target":4294967295}})",
+          R"("secondaryMotion":{"collision":{"recovery":1.1}})",
+          R"("secondaryMotion":{"collision":{"distance":-0.01}})",
+          R"("secondaryMotion":{"collision":{"continuous":0}})",
+          R"("secondaryMotion":{"collision":{"selfCollision":"true"}})",
+          R"("secondaryMotion":{"collision":{"wrongName":1}})",
+          R"("secondaryMotion":{"hairPhysics":{"solver":"XPBD"}})",
+          R"("secondaryMotion":{"hairPhysics":{"gravityScale":-1}})",
+          R"("secondaryMotion":{"hairPhysics":{"motionAir":4.1}})",
+          R"("secondaryMotion":{"hairPhysics":{"drag":"high"}})",
+          R"("secondaryMotion":{"hairPhysics":{"twist":1.1}})",
+          R"("secondaryMotion":{"hairPhysics":{"selfCollision":1}})",
+          R"("secondaryMotion":{"hairPhysics":{"cohesion":1.01}})",
+          R"("secondaryMotion":{"hairPhysics":{"shapeMemory":-0.001}})",
+          R"("secondaryMotion":{"hairPhysics":{"friction":1.01}})",
+          R"("secondaryMotion":{"hairPhysics":{"responseTime":0.151}})",
+          R"("secondaryMotion":{"hairPhysics":{"responseTime":"30ms"}})",
+          R"("secondaryMotion":{"hairPhysics":{"sheetStrength":-0.01}})",
+          R"("secondaryMotion":{"hairPhysics":{"shearDamping":1.01}})",
+          R"("secondaryMotion":{"hairPhysics":{"flowShelter":-0.01}})",
+          R"("secondaryMotion":{"hairPhysics":{"flowLift":1.01}})",
+          R"("secondaryMotion":{"hairPhysics":{"constraintScale":-0.01}})",
+          R"("secondaryMotion":{"hairPhysics":{"constraintScale":1.01}})",
+          R"("secondaryMotion":{"hairPhysics":{"constraintScale":"0.5"}})",
+          R"("sectionPhysics":[{"section":9,"settings":{"hairPhysics":{"solver":"Hybrid","shearDamping":"low"}}}])",
+          R"("secondaryMotion":{"hairPhysics":{"unknown":1}})",
+          R"("secondaryMotion":{"clothSections":[{"section":2,"pin":0.1,"free":0.05,"follow":0,"mobility":1}]})",
+          R"("sectionPhysics":{})",
+          R"("sectionPhysics":[{"section":1}])",
+          R"("sectionPhysics":[{"section":-1,"settings":{}}])",
+          R"("sectionPhysics":[{"section":2,"outline":4294967295,"settings":{}}])",
+          R"("sectionPhysics":[{"section":2,"outline":2,"settings":{}}])",
+          R"("sectionPhysics":[{"section":2,"settings":{}},{"section":2,"settings":{}}])",
+          R"("sectionPhysics":[{"section":2,"settings":{}},{"section":1,"outline":2,"settings":{}}])",
+          R"("sectionPhysics":[{"section":1,"outline":2,"settings":{}},{"section":2,"settings":{}}])",
+          R"("sectionPhysics":[{"section":1,"outline":2,"settings":{}},{"section":3,"outline":2,"settings":{}}])",
+          R"("sectionPhysics":[{"section":1,"settings":{"asset":"../Outside.secondarymotion"}}])",
+          R"("sectionPhysics":[{"section":1,"settings":{"garment":"Unknown"}}])",
+          R"("sectionPhysics":[{"section":1,"settings":{"clothOverrides":{"density":-1}}}])",
+          R"("sectionMotionWeights":[{"section":1,"weight":1},{"section":1,"weight":0}])",
+          R"("sectionMotionWeights":[{"section":3,"weight":-0.01}])",
+          R"("sectionMotionWeights":[{"section":-1,"weight":0.25}])",
+          R"("secondaryMotion":{"chest":{"weight":-1}})",
+          R"("secondaryMotion":{"hair":{"enabled":1}})",
+          R"("secondaryMotion":{"velocity":[0,0,0]})",
+          R"("animationOnlySections":null)", R"("animationOnlySections":[-1])",
+          R"("animationOnlySections":[1.5])", R"("animationOnlySections":[4294967295])",
+          R"("animationOnlySections":[4294967296])", R"("animationOnlySections":["1"])",
                               R"("occlusionCapsules":[{"start":[0,0,0],"end":[0,1,0],"radius":-1}])",
                               R"("slotOverrides":[])", R"("slotOverrides":{"":{"visible":false}})",
           R"("slotOverrides":{"Silk":{"visible":1}})", R"("slotOverrides":{"Silk":{"unknown":1}})",
@@ -1221,9 +1619,26 @@ static bool CheckMapFile(const fs::path& directory)
     staticEntity.replace(staticEntity.find("skeletalMesh"), sizeof("skeletalMesh") - 1, "staticMesh");
     std::ofstream(file) << staticEntity << R"(,"bonePositionInputs":{"Joint":"Palm"}}}}]}})";
     CHECK(!LoadMap(file, external, &error) && !error.empty(), "A static mesh accepted bone position inputs");
+    std::ofstream(file) << staticEntity << R"(,"secondaryMotion":{"asset":"Model/Rig.secondarymotion"}}}}]}})";
+    CHECK(!LoadMap(file, external, &error) && !error.empty(), "A static mesh accepted secondary motion");
+    std::ofstream(file) << staticEntity << R"(,"sectionPhysics":[{"section":0,"settings":{}}]}}}]}})";
+    CHECK(!LoadMap(file, external, &error) && error.find("sectionPhysics") != std::string::npos,
+          "A static mesh accepted per-section physics");
+    std::ofstream(file) << staticEntity << R"(,"animationOnlySections":[0]}}}]}})";
+    CHECK(!LoadMap(file, external, &error) && error.find("animationOnlySections") != std::string::npos,
+          "A static mesh accepted per-section animation choices");
+    std::ofstream(file) << entity << R"(,"secondaryMotion":{"asset":"Model/Rig.secondarymotion","enabled":true}}}}]}})";
+    CHECK(LoadMap(file, external, &error) && external.TryGet<SkeletalMeshComponent>(external.GetEntities().front())->secondaryMotion.hair ==
+          SecondaryMotionSettings{}.hair, "Preset with omitted tuning lost defaults");
     std::ofstream(file) << entity << "}}}]}}";
     CHECK(LoadMap(file, external) && external.GetMesh(external.GetEntities().front())->sectionIndex == MeshComponent::AllSections,
           "Omitted sectionIndex did not select the whole mesh");
+    CHECK(external.TryGet<SkeletalMeshComponent>(external.GetEntities().front())->secondaryMotion == SecondaryMotionSettings{},
+          "A legacy scene enabled secondary motion");
+    CHECK(external.TryGet<SkeletalMeshComponent>(external.GetEntities().front())->sectionPhysics.empty(),
+          "A legacy scene acquired section overrides");
+    CHECK(external.TryGet<SkeletalMeshComponent>(external.GetEntities().front())->animationOnlySections.empty(),
+          "A legacy scene selected animation-only sections");
     return true;
 }
 
@@ -1656,6 +2071,23 @@ static bool CheckSkinImport(const fs::path& directory)
     reordered.bones[0].parent = 1;
     reordered.bones[0].localBind[3].x += 1e-6f;
     CHECK(reference.Matches(reordered, &error), "Equivalent reordered joints or rounding differences rejected");
+    {
+        auto split = reordered;
+        MeshBone extra;
+        extra.name = "Segment";
+        extra.parent = 1;
+        extra.localBind = glm::mat4(1.f);
+        extra.localBind[3].x = .25f;
+        split.bones[0].localBind[3].x -= .25f;
+        split.bones[0].parent = int(split.bones.size());
+        split.bones.push_back(extra);
+        CHECK(reference.Matches(split, &error), "Pose-preserving segment subdivision rejected");
+        split.bones.back().localBind[3].x += .01f;
+        CHECK(!reference.Matches(split, &error), "Translated split changed the original joint");
+        split.bones.back().localBind[3].x -= .01f;
+        split.bones.back().parent = split.bones[0].parent;
+        CHECK(!reference.Matches(split, &error), "Cycle in extra joints accepted");
+    }
     reordered.bones[0].parent = -1;
     CHECK(!reference.Matches(reordered, &error) && error.find("Palm") != std::string::npos, "Wrong parent accepted");
     reordered.bones[0].parent = 1;

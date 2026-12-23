@@ -18,6 +18,7 @@
     "FogHeight": -0.008588595
   },
   "renderState": {
+    "receivesShadowMaps": false,
     "translucencySortPriority": -95,
     "depthCompare": "greaterOrEqual",
     "depthWrite": false,

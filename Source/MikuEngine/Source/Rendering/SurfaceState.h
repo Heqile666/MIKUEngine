@@ -102,6 +102,8 @@ namespace MIKU
         bool opaqueDirectionalShadow = false;
         std::optional<bool> directionalShadowDoubleSided;
         bool castsLocalShadow = true;
+        // Disables projected shadows without changing casting, contact AO or custom depth.
+        bool receivesShadowMaps = true;
         uint8 directionalShadowLayer = 0; // Zero selects the light's default frustum.
         uint32 directionalShadowMask = UINT32_MAX;
         std::optional<SurfaceDepthStencil> prepassDepthStencil;
@@ -132,6 +134,7 @@ namespace MIKU
                 layerPriority == other.layerPriority && customDepth == other.customDepth &&
                 castsDirectionalShadow == other.castsDirectionalShadow && opaqueDirectionalShadow == other.opaqueDirectionalShadow &&
                 directionalShadowDoubleSided == other.directionalShadowDoubleSided && castsLocalShadow == other.castsLocalShadow &&
+                receivesShadowMaps == other.receivesShadowMaps &&
                 directionalShadowLayer == other.directionalShadowLayer && directionalShadowMask == other.directionalShadowMask &&
                 prepassDepthStencil == other.prepassDepthStencil && depthStencil == other.depthStencil &&
                 colorBlend == other.colorBlend && stencilReference == other.stencilReference &&

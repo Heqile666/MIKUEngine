@@ -134,6 +134,7 @@ namespace MIKU
         state.customDepth = imported.customDepth;
         state.castsDirectionalShadow = imported.castsDirectionalShadow;
         state.castsLocalShadow = imported.castsLocalShadow;
+        state.receivesShadowMaps = imported.receivesShadowMaps;
         state.directionalShadowLayer = imported.directionalShadowLayer;
         state.directionalShadowMask = imported.directionalShadowMask;
         return state;

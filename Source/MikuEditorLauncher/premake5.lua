@@ -109,10 +109,8 @@ project "MikuEditorLauncher"
 
     -- exe 需显式链接所有外部库
     linkGLFW()
+    linkMikuRuntime()
     links {
-        "MikuEngine",
-        "MikuRendering",
-        "MikuFoundation",
         "MikuEditor",
         "imgui",
         "d3dcompiler.lib",

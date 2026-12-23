@@ -260,6 +260,25 @@ namespace MIKU
     bool ScenePanels::DrawDetails(EntityRegistry& registry, const std::vector<PanelMeshOption>& models, const InspectorAssets& assets)
     {
         const SceneEntity selected = InspectedEntity();
+        const auto* motionMesh = selected != NullSceneEntity ? registry.TryGet<SkeletalMeshComponent>(selected) : nullptr;
+        if (!assets.world || !motionMesh) { motionResponse.clear(); }
+        else
+        {
+            // Inherited sections share one solver. A customized surface and its outline share another.
+            for (auto it = motionResponse.begin(); it != motionResponse.end();)
+            {
+                if (it->first != MeshComponent::AllSections && !motionMesh->sectionPhysics.count(it->first))
+                { it = motionResponse.erase(it); }
+                else { ++it; }
+            }
+            const auto sample = [&](uint32 section, const SecondaryMotionSettings& settings) {
+                if (settings.enabled && settings.debug)
+                { motionResponse[section].Update(selected, assets.world->GetSecondaryMotionDebug(selected, section)); }
+                else { motionResponse.erase(section); }
+            };
+            sample(MeshComponent::AllSections, motionMesh->secondaryMotion);
+            for (const auto& [section, local] : motionMesh->sectionPhysics) { sample(section, local.settings); }
+        }
         if (selected == NullSceneEntity) { return Inspector::DrawWorldSettings(registry); }
         bool edited = false;
         ImGui::PushID(static_cast<int>(selected));
@@ -346,10 +365,12 @@ namespace MIKU
             const auto* mesh = registry.GetMesh(selected);
             const bool matchesSection = mesh && !propertyFilter.empty() &&
                 Inspector::MatchesMeshSections(*mesh, models, assets, propertyFilter);
+            const bool matchesMotion = targets.size() == 1 && !propertyFilter.empty() &&
+                Matches(Inspector::SectionPhysicsSearchTerms, propertyFilter);
             const auto drawComponent = [&](auto& typed)
             {
                 InspectorGroup<MeshComponent> group{typed.registry, typed.targets, typed.primary, typed.edited, typed.filter, typed.matchesSection};
-                if (DrawMeshDetails(group, models, pendingMesh, selectedBone, assets))
+                if (DrawMeshDetails(group, models, pendingMesh, selectedBone, assets, pendingShader, pendingParameter))
                 { detailsCategory = DetailsCategory::Instances; }
                 if (auto* skeletal = registry.TryGet<SkeletalMeshComponent>(selected);
                     skeletal && targets.size() == 1 && (group.Shows("Animation") || group.Shows("Follow parent pose")) &&
@@ -363,9 +384,7 @@ namespace MIKU
                         if (skeletal->followParentPose && assets.world && assets.world->GetPoseSource(selected) == selected)
                         { ImGui::SameLine(); ImGui::TextDisabled("No matching parent rig"); }
                     }
-                    Property("Animation");
-                    const std::string label = skeletal->animationClip.empty() ? "Edit animation..." :
-                        std::filesystem::u8path(skeletal->animationClip).filename().u8string();
+                    Property("Animation", "Choose or drop an animation clip. Save the scene to keep the assignment.");
                     const auto source = assets.world ? assets.world->GetPoseSource(selected) : selected;
                     if (source != selected)
                     {
@@ -373,22 +392,36 @@ namespace MIKU
                     }
                     else
                     {
-                        if (ImGui::Button((label + "###OpenAnimation").c_str(), {-1.f, 0.f})) { animationTarget = selected; }
-                        const std::string droppedClip = AcceptAssetDrop(AnimationAssetPayloadType);
-                        if (!droppedClip.empty()) { animationTarget = selected; animationDrop = droppedClip; }
-                        ImGui::SetItemTooltip("Open the animation editor, or drop an animation clip here");
+                        if (assets.selection.drawAnimationAssignment)
+                        {
+                            const auto& style = ImGui::GetStyle();
+                            const float editWidth = ImGui::CalcTextSize("Edit").x + 2.f * style.FramePadding.x;
+                            ImGui::SetNextItemWidth(-editWidth - style.ItemSpacing.x);
+                            group.edited |= assets.selection.drawAnimationAssignment(selected);
+                            ImGui::SameLine();
+                        }
+                        if (ImGui::Button("Edit###OpenAnimation")) { animationTarget = selected; }
+                        ImGui::SetItemTooltip("Open the assigned clip in the Animation editor");
                     }
                     ImGui::EndTable();
                 }
-                Inspector::DrawMeshSections(group, models, assets, pendingShader, pendingParameter);
+                if constexpr (std::is_same_v<std::decay_t<decltype(typed.primary)>, SkeletalMeshComponent>)
+                {
+                    if (targets.size() == 1)
+                    {
+                        if (const auto* info = Inspector::FindModelInfo(models, typed.primary))
+                        { Inspector::DrawAnimationMeshSections(typed, *info, assets, motionResponse); }
+                    }
+                }
             };
             props.Inspect<StaticMeshComponent>(
                 {"Model", "Source section", "Cast shadows", "Shadow only", "Occlusion capsules", "Mesh tint",
                  "Vertex attributes", "Primitive data", "Instances"}, propertyClipboard, drawComponent, matchesSection);
             props.Inspect<SkeletalMeshComponent>(
                 {"Model", "Source section", "Cast shadows", "Shadow only", "Occlusion capsules", "Mesh tint",
-                 "Vertex attributes", "Primitive data", "Instances", "Bone pose", "Rotation", "Animation", "Follow parent pose"},
-                propertyClipboard, drawComponent, matchesSection);
+                 "Vertex attributes", "Primitive data", "Instances", "Bone pose", "Rotation", "Animation", "Follow parent pose",
+                 "Animation Mesh Sections", "Motion source"},
+                propertyClipboard, drawComponent, matchesSection || matchesMotion);
         }
         else if (detailsCategory == DetailsCategory::Instances)
         {

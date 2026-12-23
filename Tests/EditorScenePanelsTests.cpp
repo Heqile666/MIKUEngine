@@ -85,6 +85,16 @@ namespace
             studio.sectionSlots = {0, 1, 1, 3};
             rigged = character;
             rigged.boneNames = {"Root", "Spine"};
+            rigged.sectionNames.push_back("Body trim");
+            rigged.sectionSlots.push_back(0); // Different sections can share a material slot.
+            rigged.slots.push_back({"Accessory"});
+            rigged.slots.push_back({"Edge pass"});
+            rigged.slots.back().outlineOnly = true;
+            rigged.sectionNames.push_back("Loose accessory");
+            rigged.sectionNames.push_back("Unclassified outline");
+            rigged.sectionSlots.push_back(3);
+            rigged.sectionSlots.push_back(4);
+            rigged.sectionAttributes.resize(rigged.sectionNames.size());
             ShaderParameter mask;
             mask.name = "Mask";
             mask.defaultValue.type = ShaderParameterType::Texture2D;
@@ -362,6 +372,39 @@ void CheckEditorHistory();
 bool CheckNativeEditorWindows(std::string projectFile);
 bool CaptureEditorPanel(std::string projectFile, std::string output, std::wstring_view mode);
 void CheckRecoveryDialog(const std::filesystem::path& output, const std::filesystem::path& sourceProject);
+
+static void CheckMotionResponseHistory(SceneEntity first, SceneEntity second)
+{
+    MotionResponseHistory history;
+    SecondaryMotionDebug info;
+    info.blend = 1.f;
+    info.steps = 35;
+    // Deliberately shuffle the points and omit the left thigh. An authored track can
+    // suppress a spring without changing the anatomical side of the remaining ones.
+    info.points = {
+        {{0.f, .2f, 0.f}, {0.f, .194f, 0.f}, .01f, false, true, 1},
+        {{0.f, 1.f, 0.f}, {0.f, 1.004f, 0.f}, .01f, false, false, 1},
+        {{0.f, 1.f, 0.f}, {0.f, .997f, 0.f}, .01f, false, false, -1},
+        {{0.f, .2f, 0.f}, {0.f, .8f, 0.f}, .01f, false, true, 0}
+    };
+    history.Update(first, &info);
+    history.Update(first, &info);
+    Check(history.channels == 11 && history.samples.size() == 1, "Duplicated paused sample or mislabelled a missing side");
+    const auto heights = history.samples.back().verticalMm;
+    Check(std::abs(heights[0] + 3.f) < .001f && std::abs(heights[1] - 4.f) < .001f &&
+          std::abs(heights[3] + 6.f) < .001f, "Spring graph lost signed world height or mixed body groups");
+    for (int i = 0; i < 150; ++i) { info.steps += 2; history.Update(first, &info); }
+    Check(history.samples.size() == 121 && history.samples.back().step - history.samples.front().step == 240,
+          "Spring graph time range depends on render rate");
+    info.steps += 2;
+    history.Update(second, &info);
+    Check(history.samples.size() == 1, "Switching character kept an old response trace");
+    info.steps = 2;
+    history.Update(second, &info);
+    Check(history.samples.size() == 1 && history.samples.back().step == 2, "Reset kept a stale response trace");
+    history.Update(second, nullptr);
+    Check(history.samples.empty() && !history.channels, "Debug overlay off kept old samples");
+}
 
 static void CheckContentPanelLayout()
 {
@@ -770,6 +813,84 @@ static void CheckHierarchyEdits()
           "Deleting a pasted hierarchy affected the original");
 }
 
+static void CheckMeshSectionSelection()
+{
+    for (const bool skeletal : {false, true})
+    {
+        PanelInput ui;
+        const auto other = ui.registry.CreateEntity("Other selected entity");
+        const auto entity = ui.registry.CreateEntity("Section owner");
+        const std::string asset = skeletal ? "Characters/Rig.glb" : "Props/Studio.glb";
+        const int section = skeletal ? 1 : 2;
+        if (skeletal) { ui.registry.Add<SkeletalMeshComponent>(entity).asset = asset; }
+        else { ui.registry.Add<StaticMeshComponent>(entity).asset = asset; }
+
+        // The source section's batch is the first draw after earlier draws have disappeared.
+        PrimitiveSceneProxy proxy;
+        auto& batch = proxy.meshBatches.emplace_back();
+        batch.sectionIndex = static_cast<uint32>(section);
+        batch.firstVertex = 27;
+        batch.vertexCount = 9;
+        ui.findPrimitive = [&](SceneEntity owner) { return owner == entity ? &proxy : nullptr; };
+        size_t opened = 0;
+        ui.assetSelection.openBatch = [&](const std::filesystem::path& path, const PrimitiveSceneProxy& source,
+                                          size_t index, const std::string& name) {
+            Check(path == asset && &source == &proxy && index == 0 &&
+                  name == (skeletal ? "Hair strands" : "Lamp trim"), "The row opened the wrong isolated mesh section");
+            ++opened;
+        };
+        ui.panels.SetSelection({other, entity});
+        ui.Frame();
+        ui.Frame();
+        auto* inspector = ImGui::FindWindowByName("Details");
+        Check(inspector != nullptr, "Details was not created for the mesh section test");
+        const int entityId = static_cast<int>(entity);
+        const ImGuiID owner = ImHashData(&entityId, sizeof(entityId), inspector->ID);
+        const auto sectionScope = [&](int index) {
+            return ImHashData(&index, sizeof(index), ImHashStr(asset.c_str(), 0, owner));
+        };
+        ui.Click(inspector, "Mesh", NullSceneEntity, ImHashStr("Details categories", 0, owner));
+        if (skeletal) { ui.Click(inspector, "Mesh Sections", entity, 0, "Section headings"); }
+        const ImGuiID row = sectionScope(section);
+        const auto selected = [&]() { return ui.panels.GetOutlineSection(ui.registry); };
+        const PrimitiveSectionSelection expected{entt::to_integral(entity), static_cast<uint32>(section)};
+        ui.Click(inspector, "##MeshSection", NullSceneEntity, row, "Section properties");
+        Check(selected() == expected && ui.panels.GetSelection() == std::vector<SceneEntity>{other, entity} &&
+              opened == 0 && !ui.edited, "Single click must highlight the source section without editing or replacing selection");
+        ui.Click(inspector, "View", NullSceneEntity, row, "Section properties");
+        Check(opened == 1, "Single click did not expose the existing View button");
+        ui.Click(inspector, "##MeshSection", NullSceneEntity, row, "Section properties");
+        ui.DoubleClick(ui.ControlCenter(inspector, "##MeshSection", NullSceneEntity, row, "Section properties"));
+        Check(opened == 2 && selected() == expected && !ui.edited, "Double click must open exactly one isolated View");
+        ui.ControlCenter(inspector, "View", NullSceneEntity, row, "Section properties");
+
+        ui.DoubleClick(ui.ControlCenter(inspector, "##MeshSection", NullSceneEntity, sectionScope(0), "Section properties"));
+        Check(opened == 2 && selected() == PrimitiveSectionSelection{entt::to_integral(entity), 0},
+              "A pending section opened another batch or retained another section's highlight");
+
+        auto* mesh = ui.registry.GetMesh(entity);
+        mesh->asset = "Props/Replaced.glb";
+        Check(!selected(), "Replacing the model kept a stale section outline");
+        ui.Frame();
+        mesh->asset = asset;
+        Check(!selected(), "Restoring a previous model resurrected its stale section");
+
+        ui.Click(inspector, "##MeshSection", NullSceneEntity, row, "Section properties");
+        Check(selected() == expected, "The original mesh did not accept a new section selection");
+        ui.panels.SelectFromViewport(entity);
+        Check(!selected(), "An explicit viewport selection did not restore entity-level outlining");
+        ui.Click(inspector, "##MeshSection", NullSceneEntity, row, "Section properties");
+        Check(selected() == expected, "The original mesh did not accept a new selection after a viewport click");
+        ui.panels.SelectEntity(other);
+        Check(!selected(), "Switching inspector owners kept the previous section");
+        ui.panels.SelectEntity(entity);
+        ui.Click(inspector, "##MeshSection", NullSceneEntity, row, "Section properties");
+        ui.panels.ResetForScene(ui.registry);
+        ui.panels.SelectEntity(entity);
+        Check(!selected(), "Resetting the scene kept the old section when the entity ID was reused");
+    }
+}
+
 static void CheckOutlineSelection()
 {
     World world("Selection mask");
@@ -1016,9 +1137,18 @@ static void CheckOutlinerLevels()
 int wmain(int argc, wchar_t** argv)
 {
     const std::wstring_view mode = argc > 1 ? argv[1] : L"";
-    if (argc == 4 && (mode == L"--capture-details" || mode == L"--capture-mesh-groups" || mode == L"--capture-section" || mode == L"--capture-textures" ||
+    if (argc == 2 && mode == L"--mesh-section-selection")
+    {
+        CheckMeshSectionSelection();
+        return EXIT_SUCCESS;
+    }
+    if (argc == 4 && (mode == L"--capture-details" || mode == L"--capture-skeletal-details" || mode == L"--capture-mesh-groups" ||
+                      mode == L"--capture-section" || mode == L"--capture-custom-section" ||
+                      mode == L"--capture-animation-sections" || mode == L"--capture-cloth-paint" || mode == L"--capture-textures" ||
+                      mode == L"--capture-physics-paint" || mode == L"--capture-hair-paint" ||
+                      mode == L"--capture-chain-paint" || mode == L"--capture-waist-paint" ||
                       mode == L"--capture-selection" || mode == L"--capture-static-selection" || mode == L"--capture-stage-selection" ||
-                      mode == L"--capture-camera" || mode == L"--map-switch"))
+                      mode == L"--capture-camera" || mode == L"--map-switch" || mode == L"--map-switch-preview"))
     {
         Check(CaptureEditorPanel(std::filesystem::path(argv[2]).u8string(), std::filesystem::path(argv[3]).u8string(), mode),
               "Editor panel capture failed");
@@ -1039,7 +1169,7 @@ int wmain(int argc, wchar_t** argv)
         CheckRecoveryDialog(argv[2], argv[3]);
         return EXIT_SUCCESS;
     }
-    Check(argc == 1, "Usage: EditorScenePanelsTests [--capture-details <project.project> <output.png> | --capture-mesh-groups <project.project> <output.png> | --capture-section <project.project> <output.png> | --capture-textures <project.project> <output.png> | --capture-selection <project.project> <output.png> | --capture-static-selection <project.project> <output.png> | --capture-stage-selection <project.project> <output.png> | --capture-camera <project.project> <output.png> | --map-switch <project.project> <output.png> | --native-viewports <project.project> | --recovery-dialog <new-evidence-dir> <reference.project> | --animation-panel <animated.map> <shader-dir>]");
+    Check(argc == 1, "Usage: EditorScenePanelsTests [--capture-details <project.project> <output.png> | --capture-skeletal-details <project.project> <output.png> | --capture-mesh-groups <project.project> <output.png> | --capture-section <project.project> <output.png> | --capture-custom-section <project.project> <output.png> | --capture-animation-sections <project.project> <output.png> | --capture-cloth-paint <project.project> <output.png> | --capture-physics-paint <project.project> <output.png> | --capture-hair-paint <project.project> <output.png> | --capture-chain-paint <project.project> <output.png> | --capture-waist-paint <project.project> <output.png> | --capture-textures <project.project> <output.png> | --capture-selection <project.project> <output.png> | --capture-static-selection <project.project> <output.png> | --capture-stage-selection <project.project> <output.png> | --capture-camera <project.project> <output.png> | --map-switch <project.project> <output.png> | --map-switch-preview <project.project> <output.png> | --native-viewports <project.project> | --recovery-dialog <new-evidence-dir> <reference.project> | --animation-panel <animated.map> <shader-dir>]");
     CheckContentPanelLayout();
     CheckAssetBrowserActivation();
     CheckAudioSourcePanel();
@@ -1049,6 +1179,7 @@ int wmain(int argc, wchar_t** argv)
     CheckSceneIcons();
     CheckHierarchyEdits();
     CheckOutlineSelection();
+    CheckMeshSectionSelection();
     CheckViewportTools();
     CheckEditorHistory();
     PanelInput ui;
@@ -1960,6 +2091,7 @@ int wmain(int argc, wchar_t** argv)
     ui.registry = EntityRegistry{};
     const SceneEntity overlap = ui.registry.CreateEntity("Reused entity slot");
     const SceneEntity fresh = ui.registry.CreateEntity("Fresh selection");
+    CheckMotionResponseHistory(overlap, fresh);
     ui.registry.Add<StaticMeshComponent>(overlap).asset = "Characters/Character.glb";
     ui.registry.GetMesh(overlap)->SetSlotShader("Body", "Shaders/Surfaces/Unlit.hlsl");
     Check(entt::to_entity(overlap) == entt::to_entity(locked) && !ui.registry.IsValid(locked),
@@ -1981,6 +2113,35 @@ int wmain(int argc, wchar_t** argv)
     const int rigOwner = static_cast<int>(fresh);
     const ImGuiID rigScope = ImHashData(&rigOwner, sizeof(rigOwner), inspector->ID);
     const ImGuiID rigBody = sectionScope(rigScope, rig->asset, 0);
+    rig->SetSlotShader("Hair", "Shaders/NamedData.hlsl"); // Include the optional Primitive data group.
+    const auto checkRigRows = [&] {
+        // Read every row in one frame so scrolling to individual controls cannot affect the comparison.
+        ui.Frame();
+        const auto rowOrigin = [&](const char* name) {
+            const auto* table = ImGui::TableFindByID(ImHashStr(name, 0, rigScope));
+            Check(table && table->LastFrameActive == ImGui::GetFrameCount(), std::string("Missing rig table: ") + name);
+            return table->OuterRect.Min;
+        };
+        const auto meshOrigin = rowOrigin("Mesh properties");
+        float previousY = meshOrigin.y;
+        for (const char* name : {"Primitive headings", "Occlusion headings", "Section headings",
+                                 "Pose headings", "Animation properties", "Animation Section headings"})
+        {
+            const auto origin = rowOrigin(name);
+            Check(std::abs(origin.x - meshOrigin.x) < 1.f, std::string("Unexpected mesh property indent: ") + name);
+            Check(origin.y > previousY, std::string("Incorrect mesh property order: ") + name);
+            previousY = origin.y;
+        }
+    };
+    checkHidden(sectionControl(rigBody, "##Material"), "Skeletal Mesh Sections should start collapsed");
+    checkRigRows();
+    ui.Click(inspector, "##PropertyFilter", fresh);
+    ui.ReplaceText("Mesh Sections");
+    ui.ControlCenter(inspector, "##Material", NullSceneEntity, rigBody, "Section properties");
+    ui.Click(inspector, "##PropertyFilter", fresh);
+    ui.ReplaceText("");
+    checkHidden(sectionControl(rigBody, "##Material"), "Filtering changed the saved Mesh Sections expansion state");
+    ui.Click(inspector, "Mesh Sections", fresh, 0, "Section headings");
     ui.ControlCenter(inspector, "##Material", NullSceneEntity, rigBody, "Section properties");
     ui.Click(inspector, "Skeletal Mesh", fresh);
     checkHidden(sectionControl(rigBody, "##Material"),
@@ -1990,6 +2151,119 @@ int wmain(int argc, wchar_t** argv)
     ui.Click(inspector, "Skeletal Mesh", fresh);
     ui.Click(inspector, "##MeshShadows", fresh, 0, "Mesh properties");
     Check(!rig->castsShadow, "Mesh cast-shadow control did not exclude its geometry");
+    const std::vector<std::filesystem::path> motionPresets{"Characters/Rig.secondarymotion"};
+    ui.assetSelection.listMotionPresets = [&]() -> const auto& { return motionPresets; };
+    checkHidden(ImHashStr("Secondary motion", 0, ImHashStr("Motion headings", 0, rigScope)),
+                "A second, mesh-wide physics panel is still visible");
+    ui.Click(inspector, "Mesh Sections", fresh, 0, "Section headings");
+    checkHidden(sectionControl(rigBody, "##Material"), "Collapsing Mesh Sections left materials visible");
+    ui.Click(inspector, "Animation Mesh Sections", fresh, 0, "Animation Section headings");
+    checkRigRows();
+    {
+        const auto group = ImHashStr("Animation Mesh Sections", 0, rigScope);
+        const auto table = ImHashStr("Animation section modes", 0, group);
+        const auto scope = [&](int section) { return ImHashData(&section, sizeof(section), table); };
+        const auto choose = [&](int section, const char* field, const char* value) {
+            ui.Click(inspector, field, NullSceneEntity, scope(section));
+            ui.Click(ui.OpenPopup(), value);
+        };
+        const auto inherited = rig->secondaryMotion;
+        choose(0, "##SectionMotionSource", "Animation");
+        Check(ui.edited && rig->animationOnlySections.size() == 1 && rig->animationOnlySections.count(0),
+              "Changing a section did not edit only its animation/physics source");
+        choose(2, "##SectionMotionSource", "Animation");
+        choose(0, "##SectionMotionSource", "Physics");
+        Check(ui.edited && rig->animationOnlySections.size() == 1 && rig->animationOnlySections.count(2) &&
+              rig->sectionPhysics.empty(), "Sections that share a slot did not retain independent modes");
+        choose(2, "##SectionMotionSource", "Physics");
+        Check(ui.edited && rig->animationOnlySections.empty(), "The default physics mode did not clear the override");
+
+        const auto trim = scope(2);
+        ui.Click(inspector, "##MeshSection", NullSceneEntity, trim);
+        ui.ControlCenter(inspector, "##MotionPreset", NullSceneEntity, trim);
+        Check(rig->sectionPhysics.empty(), "Inspecting an inherited section created a local override");
+        ui.Click(inspector, "Use matching preset", NullSceneEntity, trim);
+        Check(rig->sectionPhysics.size() == 1 && rig->PhysicsSettings(2).enabled &&
+              rig->PhysicsSettings(2).asset == "Characters/Rig.secondarymotion" && rig->PhysicsSettings(0) == inherited,
+              "Quick setup changed another section or failed to create a local preset");
+        ui.Click(inspector, "##MotionDebug", NullSceneEntity, trim);
+        Check(rig->PhysicsSettings(2).debug && !rig->PhysicsSettings(0).debug, "Debug overlay leaked across sections");
+        ui.Click(inspector, "##MotionEnabled", NullSceneEntity, trim);
+        Check(!rig->PhysicsSettings(2).enabled, "Section simulation could not be disabled");
+        ui.Click(inspector, "##MotionEnabled", NullSceneEntity, trim);
+        auto expected = rig->PhysicsSettings(2);
+        Check(expected.enabled && expected.solver == MotionSolver::Legacy, "Preset assignment switched solver");
+        for (const auto solver : {MotionSolver::XPBD, MotionSolver::Legacy, MotionSolver::VBD})
+        {
+            choose(2, "##Solver", MotionSolverNames[static_cast<unsigned>(solver)]);
+            Check(ui.edited && !rig->PhysicsSettings(2).SameSimulation(expected), "Changing solver retained the old state");
+            expected.solver = solver;
+            Check(rig->PhysicsSettings(2) == expected && rig->PhysicsSettings(0) == inherited &&
+                  rig->secondaryMotion == inherited, "Selecting a solver changed unrelated settings");
+        }
+        choose(2, "##Solver", "VBD");
+        Check(!ui.edited, "Selecting the active solver created an undo entry");
+        ui.Click(inspector, "##SectionPhysicsWeight", NullSceneEntity, trim);
+        Check(rig->sectionMotionWeights.size() == 1 && rig->sectionMotionWeights.count(2) &&
+              std::abs(rig->sectionMotionWeights.at(2) - .5f) < .03f && rig->PhysicsSettings(2) == expected,
+              "Adjusting a section weight changed the preset or another section");
+        const auto weights = rig->sectionMotionWeights;
+        choose(2, "##SectionMotionSource", "Animation");
+        choose(2, "##SectionMotionSource", "Physics");
+        Check(rig->sectionMotionWeights == weights && rig->PhysicsSettings(2) == expected,
+              "Switching sources lost local settings or the physics weight");
+        ui.Click(inspector, "##MeshSection", NullSceneEntity, trim);
+
+        ui.Click(inspector, "##MeshSection", NullSceneEntity, scope(0));
+        ui.Click(inspector, "Use matching preset", NullSceneEntity, scope(0));
+        choose(0, "##Solver", "XPBD");
+        Check(rig->sectionPhysics.size() == 2 && rig->PhysicsSettings(0).solver == MotionSolver::XPBD &&
+              rig->PhysicsSettings(2) == expected && rig->PhysicsSettings(1) == inherited,
+              "Different sections with the same material shared a simulation override");
+        ui.Click(inspector, "Reset to inherited", NullSceneEntity, scope(0));
+        Check(rig->sectionPhysics.size() == 1 && rig->PhysicsSettings(0) == inherited &&
+              rig->PhysicsSettings(2) == expected && rig->sectionMotionWeights == weights &&
+              rig->secondaryMotion == inherited, "Restoring one section affected another section or the defaults");
+        ui.Click(inspector, "##MeshSection", NullSceneEntity, scope(0));
+
+        // Neither a recognized group name nor a visible material batch should be required to author a section.
+        const auto accessory = scope(3);
+        ui.Click(inspector, "##MeshSection", NullSceneEntity, accessory);
+        ui.Click(inspector, "Use matching preset", NullSceneEntity, accessory);
+        choose(3, "##BodyResponse", "Soft");
+        choose(3, "##ClothResponse", "Light");
+        Check(rig->PhysicsSettings(3).chest.damping == .16f && rig->PhysicsSettings(3).thigh.frequency == 5.2f &&
+              rig->PhysicsSettings(3).train.frequency == 2.1f && rig->PhysicsSettings(3).skirt.frequency == 2.45f,
+              "Unclassified section did not allow body and cloth tuning");
+        choose(3, "##BodyResponse", "Soft");
+        Check(!ui.edited, "Reapplying an active response created an undo entry");
+        choose(3, "##Garment", "Realtime");
+        choose(3, "##Fabric", "Denim");
+        const auto local = rig->PhysicsSettings(3);
+        Check(local.garment == GarmentMode::Realtime && local.fabric == GarmentFabric::Denim &&
+              local.quality == MotionQuality::Near && rig->PhysicsSettings(2) == expected,
+              "Unclassified section could not configure its own garment");
+        ui.Click(inspector, "##MeshSection", NullSceneEntity, accessory);
+        ui.Click(inspector, "##MeshSection", NullSceneEntity, scope(4));
+        ui.Click(inspector, "Use matching preset", NullSceneEntity, scope(4));
+        choose(4, "##Solver", "XPBD");
+        Check(rig->PhysicsSettings(4).solver == MotionSolver::XPBD && rig->PhysicsSettings(3) == local &&
+              rig->PhysicsSettings(2) == expected && rig->secondaryMotion == inherited,
+              "An unpaired outline section could not be configured independently");
+        ui.Click(inspector, "##MeshSection", NullSceneEntity, scope(4));
+        ui.Click(inspector, "Animation Mesh Sections", fresh, 0, "Animation Section headings");
+        ui.Click(inspector, "Mesh Sections", fresh, 0, "Section headings");
+        ui.ControlCenter(inspector, "##Material", NullSceneEntity, rigBody, "Section properties");
+        ui.Click(inspector, "##PropertyFilter", fresh);
+        ui.ReplaceText("Quality");
+        ui.ControlCenter(inspector, "##Quality", NullSceneEntity, trim);
+        ui.Click(inspector, "##PropertyFilter", fresh);
+        ui.ReplaceText("XPBD");
+        ui.ControlCenter(inspector, "##Solver", NullSceneEntity, trim);
+        ui.Click(inspector, "##PropertyFilter", fresh);
+        ui.ReplaceText("");
+        checkHidden(ImHashStr("##Quality", 0, trim), "Filtering changed the saved animation section expansion state");
+    }
     const SceneEntity twin = ui.registry.CreateEntity("Second rig");
     ui.registry.Add<SkeletalMeshComponent>(twin).asset = rig->asset;
     ui.panels.SetSelection({overlap, twin, fresh});

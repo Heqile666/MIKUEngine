@@ -18,6 +18,7 @@ namespace MIKU
     struct ShaderArguments
     {
         RenderGraphBufferHandle view, pass, draw, parameters;
+        bool selectionDepthPass = false;
         void Declare(RenderGraphBuilder& builder) const;
         RenderBackendPushConstantValues Resolve(const RenderGraphResourceRegistry& registry,
             uint32 drawIndex = 0, uint32 parameterOffset = 0, uint32 vertexParameterOffset = 0) const;

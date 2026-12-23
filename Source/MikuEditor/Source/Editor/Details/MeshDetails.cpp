@@ -44,18 +44,18 @@ namespace MIKU::Inspector
         return name;
     }
 
-    bool BeginMeshGroup(const MeshGroupHeading& heading, size_t count, bool filtered)
+    bool BeginMeshGroup(const MeshGroupHeading& heading, std::optional<size_t> count, bool filtered)
     {
         const auto& style = ImGui::GetStyle();
-        ImGui::Indent();
         bool open = false;
-        if (BeginProperties(heading.table, style.IndentSpacing))
+        if (BeginProperties(heading.table))
         {
             ImGui::TableNextRow();
             ImGui::TableSetColumnIndex(0);
             ImGui::TableSetBgColor(ImGuiTableBgTarget_RowBg0, ImGui::GetColorU32(ImGuiCol_TableHeaderBg, .65f));
             ImGui::PushFont(GetEditorHeadingFont(), 0.f);
-            const auto title = std::string(heading.label) + " (" + std::to_string(count) + ")";
+            std::string title = heading.label;
+            if (count) { title += " (" + std::to_string(*count) + ")"; }
             const float end = ImGui::GetCursorScreenPos().x + ImGui::GetTreeNodeToLabelSpacing() +
                 ImGui::CalcTextSize(title.c_str()).x + style.ItemInnerSpacing.x;
             ImGuiTreeNodeFlags flags = ImGuiTreeNodeFlags_NoTreePushOnOpen | ImGuiTreeNodeFlags_SpanAllColumns |
@@ -79,7 +79,8 @@ namespace MIKU::Inspector
             }
             ImGui::EndTable();
         }
-        if (!open) { ImGui::Unindent(); }
+        // Headings are peers of ordinary mesh properties. Indent only the contents.
+        if (open) { ImGui::Indent(); }
         return open;
     }
 
@@ -191,7 +192,6 @@ namespace MIKU::Inspector
                 "Local shapes for indirect shadows. Each mesh instance supplies its own transform."};
             if (!BeginMeshGroup(heading, shapes.size(), !group.filter.empty())) { return; }
             ImGui::PushID(heading.id);
-            ImGui::Indent();
             if (!group.primary.castsShadow) { ImGui::TextDisabled("Enable Cast shadows to use these shapes."); }
             for (size_t i = 0; i < shapes.size(); ++i)
             {
@@ -201,7 +201,7 @@ namespace MIKU::Inspector
                 ImGui::Text("Capsule %zu", i + 1);
                 ImGui::SameLine();
                 const bool remove = ImGui::SmallButton("Remove");
-                if (BeginProperties("Capsule properties", 2.f * ImGui::GetStyle().IndentSpacing))
+                if (BeginProperties("Capsule properties", ImGui::GetStyle().IndentSpacing))
                 {
                     Property("Start", "First sphere center in mesh space.");
                     group.edited |= ImGui::DragFloat3("##Start", &shape.start.x, .005f);
@@ -219,7 +219,6 @@ namespace MIKU::Inspector
                 if (remove) { shapes.erase(shapes.begin() + i); group.edited = true; break; }
             }
             if (ImGui::SmallButton("Add capsule")) { shapes.emplace_back(); group.edited = true; }
-            ImGui::Unindent();
             ImGui::PopID();
             EndMeshGroup();
         }
@@ -291,7 +290,8 @@ namespace MIKU::Inspector
     }
 
     bool DrawMeshDetails(MeshGroup& group, const std::vector<PanelMeshOption>& models,
-                         MeshAssignment& pendingModel, std::string& selectedBone, const InspectorAssets& assets)
+                         MeshAssignment& pendingModel, std::string& selectedBone, const InspectorAssets& assets,
+                         ShaderAssignment& pendingShader, ShaderParameterEdit& pendingParameter)
     {
         if (!BeginProperties("Mesh properties")) { return false; }
         bool openInstances = false;
@@ -351,6 +351,7 @@ namespace MIKU::Inspector
         ImGui::EndTable();
         DrawMeshInputs(group, info, assets);
         DrawOcclusionCapsules(group);
+        if (info) { DrawMeshSections(group, *info, assets, pendingShader, pendingParameter); }
         if (info && (group.Shows("Bone pose") || group.Shows("Rotation")) &&
             (!assets.world || group.targets.empty() || assets.world->GetPoseSource(group.targets.back()) == group.targets.back()))
         { DrawBonePose(group, *info, selectedBone); }

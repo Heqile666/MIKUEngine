@@ -2,6 +2,7 @@
 #include "Engine/AssetManagement/AssetFileExtensions.h"
 #include "Foundation/Mathematics/MathUtility.h"
 #include "AssetPreview.h"
+#include "PhysicsPaintView.h"
 #include "Framework/UI/BoneDisplayName.h"
 #include "Framework/UI/EditorImages.h"
 #include "Framework/Viewport/SkeletonOverlay.h"
@@ -120,13 +121,51 @@ namespace MIKU
             return true;
         }
 
-        bool LoadBatch(const PrimitiveSceneProxy& primitive, size_t index)
+        bool LoadBatch(const PrimitiveSceneProxy& primitive, size_t index, const World& source)
         {
-            return batchScene.emplace().SetMeshBatch(primitive, index, center, radius);
+            const auto& scene = source.GetScene();
+            if (!batchScene.emplace().SetMeshBatch(primitive, index, center, radius, SceneViewMode::Lit,
+                                                   &scene.GetEnvironment())) { return false; }
+            batchTime = source.GetWorldTimeSeconds();
+            const MeshBatch& batch = primitive.meshBatches[index];
+            batchSection = batch.sectionIndex;
+            batchHasCustomShader = batch.surface->parameters.shader && batch.surface->parameters.shader->primary;
+            return true;
         }
+
+        void FollowBatch(const PrimitiveSceneProxy& primitive, World& source)
+        {
+            // Don't retain a proxy pointer. Compact batch indices change on scene sync.
+            for (SceneEntity entity : source.GetEntityRegistry().GetEntities())
+            {
+                if (source.FindPrimitiveSceneProxy(entity) != &primitive) { continue; }
+                batchWorld = &source;
+                batchEntity = entity;
+                batchAsset = source.GetEntityRegistry().GetMesh(entity)->asset;
+                batchGeneration = source.GetScene().GetGeneration();
+                batchRevision = source.GetScene().GetRevision();
+                break;
+            }
+        }
+
+        PhysicsPaintView paint;
+        bool DrawPaint(EditorImages& images, bool& edited)
+        {
+            RefreshBatch(static_cast<SceneViewMode>(mode));
+            if (!batchWorld || !batchAvailable) { paint.Close(); return false; }
+            return paint.Draw(images, *batchWorld, batchEntity, batchSection, edited);
+        }
+
+        bool IsBatch() const { return batchScene.has_value(); }
 
         bool Render(RenderTarget& target, uint32 width, uint32 height, float yaw, float pitch, float zoom)
         {
+            const auto viewMode = static_cast<SceneViewMode>(mode);
+            if (batchScene)
+            {
+                RefreshBatch(viewMode);
+                batchScene->SetMeshBatchViewMode(viewMode);
+            }
             if (target.GetWidth() != width || target.GetHeight() != height)
             {
                 if (!renderer.ResizeSceneTarget(target, width, height, "AssetViewerDisplay")) { return false; }
@@ -146,7 +185,8 @@ namespace MIKU
                 desc.farClippingPlane = distance + radius * 1.5f;
                 desc.SetRenderTarget(target);
                 desc.environment = SceneViewEnvironment::Studio;
-                desc.viewMode = static_cast<SceneViewMode>(mode);
+                desc.viewMode = viewMode;
+                desc.worldTimeSeconds = batchTime;
                 auto family = world ? world->BuildViewFamily({desc}) : batchScene->BuildView(desc);
                 if (!renderer.RenderViewFamily(family)) { return false; }
                 modelToClip = family.GetViews().front().GetWorldToClipMatrix();
@@ -180,9 +220,50 @@ namespace MIKU
         bool showBones = false;
         std::string highlightedBone;
     private:
+        void RefreshBatch(SceneViewMode viewMode)
+        {
+            if (!batchWorld) { return; }
+            const auto& scene = batchWorld->GetScene();
+            const auto* mesh = batchWorld->GetEntityRegistry().GetMesh(batchEntity);
+            if (scene.GetGeneration() != batchGeneration || !mesh || mesh->asset != batchAsset)
+            { batchWorld = nullptr; return; }
+            if (scene.GetRevision() != batchRevision)
+            {
+                batchRevision = scene.GetRevision();
+                batchAvailable = false;
+                const auto* primitive = batchWorld->FindPrimitiveSceneProxy(batchEntity);
+                if (!primitive) { return; }
+                const auto& batches = primitive->meshBatches;
+                const auto found = std::find_if(batches.begin(), batches.end(),
+                    [this](const MeshBatch& batch) { return batch.sectionIndex == batchSection; });
+                if (found == batches.end()) { return; }
+                glm::vec3 newCenter;
+                float newRadius;
+                if (!batchScene->SetMeshBatch(*primitive, static_cast<size_t>(found - batches.begin()), newCenter, newRadius,
+                                             viewMode, &scene.GetEnvironment())) { return; }
+                center = newCenter;
+                radius = newRadius;
+                dirty = true;
+                batchAvailable = true;
+                batchHasCustomShader = found->surface->parameters.shader && found->surface->parameters.shader->primary;
+            }
+            if (!batchAvailable) { return; }
+            const float time = batchWorld->GetWorldTimeSeconds();
+            if (batchTime != time && batchHasCustomShader) { dirty = true; }
+            batchTime = time;
+        }
+
         Renderer& renderer;
         std::unique_ptr<World> world;
         std::optional<PreviewScene> batchScene;
+        World* batchWorld = nullptr;
+        SceneEntity batchEntity = NullSceneEntity;
+        std::string batchAsset;
+        uint64 batchGeneration = 0, batchRevision = 0;
+        uint32 batchSection = 0;
+        float batchTime = 0.f;
+        bool batchHasCustomShader = false;
+        bool batchAvailable = true;
         glm::vec3 center, previous{};
         glm::mat4 modelToClip{1.f};
         float radius;
@@ -274,14 +355,16 @@ namespace MIKU
 
     struct AssetPreview::BatchThumbnail
     {
-        uint64 surface, geometry, deformation;
+        uint64 surface, geometry, deformation, registration;
+        uint64 poseRevision = 0;
         uint32 section;
-        int lastUsed;
+        int lastUsed = -1, lastRendered = -1;
         RenderTarget target;
     };
 
-    TextureThumbnail AssetPreview::GetBatchThumbnail(const PrimitiveSceneProxy& primitive, size_t index)
+    TextureThumbnail AssetPreview::GetBatchThumbnail(const PrimitiveSceneProxy& primitive, size_t index, const World& source)
     {
+        if (!renderer.IsFrameOpen()) { return {}; }
         if (index >= primitive.meshBatches.size()) { return {TextureThumbnail::State::Unavailable}; }
         const auto& batch = primitive.meshBatches[index];
         if (!batch.geometry || !batch.surface) { return {TextureThumbnail::State::Unavailable}; }
@@ -289,22 +372,31 @@ namespace MIKU
         const int frame = ImGui::GetFrameCount();
         const auto found = std::find_if(batchThumbnails.begin(), batchThumbnails.end(), [&](const auto& entry) {
             return entry->surface == batch.surface->id && entry->geometry == batch.geometry->id &&
+                   entry->registration == primitive.registration &&
                    entry->deformation == deformation && entry->section == batch.sectionIndex;
         });
         BatchThumbnail* thumbnail = nullptr;
         if (found != batchThumbnails.end()) { thumbnail = found->get(); }
         else
         {
-            // Generate one visible preview per frame. Keep only its image, never a borrowed scene proxy.
             if (lastThumbnailFrame == frame) { return {}; }
-            lastThumbnailFrame = frame;
             thumbnail = batchThumbnails.emplace_back(std::make_unique<BatchThumbnail>()).get();
             thumbnail->surface = batch.surface->id;
             thumbnail->geometry = batch.geometry->id;
             thumbnail->deformation = deformation;
+            thumbnail->registration = primitive.registration;
             thumbnail->section = batch.sectionIndex;
+        }
+        // Skinning updates the same buffer in place. Share the one-render budget fairly:
+        // each visible section gets a turn and one frame remains for new thumbnails.
+        const bool animated = thumbnail->poseRevision != primitive.poseRevision &&
+                              frame - thumbnail->lastRendered > static_cast<int>(batchThumbnails.size());
+        if (lastThumbnailFrame != frame && (thumbnail->lastRendered < 0 || animated))
+        {
+            lastThumbnailFrame = thumbnail->lastRendered = frame;
+            thumbnail->poseRevision = primitive.poseRevision;
             AssetPreviewScene scene(renderer);
-            if (scene.LoadBatch(primitive, index) && !scene.Render(thumbnail->target, 160, 160, .15f, .08f, 1.f))
+            if (!scene.LoadBatch(primitive, index, source) || !scene.Render(thumbnail->target, 160, 160, .15f, .08f, 1.f))
             { thumbnail->target.Reset(); }
         }
         thumbnail->lastUsed = frame;
@@ -313,10 +405,11 @@ namespace MIKU
     }
 
     void AssetPreview::OpenBatch(const std::filesystem::path& model, const PrimitiveSceneProxy& primitive,
-                                 size_t index, const std::string& section)
+                                 size_t index, const std::string& section, World& source)
     {
         auto scene = std::make_unique<AssetPreviewScene>(renderer);
-        if (!scene->LoadBatch(primitive, index)) { return; }
+        if (!scene->LoadBatch(primitive, index, source)) { return; }
+        scene->FollowBatch(primitive, source);
         Clear();
         file = model;
         kind = AssetFileKind::Mesh;
@@ -334,6 +427,11 @@ namespace MIKU
     AssetPreview::AssetPreview(EditorImages& images, Renderer& renderer) : images(images), renderer(renderer) {}
 
     AssetPreview::~AssetPreview() { Clear(); }
+
+    void AssetPreview::OpenClothPaint()
+    {
+        if (modelScene && modelScene->IsBatch()) { modelScene->paint.Open(); }
+    }
 
     void AssetPreview::Clear()
     {
@@ -532,8 +630,13 @@ namespace MIKU
 
     void AssetPreview::DrawModel()
     {
-        ImGui::SetNextItemWidth(ImGui::GetFontSize()*7);
-        ImGui::Combo("##MeshViewMode", &modelScene->mode, "Lit\0Unlit\0Wireframe\0");
+        const bool batch = modelScene->IsBatch();
+        if (batch && modelScene->DrawPaint(images, sectionEdited)) { return; }
+        ImGui::SetNextItemWidth(ImGui::GetFontSize() * (batch ? 8.f : 7.f));
+        ImGui::Combo("##MeshViewMode", &modelScene->mode,
+                     batch ? "Material\0Unlit\0Wireframe\0" : "Lit\0Unlit\0Wireframe\0");
+        if (batch)
+        { ImGui::SetItemTooltip("Material uses the section's assigned shader and overrides under studio lighting."); }
         ImGui::SameLine();
         if (!modelScene->model)
         {
@@ -607,7 +710,12 @@ namespace MIKU
         { modelZoom = std::clamp(modelZoom * std::pow(1.15f, ImGui::GetIO().MouseWheel), 0.25f, 8.0f); }
         if (ImGui::IsItemHovered()) { ImGui::SetTooltip("Drag to rotate; scroll to zoom"); }
         if (!modelScene->Draw(images, origin, size, yaw, pitch, modelZoom))
-        { modelScene.reset(); details = "Cannot render the asset preview."; }
+        {
+            if (batch)
+            { ImGui::GetWindowDrawList()->AddText(origin, ImGui::GetColorU32(ImGuiCol_TextDisabled),
+                                                 "Cannot render this view mode."); }
+            else { modelScene.reset(); details = "Cannot render the asset preview."; }
+        }
     }
 
     void AssetPreview::DrawTexture()
@@ -848,7 +956,11 @@ namespace MIKU
             materialThumbnails.erase(oldest);
         }
         AssetRequest request;
-        if (!open) { return request; }
+        if (!open)
+        {
+            if (modelScene) { modelScene->paint.Close(); }
+            return request;
+        }
         if (focus) { ImGui::SetNextWindowFocus(); focus = false; }
         ImGui::SetNextWindowSize(ImVec2(440, 410), ImGuiCond_FirstUseEver);
         if (ImGui::Begin("Asset Viewer", &open, shaderEditor.IsModified() ? ImGuiWindowFlags_UnsavedDocument : 0))

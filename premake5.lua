@@ -62,6 +62,7 @@ GLFWDir = thirdpartypath("glfw/glfw-3.4.bin.WIN64")
 -- 好处：include 目录只在这里写一次，各子工程用 "%{IncludeDir.GLFW}" 引用即可
 -- 语法：IncludeDir["键"] = 值   等价于   IncludeDir.键 = 值
 IncludeDir = {}
+IncludeDir["Bullet"] = path.join(builddir, "Dependencies/bullet3-3.24/src")
 IncludeDir["EnTT"] = thirdpartydir
 IncludeDir["GLFW"]   = GLFWDir .. "/include"              -- 预编译 GLFW 的头目录
 IncludeDir["ImGui"]  = thirdpartypath("imgui")            -- imgui 根目录（含 imgui.h）
@@ -79,6 +80,11 @@ function linkGLFW()
     filter "configurations:not Debug"
         links { GLFWDir .. "/lib-vc2022/glfw3.lib" }
     filter {}
+end
+
+-- Static engine libraries need their dependencies on each executable's link line.
+function linkMikuRuntime()
+    links { "MikuEngine", "MikuRendering", "MikuFoundation", "ufbx", "Bullet" }
 end
 
 -- ============================================================

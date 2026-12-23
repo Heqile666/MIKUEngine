@@ -21,21 +21,53 @@
 #include "Engine/AssetManagement/AssetSystem.h"
 #include "Rendering/Renderer/Renderer.h"
 #include "Engine/World/World.h"
+#include "Engine/Animation/GarmentPlayer.h"
+#include "Engine/Media/VideoCodec.h"
 #include "Engine/Project/ProjectDescriptor.h"
 #include "Editor/Document/EditorSceneDocument.h"
 #include "Foundation/Log/Log.h"
 #include <Windows.h>
+#include <glm/gtc/quaternion.hpp>
 #include <imgui.h>
+#include <nlohmann/json.hpp>
+#include <stb_image_write.h>
 #include <algorithm>
 #include <charconv>
 #include <chrono>
 #include <cmath>
+#include <cstdio>
+#include <fstream>
 #include <future>
 #include <optional>
 #include <thread>
 
 namespace MIKU
 {
+    static bool DecodeVideoFrame(const std::filesystem::path& input, uint32 index, const std::filesystem::path& output)
+    {
+        try
+        {
+            const auto frame = Video::DecodeFrame(input, index);
+            if (output.has_parent_path()) { std::filesystem::create_directories(output.parent_path()); }
+            FILE* file = nullptr;
+            if (_wfopen_s(&file, output.c_str(), L"wbx") != 0) { return Log::Error("Cannot create " + output.u8string()); }
+            const auto write = [](void* stream, void* bytes, int count) {
+                std::fwrite(bytes, 1, size_t(count), static_cast<FILE*>(stream));
+            };
+            const bool ok = stbi_write_png_to_func(write, file, int(frame.width), int(frame.height),
+                                                   4, frame.rgba.data(), int(frame.width * 4)) && !std::ferror(file);
+            if (std::fclose(file) || !ok)
+            {
+                std::error_code ec;
+                std::filesystem::remove(output, ec);
+                return Log::Error("Cannot write " + output.u8string());
+            }
+            MIKU_CORE_INFO("Decoded frame {} ({}x{}) to {}", index, frame.width, frame.height, output.u8string());
+            return true;
+        }
+        catch (const std::exception& e) { return Log::Error(e.what()); }
+    }
+
     static std::filesystem::path ExecutableDirectory()
     {
         wchar_t path[32768]{};
@@ -53,6 +85,25 @@ namespace MIKU
             { return dir; }
             if (dir == dir.parent_path()) { return {}; }
         }
+    }
+
+    // Visit each solver once. Inherited sections share the default and linked
+    // outlines share their surface's entry.
+    template<typename Visitor>
+    static bool VisitMotionSettings(World& world, bool visibleOnly, Visitor&& visit)
+    {
+        auto& entities = world.GetEntityRegistry();
+        for (auto id : entities.GetEntities())
+        {
+            auto* rig = entities.TryGet<SkeletalMeshComponent>(id);
+            if (!rig || (visibleOnly && !entities.IsVisible(id)) || world.GetPoseSource(id) != id) { continue; }
+            if (rig->secondaryMotion.enabled && !visit(id, MeshComponent::AllSections, rig->secondaryMotion)) { return false; }
+            for (auto& [section, physics] : rig->sectionPhysics)
+            {
+                if (physics.settings.enabled && !visit(id, section, physics.settings)) { return false; }
+            }
+        }
+        return true;
     }
 
     MikuEditor::Impl::Impl() = default;
@@ -107,6 +158,15 @@ namespace MIKU
     {
         AssetLoadProgress progress;
         const auto loadScene = [this, &progress, &file, startup]() {
+            // EndFrame submits work asynchronously. Retire the old scene and preview
+            // draws before the loader can release or reuse their GPU resources.
+            // Keep this wait on the loader while the main thread pumps window events.
+            if (!startup && !presentation->WaitForSceneFrames())
+            {
+                mapLoadError = "Could not finish GPU work for the previous scene. Map switch cancelled.";
+                MIKU_CORE_ERROR("{}", mapLoadError);
+                return false;
+            }
             const bool success = !startup || EditorSceneDocument::IsWorldFile(file)
                 ? document->OpenWorld(file, &progress) : document->OpenModel(file, &progress);
             MIKU_CORE_INFO("Scene load {} in {:.2f} s: {}", success ? "finished" : "failed",
@@ -161,12 +221,103 @@ namespace MIKU
         return success;
     }
 
+    bool MikuEditor::Impl::LoadCameraTrack(const std::filesystem::path& path)
+    {
+        if (!frameLimit) { return Log::Error("--camera-track requires a positive --frames count"); }
+        const auto fail = [&](const std::string& message) {
+            return Log::Error("--camera-track " + path.u8string() + ": " + message);
+        };
+        try
+        {
+            std::ifstream input(path, std::ios::binary);
+            if (!input) { return fail("Cannot open camera track"); }
+            const auto data = nlohmann::json::parse(input);
+            if (!data.is_object() || !data.contains("version") || data.at("version") != 1 ||
+                !data.contains("frames") || !data.at("frames").is_array())
+            { return fail("Expected version 1 and a frames array"); }
+            const auto& frames = data.at("frames");
+            if (frames.size() != frameLimit)
+            { return fail("Expected " + std::to_string(frameLimit) + " frames, got " + std::to_string(frames.size())); }
+            std::vector<CameraKey> track;
+            track.reserve(frameLimit);
+            for (const auto& row : frames)
+            {
+                float v[7];
+                if (!row.is_array() || row.size() != std::size(v))
+                { return fail("Expected [x,y,z,pitch,yaw,roll,verticalFovDegrees] at frame " + std::to_string(track.size())); }
+                for (size_t i = 0; i < std::size(v); ++i)
+                {
+                    if (!row[i].is_number() || !std::isfinite(v[i] = row[i].get<float>()))
+                    { return fail("Expected finite numbers at frame " + std::to_string(track.size())); }
+                }
+                if (!(v[6] > 0.f && v[6] < 180.f))
+                { return fail("Vertical FOV outside (0, 180) at frame " + std::to_string(track.size())); }
+                track.push_back({{v[0], v[1], v[2]}, {v[3], v[4], v[5]}, v[6]});
+            }
+            // Hard cuts invalidate temporal history even though the camera entity stays the same.
+            if (data.contains("cuts"))
+            {
+                const auto& cuts = data.at("cuts");
+                if (!cuts.is_array()) { return fail("Expected a cuts array"); }
+                for (const auto& index : cuts)
+                {
+                    if (!index.is_number_unsigned() || index.get<uint64>() >= track.size())
+                    { return fail("Expected zero-based cut indices inside the track"); }
+                    track[index.get<uint32>()].cut = true;
+                }
+            }
+            cameraTrack = std::move(track);
+            cameraFrameIndex = 0;
+            MIKU_CORE_INFO("Loaded {} camera frames from {}", cameraTrack.size(), path.u8string());
+            return true;
+        }
+        catch (const std::exception& e) { return fail(e.what()); }
+    }
+
+    bool MikuEditor::Impl::ApplyCameraKey()
+    {
+        if (cameraFrameIndex >= cameraTrack.size()) { return Log::Error("Camera track exhausted"); }
+        const auto& key = cameraTrack[cameraFrameIndex];
+        auto& registry = world->GetEntityRegistry();
+        const SceneEntity id = registry.GetActiveCamera();
+        auto* transform = registry.TryGet<TransformComponent>(id);
+        auto* camera = registry.TryGet<CameraComponent>(id);
+        if (!transform || !camera || !registry.IsVisible(id))
+        { return Log::Error("--camera-track requires a visible active scene camera"); }
+
+        // Position inherits scale, whereas EntityRegistry::GetWorldRotation uses only rotation.
+        const auto parent = registry.GetParent(id);
+        if (parent == NullSceneEntity)
+        {
+            transform->position = key.position;
+            transform->rotationDegrees = key.rotationDegrees;
+        }
+        else
+        {
+            const auto matrix = registry.GetWorldTransform(parent);
+            if (!(std::abs(glm::determinant(glm::mat3(matrix))) > 1.e-12f))
+            { return Log::Error("--camera-track cannot invert the active camera's parent transform"); }
+            transform->position = glm::vec3(glm::inverse(matrix) * glm::vec4(key.position, 1.f));
+            const glm::quat local = glm::inverse(registry.GetWorldRotation(parent)) * glm::quat(glm::radians(key.rotationDegrees));
+            transform->rotationDegrees = glm::degrees(glm::eulerAngles(glm::normalize(local)));
+        }
+        camera->verticalFovDegrees = key.verticalFovDegrees;
+        SceneCameraPose pose{};
+        if (!registry.TryGetActiveCamera(pose))
+        { return Log::Error("Invalid camera pose at frame " + std::to_string(cameraFrameIndex)); }
+        if (scenePanels) { scenePanels->SetViewportCamera(id); }
+        if (key.cut) { hadViewportHistory = false; }
+        return true;
+    }
+
     bool MikuEditor::Impl::Init(int argc, char** argv)
     {
         if (engine || glfwInitialized) { return Log::Error("Editor is already initialized"); }
         uint32 framesInFlight = DefaultFramesInFlight;
         bool renderDocCapture = false;
         std::optional<float> fixedFps;
+        std::filesystem::path videoInput, videoOutput, cameraTrackPath;
+        std::optional<uint32> videoFrame;
         WindowCreateInfo launchWindow{};
         std::filesystem::path projectFile;
         std::filesystem::path inspectAsset;
@@ -178,6 +329,7 @@ namespace MIKU
             if (option == "--debug-layer") { cpuValidation = true; continue; }
             if (option == "--profile") { frameTimings.enabled = true; continue; }
             if (option == "--renderdoc") { renderDocCapture = true; continue; }
+            if (option == "--bake-garment") { bakeGarment = true; continue; }
             const bool positional = !option.empty() && option.front() != '-';
             if (!positional && i + 1 >= argc) { return Log::Error("Missing value for " + option); }
             const std::string value = positional ? option : argv[++i];
@@ -216,17 +368,56 @@ namespace MIKU
                 if (option == "--width") { requestedRenderWidth = dimension; }
                 else { requestedRenderHeight = dimension; }
             }
+            else if (option == "--garment-mode")
+            {
+                if (std::find(std::begin(GarmentModeNames), std::end(GarmentModeNames), value) == std::end(GarmentModeNames))
+                { return Log::Error("Expected Proxy, Realtime or Baked for --garment-mode"); }
+                garmentOverride = value;
+            }
             else if (option == "--capture") { capturePath = std::filesystem::u8path(value); }
             else if (option == "--capture-ui") { uiCapturePath = std::filesystem::u8path(value); }
+            else if (option == "--camera-track")
+            {
+                if (value.empty() || !cameraTrackPath.empty()) { return Log::Error("--camera-track expects one file"); }
+                cameraTrackPath = std::filesystem::u8path(value);
+            }
+            else if (option == "--capture-video" || option == "--decode-video")
+            {
+                if (value.empty()) { return Log::Error(option + " requires a file"); }
+                auto& path = option == "--capture-video" ? videoOutput : videoInput;
+                if (!path.empty()) { return Log::Error("Multiple values for " + option); }
+                path = std::filesystem::u8path(value);
+            }
+            else if (option == "--video-frame")
+            {
+                uint32 index = 0;
+                const auto parsed = std::from_chars(value.data(), value.data() + value.size(), index);
+                if (parsed.ec != std::errc() || parsed.ptr != value.data() + value.size())
+                { return Log::Error("--video-frame expects a zero-based frame index"); }
+                videoFrame = index;
+            }
+            else if (option == "--capture-sequence")
+            {
+                if (value.empty()) { return Log::Error("--capture-sequence requires a directory"); }
+                captureSequenceDirectory = std::filesystem::u8path(value);
+            }
             else if (option == "--shaders") { shaderDirectory = std::filesystem::u8path(value); }
             else if (option == "--inspect") { inspectAsset = std::filesystem::u8path(value); }
             else if (option == "--select-entity") { selectEntity = value; }
             else { return Log::Error("Unknown option: " + option); }
         }
+        if (!cameraTrackPath.empty() && !LoadCameraTrack(cameraTrackPath)) { return false; }
+        if (bakeGarment)
+        {
+            if (!garmentOverride.empty() && garmentOverride != "Baked")
+            { return Log::Error("--bake-garment requires Baked mode"); }
+            garmentOverride = "Baked";
+            if (!frameLimit) { frameLimit = 1; }
+        }
         if (fixedFps && !frameLimit) { return Log::Error("--fixed-fps requires a positive --frames count"); }
         fixedDeltaSeconds = 1.f / fixedFps.value_or(60.f);
         std::error_code ec;
-        for (std::filesystem::path* path : {&capturePath, &uiCapturePath})
+        for (std::filesystem::path* path : {&capturePath, &uiCapturePath, &videoOutput})
         {
             if (path->empty()) { continue; }
             *path = std::filesystem::absolute(*path, ec).lexically_normal();
@@ -235,6 +426,36 @@ namespace MIKU
             if (ec) { return Log::Error("Cannot inspect capture path: " + ec.message()); }
         }
         if (!capturePath.empty() && capturePath == uiCapturePath) { return Log::Error("Scene and UI captures require different paths"); }
+        if (!videoInput.empty())
+        {
+            if (capturePath.empty() || _wcsicmp(capturePath.extension().c_str(), L".png") != 0 ||
+                !videoOutput.empty() || !captureSequenceDirectory.empty() || !uiCapturePath.empty() || frameLimit)
+            { return Log::Error("Usage: --decode-video <input.mp4> [--video-frame <index>] --capture <frame.png>"); }
+            exitRequested = true;
+            return DecodeVideoFrame(videoInput, videoFrame.value_or(0), capturePath);
+        }
+        if (videoFrame) { return Log::Error("--video-frame requires --decode-video"); }
+        if (!videoOutput.empty())
+        {
+            if (!frameLimit || _wcsicmp(videoOutput.extension().c_str(), L".mp4") != 0)
+            { return Log::Error("--capture-video requires an .mp4 file and a positive --frames count"); }
+            if (videoOutput == capturePath || videoOutput == uiCapturePath)
+            { return Log::Error("Video and image captures require different paths"); }
+            try { videoCapture = std::make_unique<Video::Encoder>(videoOutput, fixedFps.value_or(60.f)); }
+            catch (const std::exception& e) { return Log::Error(e.what()); }
+        }
+        if (!captureSequenceDirectory.empty())
+        {
+            if (!frameLimit) { return Log::Error("--capture-sequence requires a positive --frames count"); }
+            captureSequenceDirectory = std::filesystem::absolute(captureSequenceDirectory, ec).lexically_normal();
+            if (ec) { return Log::Error("Cannot resolve sequence directory: " + ec.message()); }
+            if (captureSequenceDirectory == capturePath || captureSequenceDirectory == uiCapturePath ||
+                captureSequenceDirectory == videoOutput)
+            { return Log::Error("The sequence directory cannot also be a capture file"); }
+            if (std::filesystem::exists(captureSequenceDirectory, ec) && !std::filesystem::is_directory(captureSequenceDirectory, ec))
+            { return Log::Error("Expected a capture directory: " + captureSequenceDirectory.u8string()); }
+            if (ec) { return Log::Error("Cannot inspect sequence directory: " + ec.message()); }
+        }
         const std::filesystem::path executableDirectory = ExecutableDirectory();
         if (executableDirectory.empty()) { return false; }
         const std::filesystem::path engineRoot = FindEngineRoot(executableDirectory);
@@ -318,6 +539,57 @@ namespace MIKU
                                                          project ? project->rootDirectory : assetRoot.parent_path());
         if (!LoadSceneWithProgress(scenePath, true) && !window->ShouldClose()) { return false; }
         if (window->ShouldClose()) { exitRequested = true; return true; }
+        if (!garmentOverride.empty())
+        {
+            const auto selected = std::find(std::begin(GarmentModeNames), std::end(GarmentModeNames), garmentOverride);
+            const auto mode = static_cast<GarmentMode>(selected - std::begin(GarmentModeNames));
+            bool found = false;
+            const auto configure = [&](SceneEntity id, uint32 section, SecondaryMotionSettings& settings)
+            {
+                const bool denseReplace = settings.garmentDrive == GarmentDrive::Replace &&
+                                          (settings.garment != GarmentMode::Proxy || mode != GarmentMode::Proxy);
+                if (!denseReplace && !settings.skirt.enabled && !settings.train.enabled) { return true; }
+                const auto saved = settings.garment;
+                settings.garment = mode;
+                if (mode == GarmentMode::Proxy) { found = true; return true; }
+                const auto label = section == MeshComponent::AllSections ? std::string{} : " section #" + std::to_string(section);
+                auto info = world->GetGarmentStatus(id, section);
+                if (!info.vertices)
+                {
+                    MIKU_CORE_WARN("Skipping {}{}: {}", world->GetEntityRegistry().GetMesh(id)->asset, label, info.message);
+                    settings.garment = saved;
+                    return true;
+                }
+                found = true;
+                if (mode == GarmentMode::Realtime) { settings.quality = MotionQuality::Near; }
+                MIKU_CORE_INFO("Garment {}{}: {} nodes, {} faces, {} body triangles", garmentOverride, label, info.vertices,
+                               info.triangles, info.bodyTriangles);
+                if (bakeGarment)
+                {
+                    std::string error;
+                    if (!world->BakeGarment(id, error, section)) { return Log::Error(error); }
+                    unsigned done = 0;
+                    do
+                    {
+                        std::this_thread::sleep_for(std::chrono::milliseconds(40));
+                        window->ProcessEvents();
+                        if (window->ShouldClose()) { world->CancelGarmentBake(id, section); return Log::Error("Cloth bake cancelled"); }
+                        info = world->GetGarmentStatus(id, section);
+                        if (info.completed >= done + 15)
+                        { done = info.completed; MIKU_CORE_INFO("Cloth bake {}/{}", done, info.frames); }
+                    } while (info.baking);
+                    if (info.completed != info.frames) { return Log::Error(info.message); }
+                }
+                if (mode == GarmentMode::Baked)
+                {
+                    if (!info.ready && frameLimit) { return Log::Error(info.message + " Use --bake-garment."); }
+                    MIKU_CORE_INFO("Cloth {}: {}", info.message, info.cache.u8string());
+                }
+                return true;
+            };
+            if (!VisitMotionSettings(*world, false, configure)) { return false; }
+            if (!found) { return Log::Error("The scene has no compatible active garment"); }
+        }
         showGroundGrid = world->GetEntityRegistry().GetActiveCamera() == NullSceneEntity;
         UpdateFrameBounds(FrameTarget::Scene);
         if (presentation->HasUi())
@@ -380,6 +652,13 @@ namespace MIKU
             if (result == FrameResult::Failed) { return 1; }
             if (result == FrameResult::Rendered) { ++frames; }
         }
+        if (videoCapture)
+        {
+            if (capturedFrames != frameLimit) { Log::Error("Video capture interrupted"); return 1; }
+            try { videoCapture->Finish(); }
+            catch (const std::exception& e) { Log::Error(e.what()); return 1; }
+            videoCapture.reset();
+        }
         MIKU_CORE_INFO("Rendered {} frames", frames);
         frameTimings.Report();
         if (frameTimings.enabled) { MIKU_CORE_INFO("Project shader compilations: {}", GetShaderCompilationCount()); }
@@ -410,6 +689,11 @@ namespace MIKU
             std::chrono::duration<float>(now - previousFrameTime).count();
         previousFrameTime = now;
         const float deltaSeconds = frameLimit ? fixedDeltaSeconds : elapsed;
+        const bool captureScene = capture && !capturePath.empty();
+        const bool captureSequence = !captureSequenceDirectory.empty() && capturedFrames < frameLimit;
+        const bool captureVideo = videoCapture && capturedFrames < frameLimit;
+        // Set the view before streaming, motion LOD and rendering sample the active camera.
+        if (!cameraTrack.empty() && !ApplyCameraKey()) { return FrameResult::Failed; }
         frameTimings.Begin();
         if (!engine->BeginFrame()) { return FrameResult::Failed; }
         frameTimings.Mark("Wait for frame / renderer tick");
@@ -423,7 +707,25 @@ namespace MIKU
             const bool active = world->GetEntityRegistry().TryGetActiveCamera(camera);
             if (!document->UpdateLevelStreaming(active ? camera.position : viewport.camera.position)) { return FrameResult::Failed; }
         }
-        if (!presentation->HasUi() || viewportTools.realtime) { world->Tick(deltaSeconds); }
+        if (!presentation->HasUi() || viewportTools.realtime)
+        {
+            SceneCameraPose primary{};
+            const bool camera = presentation->HasUi() ?
+                world->GetEntityRegistry().TryGetCameraPose(scenePanels->GetViewportCamera(), primary) :
+                world->GetEntityRegistry().TryGetActiveCamera(primary);
+            world->SetMotionView(camera ? primary.position : viewport.camera.position);
+            world->Tick(deltaSeconds);
+            if (frameLimit && garmentOverride == "Realtime")
+            {
+                const auto ready = [&](SceneEntity id, uint32 section, const SecondaryMotionSettings& settings)
+                {
+                    if (settings.garment != GarmentMode::Realtime) { return true; }
+                    const auto info = world->GetGarmentStatus(id, section);
+                    return !info.vertices || info.ready || Log::Error(info.message);
+                };
+                if (!VisitMotionSettings(*world, true, ready)) { return FrameResult::Failed; }
+            }
+        }
         else { world->UpdateAudio(); }
         if (!presentation->BeginFrame()) { return FrameResult::Failed; }
         frameTimings.Mark("Animation / begin presentation");
@@ -462,13 +764,17 @@ namespace MIKU
                  assetBrowser->GetSelectedAsset(AssetFileKind::PostProcessMaterial),
                  [this]() -> const std::vector<std::filesystem::path>& { return assetBrowser->GetAssets(AssetFileKind::PostProcessMaterial); },
                  [this]() -> const std::vector<std::filesystem::path>& { return assetBrowser->GetAssets(AssetFileKind::Buffer); },
-                 [this](const PrimitiveSceneProxy& primitive, size_t index) { return assetBrowser->GetBatchThumbnail(primitive, index); },
+                 [this](const PrimitiveSceneProxy& primitive, size_t index)
+                 { return assetBrowser->GetBatchThumbnail(primitive, index, *world); },
                  [this](const std::filesystem::path& model, const PrimitiveSceneProxy& primitive, size_t index, const std::string& section)
-                 { assetBrowser->OpenBatch(model, primitive, index, section); },
+                 { assetBrowser->OpenBatch(model, primitive, index, section, *world); },
                  assetBrowser->GetSelectedAsset(AssetFileKind::Material),
                  [this]() -> const std::vector<std::filesystem::path>& { return assetBrowser->GetAssets(AssetFileKind::Material); },
                  &world->GetAssetManager(),
-                 [this]() -> const std::vector<std::filesystem::path>& { return assetBrowser->GetAssets(AssetFileKind::AudioLibrary); }},
+                 [this]() -> const std::vector<std::filesystem::path>& { return assetBrowser->GetAssets(AssetFileKind::AudioLibrary); },
+                 [this]() -> const std::vector<std::filesystem::path>& { return assetBrowser->GetAssets(AssetFileKind::SecondaryMotion); },
+                 [this](SceneEntity entity) { return animationEditor->DrawAssignment(entity); },
+                 [this]() { assetBrowser->OpenClothPaint(); }},
                 {document.get(), [this]() -> const std::vector<std::filesystem::path>& { return assetBrowser->GetAssets(AssetFileKind::Map); },
                  animationEditor->GetUnsavedTarget()}))
             { NotifySceneEdited(); }
@@ -480,8 +786,6 @@ namespace MIKU
             {
                 scenePanels->SelectEntity(animationTarget);
                 animationEditor->Open(animationTarget);
-                const std::string droppedClip = scenePanels->TakeAnimationDrop();
-                if (!droppedClip.empty() && animationEditor->Assign(animationTarget, std::filesystem::u8path(droppedClip))) { NotifySceneEdited(); }
             }
             if (animationEditor->Draw(scenePanels->GetSelectedEntity(),
                 [this](SceneEntity entity, ImVec2 size, AnimationPreviewMode mode, const std::string& selectedBone) {
@@ -495,6 +799,7 @@ namespace MIKU
             frameTimings.Mark("Viewport CPU build / submission");
             if (actions.contentShortcut) { assetBrowser->HandleShortcut(*actions.contentShortcut); }
             assetBrowser->Draw(workspacePanels);
+            if (assetBrowser->ConsumeSectionEdit()) { NotifySceneEdited(); }
             ApplyAssetBrowserAction();
             frameTimings.Mark("Content browser");
             if (!ImGui::IsAnyItemActive() && !viewportEditing &&
@@ -507,16 +812,12 @@ namespace MIKU
             if (!presentation->DrawUi()) { return FrameResult::Failed; }
             frameTimings.Mark("UI CPU submission");
             if (!mainMinimized) { CaptureEditorFrame(); }
-            if (capture && !capturePath.empty())
+            if (captureScene || captureSequence || captureVideo)
             {
                 // The composite has already sampled EditorDisplay on the same queue.
                 // A requested scene-only capture can now reuse it without the editor environment.
                 if ((!displayTexture.IsValid() && !EnsureDisplaySize(presentation->GetWidth(), presentation->GetHeight())) || !RenderView(false, 0.0f)) { return FrameResult::Failed; }
-                if (!presentation->CaptureScene(displayTexture, capturePath)) { return FrameResult::Failed; }
             }
-            if (!mainMinimized && capture && !uiCapturePath.empty() &&
-                !presentation->CaptureWindow(uiCapturePath))
-            { return FrameResult::Failed; }
         }
         else
         {
@@ -526,15 +827,39 @@ namespace MIKU
             frameTimings.Mark("Viewport CPU build / submission");
             if (width == presentation->GetWidth() && height == presentation->GetHeight() &&
                 !presentation->CopyScene(displayTexture)) { return FrameResult::Failed; }
-            if (capture && !capturePath.empty() &&
-                !presentation->CaptureScene(displayTexture, capturePath))
-            { return FrameResult::Failed; }
         }
+        // RenderView samples baked cloth on demand. Fail an explicit batch render
+        // before writing a frame that fell back to the authored animation.
+        if (frameLimit && garmentOverride == "Baked")
+        {
+            const auto ready = [&](SceneEntity id, uint32 section, const SecondaryMotionSettings& settings)
+            {
+                if (settings.garment != GarmentMode::Baked) { return true; }
+                const auto info = world->GetGarmentStatus(id, section);
+                return !info.vertices || info.ready || Log::Error(info.message);
+            };
+            if (!VisitMotionSettings(*world, true, ready)) { return FrameResult::Failed; }
+        }
+        if (captureVideo && !presentation->CaptureScene(displayTexture, *videoCapture))
+        { return FrameResult::Failed; }
+        if (captureSequence)
+        {
+            // Number only rendered scene frames. Idle ticks never create gaps in the sequence.
+            char filename[16];
+            std::snprintf(filename, sizeof(filename), "%06u.png", capturedFrames + 1);
+            if (!presentation->CaptureScene(displayTexture, captureSequenceDirectory / filename)) { return FrameResult::Failed; }
+        }
+        if (captureVideo || captureSequence) { ++capturedFrames; }
+        if (captureScene && !presentation->CaptureScene(displayTexture, capturePath)) { return FrameResult::Failed; }
+        if (!mainMinimized && capture && !uiCapturePath.empty() && !presentation->CaptureWindow(uiCapturePath))
+        { return FrameResult::Failed; }
         frameTimings.Mark("Capture / display copy");
         if (!presentation->Present()) { return FrameResult::Failed; }
         if (!mainMinimized && presentation->HasUi()) { window->Show(); }
         frameTimings.Mark("Present");
         const bool ended = engine->EndFrame();
+        // Only completed scene frames consume keys, including runs that capture just the last PNG.
+        if (ended && !cameraTrack.empty()) { ++cameraFrameIndex; }
         frameTimings.Mark("End frame");
         frameTimings.End();
         if (ended && queuedMap)
@@ -671,6 +996,9 @@ namespace MIKU
 
     void MikuEditor::Impl::Exit()
     {
+        videoCapture.reset();
+        cameraTrack.clear();
+        cameraFrameIndex = 0;
         if (engine)
         {
             projectBrowser.reset();

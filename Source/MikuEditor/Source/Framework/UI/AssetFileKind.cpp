@@ -68,6 +68,7 @@ namespace MIKU
         if (extension == AssetFileExtensions::AudioLibrary) { return AssetFileKind::AudioLibrary; }
         if (extension == AssetFileExtensions::Wave) { return AssetFileKind::Wave; }
         if (extension == AssetFileExtensions::Animation) { return AssetFileKind::Animation; }
+        if (extension == AssetFileExtensions::SecondaryMotion) { return AssetFileKind::SecondaryMotion; }
         if (extension == AssetFileExtensions::Skeleton) { return AssetFileKind::Skeleton; }
         if (extension == AssetFileExtensions::MmdMotion) { return AssetFileKind::MmdMotion; }
         ShaderTarget target;
@@ -92,6 +93,7 @@ namespace MIKU
         case AssetFileKind::AudioLibrary: return {"Voice Library", Icon::Audio, IM_COL32(131, 202, 191, 255)};
         case AssetFileKind::Wave: return {"Audio", Icon::Audio, IM_COL32(131, 202, 191, 255)};
         case AssetFileKind::Animation: return {"Animation", Icon::SkeletalMesh, IM_COL32(122, 205, 164, 255)};
+        case AssetFileKind::SecondaryMotion: return {"Secondary motion", Icon::SkeletalMesh, IM_COL32(227, 179, 117, 255)};
         case AssetFileKind::Skeleton: return {"Skeleton", Icon::SkeletalMesh, IM_COL32(130, 197, 241, 255)};
         case AssetFileKind::MmdMotion: return {"MMD motion", Icon::SkeletalMesh, IM_COL32(102, 176, 168, 255)};
         case AssetFileKind::PostProcessMaterial: return {"Post Process Material", Icon::Layers, IM_COL32(130, 195, 224, 255)};

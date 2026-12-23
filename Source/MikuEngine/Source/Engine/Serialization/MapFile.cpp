@@ -1,5 +1,6 @@
 #include "mikupch.h"
 #include "MapFile.h"
+#include "Engine/Animation/ClothProperties.h"
 #include "MapJson.h"
 #include "Engine/AssetManagement/AssetFileExtensions.h"
 #include "SceneSettingsJson.h"
@@ -11,8 +12,10 @@
 #include "Foundation/IO/TextFile.h"
 #include "Foundation/Hash/Sha256.h"
 #include <algorithm>
+#include <charconv>
 #include <cmath>
 #include <fstream>
+#include <set>
 #include <unordered_map>
 
 namespace MIKU
@@ -43,6 +46,402 @@ namespace MIKU
         }
 
         Json WriteVector(const glm::vec3& value) { return {value.x, value.y, value.z}; }
+
+        bool ReadSectionIndex(const Json& entry, std::uint32_t& index, const char* key = "section")
+        {
+            const auto& id = Field(entry, key);
+            if (!id.is_number_unsigned() || id.get<std::uint64_t>() >= MeshComponent::AllSections) { return false; }
+            index = id.get<std::uint32_t>();
+            return true;
+        }
+
+        // An outline belongs to exactly one surface and cannot itself own settings.
+        bool ClaimPhysicsSections(std::set<std::uint32_t>& used, std::uint32_t section, std::uint32_t outline)
+        {
+            return section != MeshComponent::AllSections && used.insert(section).second &&
+                   (outline == MeshComponent::AllSections || used.insert(outline).second);
+        }
+
+        // A tiny sparse run can imply a large dense channel. Bound expansion
+        // across the persistent level, loaded sublevels and recovery snapshots.
+        struct PaintBudget
+        {
+            std::size_t remaining = 32u * 1024u * 1024u; // 128 MiB of floats
+            bool Take(std::size_t count)
+            {
+                if (count > remaining) { return false; }
+                remaining -= count;
+                return true;
+            }
+        };
+
+        // Each contiguous run is [first corner, value, ...]. Gaps inherit.
+        template<class Channel>
+        bool ValidPaintRuns(const Json& runs, const Channel& channel, std::size_t count)
+        {
+            if (!runs.is_array() || runs.empty()) { return false; }
+            std::size_t next = 0;
+            for (const auto& run : runs)
+            {
+                if (!run.is_array() || run.size() < 2 || !run[0].is_number_unsigned()) { return false; }
+                const auto first = run[0].get<std::uint64_t>();
+                if (first < next || first >= count || run.size() - 1 > count - first) { return false; }
+                next = static_cast<std::size_t>(first) + run.size() - 1;
+                for (std::size_t i = 1; i < run.size(); ++i)
+                {
+                    float v;
+                    if (!ReadFloat(run[i], v) || run[i].get<double>() < 0 || !channel.Accepts(v)) { return false; }
+                }
+            }
+            return true;
+        }
+
+        template<class Paint, class Specs>
+        bool ReadPaint(const Json& entries, std::map<std::uint32_t, Paint>& paints, PaintBudget& budget, const Specs& specs)
+        {
+            // Check every run and the combined cost before expanding the first channel.
+            if (!entries.is_array()) { return false; }
+            for (const auto& entry : entries)
+            {
+                std::uint32_t section, count;
+                const auto* id = Field(entry, "topology").get_ptr<const std::string*>();
+                if (!entry.is_object() || !ReadSectionIndex(entry, section) || !id || id->size() != 16 ||
+                    !ReadSectionIndex(entry, count, "vertexCount") || !count || count % 3 != 0 ||
+                    count > MaxClothPaintVertices) { return false; }
+                std::uint64_t topology = 0;
+                const auto end = id->data() + id->size();
+                const auto parsed = std::from_chars(id->data(), end, topology, 16);
+                if (parsed.ec != std::errc{} || parsed.ptr != end || !topology) { return false; }
+                auto [it, inserted] = paints.try_emplace(section);
+                if (!inserted) { return false; }
+                it->second.topology = topology;
+                std::size_t metadata = 3;
+                if constexpr (std::is_same_v<Paint, PhysicsPaint>)
+                {
+                    const auto& name = Field(entry, "kind");
+                    const auto kind = std::find(std::begin(PhysicsKindNames), std::end(PhysicsKindNames), name);
+                    if (kind == std::end(PhysicsKindNames)) { return false; }
+                    it->second.kind = static_cast<PhysicsKind>(kind - std::begin(PhysicsKindNames));
+                    ++metadata;
+                }
+                std::size_t channels = 0;
+                for (const auto& channel : specs)
+                {
+                    if (!entry.contains(channel.name)) { continue; }
+                    if constexpr (std::is_same_v<Paint, PhysicsPaint>)
+                    { if (!channel.Applies(it->second.kind)) { return false; } }
+                    if (!budget.Take(count) || !ValidPaintRuns(entry[channel.name], channel, count)) { return false; }
+                    ++channels;
+                }
+                if (!channels || entry.size() != metadata + channels) { return false; }
+            }
+            for (const auto& entry : entries)
+            {
+                auto& paint = paints.at(entry["section"].get<std::uint32_t>());
+                for (const auto& channel : specs)
+                {
+                    if (!entry.contains(channel.name)) { continue; }
+                    auto& data = paint.*channel.values;
+                    data.assign(entry["vertexCount"].get<std::size_t>(), ClothPaint::Unpainted);
+                    for (const auto& run : entry[channel.name])
+                    {
+                        auto index = run[0].get<std::size_t>();
+                        for (std::size_t i = 1; i < run.size(); ++i) { data[index++] = run[i].get<float>(); }
+                    }
+                }
+            }
+            return true;
+        }
+
+        template<class Paint, class Specs>
+        Json WritePaint(std::uint32_t section, const Paint& paint, const Specs& specs)
+        {
+            // Quoted hex survives tools that use doubles for all JSON numbers.
+            std::string id(16, '0');
+            for (std::size_t i = 0; i < id.size(); ++i)
+            { id[15 - i] = "0123456789abcdef"[(paint.topology >> (4 * i)) & 15]; }
+            Json entry{{"section", section}, {"topology", id}, {"vertexCount", paint.VertexCount()}};
+            if constexpr (std::is_same_v<Paint, PhysicsPaint>)
+            { entry["kind"] = PhysicsKindNames[static_cast<unsigned>(paint.kind)]; }
+            for (const auto& channel : specs)
+            {
+                const auto& data = paint.*channel.values;
+                std::size_t i = 0;
+                while (i < data.size())
+                {
+                    if (data[i] == ClothPaint::Unpainted) { ++i; continue; }
+                    Json run = Json::array({i});
+                    do { run.push_back(data[i++]); } while (i < data.size() && data[i] != ClothPaint::Unpainted);
+                    entry[channel.name].push_back(std::move(run));
+                }
+            }
+            return entry;
+        }
+
+        bool ValidSecondaryMotion(const SecondaryMotionSettings& value, PaintBudget* budget = nullptr)
+        {
+            if (value.enabled && value.asset.empty() && !value.chainDynamics && !value.HasSoftPaint()) { return false; }
+            if (!value.asset.empty() && (!IsValidAssetKey(value.asset) ||
+                AssetFileExtensions::Extension(fs::u8path(value.asset)) != AssetFileExtensions::SecondaryMotion))
+            { return false; }
+            ClothProperties material;
+            if (!value.collision.Valid() || !ApplyClothOverrides(value.clothOverrides, material)) { return false; }
+            for (const auto& [section, tuning] : value.clothSections)
+            {
+                if (section == MeshComponent::AllSections || !ValidClothSectionTuning(tuning)) { return false; }
+            }
+            for (const auto& [section, paint] : value.clothPaint)
+            {
+                if (section == MeshComponent::AllSections || !ValidClothPaint(paint)) { return false; }
+                for (const auto& channel : ClothPaintChannels)
+                {
+                    if (budget && !budget->Take((paint.*channel.values).size())) { return false; }
+                }
+            }
+            for (const auto& [section, paint] : value.physicsPaint)
+            {
+                if (section == MeshComponent::AllSections || !ValidPhysicsPaint(paint)) { return false; }
+                for (const auto& channel : PhysicsPaintChannels)
+                { if (budget && !budget->Take((paint.*channel.values).size())) { return false; } }
+            }
+            return value.quality >= MotionQuality::Auto && value.quality <= MotionQuality::Far &&
+                   value.solver >= MotionSolver::Legacy && value.solver <= MotionSolver::VBD &&
+                   value.garment >= GarmentMode::Proxy && value.garment <= GarmentMode::Baked &&
+                   value.garmentDrive >= GarmentDrive::Groups && value.garmentDrive <= GarmentDrive::Replace &&
+                   value.fabric >= GarmentFabric::Satin && value.fabric <= GarmentFabric::Denim &&
+                   ValidHairSettings(value.hairPhysics) && ValidMotionTuning(value.hair) &&
+                   ValidMotionTuning(value.chest) && ValidMotionTuning(value.thigh) &&
+                   ValidMotionTuning(value.skirt) && ValidMotionTuning(value.train) && value.train.mode != MotionMode::Replace;
+        }
+
+        bool ReadMotionTuning(const Json& data, MotionTuning& value)
+        {
+            if (!data.is_object()) { return false; }
+            for (auto it = data.begin(); it != data.end(); ++it)
+            {
+                if (it.key() == "enabled" && it->is_boolean()) { value.enabled = it->get<bool>(); }
+                else if (it.key() == "mode" && it->is_string())
+                {
+                    if (!ParseMotionMode(it->get_ref<const std::string&>(), value.mode)) { return false; }
+                }
+                else if (it.key() == "weight") { if (!ReadFloat(*it, value.weight)) { return false; } }
+                else if (it.key() == "frequency") { if (!ReadFloat(*it, value.frequency)) { return false; } }
+                else if (it.key() == "damping") { if (!ReadFloat(*it, value.damping)) { return false; } }
+                else if (it.key() == "gain") { if (!ReadFloat(*it, value.gain)) { return false; } }
+                else if (it.key() == "limits") { if (!ReadVector(*it, value.limits)) { return false; } }
+                else { return false; }
+            }
+            return true;
+        }
+
+        template<class T, size_t N>
+        bool ReadMotionChoice(const Json& data, const char* const (&names)[N], T& value)
+        {
+            if (!data.is_string()) { return false; }
+            const auto choice = std::find(std::begin(names), std::end(names), data.get_ref<const std::string&>());
+            if (choice == std::end(names)) { return false; }
+            value = static_cast<T>(choice - std::begin(names));
+            return true;
+        }
+
+        bool ReadHairSettings(const Json& data, HairSettings& h)
+        {
+            if (!data.is_object()) { return false; }
+            for (auto it = data.begin(); it != data.end(); ++it)
+            {
+                if (it.key() == "solver") { if (!ReadMotionChoice(*it, HairSolverNames, h.solver)) { return false; } }
+                else if (it.key() == "gravityScale") { if (!ReadFloat(*it, h.gravityScale)) { return false; } }
+                else if (it.key() == "motionAir") { if (!ReadFloat(*it, h.motionAir)) { return false; } }
+                else if (it.key() == "drag") { if (!ReadFloat(*it, h.drag)) { return false; } }
+                else if (it.key() == "twist") { if (!ReadFloat(*it, h.twist)) { return false; } }
+                else if (it.key() == "selfCollision" && it->is_boolean()) { h.selfCollision = it->get<bool>(); }
+                else if (it.key() == "surfaceCollision" && it->is_boolean()) { h.surfaceCollision = it->get<bool>(); }
+                else if (it.key() == "surfaceGap") { if (!ReadFloat(*it,h.surfaceGap)) { return false; } }
+                else if (it.key() == "cohesion") { if (!ReadFloat(*it, h.cohesion)) { return false; } }
+                else if (it.key() == "shapeMemory") { if (!ReadFloat(*it, h.shapeMemory)) { return false; } }
+                else if (it.key() == "friction") { if (!ReadFloat(*it, h.friction)) { return false; } }
+                else if (it.key() == "responseTime") { if (!ReadFloat(*it, h.responseTime)) { return false; } }
+                else if (it.key() == "constraintScale") { if (!ReadFloat(*it, h.constraintScale)) { return false; } }
+                else if (it.key() == "sheetStrength") { if (!ReadFloat(*it, h.sheetStrength)) { return false; } }
+                else if (it.key() == "shearDamping") { if (!ReadFloat(*it, h.shearDamping)) { return false; } }
+                else if (it.key() == "flowShelter") { if (!ReadFloat(*it, h.flowShelter)) { return false; } }
+                else if (it.key() == "flowLift") { if (!ReadFloat(*it, h.flowLift)) { return false; } }
+                else { return false; }
+            }
+            return ValidHairSettings(h);
+        }
+
+        bool ReadClothCollision(const Json& data, ClothCollisionSettings& c)
+        {
+            if (!data.is_object()) { return false; }
+            for (auto it = data.begin(); it != data.end(); ++it)
+            {
+                if (it.key() == "target") { if (!ReadSectionIndex(data, c.target, "target")) { return false; } }
+                else if (it.key() == "iterations") { if (!ReadSectionIndex(data, c.iterations, "iterations")) { return false; } }
+                else if (it.key() == "continuous" && it->is_boolean()) { c.continuous = it->get<bool>(); }
+                else if (it.key() == "selfCollision" && it->is_boolean()) { c.selfCollision = it->get<bool>(); }
+                else if (it.key() == "recovery") { if (!ReadFloat(*it, c.recovery)) { return false; } }
+                else if (it.key() == "distance") { if (!ReadFloat(*it, c.distance)) { return false; } }
+                else { return false; }
+            }
+            return c.Valid();
+        }
+
+        const char* ReadSecondaryMotion(const Json& data, SecondaryMotionSettings& value, PaintBudget& budget)
+        {
+            constexpr auto invalid = "Invalid secondaryMotion configuration on skeletal mesh";
+            if (!data.is_object()) { return invalid; }
+            for (auto it = data.begin(); it != data.end(); ++it)
+            {
+                if (it.key() == "asset" && it->is_string()) { value.asset = it->get<std::string>(); }
+                else if (it.key() == "enabled" && it->is_boolean()) { value.enabled = it->get<bool>(); }
+                else if (it.key() == "debug" && it->is_boolean()) { value.debug = it->get<bool>(); }
+                else if (it.key() == "collisionDebug" && it->is_boolean()) { value.collisionDebug = it->get<bool>(); }
+                else if (it.key() == "collision")
+                {
+                    if (!ReadClothCollision(*it, value.collision)) { return "Invalid secondaryMotion.collision settings"; }
+                }
+                else if (it.key() == "quality")
+                {
+                    if (!ReadMotionChoice(*it, MotionQualityNames, value.quality))
+                    { return "Expected secondaryMotion.quality to be Auto, Near, Medium or Far"; }
+                }
+                else if (it.key() == "solver")
+                {
+                    if (!ReadMotionChoice(*it, MotionSolverNames, value.solver))
+                    { return "Expected secondaryMotion.solver to be Legacy, XPBD or VBD"; }
+                }
+                else if (it.key() == "garment")
+                {
+                    if (!ReadMotionChoice(*it, GarmentModeNames, value.garment))
+                    { return "Expected secondaryMotion.garment to be Proxy, Realtime or Baked"; }
+                }
+                else if (it.key() == "garmentDrive")
+                {
+                    if (!ReadMotionChoice(*it, GarmentDriveNames, value.garmentDrive))
+                    { return "Expected secondaryMotion.garmentDrive to be Groups or Replace"; }
+                }
+                else if (it.key() == "fabric")
+                {
+                    if (!ReadMotionChoice(*it, GarmentFabricNames, value.fabric))
+                    { return "Expected secondaryMotion.fabric to be Satin, Chiffon or Denim"; }
+                }
+                else if (it.key() == "clothOverrides" && it->is_object())
+                {
+                    for (auto field = it->begin(); field != it->end(); ++field)
+                    {
+                        if (!ReadFloat(*field, value.clothOverrides[field.key()])) { return invalid; }
+                    }
+                }
+                else if (it.key() == "clothSections" && it->is_array())
+                {
+                    for (const auto& entry : *it)
+                    {
+                        std::uint32_t index;
+                        ClothSectionTuning tuning;
+                        if (!entry.is_object() || entry.size() != 5 || !ReadSectionIndex(entry, index) ||
+                            !ReadFloat(Field(entry, "pin"), tuning.pin) || !ReadFloat(Field(entry, "free"), tuning.free) ||
+                            !ReadFloat(Field(entry, "follow"), tuning.follow) || !ReadFloat(Field(entry, "mobility"), tuning.mobility) ||
+                            !value.clothSections.emplace(index, tuning).second)
+                        { return "Invalid or duplicate secondaryMotion.clothSections entry"; }
+                    }
+                }
+                else if (it.key() == "clothPaint")
+                {
+                    if (!ReadPaint(*it, value.clothPaint, budget, ClothPaintChannels)) { return "Invalid or oversized secondaryMotion.clothPaint"; }
+                }
+                else if (it.key() == "physicsPaint")
+                {
+                    if (!ReadPaint(*it, value.physicsPaint, budget, PhysicsPaintChannels)) { return "Invalid secondaryMotion.physicsPaint"; }
+                }
+                else if (it.key() == "chainDynamics" && it->is_boolean()) { value.chainDynamics = it->get<bool>(); }
+                else if (it.key() == "fittedTissue" && it->is_boolean()) { value.fittedTissue = it->get<bool>(); }
+                else if (it.key() == "hair") { if (!ReadMotionTuning(*it, value.hair)) { return invalid; } }
+                else if (it.key() == "hairPhysics")
+                {
+                    if (!ReadHairSettings(*it, value.hairPhysics)) { return "Invalid secondaryMotion.hairPhysics settings"; }
+                }
+                else if (it.key() == "chest") { if (!ReadMotionTuning(*it, value.chest)) { return invalid; } }
+                else if (it.key() == "thigh") { if (!ReadMotionTuning(*it, value.thigh)) { return invalid; } }
+                else if (it.key() == "skirt") { if (!ReadMotionTuning(*it, value.skirt)) { return invalid; } }
+                else if (it.key() == "train") { if (!ReadMotionTuning(*it, value.train)) { return invalid; } }
+                else { return invalid; }
+            }
+            return ValidSecondaryMotion(value) ? nullptr : invalid;
+        }
+
+        Json WriteMotionTuning(const MotionTuning& value)
+        {
+            return {{"enabled", value.enabled}, {"mode", MotionModeNames[static_cast<unsigned>(value.mode)]},
+                    {"weight", value.weight}, {"frequency", value.frequency}, {"damping", value.damping},
+                    {"gain", value.gain}, {"limits", WriteVector(value.limits)}};
+        }
+
+        Json WriteSecondaryMotion(const SecondaryMotionSettings& value)
+        {
+            Json data{{"asset", value.asset}, {"enabled", value.enabled}, {"debug", value.debug}};
+            const SecondaryMotionSettings defaults;
+            if (value.quality != defaults.quality) { data["quality"] = MotionQualityNames[static_cast<unsigned>(value.quality)]; }
+            if (value.solver != defaults.solver) { data["solver"] = MotionSolverNames[static_cast<unsigned>(value.solver)]; }
+            if (value.garment != defaults.garment) { data["garment"] = GarmentModeNames[static_cast<unsigned>(value.garment)]; }
+            if (value.garmentDrive != defaults.garmentDrive)
+            { data["garmentDrive"] = GarmentDriveNames[static_cast<unsigned>(value.garmentDrive)]; }
+            if (value.fabric != defaults.fabric) { data["fabric"] = GarmentFabricNames[static_cast<unsigned>(value.fabric)]; }
+            if (!value.clothOverrides.empty()) { data["clothOverrides"] = value.clothOverrides; }
+            if (value.collisionDebug) { data["collisionDebug"] = true; }
+            const auto& c = value.collision;
+            if (!(c == defaults.collision))
+            {
+                auto& output = data["collision"];
+                if (c.target != defaults.collision.target) { output["target"] = c.target; }
+                if (c.continuous != defaults.collision.continuous) { output["continuous"] = c.continuous; }
+                if (c.selfCollision != defaults.collision.selfCollision) { output["selfCollision"] = c.selfCollision; }
+                if (c.iterations != defaults.collision.iterations) { output["iterations"] = c.iterations; }
+                if (c.recovery != defaults.collision.recovery) { output["recovery"] = c.recovery; }
+                if (c.distance != defaults.collision.distance) { output["distance"] = c.distance; }
+            }
+            for (const auto& [section, tuning] : value.clothSections)
+            {
+                data["clothSections"].push_back({{"section", section}, {"pin", tuning.pin}, {"free", tuning.free},
+                                                  {"follow", tuning.follow}, {"mobility", tuning.mobility}});
+            }
+            for (const auto& [section, paint] : value.clothPaint)
+            {
+                data["clothPaint"].push_back(WritePaint(section, paint, ClothPaintChannels));
+            }
+            for (const auto& [section, paint] : value.physicsPaint)
+            { data["physicsPaint"].push_back(WritePaint(section, paint, PhysicsPaintChannels)); }
+            if (value.chainDynamics) { data["chainDynamics"] = true; }
+            if (value.fittedTissue) { data["fittedTissue"] = true; }
+            if (!(value.hair == defaults.hair)) { data["hair"] = WriteMotionTuning(value.hair); }
+            const auto& h = value.hairPhysics;
+            if (!(h == defaults.hairPhysics))
+            {
+                auto& output = data["hairPhysics"];
+                output["solver"] = HairSolverNames[static_cast<unsigned>(h.solver)];
+                if (h.gravityScale != defaults.hairPhysics.gravityScale) { output["gravityScale"] = h.gravityScale; }
+                if (h.motionAir != defaults.hairPhysics.motionAir) { output["motionAir"] = h.motionAir; }
+                if (h.drag != defaults.hairPhysics.drag) { output["drag"] = h.drag; }
+                if (h.twist != defaults.hairPhysics.twist) { output["twist"] = h.twist; }
+                if (h.selfCollision != defaults.hairPhysics.selfCollision) { output["selfCollision"] = h.selfCollision; }
+                if (h.surfaceCollision != defaults.hairPhysics.surfaceCollision) { output["surfaceCollision"] = h.surfaceCollision; }
+                if (h.surfaceGap != defaults.hairPhysics.surfaceGap) { output["surfaceGap"] = h.surfaceGap; }
+                if (h.cohesion != defaults.hairPhysics.cohesion) { output["cohesion"] = h.cohesion; }
+                if (h.shapeMemory != defaults.hairPhysics.shapeMemory) { output["shapeMemory"] = h.shapeMemory; }
+                if (h.friction != defaults.hairPhysics.friction) { output["friction"] = h.friction; }
+                if (h.responseTime != defaults.hairPhysics.responseTime) { output["responseTime"] = h.responseTime; }
+                if (h.constraintScale != defaults.hairPhysics.constraintScale) { output["constraintScale"] = h.constraintScale; }
+                if (h.sheetStrength != defaults.hairPhysics.sheetStrength) { output["sheetStrength"] = h.sheetStrength; }
+                if (h.shearDamping != defaults.hairPhysics.shearDamping) { output["shearDamping"] = h.shearDamping; }
+                if (h.flowShelter != defaults.hairPhysics.flowShelter) { output["flowShelter"] = h.flowShelter; }
+                if (h.flowLift != defaults.hairPhysics.flowLift) { output["flowLift"] = h.flowLift; }
+            }
+            if (!(value.chest == defaults.chest)) { data["chest"] = WriteMotionTuning(value.chest); }
+            if (!(value.thigh == defaults.thigh)) { data["thigh"] = WriteMotionTuning(value.thigh); }
+            if (!(value.skirt == defaults.skirt)) { data["skirt"] = WriteMotionTuning(value.skirt); }
+            if (!(value.train == defaults.train)) { data["train"] = WriteMotionTuning(value.train); }
+            return data;
+        }
 
         bool ReadEmitter(const Json& data, ParticleEmitterComponent& value)
         {
@@ -328,7 +727,7 @@ namespace MIKU
         }
 
         // Validation errors are annotated with the entity index and scene path by the caller.
-        const char* ReadEntity(const Json& record, EntityRegistry& world)
+        const char* ReadEntity(const Json& record, EntityRegistry& world, PaintBudget& budget)
         {
             const Json& data = record.at("components");
             const std::string* name = Field(record, "name").get_ptr<const std::string*>();
@@ -405,6 +804,58 @@ namespace MIKU
                     if (!section.is_number_unsigned() || section.get<std::uint64_t>() >= MeshComponent::AllSections)
                     { return "Invalid mesh section index"; }
                     mesh.sectionIndex = section.get<std::uint32_t>();
+                }
+                if (component.contains("secondaryMotion"))
+                {
+                    if (!skeletal) { return "secondaryMotion requires a skeletal mesh"; }
+                    auto& settings = world.TryGet<SkeletalMeshComponent>(entity)->secondaryMotion;
+                    if (const char* issue = ReadSecondaryMotion(component["secondaryMotion"], settings, budget)) { return issue; }
+                }
+                if (component.contains("sectionPhysics"))
+                {
+                    const auto& entries = component["sectionPhysics"];
+                    if (!skeletal || !entries.is_array()) { return "Expected sectionPhysics array on a skeletal mesh"; }
+                    auto& overrides = world.TryGet<SkeletalMeshComponent>(entity)->sectionPhysics;
+                    std::set<std::uint32_t> used;
+                    for (const auto& entry : entries)
+                    {
+                        std::uint32_t index;
+                        SectionPhysicsSettings physics;
+                        const bool linked = entry.contains("outline");
+                        if (!entry.is_object() || entry.size() != (linked ? 3u : 2u) || !entry.contains("settings") ||
+                            !ReadSectionIndex(entry, index) || (linked && !ReadSectionIndex(entry, physics.outline, "outline")) ||
+                            !ClaimPhysicsSections(used, index, physics.outline))
+                        { return "Invalid or overlapping sectionPhysics entry"; }
+                        if (const char* issue = ReadSecondaryMotion(entry["settings"], physics.settings, budget)) { return issue; }
+                        overrides.emplace(index, std::move(physics));
+                    }
+                }
+                if (component.contains("animationOnlySections"))
+                {
+                    const auto& sections = component["animationOnlySections"];
+                    if (!skeletal || !sections.is_array()) { return "Expected animationOnlySections array on a skeletal mesh"; }
+                    auto& indices = world.TryGet<SkeletalMeshComponent>(entity)->animationOnlySections;
+                    for (const auto& index : sections)
+                    {
+                        if (!index.is_number_unsigned() || index.get<std::uint64_t>() >= MeshComponent::AllSections)
+                        { return "Invalid animationOnlySections index"; }
+                        indices.insert(index.get<std::uint32_t>());
+                    }
+                }
+                if (component.contains("sectionMotionWeights"))
+                {
+                    const auto& entries = component["sectionMotionWeights"];
+                    if (!skeletal || !entries.is_array()) { return "Expected sectionMotionWeights array on a skeletal mesh"; }
+                    auto& weights = world.TryGet<SkeletalMeshComponent>(entity)->sectionMotionWeights;
+                    for (const auto& entry : entries)
+                    {
+                        std::uint32_t index;
+                        float weight;
+                        if (!entry.is_object() || entry.size() != 2 || !ReadSectionIndex(entry, index) ||
+                            !ReadFloat(Field(entry, "weight"), weight) || weight < 0.f || weight > 1.f ||
+                            !weights.emplace(index, weight).second)
+                        { return "Invalid or duplicate sectionMotionWeights entry"; }
+                    }
                 }
                 if (component.contains("followParentPose"))
                 {
@@ -520,7 +971,7 @@ namespace MIKU
             return nullptr;
         }
 
-        const char* WriteEntity(const EntityRegistry& world, SceneEntity entity, Json& record)
+        const char* WriteEntity(const EntityRegistry& world, SceneEntity entity, Json& record, PaintBudget& budget)
         {
             const std::string& name = world.TryGet<NameComponent>(entity)->name;
             if (name.empty()) { return "Entity name is empty"; }
@@ -559,6 +1010,32 @@ namespace MIKU
                 if (rig)
                 {
                     if (rig->followParentPose) { component["followParentPose"] = true; }
+                    if (!(rig->secondaryMotion == SecondaryMotionSettings{}))
+                    {
+                        if (!ValidSecondaryMotion(rig->secondaryMotion, &budget)) { return "Invalid secondaryMotion configuration"; }
+                        component["secondaryMotion"] = WriteSecondaryMotion(rig->secondaryMotion);
+                    }
+                    std::set<std::uint32_t> used;
+                    for (const auto& [section, physics] : rig->sectionPhysics)
+                    {
+                        if (!ClaimPhysicsSections(used, section, physics.outline) || !ValidSecondaryMotion(physics.settings, &budget))
+                        { return "Invalid or overlapping sectionPhysics entry"; }
+                        Json entry{{"section", section}, {"settings", WriteSecondaryMotion(physics.settings)}};
+                        if (physics.outline != MeshComponent::AllSections) { entry["outline"] = physics.outline; }
+                        component["sectionPhysics"].push_back(std::move(entry));
+                    }
+                    if (!rig->animationOnlySections.empty())
+                    {
+                        if (rig->animationOnlySections.count(MeshComponent::AllSections))
+                        { return "Invalid animationOnlySections index"; }
+                        component["animationOnlySections"] = rig->animationOnlySections;
+                    }
+                    for (const auto& [section, weight] : rig->sectionMotionWeights)
+                    {
+                        if (section == MeshComponent::AllSections || !(weight >= 0.f && weight <= 1.f))
+                        { return "Invalid sectionMotionWeights entry"; }
+                        component["sectionMotionWeights"].push_back({{"section", section}, {"weight", weight}});
+                    }
                     if (!rig->animationClip.empty() || rig->animationAutoPlay || !rig->animationLoop)
                     {
                         if (!rig->animationClip.empty() && !IsValidAnimationAssetKey(rig->animationClip))
@@ -640,7 +1117,7 @@ namespace MIKU
 
     }
 
-    static bool EncodeLevel(const EntityRegistry& world, const Level& source, Json& document, std::string* error)
+    static bool EncodeLevel(const EntityRegistry& world, const Level& source, Json& document, std::string* error, PaintBudget& budget)
     {
         document = {{"version", MapFileVersion}};
         if (!source.GetUserData().empty()) { document["userData"] = Json::parse(source.GetUserData()); }
@@ -654,7 +1131,7 @@ namespace MIKU
         for (SceneEntity entity : ordered)
         {
             Json record;
-            if (const char* issue = WriteEntity(world, entity, record))
+            if (const char* issue = WriteEntity(world, entity, record, budget))
             {
                 return Log::Error("Level " + std::to_string(source.GetId()) + ", entity " + std::to_string(entities.size()) + ": " + issue, error);
             }
@@ -672,7 +1149,7 @@ namespace MIKU
         return true;
     }
 
-    static bool DecodeLevel(const fs::path& path, const Json& document, EntityRegistry& pending, std::string* error)
+    static bool DecodeLevel(const fs::path& path, const Json& document, EntityRegistry& pending, std::string* error, PaintBudget& budget)
     {
         if (!CheckFields(document, {"version", "persistentLevel", "streamingLevels", "userData"}, "map", error)) { return false; }
         if (document.contains("userData")) { pending.SetMapMetadata(document["userData"].dump()); }
@@ -688,7 +1165,7 @@ namespace MIKU
             if (!CheckFields(entities[index], {"name", "visible", "folder", "parent", "components"}, "entity", error) ||
                 !CheckFields(entities[index].at("components"), {"transform", "staticMesh", "skeletalMesh", "worldEnvironment",
                     "particleEmitter", "audioSource", "postProcessVolume", "camera", "directionalLight", "pointLight", "spotLight"}, "components", error)) { return false; }
-            if (const char* issue = ReadEntity(entities[index], pending))
+            if (const char* issue = ReadEntity(entities[index], pending, budget))
             { return Log::Error(path.u8string() + ", entity " + std::to_string(index) + ": " + issue, error); }
         }
         // Resolve links in a second pass, since a parent can appear later in file order.
@@ -715,7 +1192,8 @@ namespace MIKU
                                   !pending.SetActiveCamera(pending.GetEntities()[active.get<std::size_t>()])))
         { return Log::Error("Invalid active camera in " + path.u8string(), error); }
         Json normalized;
-        if (!EncodeLevel(pending, *pending.GetLevel(PersistentLevelId), normalized, error)) { return false; }
+        PaintBudget normalizedBudget;
+        if (!EncodeLevel(pending, *pending.GetLevel(PersistentLevelId), normalized, error, normalizedBudget)) { return false; }
         pending.GetLevel(PersistentLevelId)->MarkSaved(Sha256({normalized.dump()}));
         return true;
     }
@@ -783,7 +1261,8 @@ namespace MIKU
         { return Log::Error("Expected a .map file: " + path.u8string(), error); }
         EntityRegistry pending;
         Json document;
-        if (!ReadDocument(path, document, error) || !DecodeLevel(path, document, pending, error)) { return false; }
+        PaintBudget budget;
+        if (!ReadDocument(path, document, error) || !DecodeLevel(path, document, pending, error, budget)) { return false; }
         if (document.contains("streamingLevels"))
         {
             const auto& levels = document["streamingLevels"];
@@ -806,7 +1285,7 @@ namespace MIKU
                     if (data.contains("snapshot")) { package = data["snapshot"]; }
                     else if (!ReadDocument(seen.back(), package, error)) { return false; }
                     if (package.contains("streamingLevels")) { return Log::Error("Nested streaming maps are not supported: " + entry.map, error); }
-                    if (!DecodeLevel(seen.back(), package, child, error)) { return false; }
+                    if (!DecodeLevel(seen.back(), package, child, error, budget)) { return false; }
                     if (data.contains("revision")) { child.GetLevel(PersistentLevelId)->MarkSaved(data["revision"].get<std::string>()); }
                 }
                 if (!pending.AddLevelReference(std::move(entry), load ? &child : nullptr, error)) { return false; }
@@ -823,7 +1302,8 @@ namespace MIKU
         const auto* level = world.GetLevel(id);
         if (!level) { return true; }
         Json document;
-        if (!EncodeLevel(world, *level, document, error)) { return false; }
+        PaintBudget budget;
+        if (!EncodeLevel(world, *level, document, error, budget)) { return false; }
         if (level->SavedRevision().empty() || Sha256({document.dump()}) != level->SavedRevision())
         { return Log::Error("Save changes to the sublevel before unloading or removing it.", error); }
         return true;
@@ -843,7 +1323,8 @@ namespace MIKU
         if (!AssetFileExtensions::IsMap(path.extension().u8string()))
         { return Log::Error("Expected a .map file: " + path.u8string(), error); }
         Json document;
-        if (!EncodeLevel(world, *world.GetLevel(PersistentLevelId), document, error)) { return false; }
+        PaintBudget budget;
+        if (!EncodeLevel(world, *world.GetLevel(PersistentLevelId), document, error, budget)) { return false; }
         struct Change
         {
             fs::path path;
@@ -865,7 +1346,7 @@ namespace MIKU
             if (const auto* level = entry.GetLoadedLevel())
             {
                 Json child;
-                if (!EncodeLevel(world, *level, child, error)) { return false; }
+                if (!EncodeLevel(world, *level, child, error, budget)) { return false; }
                 const auto hash = Sha256({child.dump()});
                 if (hash.empty()) { return Log::Error("Cannot hash " + entry.map, error); }
                 if (recovery)
@@ -881,7 +1362,8 @@ namespace MIKU
                     const std::string previous((std::istreambuf_iterator<char>(in)), {});
                     EntityRegistry disk;
                     const Json original = Json::parse(previous, nullptr, false);
-                    if (!in || original.contains("streamingLevels") || !DecodeLevel(file, original, disk, error) ||
+                    PaintBudget diskBudget;
+                    if (!in || original.contains("streamingLevels") || !DecodeLevel(file, original, disk, error, diskBudget) ||
                         disk.GetLevel(PersistentLevelId)->SavedRevision() != level->SavedRevision())
                     { return Log::Error("Sublevel has changed on disk. Reload before saving: " + entry.map, error); }
                     changes.push_back({file, level, previous, child.dump(2) + "\n", hash});

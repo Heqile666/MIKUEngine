@@ -96,7 +96,7 @@ FPortraitInputs GetLitHairInputs(VertexOutput Input, bool FrontFace)
     FPortraitInputs P = GetHairInputs(Input, FrontFace, 0);
     // Shadow projection sees the perturbed normal. The original tangent frame
     // is still consumed separately by the strand shading program.
-    if (GetViewUniforms().hasShadows)
+    if (GetViewUniforms().hasShadows && !draw.skipShadowMaps)
     {
         Input.normal = HairGBufferNormal(GetHairNormal(Input, true));
         float Shadow = PortraitDirectionalMask(Input, GetPortraitKeyLight());

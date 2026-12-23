@@ -125,6 +125,7 @@
     ]
   },
   "renderState": {
+    "receivesShadowMaps": false,
     "depthWrite": true,
     "depthCompare": "greaterOrEqual",
     "stencil": {

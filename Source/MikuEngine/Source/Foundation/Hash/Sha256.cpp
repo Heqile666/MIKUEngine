@@ -3,12 +3,13 @@
 #include <windows.h>
 #include <bcrypt.h>
 #include <array>
+#include <istream>
 
 #pragma comment(lib, "bcrypt.lib")
 
 namespace MIKU
 {
-    std::string Sha256(std::initializer_list<std::string_view> parts)
+    static std::string HashParts(std::initializer_list<std::string_view> parts, std::istream* stream)
     {
         BCRYPT_ALG_HANDLE algorithm = nullptr;
         if (BCryptOpenAlgorithmProvider(&algorithm, BCRYPT_SHA256_ALGORITHM, nullptr, 0) < 0) { return {}; }
@@ -23,6 +24,17 @@ namespace MIKU
                 part.remove_prefix(length);
             }
         }
+        if (stream)
+        {
+            std::array<char, 64 * 1024> block;
+            while (success && *stream)
+            {
+                stream->read(block.data(), block.size());
+                const auto size = static_cast<ULONG>(stream->gcount());
+                if (size) { success = BCryptHashData(hash, reinterpret_cast<PUCHAR>(block.data()), size, 0) >= 0; }
+            }
+            success = success && stream->eof() && !stream->bad();
+        }
         std::array<UCHAR, 32> digest{};
         success = success && BCryptFinishHash(hash, digest.data(), static_cast<ULONG>(digest.size()), 0) >= 0;
         if (hash) { BCryptDestroyHash(hash); }
@@ -33,5 +45,15 @@ namespace MIKU
         key.reserve(digest.size() * 2);
         for (UCHAR byte : digest) { key += hex[byte >> 4]; key += hex[byte & 15]; }
         return key;
+    }
+
+    std::string Sha256(std::initializer_list<std::string_view> parts)
+    {
+        return HashParts(parts, nullptr);
+    }
+
+    std::string Sha256Stream(std::initializer_list<std::string_view> prefix, std::istream& input)
+    {
+        return HashParts(prefix, &input);
     }
 }

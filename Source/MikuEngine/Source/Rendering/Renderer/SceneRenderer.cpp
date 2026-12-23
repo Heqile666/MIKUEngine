@@ -10,12 +10,13 @@ namespace MIKU
     {
         if (!view.IsValid() || !textures.Initialize(graph, view)) { return false; }
         depthPrepass = view.UsesHdr() || textures.separateDepth;
-        if (depthPrepass || textures.customDepth || view.GetScene()->HasShadowLights() || !view.selectedPrimitives.empty())
+        const bool selection = view.selectedSection || !view.selectedPrimitives.empty();
+        if (depthPrepass || textures.customDepth || view.GetScene()->HasShadowLights() || selection)
         {
             if (!shaders.GetOrLoadShader(ShaderID::GBufferPS) || !shaders.GetOrLoadShader(ShaderID::DepthOnlyPS) || !shaders.GetOrLoadShader(ShaderID::DepthNormalsPS)) { return false; }
         }
         if (view.GetScene()->HasShadowLights() && !shaders.GetOrLoadShader(ShaderID::OpaqueShadowPS)) { return false; }
-        if (!view.selectedPrimitives.empty() && !shaders.GetOrLoadShader(ShaderID::TranslucentSelectionPS)) { return false; }
+        if (selection && !shaders.GetOrLoadShader(ShaderID::TranslucentSelectionPS)) { return false; }
         if (!PrepareShadowDepths(graph)) { return false; }
         if (!BuildMeshDrawLists(graph)) { return false; }
         if (view.environment != SceneViewEnvironment::None)

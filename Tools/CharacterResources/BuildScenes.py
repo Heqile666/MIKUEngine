@@ -126,7 +126,21 @@ def alf_stage(content):
 
 
 def build(content):
-    save(content / "Scenes/Alf.map", alf_stage(content))
+    # Alf is regenerated from scratch. Retain any per-rig tuning saved in the editor,
+    # as the in-place updates below already do for the other two characters.
+    alf_path = content / "Scenes/Alf.map"
+    alf = alf_stage(content)
+    if alf_path.is_file():
+        previous = {}
+        for item in read(alf_path)["persistentLevel"]["entities"]:
+            rig = item["components"].get("skeletalMesh", {})
+            if "secondaryMotion" in rig:
+                previous.setdefault(rig["asset"], rig["secondaryMotion"])
+        for item in alf["persistentLevel"]["entities"]:
+            rig = item["components"].get("skeletalMesh", {})
+            if rig.get("asset") in previous:
+                rig["secondaryMotion"] = previous[rig["asset"]]
+    save(alf_path, alf)
     for name in ("Cinderella", "Feisi"):
         path = content / "Scenes" / (name + ".map")
         scene = read(path)

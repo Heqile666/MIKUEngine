@@ -49,7 +49,8 @@ namespace MIKU::ContentReferences
         {
             const std::string ext = Extension(file);
             return AssetFileExtensions::IsGltf(ext) || ext == AssetFileExtensions::Json || ext == AssetFileExtensions::Material || ext == AnimationClipExtension ||
-                ext == AssetFileExtensions::AudioLibrary || AssetFileExtensions::IsMap(ext) || AssetFileExtensions::IsShaderAssetFile(file);
+                ext == AssetFileExtensions::AudioLibrary || ext == AssetFileExtensions::SecondaryMotion ||
+                AssetFileExtensions::IsMap(ext) || AssetFileExtensions::IsShaderAssetFile(file);
         }
 
         struct GlbHeader
@@ -231,7 +232,8 @@ namespace MIKU::ContentReferences
             }, error);
         }
         const bool isMap = AssetFileExtensions::IsMap(ext);
-        const bool projectKeys = isMap || ext == AssetFileExtensions::Material || ext == AssetFileExtensions::AudioLibrary;
+        const bool projectKeys = isMap || ext == AssetFileExtensions::Material || ext == AssetFileExtensions::AudioLibrary ||
+                                 ext == AssetFileExtensions::SecondaryMotion;
         const fs::path base = projectKeys ? content : file.parent_path();
         const auto add = [&](const Json& value) {
             if (!value.is_string()) { return Log::Error("Invalid file reference in " + file.u8string(), &error); }
@@ -250,6 +252,7 @@ namespace MIKU::ContentReferences
         const auto addField = [&](const Json& object, const char* key, bool) { return add(object.at(key)); };
         if (ext == AssetFileExtensions::Material) { return VisitMaterialAssets(doc, addField, error); }
         if (ext == AssetFileExtensions::AudioLibrary) { return VisitVoiceFiles(doc, addField, error); }
+        if (ext == AssetFileExtensions::SecondaryMotion) { return VisitMotionAssets(doc, addField, error); }
         if (isMap)
         {
             if (!VisitMapAssets(doc, file, addField, error)) { return false; }
@@ -361,6 +364,10 @@ namespace MIKU::ContentReferences
                     return true;
                 }, error)) { return false; }
             }
+            else if (extension == AssetFileExtensions::SecondaryMotion)
+            {
+                if (!VisitMotionAssets(document, remapField, error)) { return false; }
+            }
             else if (extension == AssetFileExtensions::AudioLibrary)
             {
                 if (!VisitVoiceFiles(document, remapField, error)) { return false; }
@@ -409,6 +416,7 @@ namespace MIKU::ContentReferences
         {
             if (!SourceDocument(file)) { continue; }
             if (AssetFileExtensions::IsMap(Extension(file)) || Extension(file) == AnimationClipExtension ||
+                Extension(file) == AssetFileExtensions::SecondaryMotion ||
                 Extension(file) == AssetFileExtensions::Material || Extension(file) == AssetFileExtensions::AudioLibrary)
             {
                 documents.insert(file);

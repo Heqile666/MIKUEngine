@@ -1,6 +1,8 @@
 #include "Editor/Animation/AnimationEditor.h"
+#include "AnimationAssignmentCases.h"
 #include "Editor/Animation/AnimationPreviewMode.h"
 #include "Editor/ContentBrowser/AssetBrowser.h"
+#include "Framework/UI/AssetDragDrop.h"
 #include "Framework/UI/BoneDisplayName.h"
 #include "Editor/Document/EditorSceneDocument.h"
 #include "Editor/Workspace/EditorSession.h"
@@ -69,11 +71,28 @@ namespace
     void ClickWindowSizeButton(ImGuiWindow* window, DrawFrame& draw)
     {
         const ImGuiID button = window->GetID("###AnimationWindowSize");
-        draw(window, button);
-        const ImGuiContext& context = *ImGui::GetCurrentContext();
-        Require(context.NavId == button && context.NavIdIsAlive, "the animation size button is accessible");
-        const ImRect bounds = ImGui::WindowRectRelToAbs(window, window->NavRectRel[context.NavLayer]);
-        const ImVec2 center = bounds.GetCenter();
+        ImVec2 center;
+        if (window->DockIsActive)
+        {
+            ImGuiTabBar* bar = window->DockNode->TabBar;
+            ImGuiTabItem* item = bar ? ImGui::TabBarFindTabByID(bar, button) : nullptr;
+            Require(item && item->Width > 0.f && (item->Flags & ImGuiTabItemFlags_Trailing),
+                    "the docked maximize button uses the right end of the tab strip");
+            center = {bar->BarRect.Min.x + item->Offset + item->Width * .5f, bar->BarRect.GetCenter().y};
+        }
+        else
+        {
+            draw(window, button);
+            const ImGuiContext& context = *ImGui::GetCurrentContext();
+            Require(context.NavId == button && context.NavIdIsAlive, "the animation size button is accessible");
+            const ImRect bounds = ImGui::WindowRectRelToAbs(window, window->NavRectRel[context.NavLayer]);
+            center = bounds.GetCenter();
+            const ImRect title = window->TitleBarRect();
+            const float closeLeft = title.Max.x - window->WindowBorderSize - context.Style.FramePadding.x - bounds.GetWidth();
+            Require(std::abs(center.y - title.GetCenter().y) <= 1.f &&
+                    std::abs(bounds.Max.x + context.Style.ItemInnerSpacing.x - closeLeft) <= 1.f,
+                    "maximize and restore are aligned immediately to the left of close");
+        }
         Require(window->Rect().Contains(center), "the size button is visible inside its window");
         ImGuiIO& io = ImGui::GetIO();
         io.AddMousePosEvent(center.x, center.y);
@@ -84,6 +103,59 @@ namespace
         io.AddMouseButtonEvent(ImGuiMouseButton_Left, false);
         draw();
         draw();
+    }
+
+    template<class DrawFrame>
+    void CheckPreviewResize(ImGuiWindow* window, DrawFrame& draw, const ImRect& previewRect, const AnimationPreview& viewport)
+    {
+        ImGuiIO& io = ImGui::GetIO();
+        const ImRect windowRect = window->Rect();
+        const ImVec2 initial = previewRect.GetSize();
+        const float halfGap = std::ceil(ImGui::GetFontSize() * .55f) * .5f;
+        for (ImGuiAxis axis : {ImGuiAxis_X, ImGuiAxis_Y})
+        {
+            const auto edge = [&]() {
+                ImVec2 point = previewRect.GetCenter();
+                point[axis] = previewRect.Max[axis] + halfGap;
+                return point;
+            };
+            const auto pixels = [&]() {
+                const auto* image = viewport.GetDisplayTexture();
+                return axis == ImGuiAxis_X ? image->GetWidth() : image->GetHeight();
+            };
+            const auto before = pixels();
+            ImVec2 pos = edge();
+            io.AddMousePosEvent(pos.x, pos.y);
+            draw();
+            const ImGuiID id = window->GetID(axis == ImGuiAxis_X ? "##AnimationPreviewWidth" : "##AnimationPreviewHeight");
+            Require(ImGui::GetHoveredID() == id, "the preview edge receives mouse input");
+            io.AddMouseButtonEvent(ImGuiMouseButton_Left, true);
+            draw();
+            const float delta = axis == ImGuiAxis_X ? 42.f : -24.f;
+            pos[axis] += delta;
+            io.AddMousePosEvent(pos.x, pos.y);
+            draw();
+            io.AddMouseButtonEvent(ImGuiMouseButton_Left, false);
+            draw();
+            draw();
+            Require(std::abs(previewRect.GetSize()[axis] - initial[axis] - delta) <= 2.f &&
+                    (axis == ImGuiAxis_X ? pixels() > before : pixels() < before) && SameWindowRect(windowRect, window->Rect()),
+                    "dragging a preview edge resizes the image and render target without moving the window");
+            pos = edge();
+            io.AddMousePosEvent(pos.x, pos.y);
+            draw();
+            for (int i = 0; i < 2; ++i)
+            {
+                io.AddMouseButtonEvent(ImGuiMouseButton_Left, true);
+                draw();
+                io.AddMouseButtonEvent(ImGuiMouseButton_Left, false);
+                draw();
+            }
+            draw();
+            Require(std::abs(previewRect.GetSize()[axis] - initial[axis]) <= 1.f && pixels() == before,
+                    "double-click restores the default preview extent");
+        }
+        std::fprintf(stderr, "Verified preview edge drags, render target resizing and double-click reset\n");
     }
 
     template<class DrawFrame>
@@ -202,7 +274,13 @@ namespace
         ImGuiID trackTable = 0;
         ImGuiID compactDock = 0;
         ImGuiWindow* previewWindow = nullptr;
+        ImRect previewRect;
         bool dockCompactPanel = false;
+        SceneEntity assignmentTarget = NullSceneEntity;
+        ImGuiID assignmentPicker = 0;
+        ImVec2 clipSource, clipDestination;
+        std::string draggedClip;
+        bool assignmentChanged = false;
         const auto draw = [&](ImGuiWindow* focus = nullptr, ImGuiID item = 0, bool expectSceneEdit = false) {
             Require(MikuEngine::GetInstance()->BeginFrame(), "begin editor frame");
             uiRenderer.BeginFrame();
@@ -230,6 +308,20 @@ namespace
                 ImGui::PopStyleVar();
             }
             ImGui::LogToBuffer(0);
+            if (assignmentTarget != NullSceneEntity)
+            {
+                ImGui::SetNextWindowPos({465.f, 15.f});
+                ImGui::SetNextWindowSize({620.f, 112.f});
+                ImGui::Begin("Animation assignment", nullptr, ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoDocking);
+                assignmentPicker = ImGui::GetID("##AssignedAnimation");
+                ImGui::SetNextItemWidth(-60.f);
+                assignmentChanged = panel.DrawAssignment(assignmentTarget);
+                clipDestination = ImRect(ImGui::GetItemRectMin(), ImGui::GetItemRectMax()).GetCenter();
+                ImGui::Button("Drag animation");
+                clipSource = ImRect(ImGui::GetItemRectMin(), ImGui::GetItemRectMax()).GetCenter();
+                DrawAssetDragSource(AnimationAssetPayloadType, draggedClip, draggedClip.c_str());
+                ImGui::End();
+            }
             displayed = NullSceneEntity;
             previewWindow = nullptr;
             ImDrawList* previewList = nullptr;
@@ -244,6 +336,7 @@ namespace
                 previewList = ImGui::GetWindowDrawList();
                 const int before = previewList->VtxBuffer.Size;
                 viewport.Draw(entity, size, mode, bone);
+                previewRect = ImRect(ImGui::GetItemRectMin(), ImGui::GetItemRectMax());
                 viewportVertices = previewList->VtxBuffer.Size - before;
             });
             Require(changed == expectSceneEdit, "only edits to the assigned character's properties mark the scene changed");
@@ -515,6 +608,8 @@ namespace
         ImGui::SetWindowPos(animationWindow, {125.f, 74.f}, ImGuiCond_Always);
         ImGui::SetWindowSize(animationWindow, {745.f, 465.f}, ImGuiCond_Always);
         draw();
+        draw();
+        CheckPreviewResize(animationWindow, draw, previewRect, viewport);
         const ImRect floatingRect = animationWindow->Rect();
         world.SetAnimationTime(firstTarget, .25f);
         const float previewTime = world.GetAnimationTime(firstTarget);
@@ -569,6 +664,55 @@ namespace
         Require(!expanded->Active && previewWindow == compact && compact->DockTabIsVisible && compact->DockId == compactDock &&
                 compact->Size.x == 425.f && compact->Size.y == 178.f, "close the workspace and return to the same character dock");
         std::fprintf(stderr, "Verified compact character dock, expansion, and return to tab\n");
+        if (scene.filename() == "MotionStudy.map")
+        {
+            assignmentTarget = firstTarget;
+            draggedClip = firstAsset.generic_u8string();
+            draw();
+            const auto openAssignment = [&]() {
+                ImGui::ActivateItemByID(assignmentPicker);
+                draw();
+                draw();
+                const auto& stack = ImGui::GetCurrentContext()->OpenPopupStack;
+                Require(!stack.empty() && stack.back().Window && !assignmentChanged, "open the Details animation picker without editing");
+                return stack.back().Window;
+            };
+            ImGuiWindow* picker = openAssignment();
+            io.AddInputCharactersUTF8("wAvE.AnIm");
+            const std::string matches = draw();
+            Require(matches.find("wAvE.AnIm") != std::string::npos && matches.find("Wave.anim") != std::string::npos &&
+                    !picker->DC.ChildWindows.empty() &&
+                    !assignmentChanged && first.animationClip == firstAsset.generic_u8string(),
+                    "search for a compatible animation without changing the assignment");
+            ImGuiWindow* clips = picker->DC.ChildWindows.front();
+            ImGui::ActivateItemByID(ImHashStr("Wave.anim", 0, clips->GetID("Animations/Wave.anim")));
+            draw();
+            Require(assignmentChanged && first.animationClip == "Animations/Wave.anim" &&
+                    panel.GetClipKey() == first.animationClip && world.GetBoundAnimation(firstTarget),
+                    "the Details picker replaces an active preview and binds the selected clip");
+            picker = openAssignment();
+            ImGui::ActivateItemByID(picker->GetID("None"));
+            draw();
+            Require(assignmentChanged && first.animationClip.empty() && !world.GetBoundAnimation(firstTarget),
+                    "selecting None in the Details picker clears the clip");
+            draw();
+            io.AddMousePosEvent(clipSource.x, clipSource.y);
+            draw();
+            io.AddMouseButtonEvent(ImGuiMouseButton_Left, true);
+            draw();
+            io.AddMousePosEvent(clipDestination.x, clipDestination.y);
+            draw();
+            draw();
+            Require(!assignmentChanged && first.animationClip.empty() && ImGui::GetDragDropPayload(),
+                    "hovering over the assignment field does not bind a dragged clip");
+            io.AddMouseButtonEvent(ImGuiMouseButton_Left, false);
+            draw();
+            Require(assignmentChanged && first.animationClip == draggedClip && world.GetBoundAnimation(firstTarget),
+                    "dropping a content browser animation payload restores the original clip");
+            assignmentTarget = NullSceneEntity;
+            std::fprintf(stderr, "Verified Details animation search, assignment, removal and drag/drop\n");
+            CheckAnimationAssignment(panel, world, document, firstTarget, lastTarget, Require);
+        }
         renderer.GetRenderBackend()->FlushRenderDevices();
     }
 }

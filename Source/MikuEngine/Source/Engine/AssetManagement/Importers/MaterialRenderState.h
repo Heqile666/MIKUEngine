@@ -170,6 +170,7 @@ namespace MIKU
             !readFlag("castsDirectionalShadow", result.castsDirectionalShadow) ||
             !readFlag("opaqueDirectionalShadow", result.opaqueDirectionalShadow) ||
             !readFlag("castsLocalShadow", result.castsLocalShadow) ||
+            !readFlag("receivesShadowMaps", result.receivesShadowMaps) ||
             !readFlag("distortion", result.distortion) ||
             !readFlag("isolatedLayer", result.isolatedLayer) ||
             !readFlag("beforeFog", result.beforeFog) ||

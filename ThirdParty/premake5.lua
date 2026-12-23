@@ -5,6 +5,18 @@ project "ufbx"
     location(vsprojectdir)
     files { "ufbx/ufbx.c", "ufbx/ufbx.h" }
 
+-- Restore before Premake expands source globs, including direct vs2022 generation.
+local restore = os.execute('powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File "../Tools/Setup/SetupBullet.ps1"')
+if restore ~= 0 and restore ~= true then error("Cannot prepare Bullet 3.24") end
+project "Bullet"
+    kind "StaticLib"
+    language "C++"
+    location(vsprojectdir)
+    includedirs { IncludeDir.Bullet }
+    files { IncludeDir.Bullet .. "/**.cpp", IncludeDir.Bullet .. "/**.h", IncludeDir.Bullet .. "/../LICENSE.txt" }
+    buildoptions { "/utf-8" }
+    defines { "_CRT_SECURE_NO_WARNINGS" }
+
 -- Keep the pinned submodule pristine. Apply the editor's multi-window DX12 changes
 -- to a build copy, so a fresh checkout compiles the same backend.
 local function prepareImGuiDx12()

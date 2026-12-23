@@ -2,6 +2,7 @@
 #include "Rendering/Renderer/Scene/Scene.h"
 #include "ViewPostProcess.h"
 #include <glm/glm.hpp>
+#include <optional>
 #include <vector>
 
 namespace MIKU
@@ -11,6 +12,15 @@ namespace MIKU
     class RenderGraphPersistentTexture;
     enum class SceneViewMode { Lit, Unlit, Wireframe };
     enum class SceneViewEnvironment { None, Studio, StudioWithGrid };
+    struct PrimitiveSectionSelection
+    {
+        PrimitiveId primitive;
+        uint32 sectionIndex; // Source mesh section, not the compacted batch index.
+        bool operator==(const PrimitiveSectionSelection& other) const
+        { return primitive == other.primitive && sectionIndex == other.sectionIndex; }
+        bool operator!=(const PrimitiveSectionSelection& other) const { return !(*this == other); }
+    };
+
     struct SceneViewDescription
     {
         void SetRenderTarget(const RenderTarget& target);
@@ -33,6 +43,7 @@ namespace MIKU
         float worldTimeSeconds = 0.f;
         std::vector<PrimitiveId> selectedPrimitives;
         bool cameraCut = false; // Discontinuous change even if the lens and target are unchanged.
+        std::optional<PrimitiveSectionSelection> selectedSection; // Takes precedence over whole-primitive selection.
     };
 
     struct PostProcessMaterialPass
@@ -83,6 +94,7 @@ namespace MIKU
         float worldTimeSeconds;
         bool cameraCut;
         std::vector<PrimitiveId> selectedPrimitives;
+        std::optional<PrimitiveSectionSelection> selectedSection;
     private:
         friend class Renderer;
         void BeginRender();

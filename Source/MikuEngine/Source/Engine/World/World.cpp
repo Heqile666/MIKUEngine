@@ -1,5 +1,6 @@
 #include "mikupch.h"
 #include "World.h"
+#include "SecondaryMotionInstance.h"
 #include <cmath>
 #include "Engine/Animation/SkeletalMeshPose.h"
 #include "Engine/Materials/MaterialBindings.h"
@@ -8,10 +9,17 @@
 namespace MIKU
 {
     World::World(const std::string& name, std::filesystem::path cacheDirectory)
-        : name(name), animationCacheDirectory(std::move(cacheDirectory)) { registry.liveWorld = true; BindAudioSources(); }
+        : name(name), animationCacheDirectory(std::move(cacheDirectory)) { BindRegistry(); }
 
     World::World(const std::string& name, RenderResources& resources, std::filesystem::path cacheDirectory)
-        : name(name), animationCacheDirectory(std::move(cacheDirectory)), assetManager(resources) { registry.liveWorld = true; BindAudioSources(); }
+        : name(name), animationCacheDirectory(std::move(cacheDirectory)), assetManager(resources) { BindRegistry(); }
+
+    void World::BindRegistry()
+    {
+        registry.liveWorld = true;
+        BindAudioSources();
+        registry.registry.on_destroy<SkeletalMeshComponent>().connect<&World::RemoveSkeletalMesh>(*this);
+    }
 
     World::~World() = default;
 
@@ -19,6 +27,20 @@ namespace MIKU
     {
         if (std::isfinite(deltaSeconds) && deltaSeconds > 0.f) { worldTimeSeconds += deltaSeconds; }
         AdvanceAnimations(deltaSeconds);
+        AdvanceSecondaryMotion(deltaSeconds);
+        // The rigid links sample the final skinned and simulated attachment
+        // positions, including those of child meshes sharing their parent's pose.
+        // Advance once per tick even if no viewport requests the pose this frame.
+        if (std::isfinite(deltaSeconds) && deltaSeconds > 0.f)
+        {
+            for (auto id : registry.registry.view<const SkeletalMeshComponent>())
+            {
+                const auto& rig = registry.registry.get<SkeletalMeshComponent>(id);
+                if (!ChainDynamics::Enabled(rig) || !registry.IsVisible(id)) { continue; }
+                const auto mesh = assetManager.GetMeshes().find(rig.asset);
+                if (mesh != assetManager.GetMeshes().end()) { GetPose(id, mesh->second); }
+            }
+        }
         UpdateAudio();
     }
 
@@ -36,6 +58,8 @@ namespace MIKU
         audioSources.clear();
         audioLibraries.clear();
         players.clear();
+        secondaryMotion.clear();
+        motionView.reset();
         poses.clear();
         scene.Reset();
         primitives.clear();
@@ -44,8 +68,7 @@ namespace MIKU
         lastEnvironment = {};
         renderResourcesDirty = true;
         registry = std::move(replacement);
-        registry.liveWorld = true;
-        BindAudioSources();
+        BindRegistry();
         return true;
     }
 
@@ -93,7 +116,7 @@ namespace MIKU
         SceneViewFamily family(GetScene());
         for (SceneViewDescription view : views)
         {
-            view.worldTimeSeconds = static_cast<float>(worldTimeSeconds);
+            view.worldTimeSeconds = GetWorldTimeSeconds();
             const auto settings = ResolvePostProcess(view.cameraPosition);
             FinalPostProcessSettings finalSettings{settings, {}};
             finalSettings.materials.reserve(settings.postProcessMaterials.size());

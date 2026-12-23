@@ -30,15 +30,23 @@
 
 ### 灰姑娘的手持麦克风
 
-打开 `Scenes/Cinderella.map`，切换到 `Handheld close-up` 查看右手握持效果。`Body` 的子实体 `Handheld microphone` 使用 [Microphone-Skeletal.gltf](../Projects/HatsuneMiku/Content/Characters/Cinderella/Microphone/Microphone-Skeletal.gltf)。所有顶点绑定到 `hand_r`，通过 **Follow parent pose** 跟随主体动画。要恢复原武器，隐藏 `Handheld microphone`，再显示 `Hand sword`。
+打开 `Scenes/Cinderella.map`，切换到 `Handheld close-up` 查看右手握持效果。`Body` 的子实体 `Handheld microphone` 使用 [Microphone-Skeletal.gltf](../Projects/HatsuneMiku/Content/Characters/Cinderella/Microphone/Microphone-Skeletal.gltf)。所有顶点绑定到 `hand_r`，通过 **Follow parent pose** 跟随主体动画。舞蹈场景使用 [左手绑定版](../Projects/HatsuneMiku/Content/Characters/Cinderella/Microphone/Microphone-Left-Skeletal.gltf)，制作流程见 [MMD 动作导入](../Tools/MmdMotion/README.md)。要恢复原武器，隐藏 `Handheld microphone`，再显示 `Hand sword`。
 
-[独立模型](../Projects/HatsuneMiku/Content/Characters/Cinderella/Microphone/Microphone.gltf)的原点在握心，沿本地 +Y 指向网头。两个版本共用 [8 个材质](../Projects/HatsuneMiku/Content/Characters/Cinderella/Microphone/Materials/)、角色的 [Gilding.hlsl](../Projects/HatsuneMiku/Content/Characters/Cinderella/Shaders/Gilding.hlsl) 和 `Surface_HighlightMatCap.dds`。引擎用 sRGB 格式的 `BaseColor.dds`，glTF 预览用 `BaseColor.png`。法线贴图只影响编织网。`SurfaceMasks.png` 的红、绿、蓝通道分别控制金属度、粗糙度和发光遮罩。
+[独立模型](../Projects/HatsuneMiku/Content/Characters/Cinderella/Microphone/Microphone.gltf)的原点在握心，沿本地 +Y 指向网头。独立模型和左右手绑定版共用 [8 个材质](../Projects/HatsuneMiku/Content/Characters/Cinderella/Microphone/Materials/)、角色的 [Gilding.hlsl](../Projects/HatsuneMiku/Content/Characters/Cinderella/Shaders/Gilding.hlsl) 和 `Surface_HighlightMatCap.dds`。引擎用 sRGB 格式的 `BaseColor.dds`，glTF 预览用 `BaseColor.png`。法线贴图只影响编织网。`SurfaceMasks.png` 的红、绿、蓝通道分别控制金属度、粗糙度和发光遮罩。
 
-用 Blender 5.2 打开 [Microphone.blend](../Projects/HatsuneMiku/SourceAssets/Characters/Cinderella/Microphone.blend) 编辑握柄、金饰、网头和尾盖。保留根对象、材质名与打包贴图，保存后可在仓库根目录运行以下命令，重新导出两版网格、贴图和材质。绑定版会读取灰姑娘的骨架、`Cinderella-Skeletal.gltf` 和 `Capture.anim` 计算握持位置。
+用 Blender 5.2 打开 [Microphone.blend](../Projects/HatsuneMiku/SourceAssets/Characters/Cinderella/Microphone.blend) 编辑握柄、金饰、网头和尾盖。保留根对象、材质名与打包贴图，保存后可在仓库根目录运行以下命令，重新导出独立网格、左右手绑定网格、贴图和材质。绑定版会读取灰姑娘的骨架、`Cinderella-Skeletal.gltf` 和 `Capture.anim` 计算握持位置。
 
 ```powershell
 blender -b --python-exit-code 1 -P Projects/HatsuneMiku/SourceAssets/Characters/Cinderella/export_microphone.py
 ```
+
+### 灰姑娘的地面投影
+
+灰姑娘的展示和舞蹈场景用 `Moonlight` 生成 4096 × 4096 的方向光阴影图。角色移动时，投影区域随投影物的包围盒调整。光源方向固定在世界空间，所以在正面镜头里影子落在身后偏右，转到侧面或绕到背后时屏幕方向会变化。
+
+[沙滩材质](../Projects/HatsuneMiku/Content/Environments/CinderellaStage/Materials/StageFloor.mat) 的 `DiskSine` 控制光源角半径的正弦值。[软阴影采样](../Source/MikuEngine/Shaders/Lighting/DiskShadow.hlsli) 先用 17 个位置搜索遮挡物，再根据遮挡物到接收面的深度差计算半影，用 32 次比较采样过滤。鞋跟接触处边缘较清晰，远离地面的头发和裙摆投影更软。
+
+材质的 `renderState.receivesShadowMaps` 默认为 `true`，与 `castsDirectionalShadow` 分开控制。灰姑娘的脸、眼睛、头发、刘海和对应描边关闭阴影图接收，保留原有面部着色。检查时同时查看脚下、远端发梢投影及转头近景。禁止接收阴影图也会屏蔽其他物体通过阴影图投到这些材质上的阴影。
 
 ### 调整材质和灯光
 

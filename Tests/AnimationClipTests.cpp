@@ -1,12 +1,110 @@
 #include "Engine/Animation/AnimationClip.h"
 #include "Engine/Animation/AnimationFrameGrid.h"
 #include "Engine/Animation/MeshSkinning.h"
+#include "Engine/Animation/SecondaryMotionSolver.h"
 #include "Foundation/Hash/Sha256.h"
 #include <glm/gtc/matrix_transform.hpp>
 #include <cmath>
 #include <fstream>
 #include <future>
 #include <iostream>
+
+static bool CheckSecondarySprings()
+{
+    using namespace MIKU;
+    const glm::mat4 identity(1.f);
+    const auto up = glm::translate(identity, glm::vec3(0, 1, 0));
+    const auto right = glm::translate(identity, glm::vec3(1, 0, 0));
+    const auto roll = glm::rotate(identity, glm::radians(90.f), glm::vec3(0, 0, 1));
+    MeshSkinning skin;
+    skin.skeleton.bones = {{"Root", -1}, {"Up", 0, up}, {"Right", 0, right}, {"Driver", 0, roll}, {"Leaf", 0}};
+    const std::vector<glm::mat4> globals{identity, up, right, roll, identity};
+    const SecondaryMotionSettings defaults;
+    MotionRig rig;
+    rig.springs = {{3, 3, 0, 1, 0, 2, false, defaults.chest}, {4, 4, 0, 1, 0, 2, true, defaults.thigh}};
+    SecondaryMotionSolver solver;
+    SecondaryMotionDebug debug;
+    std::vector<BonePose> offsets;
+    const auto step = [&](float position, float dt)
+    {
+        offsets.assign(globals.size(), BonePose{});
+        solver.Step(rig, skin, globals, glm::translate(identity, glm::vec3(position, 0, 0)), dt, offsets, &debug);
+        return glm::mat3(roll) * offsets[3].translation;
+    };
+    constexpr float h = 1.f / 120.f;
+    for (const float damping : {.65f, 1.f, 1.5f})
+    {
+        rig.springs[0].tuning.damping = damping;
+        if (step(0.f, 0.f) != glm::vec3(0.f)) { return false; }
+        for (int i = 1; i <= 8; ++i)
+        {
+            if (glm::length(step(i / 128.f, h)) > 1e-6f) { return false; }
+        }
+        // A sudden stop carries both masses forward. Only the driven joints may change.
+        const glm::vec3 delta = step(8.f / 128.f, h);
+        if (!(delta.x > 0.f && offsets[4].translation.x > 0.f) || glm::length(delta - (debug.points[0].solved - debug.points[0].anchor)) > 1e-6f ||
+            offsets[0].translation != glm::vec3(0.f) || offsets[1].translation != glm::vec3(0.f)) { return false; }
+        for (int i = 0; i < 300; ++i) { step(8.f / 128.f, h); }
+        if (!(glm::length(offsets[3].translation) < 1e-6f && glm::length(offsets[4].translation) < 1e-6f)) { return false; }
+    }
+    rig.springs[0].tuning.limits = glm::vec3(.0001f);
+    rig.springs[1].tuning.weight = 0.f;
+    bool hit = false;
+    for (int i = 0; i < 20; ++i)
+    {
+        const glm::vec3 delta = step(.001f * i * i, h);
+        if (!(glm::length(delta) <= .000101f) || offsets[4].translation != glm::vec3(0.f)) { return false; }
+        hit |= debug.points[0].hit;
+    }
+    return hit && step(30.f, 0.f) == glm::vec3(0.f);
+}
+
+static bool CheckSecondaryChains()
+{
+    using namespace MIKU;
+    const glm::mat4 identity(1.f);
+    const glm::vec3 edge(.5f, 0, 0);
+    const auto link = glm::translate(identity, edge);
+    MeshSkinning skin;
+    skin.skeleton.bones = {{"Root", -1}, {"Mid", 0, link}, {"Tip", 1, link}};
+    const std::vector<glm::mat4> globals{identity, link, link * link};
+    MotionRig rig;
+    rig.chains = {{{0, 1, 2}, SecondaryMotionSettings{}.hair, 1}};
+    SecondaryMotionSolver solver;
+    SecondaryMotionDebug debug;
+    std::vector<BonePose> offsets;
+    const auto step = [&](const glm::mat4& world, float dt)
+    {
+        offsets.assign(globals.size(), BonePose{});
+        solver.Step(rig, skin, globals, world, dt, offsets, &debug);
+    };
+    constexpr float h = 1.f / 120.f;
+    for (const float span : {0.f, .25f})
+    {
+        rig.colliders = {{0, 0, {.5f, 0, -span}, {.5f, 0, span}, .1f, 1}};
+        step(identity, 0.f);
+        step(identity, h);
+        if (debug.segments.size() != 3 || !debug.segments[0].hit || !debug.segments.back().hit ||
+            glm::length(debug.segments[0].b - edge) < .1079f) { return false; }
+        rig.colliders[0].mask = 2;
+        step(identity, 0.f);
+        step(identity, h);
+        if (debug.segments[0].hit || debug.segments.back().hit) { return false; }
+    }
+    const auto world = glm::scale(identity, glm::vec3(2.f, .5f, 1.f));
+    step(world, 0.f);
+    for (int i = 0; i < 120; ++i)
+    {
+        const auto moved = glm::translate(world, glm::vec3(0, .1f * std::sin(i * .2f), 0));
+        step(moved, h);
+        const auto a = offsets[0].rotation;
+        const auto b = offsets[1].rotation;
+        const glm::vec3 tip(moved * glm::vec4(a * (edge + b * edge), 1.f));
+        if (!(glm::length(debug.segments[1].b - tip) < 1e-5f) ||
+            glm::angle(a) > .7001f || glm::angle(b) > .7001f || offsets[2].rotation != BonePose{}.rotation) { return false; }
+    }
+    return glm::angle(offsets[0].rotation) > 1e-4f;
+}
 
 // The draw vertices can belong to a helper branch even when only the control branch is keyed.
 static bool CheckHelperSkinning()
@@ -206,6 +304,8 @@ static bool CheckPackedAnimation(const std::filesystem::path& file)
 bool CheckAnimationClip(const std::filesystem::path& scratch)
 {
     using namespace MIKU;
+    if (!CheckSecondarySprings()) { std::cerr << "Secondary motion spring regression\n"; return false; }
+    if (!CheckSecondaryChains()) { std::cerr << "Secondary motion chain regression\n"; return false; }
     const AnimationFrameGrid sourceFrames{2.f, 30}, bakedFrames{2.f, 60}, partial{.11f, 30};
     if (sourceFrames.LastFrame() != 60 || bakedFrames.LastFrame() != 120 ||
         sourceFrames.Time(15) != bakedFrames.Time(30) || sourceFrames.Nearest(.5f) != 15 ||

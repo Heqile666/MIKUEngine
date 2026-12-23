@@ -1,6 +1,7 @@
 """Run in Blender background mode to rebuild the standalone and hand-bound props from Microphone.blend."""
 import json
 import struct
+from copy import deepcopy
 from math import radians
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -85,21 +86,28 @@ def export_albedo():
     (DEST / "BaseColor.dds").write_bytes(header + dx10 + b"".join(levels))
 
 
-def export_handheld(model, mesh_bytes):
-    """Rigidly weight the prop to the same hand joint used by the Body pose."""
+def export_handheld(model, mesh_bytes, *, left=False):
+    """Bind a fresh copy of the exported mesh to one hand in the Body palette."""
+    model = deepcopy(model)
     character = DEST.parent
     body = json.loads((character / "Cinderella-Skeletal.gltf").read_bytes())
     skin, = body["skins"]
     skeleton = skin["extras"]["mikuSkeleton"]
-    bones = json.loads((character / skeleton).read_bytes())["bones"]
-    names = [b["name"] for b in bones]
-    assert names == [body["nodes"][j]["name"] for j in skin["joints"]]
-    joint = names.index("hand_r")
+    # The shared skeleton defines the capture pose. The Body skin also carries
+    # optional hair joints and determines the exact palette for pose followers.
+    bones = {b["name"]: b for b in json.loads((character / skeleton).read_bytes())["bones"]}
+    names = [body["nodes"][j]["name"] for j in skin["joints"]]
+    if len(set(names)) != len(names) or not bones.keys() <= set(names):
+        raise ValueError("Body skin must contain each shared skeleton bone exactly once")
+    joint = names.index("hand_l" if left else "hand_r")
     bind = body["accessors"][skin["inverseBindMatrices"]]
     view = body["bufferViews"][bind["bufferView"]]
+    if bind["type"] != "MAT4" or bind["componentType"] != 5126 or bind["count"] != len(names):
+        raise ValueError("Expected one float inverse bind matrix per Body joint")
     with (character / body["buffers"][view["buffer"]]["uri"]).open("rb") as source:
-        source.seek(view.get("byteOffset", 0) + bind.get("byteOffset", 0))
-        inverse = np.fromfile(source, dtype="<f4", count=16 * len(bones)).reshape(-1, 16)
+        source.seek(view.get("byteOffset", 0))
+        inverse = np.ndarray((len(names), 16), "<f4", source.read(view["byteLength"]),
+                             bind.get("byteOffset", 0), (view.get("byteStride", 64), 4))
 
     # Grip fitted to the capture and Showcase hand clearance, in metres, Y up.
     grip = Matrix.LocRotScale((-0.34770959, 1.10638749, 0.18311586),
@@ -107,7 +115,7 @@ def export_handheld(model, mesh_bytes):
     capture = json.loads((character / "Animations/Capture.anim").read_bytes())
     keys = {t["bone"]: t["keys"][0] for t in capture["tracks"]}
     pose = Matrix.Identity(4)
-    bone = bones[joint]
+    bone = bones["hand_r"]
     while True:
         local = Matrix(np.reshape(bone["localBind"], (4, 4)).T)
         if key := keys.get(bone["name"]):
@@ -116,8 +124,13 @@ def export_handheld(model, mesh_bytes):
         pose = local @ pose
         if not bone["parent"]:
             break
-        bone = bones[names.index(bone["parent"])]
-    to_bind = np.array((pose @ Matrix(inverse[joint].reshape(4, 4).T)).inverted() @ grip)
+        bone = bones[bone["parent"]]
+    # The capture and grip are right-handed. Reflect the fitted prop in
+    # model bind space, leaving the skeleton and the UV atlas untouched.
+    right_bind = Matrix(inverse[names.index("hand_r")].reshape(4, 4).T)
+    to_bind = np.array((pose @ right_bind).inverted() @ grip)
+    if left:
+        to_bind[0, :] *= -1
 
     data = bytearray(mesh_bytes)
 
@@ -130,6 +143,16 @@ def export_handheld(model, mesh_bytes):
         return len(model["accessors"]) - 1
 
     for part in model["meshes"][0]["primitives"]:
+        if left:
+            if part.get("mode", 4) != 4 or "indices" not in part:
+                raise ValueError("Expected an indexed triangle mesh for the reflected microphone")
+            index = model["accessors"][part["indices"]]
+            view = model["bufferViews"][index["bufferView"]]
+            offset = view.get("byteOffset", 0) + index.get("byteOffset", 0)
+            dtype = {5121: "u1", 5123: "<u2", 5125: "<u4"}[index["componentType"]]
+            triangles = np.frombuffer(data, dtype, index["count"], offset).reshape(-1, 3)
+            triangles[:, [1, 2]] = triangles[:, [2, 1]]
+            del triangles
         attrs = part["attributes"]
         count = model["accessors"][attrs["POSITION"]]["count"]
         for semantic, width in (("POSITION", 3), ("NORMAL", 3), ("TANGENT", 4)):
@@ -141,6 +164,8 @@ def export_handheld(model, mesh_bytes):
             if semantic == "POSITION":
                 values += to_bind[:3, 3]
                 acc.update(min=values.min(axis=0).tolist(), max=values.max(axis=0).tolist())
+            elif left and semantic == "TANGENT":
+                values[:, 3] *= -1
             del values
         attrs["JOINTS_0"] = append(np.tile(np.array([joint, 0, 0, 0], "<u2"), (count, 1)), "VEC4", 5123)
         attrs["WEIGHTS_0"] = append(np.tile(np.array([1, 0, 0, 0], "<f4"), (count, 1)), "VEC4")
@@ -148,10 +173,14 @@ def export_handheld(model, mesh_bytes):
     skin["inverseBindMatrices"] = append(inverse, "MAT4")
     skin["extras"]["mikuSkeleton"] = "../" + skeleton
     model["skins"] = [skin]
-    model["nodes"] = body["nodes"][:max(skin["joints"]) + 1]
-    model["scenes"] = [{"nodes": [0, len(model["nodes"])]}]
-    model["nodes"].append({"name": "Microphone", "mesh": 0, "skin": 0})
-    binary = DEST / "Microphone-Skeletal.bin"
+    # Extra hair nodes can occur after the mesh. Replace the original mesh
+    # in place to keep all joint indices, parent links and scene roots intact.
+    model["nodes"] = body["nodes"]
+    mesh_node, = (i for i, node in enumerate(model["nodes"]) if "mesh" in node)
+    model["nodes"][mesh_node] = {"name": "Microphone", "mesh": 0, "skin": 0}
+    model["scenes"] = body["scenes"]
+    model["scene"] = body.get("scene", 0)
+    binary = DEST / ("Microphone-Left-Skeletal.bin" if left else "Microphone-Skeletal.bin")
     model["buffers"] = [{"uri": binary.name, "byteLength": len(data)}]
     binary.write_bytes(data)
     write_json(binary.with_suffix(".gltf"), model)
@@ -176,7 +205,22 @@ def export():
     # MikkTSpace requires triangles or quads, including the ends of the turned parts.
     bm = bmesh.new()
     bm.from_mesh(mic.data)
+    # Keep the 76 mm grip and its finger contacts in the capture pose.
+    # Shorten the exposed ends and reduce the grille to 80%, blending
+    # through the collar without a step in the handle diameter.
+    grip_half, transition, scale = .038, .025, .80
+    for v in bm.verts:
+        z = v.co.z
+        length = abs(z) - grip_half
+        if length <= 0:
+            continue
+        t = min(1., length / transition)
+        radial = 1. - (1. - scale) * t*t*(3.-2.*t)
+        v.co.x *= radial
+        v.co.y *= radial
+        v.co.z = (1 if z > 0 else -1) * (grip_half + scale * length)
     bmesh.ops.triangulate(bm, faces=list(bm.faces))
+    bm.normal_update()
     bm.to_mesh(mic.data)
     bm.free()
     mic.data.update()
@@ -213,6 +257,7 @@ def export():
         (DEST / "Microphone.bin").write_bytes(mesh_bytes)
         write_json(DEST / out.name, gltf)
         export_handheld(gltf, mesh_bytes)
+        export_handheld(gltf, mesh_bytes, left=True)
 
 
 if __name__ == '__main__':

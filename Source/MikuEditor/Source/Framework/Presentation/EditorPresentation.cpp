@@ -1,4 +1,5 @@
 #include "EditorPresentation.h"
+#include "Engine/Media/VideoCodec.h"
 #include "ImGuiRenderer.h"
 #include "Framework/Platform/WindowSystem.h"
 #include "Rendering/Renderer/Renderer.h"
@@ -42,12 +43,14 @@ namespace MIKU
     {
         if (!swapChain) { return; }
         // Both the main compositor and detached platform windows use the graphics queue.
-        backend.FlushRenderDevices();
+        WaitForSceneFrames();
         ui.reset();
         backend.DestroySwapChain(swapChain);
     }
 
     EditorImages* EditorPresentation::GetImages() const { return ui.get(); }
+
+    bool EditorPresentation::WaitForSceneFrames() const { return backend.FlushRenderDevices(); }
 
     bool EditorPresentation::HasVisibleSecondaryWindow() const
     {
@@ -94,6 +97,17 @@ namespace MIKU
     {
         return scene.IsValid() && WriteCapture(scene.GetHandle(), RenderBackendResourceState::ShaderResource,
                                                scene.GetWidth(), scene.GetHeight(), path);
+    }
+
+    bool EditorPresentation::CaptureScene(const RenderTarget& scene, Video::Encoder& encoder) const
+    {
+        if (!scene.IsValid()) { return Log::Error("Invalid scene target for video capture"); }
+        void* pixels = nullptr;
+        backend.GetTextureReadbackData(scene.GetHandle(), &pixels, RenderBackendResourceState::ShaderResource);
+        if (!pixels) { return Log::Error("Cannot read scene pixels for video capture"); }
+        try { encoder.Write(pixels, scene.GetWidth(), scene.GetHeight()); }
+        catch (const std::exception& e) { return Log::Error(e.what()); }
+        return true;
     }
 
     bool EditorPresentation::CaptureWindow(const std::filesystem::path& path) const

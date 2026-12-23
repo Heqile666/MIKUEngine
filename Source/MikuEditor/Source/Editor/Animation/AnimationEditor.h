@@ -27,6 +27,8 @@ namespace MIKU
         void Open(SceneEntity character = NullSceneEntity);
         using PreviewDrawer = std::function<void(SceneEntity, ImVec2, AnimationPreviewMode, const std::string&)>;
         bool Draw(SceneEntity selection, const PreviewDrawer& drawPreview = {});
+        bool DrawAssignment(SceneEntity entity);
+        // An empty path removes the assignment. Only scene changes return true.
         bool Assign(SceneEntity entity, const std::filesystem::path& file);
         bool IsDirty() const { return dirty; }
         SceneEntity GetUnsavedTarget() const { return dirty ? target : NullSceneEntity; }
@@ -41,12 +43,14 @@ namespace MIKU
         void ClearPreview();
         void DrawTransport(SkeletalMeshComponent& mesh, bool& changed);
         void DrawTimeRuler();
-        void DrawPreviewModePicker();
+        void DrawPreviewModePicker(float width = 0.f);
         void DrawWindowBar(SceneEntity& selection, bool compact, bool workspace);
         ImGuiWindowFlags ApplyWindowSize();
         void SelectBone(const std::string& name);
         AnimationFrameGrid FrameGrid() const;
         void DrawClipPicker(SceneEntity entity);
+        std::optional<std::filesystem::path> DrawClipChoices(const std::string& meshAsset,
+                                                            const std::string& current, bool allowClear);
         SceneEntity FindCharacter(SceneEntity preferred, const AnimationClip* requested = nullptr,
                                   const std::string& requestedKey = {}) const;
         SceneEntity ResolveCharacter(SceneEntity selection);
@@ -95,6 +99,8 @@ namespace MIKU
         std::string meshKey, clipKey, bone, boneFilter, status;
         AnimationClip clip;
         std::vector<ClipChoice> clipChoices;
+        std::string pickerMesh, assignmentError;
+        SceneEntity assignmentTarget = NullSceneEntity;
         std::size_t inspectedChoices = 0;
         std::map<std::string, std::string> skeletonCompatibility;
         std::vector<std::string> skeletonBones;
@@ -103,6 +109,7 @@ namespace MIKU
         bool showIncompatible = false, sourceFrames = true, snapFrames = true;
         bool revealKeyEditor = false;
         AnimationPreviewMode previewMode = AnimationPreviewMode::Character;
+        ImVec2 previewSplit{}; // Fractions of the available space. Zero selects the default split.
         bool expandedWorkspace = false;
         struct WindowPlacement
         {

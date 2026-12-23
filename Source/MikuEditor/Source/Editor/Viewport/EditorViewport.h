@@ -20,7 +20,8 @@ namespace MIKU
         std::optional<SceneView> Draw(Renderer& renderer, const World& world, const RenderTarget& target,
                                       const SceneCameraPose* sceneCamera, SceneViewMode mode, SceneViewEnvironment environment,
                                       bool useHistory, uint64* drawCalls, bool realtime, bool cameraCut = false,
-                                      const std::vector<PrimitiveId>& selectedPrimitives = {});
+                                      const std::vector<PrimitiveId>& selectedPrimitives = {},
+                                      std::optional<PrimitiveSectionSelection> selectedSection = {});
     private:
         // Keep publication IDs only. The editor can outlive the graphics device.
         struct RenderedMaterial
@@ -47,6 +48,7 @@ namespace MIKU
             SceneViewMode mode;
             SceneViewEnvironment environment;
             std::vector<PrimitiveId> selectedPrimitives;
+            std::optional<PrimitiveSectionSelection> selectedSection;
             glm::vec3 position;
             glm::mat4 viewMatrix, projection;
             PostProcessValues postProcess;

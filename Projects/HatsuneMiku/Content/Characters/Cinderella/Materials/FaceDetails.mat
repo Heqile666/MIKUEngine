@@ -187,6 +187,7 @@
     ]
   },
   "renderState": {
+    "receivesShadowMaps": false,
     "directionalShadowDoubleSided": false,
     "depthWrite": true,
     "depthCompare": "greaterOrEqual",

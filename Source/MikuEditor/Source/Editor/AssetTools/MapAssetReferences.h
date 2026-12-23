@@ -35,6 +35,28 @@ namespace MIKU::ContentReferences
     }
 
     template<typename Object, typename Visitor>
+    bool VisitMotionAssets(Object& document, Visitor&& visit, std::string& error)
+    {
+        if (!document.is_object() || !document.contains("version") || document["version"] != 1)
+        { return Log::Error("Unsupported secondary motion preset version", &error); }
+        const auto* skeleton = document.contains("skeleton") ? document["skeleton"].template get_ptr<const std::string*>() : nullptr;
+        if (!skeleton || !IsValidAssetKey(*skeleton) ||
+            AssetFileExtensions::Extension(std::filesystem::u8path(*skeleton)) != AssetFileExtensions::Skeleton)
+        { return Log::Error("Expected a skeleton in the secondary motion preset", &error); }
+        if (!visit(document, "skeleton", false)) { return false; }
+        if (!document.contains("clips")) { return true; }
+        if (!document["clips"].is_array()) { return Log::Error("Expected an array of motion overrides", &error); }
+        for (auto& item : document["clips"])
+        {
+            const auto* clip = item.contains("clip") ? item["clip"].template get_ptr<const std::string*>() : nullptr;
+            if (!clip || clip->empty() || !IsValidAnimationAssetKey(*clip))
+            { return Log::Error("Expected a clip key in the secondary motion preset", &error); }
+            if (!visit(item, "clip", false)) { return false; }
+        }
+        return true;
+    }
+
+    template<typename Object, typename Visitor>
     bool VisitVoiceFiles(Object& document, Visitor&& visit, std::string& error)
     {
         if (!document.contains("clips") || !document["clips"].is_array() || document["clips"].empty())
@@ -120,7 +142,19 @@ namespace MIKU::ContentReferences
             if (!key || key->empty() || !IsValidAssetKey(*key))
             { return Log::Error("Expected a Content-relative mesh asset", &error); }
             if (!field(mesh, "asset") ||
+                (mesh.contains("secondaryMotion") && !field(mesh["secondaryMotion"], "asset")) ||
                 (mesh.contains("animation") && !field(mesh["animation"], "clip"))) { return false; }
+            if (mesh.contains("sectionPhysics"))
+            {
+                auto& entries = mesh["sectionPhysics"];
+                if (!entries.is_array()) { return Log::Error("Invalid sectionPhysics array", &error); }
+                for (auto& entry : entries)
+                {
+                    if (!entry.contains("settings") || !entry["settings"].is_object())
+                    { return Log::Error("Missing sectionPhysics settings", &error); }
+                    if (!field(entry["settings"], "asset")) { return false; }
+                }
+            }
             if (!mesh.contains("slotOverrides")) { continue; }
             auto& slots = mesh["slotOverrides"];
             if (!slots.is_object()) { return Log::Error("Invalid mesh slot overrides", &error); }

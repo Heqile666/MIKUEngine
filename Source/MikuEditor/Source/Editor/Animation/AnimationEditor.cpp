@@ -19,7 +19,12 @@ namespace MIKU
 
     void AnimationEditor::Open(SceneEntity character)
     {
-        if (character != NullSceneEntity) { chosenCharacter = character; }
+        if (character != NullSceneEntity)
+        {
+            chosenCharacter = character;
+            if (character == target && assetPreviewPlayback && !dirty && !importJob.valid())
+            { LoadSelection(character, world.GetEntityRegistry().TryGet<SkeletalMeshComponent>(character)); }
+        }
         else if (!open) { lastOutlinerSelection = NullSceneEntity; }
         open = focus = true;
     }
@@ -43,6 +48,8 @@ namespace MIKU
     {
         ClearPreview();
         target = importTarget = chosenCharacter = lastOutlinerSelection = NullSceneEntity;
+        assignmentTarget = NullSceneEntity;
+        assignmentError.clear();
         meshKey.clear();
         clipKey.clear();
         loaded = dirty = resumePreview = false;
@@ -90,6 +97,14 @@ namespace MIKU
         const bool registered = saveNew ? world.SaveAnimationClip(file, mesh->asset, key, source, &status) :
                                           world.RegisterAnimationClip(mesh->asset, key, source, &status);
         if (!registered) { return false; }
+        // The inspector may target a different character while this window previews another one.
+        if (open && entity != target)
+        {
+            const bool changed = mesh->animationClip != key;
+            mesh->animationClip = key;
+            if (changed) { world.SetAnimationTime(entity, 0.f); }
+            return changed;
+        }
         return SelectClip(entity, *mesh, key, source);
     }
 
@@ -101,6 +116,7 @@ namespace MIKU
         meshKey = mesh.asset;
         target = chosenCharacter = entity;
         clip = source;
+        bone.clear();
         inspectedSkeleton.clear();
         durationInput = clip.duration;
         loaded = true;
@@ -115,20 +131,37 @@ namespace MIKU
     bool AnimationEditor::Assign(SceneEntity entity, const fs::path& file)
     {
         entity = world.GetPoseSource(entity);
-        Open();
-        if (dirty) { return Log::Error("Save or discard the current clip edits before opening another clip.", &status); }
+        status.clear();
+        if (dirty) { return Log::Error("Save or discard the current clip edits before changing the animation.", &status); }
         if (importJob.valid()) { return Log::Error("An MMD import is already running.", &status); }
+        auto* mesh = world.GetEntityRegistry().TryGet<SkeletalMeshComponent>(entity);
+        if (!mesh) { return Log::Error("Select a skeletal mesh to assign this animation.", &status); }
+        if (file.empty())
+        {
+            const bool changed = !mesh->animationClip.empty();
+            mesh->animationClip.clear();
+            if (target == entity && (changed || assetPreviewPlayback)) { LoadSelection(entity, mesh); }
+            if (changed) { world.ResetSecondaryMotion(entity); }
+            return changed;
+        }
         if (AssetFileExtensions::Equals(file.extension().u8string(), AssetFileExtensions::MmdMotion))
         {
-            const SkeletalMeshComponent* mesh = world.GetEntityRegistry().TryGet<SkeletalMeshComponent>(entity);
             const fs::path motion = ResolveContentPath(document.GetContentRoot(), file, status);
-            if (mesh && !motion.empty()) { StartImport(entity, *mesh, motion); }
+            if (!motion.empty()) { Open(entity); StartImport(entity, *mesh, motion); }
             return false;
         }
         fs::path path;
         AnimationClip next;
-        if (!CheckDestination(file, path) || !next.Load(path, &status)) { return false; }
-        return Bind(entity, path, next);
+        if (!CheckDestination(file, path)) { return false; }
+        if (path.lexically_relative(document.GetContentRoot()).generic_u8string() == mesh->animationClip)
+        {
+            if (target == entity && assetPreviewPlayback) { LoadSelection(entity, mesh); }
+            return false;
+        }
+        // RegisterAnimationClip compiles against the actual rig before Bind replaces the old clip.
+        if (!next.Load(path, &status) || !Bind(entity, path, next)) { return false; }
+        world.SetAnimationPlaying(entity, mesh->animationAutoPlay);
+        return true;
     }
 
     bool AnimationEditor::Save()
@@ -288,6 +321,18 @@ namespace MIKU
         return false;
     }
 
+    static bool BeginAnimationWindow(const char* name, bool* open, ImGuiWindowFlags flags)
+    {
+        // Keep collapse beside the title, reserving the right-hand pair for maximize and close.
+        ImGuiStyle& style = ImGui::GetStyle();
+        const ImGuiDir previous = style.WindowMenuButtonPosition;
+        style.WindowMenuButtonPosition = ImGuiDir_Left;
+        ImGui::SetNextWindowSizeConstraints({ImGui::GetFontSize() * 14.f, 0.f}, {FLT_MAX, FLT_MAX});
+        const bool visible = ImGui::Begin(name, open, flags);
+        style.WindowMenuButtonPosition = previous;
+        return visible;
+    }
+
     bool AnimationEditor::Draw(SceneEntity selection, const PreviewDrawer& drawPreview)
     {
         const fs::path requestedClip = browser.ConsumeAnimationToOpen();
@@ -322,7 +367,7 @@ namespace MIKU
         if (focus && !expandedWorkspace) { ImGui::SetNextWindowFocus(); }
         const ImGuiWindowFlags panelFlags = ImGuiWindowFlags_MenuBar | (dirty ? ImGuiWindowFlags_UnsavedDocument : 0);
         const ImGuiWindowFlags sizeFlags = expandedWorkspace ? 0 : ApplyWindowSize();
-        const bool visible = ImGui::Begin("Animation", &open, panelFlags | sizeFlags);
+        const bool visible = BeginAnimationWindow("Animation", &open, panelFlags | sizeFlags);
         if (!open && dirty) { open = true; status = "Save or discard the clip edits before closing."; }
         if (!open && assetPreviewPlayback) { LoadSelection(target, world.GetEntityRegistry().TryGet<SkeletalMeshComponent>(target)); }
         if (!open)
@@ -342,7 +387,7 @@ namespace MIKU
             ImGui::SetNextWindowSize(workspaceSize, ImGuiCond_Appearing);
             ImGui::SetNextWindowPos(panelCenter, ImGuiCond_Appearing, {.5f, .5f});
             if (focus) { ImGui::SetNextWindowFocus(); }
-            const bool expandedVisible = ImGui::Begin("Animation workspace###AnimationWorkspaceWindow", &expandedWorkspace,
+            const bool expandedVisible = BeginAnimationWindow("Animation workspace###AnimationWorkspaceWindow", &expandedWorkspace,
                 ImGuiWindowFlags_NoDocking | ImGuiWindowFlags_NoSavedSettings | panelFlags | ApplyWindowSize());
             if (expandedVisible && expandedWorkspace) { DrawWindowBar(selection, false, true); }
             if (!expandedWorkspace) { maximized.reset(); focus = true; }
@@ -461,12 +506,7 @@ namespace MIKU
                 if (ImGui::MenuItem("Locate in Content Browser")) { browser.Reveal(fs::u8path(clipKey)); }
                 if (assetPreviewPlayback && ImGui::MenuItem("Return to assigned clip")) { LoadSelection(selection, mesh); }
                 else if (!assetPreviewPlayback && ImGui::MenuItem("Remove clip from this character"))
-                {
-                    ClearPreview();
-                    mesh->animationClip.clear();
-                    LoadSelection(selection, mesh);
-                    changed = true;
-                }
+                { changed |= Assign(selection, {}); }
                 ImGui::EndPopup();
             }
             ImGui::EndDisabled();

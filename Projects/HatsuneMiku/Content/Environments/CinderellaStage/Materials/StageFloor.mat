@@ -10,6 +10,7 @@
       -0.809017,
       -0.587785
     ],
+    "DiskSine": 0.027,
     "GrainTiling": 25,
     "SandTiling": 12,
     "PhaseSeconds": 55.53236,

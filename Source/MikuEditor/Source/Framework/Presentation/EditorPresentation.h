@@ -6,6 +6,7 @@
 
 namespace MIKU
 {
+    namespace Video { class Encoder; }
     class EditorImages;
     class ImGuiRenderer;
     class RenderBackend;
@@ -26,10 +27,12 @@ namespace MIKU
         uint32 GetWidth() const { return width; }
         uint32 GetHeight() const { return height; }
         bool HasVisibleSecondaryWindow() const;
+        bool WaitForSceneFrames() const;
         bool BeginFrame();
         bool DrawUi();
         bool CopyScene(const RenderTarget& scene);
         bool CaptureScene(const RenderTarget& scene, const std::filesystem::path& path) const;
+        bool CaptureScene(const RenderTarget& scene, Video::Encoder& encoder) const;
         bool CaptureWindow(const std::filesystem::path& path) const;
         bool Present();
 

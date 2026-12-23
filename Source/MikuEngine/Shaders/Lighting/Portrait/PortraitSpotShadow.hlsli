@@ -52,7 +52,7 @@ float PortraitSpotPCF(float3 Position, float3 N, SceneLight Light, float Transit
 
 float SamplePortraitSpotShadow(float3 Position, float3 N, SceneLight Light, uint Index, float Transition)
 {
-    if (Light.shadowStrength <= 0 || scenePass.shadowTextureIndex == 0xffffffffu) { return 1; }
+    if (draw.skipShadowMaps || Light.shadowStrength <= 0 || scenePass.shadowTextureIndex == 0xffffffffu) { return 1; }
     if (Light.type != 2u) { return SampleSceneShadow(Position, N, Index); }
     float Visibility = PortraitSpotPCF(Position, N, Light, Transition, PortraitSpotDepthBias(Index), 1);
     return lerp(1, Visibility * Visibility, Light.shadowStrength);

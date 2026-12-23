@@ -62,6 +62,18 @@
               "clip": "Characters/Cinderella/Animations/Showcase.anim",
               "autoPlay": true,
               "loop": true
+            },
+            "secondaryMotion": {
+              "asset": "Characters/Cinderella/Cinderella-Skeletal.secondarymotion",
+              "enabled": true,
+              "quality": "Near",
+              "garment": "Realtime",
+              "fabric": "Satin",
+              "skirt": { "enabled": true, "mode": "Blend" },
+              "train": { "enabled": true, "mode": "Blend" },
+              "hair": { "enabled": false },
+              "chest": { "enabled": false },
+              "thigh": { "enabled": false }
             }
           }
         },
@@ -498,9 +510,9 @@
           },
           "directionalLight": {
             "direction": [
-              -0.38302222,
-              0.9063078,
-              -0.1786062
+              -0.36868783,
+              0.81915204,
+              0.43938504
             ],
             "color": [
               0.92158189,
@@ -508,7 +520,10 @@
               1.0
             ],
             "intensity": 3.5,
-            "castsShadow": false,
+            "castsShadow": true,
+            "shadowResolution": 4096,
+            "shadowStrength": 0.85,
+            "receiverBias": 0.00006,
             "specularScale": 0.5,
             "parameters": {
               "model": 2,

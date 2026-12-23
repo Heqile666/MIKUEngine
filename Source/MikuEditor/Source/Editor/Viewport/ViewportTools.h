@@ -66,6 +66,7 @@ namespace MIKU
         void DrawShowItems(bool& grid, ImGuiKeyChord gameViewShortcut);
         bool Project(glm::vec3 point, ImVec2& screen) const;
         void DrawLightAim(const EntityRegistry& registry, SceneEntity entity, ImDrawList& draw) const;
+        void DrawMotionOverlay(const SecondaryMotionDebug& info, ImDrawList& draw, bool showMask) const;
         bool HitMesh(const World& world, ImVec2 point, WorldRayHit& hit) const;
         bool Gizmo(World& world, const std::vector<SceneEntity>& selection, bool hovered);
         bool CanDragPivot() const;

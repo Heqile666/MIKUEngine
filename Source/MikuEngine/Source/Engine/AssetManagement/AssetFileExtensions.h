@@ -9,6 +9,7 @@ namespace MIKU::AssetFileExtensions
     inline constexpr char AudioLibrary[] = ".voices";
     inline constexpr char Wave[] = ".wav";
     inline constexpr char Animation[] = ".anim";
+    inline constexpr char SecondaryMotion[] = ".secondarymotion";
     inline constexpr char Skeleton[] = ".skeleton";
     inline constexpr char Material[] = ".mat";
     inline constexpr char ShaderSource[] = ".hlsl";

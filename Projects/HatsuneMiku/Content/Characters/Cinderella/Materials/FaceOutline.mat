@@ -40,6 +40,7 @@
     "DetailMask": "Characters/Cinderella/Textures/Face_DetailMask.dds"
   },
   "renderState": {
+    "receivesShadowMaps": false,
     "depthCompare": "equal",
     "depthWrite": false,
     "depthPrepass": true,

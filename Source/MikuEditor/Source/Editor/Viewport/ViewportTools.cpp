@@ -233,6 +233,96 @@ namespace MIKU
         return ProjectViewportPoint(clip, point, imageMin, imageSize, screen);
     }
 
+    // X-ray view of contacts on the final rendered cloth. A penetration may
+    // sit entirely behind the body, so the scene depth buffer must not hide it.
+    static void DrawClothContacts(ImDrawList& draw, const std::vector<ClothContactPoint>& contacts,
+                                  const glm::mat4& modelToClip, ImVec2 origin, ImVec2 size, bool hover, bool legend)
+    {
+        if (contacts.empty() || size.x <= 0.f || size.y <= 0.f) { return; }
+        const float font = ImGui::GetFontSize();
+        const float spacing = std::max(font * .34f, std::sqrt(size.x * size.y / 120000.f));
+        const int columns = 1 + static_cast<int>(size.x / spacing);
+        const int rows = 1 + static_cast<int>(size.y / spacing);
+        // Keep the deepest point in each screen cell, plus an independent
+        // marker for constrained corners. Project only once per sample.
+        struct Marker { ImVec2 pos; const ClothContactPoint* point = nullptr; };
+        struct Cell { Marker deepest, limited; };
+        std::vector<int> bins(size_t(columns) * rows, -1);
+        std::vector<Cell> cells;
+        cells.reserve(std::min(contacts.size(), bins.size()));
+        float peak = 0.f;
+        unsigned inside = 0, constrained = 0;
+        for (const auto& point : contacts)
+        {
+            if (!std::isfinite(point.depth)) { continue; }
+            peak = std::max(peak, point.depth);
+            inside += point.depth > 0.f;
+            constrained += point.limited;
+            ImVec2 p;
+            if (!ProjectViewportPoint(modelToClip, point.position, origin, size, p)) { continue; }
+            const float x = p.x - origin.x, y = p.y - origin.y;
+            if (!(x >= 0.f && y >= 0.f && x < size.x && y < size.y)) { continue; }
+            int& index = bins[static_cast<int>(x / spacing) + columns * static_cast<int>(y / spacing)];
+            if (index < 0) { index = static_cast<int>(cells.size()); cells.emplace_back(); }
+            auto& cell = cells[index];
+            if (!cell.deepest.point || cell.deepest.point->depth < point.depth) { cell.deepest = {p, &point}; }
+            if (point.limited && (!cell.limited.point || cell.limited.point->depth < point.depth))
+            { cell.limited = {p, &point}; }
+        }
+        constexpr ImU32 nearColor = IM_COL32(76, 224, 161, 150), limited = IM_COL32(87, 199, 255, 240);
+        constexpr ImU32 low = IM_COL32(255, 193, 51, 240), high = IM_COL32(255, 53, 62, 255);
+        const auto mouse = ImGui::GetMousePos();
+        Marker picked;
+        float nearest = .25f * font * font;
+        const auto check = [&](const Marker& mark) {
+            const float dx = mark.pos.x - mouse.x, dy = mark.pos.y - mouse.y;
+            const float d2 = dx*dx + dy*dy;
+            if (d2 < nearest) { nearest = d2; picked = mark; }
+        };
+        for (const auto& cell : cells)
+        {
+            const auto& mark = cell.deepest;
+            const float depth = mark.point->depth;
+            const auto color = depth > 0.f ? ImGui::ColorConvertFloat4ToU32(ImLerp(
+                ImGui::ColorConvertU32ToFloat4(low), ImGui::ColorConvertU32ToFloat4(high), depth / peak)) : nearColor;
+            const float r = font * (depth > 0.f ? .15f : .085f);
+            draw.AddRectFilled({mark.pos.x-r, mark.pos.y-r}, {mark.pos.x+r, mark.pos.y+r}, color);
+            if (hover) { check(mark); }
+            if (cell.limited.point)
+            {
+                const auto p = cell.limited.pos;
+                const float a = font * .24f;
+                draw.AddRect({p.x-a, p.y-a}, {p.x+a, p.y+a}, limited);
+                if (hover) { check(cell.limited); }
+            }
+        }
+        if (picked.point && !ImGui::IsAnyMouseDown() && !ImGui::GetDragDropPayload())
+        {
+            const auto& p = *picked.point;
+            ImGui::SetTooltip("Section #%u\n%s %.2f mm%s", p.section, p.depth > 0.f ? "Penetration" : "Gap",
+                              std::abs(p.depth) * 1000.f, p.limited ? "\nPinned, excluded or at travel limit" : "");
+        }
+        if (!legend) { return; }
+        char title[80], limits[48], hits[48];
+        ImFormatString(title, sizeof(title), "Cloth X-ray   /   %.2f mm peak", peak * 1000.f);
+        ImFormatString(hits, sizeof(hits), "%u inside", inside);
+        ImFormatString(limits, sizeof(limits), "%u limited", constrained);
+        const float pad = font * .45f, line = ImGui::GetTextLineHeightWithSpacing();
+        const float width = std::max(ImGui::CalcTextSize(title).x,
+            ImGui::CalcTextSize("Near").x + ImGui::CalcTextSize(hits).x + ImGui::CalcTextSize(limits).x + 4.f*pad);
+        if (width + 4.f*pad > size.x || 2.f*line + 4.f*pad > size.y) { return; }
+        ImVec2 p(origin.x + 2.f*pad, origin.y + 2.f*pad);
+        draw.AddRectFilled({p.x-pad, p.y-pad}, {p.x+width+pad, p.y+2.f*line+pad}, IM_COL32(12, 18, 24, 210), 4.f);
+        draw.AddText(p, IM_COL32_WHITE, title);
+        draw.AddRectFilledMultiColor({p.x, p.y+font+1.f}, {p.x+width, p.y+font+3.f}, low, high, high, low);
+        p.y += line + 2.f;
+        draw.AddText(p, nearColor | IM_COL32_A_MASK, "Near");
+        p.x += ImGui::CalcTextSize("Near").x + 2.f*pad;
+        draw.AddText(p, low, hits);
+        p.x += ImGui::CalcTextSize(hits).x + 2.f*pad;
+        draw.AddText(p, limited, limits);
+    }
+
     void ViewportTools::DrawLightAim(const EntityRegistry& registry, SceneEntity entity, ImDrawList& draw) const
     {
         glm::quat orientation;
@@ -255,6 +345,65 @@ namespace MIKU
         const glm::vec2 side = glm::vec2(-along.y, along.x) * (head * 0.5f);
         draw.AddLine(origin, {base.x, base.y}, color, 2.f);
         draw.AddTriangleFilled(tip, {base.x + side.x, base.y + side.y}, {base.x - side.x, base.y - side.y}, color);
+    }
+
+    void ViewportTools::DrawMotionOverlay(const SecondaryMotionDebug& info, ImDrawList& draw, bool showMask) const
+    {
+        constexpr ImU32 chain = IM_COL32(86, 229, 182, 225), collider = IM_COL32(85, 174, 255, 200);
+        constexpr ImU32 contact = IM_COL32(255, 143, 44, 255), anchor = IM_COL32(245, 242, 232, 215);
+        const auto screenRadius = [&](const glm::vec3& center, float radius) {
+            const float w = std::abs((clip * glm::vec4(center, 1.f)).w);
+            return radius * .5f * imageSize.y * std::abs(projection[1][1]) / std::max(w, .0001f);
+        };
+        for (const auto& segment : info.segments)
+        {
+            ImVec2 a, b;
+            if (!Project(segment.a, a) || !Project(segment.b, b)) { continue; }
+            const ImU32 color = segment.hit ? contact : (segment.radius > 0.f ? collider : chain);
+            if (segment.radius <= 0.f)
+            {
+                draw.AddLine(a, b, color, 1.5f);
+                draw.AddCircleFilled(b, 2.f, color);
+                continue;
+            }
+            const float ra = screenRadius(segment.a, segment.radius), rb = screenRadius(segment.b, segment.radius);
+            draw.AddCircle(a, ra, color, 32, 1.25f);
+            const glm::vec2 axis(b.x - a.x, b.y - a.y);
+            if (glm::dot(axis, axis) < 1.f) { continue; }
+            draw.AddCircle(b, rb, color, 32, 1.25f);
+            const glm::vec2 normal = glm::normalize(glm::vec2(-axis.y, axis.x));
+            for (const float sign : {-1.f, 1.f})
+            {
+                draw.AddLine({a.x + sign * ra * normal.x, a.y + sign * ra * normal.y},
+                             {b.x + sign * rb * normal.x, b.y + sign * rb * normal.y}, color, 1.25f);
+            }
+        }
+        for (const auto& point : info.points)
+        {
+            ImVec2 a, b;
+            if (!Project(point.anchor, a) || !Project(point.solved, b)) { continue; }
+            const ImU32 color = point.hit ? contact : chain;
+            if (point.limit > 0.f) { draw.AddCircle(a, screenRadius(point.anchor, point.limit), anchor, 24); }
+            draw.AddCircle(a, 4.f, anchor, 12, 1.5f);
+            draw.AddLine(a, b, color, 1.5f);
+            draw.AddCircleFilled(b, 2.5f, color);
+        }
+        if (!showMask || info.groups.empty()) { return; }
+        const float line = ImGui::GetTextLineHeightWithSpacing();
+        const int rows = std::min(static_cast<int>(info.groups.size()), static_cast<int>(imageSize.y * .45f / line));
+        if (rows <= 0) { return; }
+        ImVec2 pos(imageMin.x + 10.f, imageMin.y + imageSize.y - (rows + 1) * line - 10.f);
+        const auto text = [&](const char* name, ImU32 color) {
+            draw.AddText({pos.x + 1.f, pos.y + 1.f}, IM_COL32_BLACK, name);
+            draw.AddText(pos, color, name);
+            pos.y += line;
+        };
+        text("Motion tracks", chain);
+        for (int i = 0; i < rows; ++i)
+        {
+            const bool truncated = i + 1 == rows && rows < static_cast<int>(info.groups.size());
+            text(truncated ? "... see Details" : info.groups[i].c_str(), IM_COL32_WHITE);
+        }
     }
 
     bool ViewportTools::Bounds(const World& world, SceneEntity entity, ImVec2& low, ImVec2& high, ImDrawList* draw) const
@@ -545,6 +694,40 @@ namespace MIKU
                 Bounds(world, entity, low, high, draw);
             }
             DrawLightAim(entities, entity, *draw);
+            const auto* rig = entities.TryGet<SkeletalMeshComponent>(entity);
+            if (rig)
+            {
+                const auto inspect = [](const SecondaryMotionSettings& settings) {
+                    return settings.enabled && settings.collisionDebug && settings.garment != GarmentMode::Proxy;
+                };
+                if (inspect(rig->secondaryMotion) || std::any_of(rig->sectionPhysics.begin(), rig->sectionPhysics.end(),
+                    [&](const auto& entry) { return inspect(entry.second.settings); }))
+                {
+                    if (const auto* points = world.GetSkeletonPose(entity).clothContacts)
+                    {
+                        DrawClothContacts(*draw, *points, clip * entities.GetWorldTransform(entity),
+                                          imageMin, imageSize, hovered, panels.GetSelection().size() == 1);
+                    }
+                }
+                const auto selected = panels.GetOutlineSection(entities);
+                bool showMask = panels.GetSelection().size() == 1;
+                const auto overlay = [&](uint32 section, const SecondaryMotionSettings& settings)
+                {
+                    if (!settings.enabled || !settings.debug) { return; }
+                    if (const auto* info = world.GetSecondaryMotionDebug(entity, section))
+                    {
+                        DrawMotionOverlay(*info, *draw, showMask);
+                        showMask = false;
+                    }
+                };
+                if (selected && selected->primitive == entt::to_integral(entity))
+                { overlay(selected->sectionIndex, rig->PhysicsSettings(selected->sectionIndex)); }
+                else
+                {
+                    overlay(MeshComponent::AllSections, rig->secondaryMotion);
+                    for (const auto& [section, local] : rig->sectionPhysics) { overlay(section, local.settings); }
+                }
+            }
         }
         const ImGuiPayload* payload = ImGui::GetDragDropPayload();
         if (payload && (payload->IsDataType(ShaderAssetPayloadType) || payload->IsDataType(MaterialAssetPayloadType)) &&
